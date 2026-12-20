@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#091114">
 <title>Nuvio Fold — Nuvio Mobile for foldable Android phones</title>
-<meta name="description" content="Download the independent Nuvio Mobile fork for Android foldables. Explore the tabletop player and view the source on GitHub.">
+<meta name="description" content="Download Nuvio Fold for Android. In tabletop mode, watch your video above the hinge and read subtitles on the lower screen.">
 <style>
 :root{color-scheme:dark;--bg:#091114;--line:#273639;--mint:#9ff2d9;--dim:#a8b9bd;--fg:#f3f8f7}
 *{box-sizing:border-box}
@@ -38,7 +38,7 @@ h1{font-size:clamp(62px,7.4vw,107px);line-height:.99;font-weight:660;letter-spac
 .hero .actions .button{margin-top:0}
 @media(max-width:860px){.hero .actions{justify-content:center}}
 .phone.playing{transform:none!important;background:#070b0c}
-.phone.playing>.scene,.phone.playing>.keys,.phone.playing>.device-top,.phone.playing>.hud,.phone.playing>.panel,.phone.playing:after{display:none!important}
+.phone.playing>.scene,.phone.playing>.device-top,.phone.playing>.hud,.phone.playing>.panel,.phone.playing:after{display:none!important}
 #movie{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;object-fit:contain}
 .phone[data-mode="table"] #movie{height:49%}
 .phone[data-mode="book"] #movie{width:49%}
@@ -71,14 +71,12 @@ h1{font-size:clamp(62px,7.4vw,107px);line-height:.99;font-weight:660;letter-spac
 .track:before{content:"";display:block;width:38%;height:100%;background:var(--mint)}
 .device-top{display:flex;justify-content:space-between;position:absolute;left:7%;right:7%;top:5.5%;color:#d1dfde;font-size:clamp(10px,1vw,13px);font-weight:550;align-items:center}
 .device-top span{letter-spacing:.1em;color:var(--mint);font-size:.85em}
-.panel,.keys{display:none}
+.panel,.subtitle{display:none}
 .phone[data-mode="table"]{transform:rotateX(14deg)}
 .phone[data-mode="table"]:after{background:linear-gradient(180deg,transparent 47%,#0007 49.8%,#b8e3e32a 50%,#0007 51%,transparent 54%)}
 .phone[data-mode="table"] .scene{position:absolute;top:0;width:100%;height:50%;object-fit:cover}
-.phone[data-mode="table"] .device-top{top:57%}
-.phone[data-mode="table"] .hud{bottom:9%}
-.phone[data-mode="table"] .keys{position:absolute;top:67%;left:25%;right:25%;height:14%;display:flex;justify-content:space-evenly;align-items:center}
-.keys b{display:grid;place-items:center;width:25%;aspect-ratio:1;background:var(--mint);color:#082924;border-radius:100%;font-size:clamp(12px,1.4vw,18px)}
+.phone[data-mode="table"] .device-top,.phone[data-mode="table"] .hud{display:none}
+.phone[data-mode="table"]:not(.playing) .subtitle{display:grid;place-items:center;position:absolute;inset:50% 0 0;background:#07090b;color:white;font-size:clamp(15px,1.7vw,23px);font-weight:570;text-align:center;padding:0 8%}
 .phone[data-mode="book"]{transform:rotateY(-10deg)}
 .phone[data-mode="book"] .scene{width:50%}
 .phone[data-mode="book"] .panel{position:absolute;inset:0 0 0 51%;background:#18282b;display:flex;flex-direction:column;justify-content:center;gap:8%;padding:0 5%;font-size:clamp(11px,1.15vw,15px)}
@@ -126,16 +124,16 @@ footer a{color:#bcdbd4}
 <main id="top">
 <div class="hero">
 <section>
-<p class="kicker">Alpha 2 · Android 7+ · ARM64</p>
+<p class="kicker">Alpha 3 · Android 7+ · ARM64</p>
 <h1>Nuvio Fold</h1>
-<p class="intro">Watch above the hinge with subtitles and controls below. Browse at up to 120 Hz on supported screens and search across seasons.</p>
-<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk">Download APK · 87 MB ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.2">Release notes ↗</a></div>
+<p class="intro">Watch above the hinge. Read subtitles below it. In tabletop mode, the lower screen becomes a reading pane as the controls fade.</p>
+<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.3/NuvioFold-1.2.0-alpha.3-arm64-v8a.apk">Download APK ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.3">Release notes ↗</a></div>
 <input type="file" accept="video/*" id="localVideo" hidden>
-<p class="fine">Open <strong>Nuvio Fold Alpha 2</strong> after installing.<br>This preview installs alongside your current app.</p>
+<p class="fine">Open <strong>Nuvio Fold</strong> after installing.<br>Keep your old app until you’ve checked your library and local data.</p>
 </section>
 <div class="stage">
 <div class="frame">
-<div class="phone" data-mode="open" role="group" aria-label="Foldable player">
+<div class="phone" data-mode="table" role="group" aria-label="Foldable player">
 <video id="movie" playsinline preload="metadata" hidden aria-label="Your local video"></video>
 <div id="remote" hidden>
 <div class="transport"><button id="toggle">Play</button><button id="back10" aria-label="Back ten seconds">−10s</button><button id="next10" aria-label="Forward ten seconds">+10s</button><button id="rate" aria-label="Change playback speed">1×</button></div>
@@ -168,35 +166,34 @@ footer a{color:#bcdbd4}
 </svg>
 <div class="device-top">Last Light <span>HD</span></div>
 <div class="panel"><strong>Episodes</strong><div><small>01 · Playing</small>Last Light</div><div><small>02</small>The Sound</div><div><small>03</small>Homeward</div></div>
-<div class="keys"><span>↶</span><b>Ⅱ</b><span>↷</span></div>
+<div class="subtitle">I can see the lighthouse.</div>
 <div class="hud"><span class="pause"></span>12:16<div class="track"></div>32:17</div>
 </div>
 </div>
-<div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="true" data-mode="open">Open</button><button aria-pressed="false" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
+<div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="false" data-mode="open">Open</button><button aria-pressed="true" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
 <details class="local"><summary>Try your own video</summary><div class="preview-actions"><button id="chooseVideo">Choose video</button><button id="closeVideo" hidden>Close video</button></div>
 <p class="fine" id="privacy" role="status">This browser demo keeps your video on this device.</p></details>
-<p class="fine" id="caption" aria-live="polite">Layout illustration · Video spans the unfolded display.</p>
+<p class="fine" id="caption" aria-live="polite">Layout illustration · Text subtitles below the hinge.</p>
 </div>
 </div>
 <section id="releases">
-<details><summary>What’s new in Alpha 2</summary>
-<p>In tabletop mode, turn on <strong>Subtitles below the hinge</strong> for a separate reading area above the controls. Image-based and native ASS subtitles stay on the video.</p>
-<p>Open <strong>Appearance → Fold &amp; motion</strong> to adjust tab animations, move the navigation bar to the bottom when unfolded or turn off blur. Smooth browsing lets Android choose up to 120 Hz and steps aside during playback and battery saver.</p>
-<p>Tap the magnifier beside a season heading. Search by title, plot or episode code such as <strong>S2E7</strong>, then filter for unwatched episodes. The legacy player now shows how far ahead the video has buffered.</p>
+<details><summary>What’s new in Alpha 3</summary>
+<p>Half-fold your phone horizontally and choose <strong>Subtitles → Below hinge</strong> in the player. Tap the lower screen to bring the controls back. Image subtitles and native ASS stay on the video.</p>
+<p>Drag the timeline to preview the target time and remaining chapter time. Adaptive navigation can turn the bar solid if browsing becomes choppy. Adjust it in <strong>Appearance → Fold &amp; motion</strong>.</p>
 </details>
 <details><summary>Installation and testing</summary>
-<p>Keep your current app to preserve your data. Alpha 2 installs separately with a one-time certificate and cannot update in place.</p>
-<p>To browse locally, choose <strong>Continue Without Account</strong>. On an empty profile screen, tap <strong>Manage Profiles → Add Profile</strong>, enter a name and choose <strong>Create Profile</strong>.</p>
-<p>We verified the sign-in screen, guest setup and wide-screen navigation on an Android 15 emulator. Live account sign-in, library sync, playback, hinge behavior and sustained frame rate still need hardware testing.</p>
-<p><a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-Mobile-source.zip">Android source ↗</a> &nbsp; · &nbsp; <a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk.sha256">SHA-256 checksum ↗</a></p>
+<p>Alpha 1, Alpha 2 and beta.9 need one fresh install. Open <strong>Nuvio Fold</strong> and check your library and local data before removing your old app.</p>
+<p>Starting with Alpha 3, releases share the package <code>com.nuviofold.mobile</code> and signing identity. Android will ask you to confirm future updates in place.</p>
+<p>Playback, hinge detection and performance still need testing on a physical foldable. Live sign-in and sync remain unverified.</p>
+<p><a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.3/NuvioFold-Mobile-source.zip">Android source ↗</a> &nbsp; · &nbsp; <a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.3/NuvioFold-1.2.0-alpha.3-arm64-v8a.apk.sha256">SHA-256 checksum ↗</a></p>
 </details>
-<details><summary>Stable and beta updates</summary>
-<div class="row"><h2>Update channels</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="true">Stable</button><button data-channel="beta" aria-pressed="false">Beta</button></div></div>
+<details><summary>Stable and preview releases</summary>
+<div class="row"><h2>Update channels</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="false">Stable</button><button data-channel="previews" aria-pressed="true">Previews</button></div></div>
 <div id="result">
 <div aria-live="polite"><p id="status">Android releases</p><p id="detail">Check GitHub for available ARM64 builds.</p></div>
 <a id="action" class="button secondary" href="https://github.com/FateChopper/NuvioFold/releases">View releases ↗</a>
 </div>
-<p>Alpha previews stay separate from the stable and beta channels.</p>
+<p>Previews includes alphas, betas and stable releases. Choose Stable for final releases only.</p>
 </details>
 </section>
 </main>
@@ -212,7 +209,7 @@ for(let i=0;i<460;i++){
  r.setAttribute("d","M"+x+" "+(277+170*y)+"h"+((8+rand()*55)*(.5+y)));
  r.setAttribute("stroke",light?"#ffcf89":i%2?"#9bc9be":"#17313c");r.setAttribute("opacity",.08+rand()*(light?.75:.37));r.setAttribute("stroke-width",.55+y*1.8);el("ripples").append(r)
 }
-const captions={open:'Video spans the unfolded display.',table:'Video above the hinge, controls below.',book:'Book mode concept with controls on the right.'};
+const captions={open:'Video spans the unfolded display.',table:'Text subtitles below the hinge.',book:'Book mode concept with controls on the right.'};
 function select(btn){for(const sibling of btn.parentElement.children)sibling.setAttribute('aria-pressed',sibling===btn?'true':'false')}
 for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>{select(btn);const key=btn.dataset.mode;document.querySelector('.phone').dataset.mode=key;layout()};
 const phone=document.querySelector('.phone'),movie=el('movie'),picker=el('localVideo');
@@ -254,26 +251,35 @@ el('seek').oninput=e=>movie.currentTime=Number(e.target.value);
 el('rate').onclick=()=>{const rates=[1,1.25,1.5,2,.75];movie.playbackRate=rates[(rates.indexOf(movie.playbackRate)+1)%rates.length]};
 for(const event of ['timeupdate','play','pause','loadedmetadata','ratechange','ended'])movie.addEventListener(event,sync);
 const repo='FateChopper/NuvioFold',base='https://github.com/'+repo+'/releases';
-let channel='stable',items=null,failed=false;
-function candidate(list,beta){
- const hits=[];
- for(const row of list){
-  if(!row || row.draft!==false || typeof row.tag_name!=='string')continue;
-  const match=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-beta\.([1-9]\d{0,7}))?$/.exec(row.tag_name);
-  if(!match || row.prerelease!==Boolean(match[4]) || (!beta&&row.prerelease))continue;
-  const file='NuvioFold-'+row.tag_name+'-arm64-v8a.apk',url=base+'/download/'+row.tag_name+'/'+file;
-  const apk=Array.isArray(row.assets)&&row.assets.find(a=>a&&a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=268435456);
-  if(apk)hits.push({version:[+match[1],+match[2],+match[3],match[4]?+match[4]:Infinity],url,tag:row.tag_name,bytes:apk.size});
+let channel='previews',items=null,failed=false;
+function candidate(list,previews){
+ // Alpha 3 introduced the shared Android package. Never recommend earlier builds.
+ const minimum=[1,2,0,0,3];
+ function compare(a,b){
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
+  return 0;
  }
- return hits.sort((a,b)=>{for(let i=0;i<4;i++)if(a.version[i]!==b.version[i])return b.version[i]-a.version[i];return 0})[0]
+ let best=null;
+ for(const row of list){
+  if(!row||row.draft!==false||typeof row.tag_name!=='string'||!Array.isArray(row.assets))continue;
+  const match=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-(alpha|beta)\.([1-9]\d{0,7}))?$/.exec(row.tag_name);
+  if(!match||row.prerelease!==Boolean(match[4])||(!previews&&row.prerelease))continue;
+  const stage=match[4]==='alpha'?0:match[4]==='beta'?1:2;
+  const version=[+match[1],+match[2],+match[3],stage,Number(match[5]||0)];
+  if(compare(version,minimum)<0||(best&&compare(version,best.version)<=0))continue;
+  const file='NuvioFold-'+row.tag_name+'-arm64-v8a.apk',url=base+'/download/'+row.tag_name+'/'+file;
+  const files=row.assets.filter(a=>a&&a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=268435456);
+  if(files.length===1)best={version,url,tag:row.tag_name,bytes:files[0].size};
+ }
+ return best;
 }
 function render(){
- const beta=channel==='beta',label=beta?'Beta':'Stable',hit=items&&candidate(items,beta);
- const action=el('action');action.classList.toggle('secondary',!hit);
- action.href=hit?hit.url:base;action.textContent=hit?'Download APK ↓':'View releases ↗';
- el('status').textContent=hit?'Nuvio Fold '+hit.tag:failed?'Check GitHub for releases':items?'No '+channel+' download yet':'Checking '+channel+' releases…';
- el('detail').textContent=hit?'Android · ARM64 · '+(hit.bytes/1048576).toFixed(1)+' MiB':failed?'The release list is unavailable right now.':items?(beta?'This channel includes preview builds and newer stable releases.':'The first stable ARM64 build will appear here when published.'):'Looking for a compatible Android build.';
- if(hit){const a=document.createElement('a');a.href=base+'/tag/'+hit.tag;a.textContent='Release notes ↗';el('detail').append(' · ',a)}
+ const previews=channel==='previews',hit=items&&candidate(items,previews);
+ const action=el('action');
+ action.href=hit?base+'/tag/'+hit.tag:base;
+ action.textContent=hit?'Release notes ↗':'View releases ↗';
+ el('status').textContent=hit?'Nuvio Fold '+hit.tag:failed?'Check GitHub for releases':items?(previews?'No preview available':'No stable release yet'):'Checking releases…';
+ el('detail').textContent=hit?'Android · ARM64 · '+(hit.bytes/1048576).toFixed(1)+' MiB':failed?'The release list is unavailable right now.':items?'The next compatible ARM64 release will appear here.':'Looking for a compatible Android build.';
 }
 for(const b of document.querySelectorAll('[data-channel]'))b.onclick=()=>{select(b);channel=b.dataset.channel;render()};
 async function load(){

@@ -1,8 +1,8 @@
 # Developing Nuvio Fold
 
-## Alpha 3 development
+## One Android app
 
-Build from the `alpha-3` branch using the [Android guide](android/README.md). The development package is `com.nuviofold.alpha3`, version `1.2.0-alpha.3`, code 170. Its temporary certificate changes each build. The public download and the promotion scripts still target Alpha 2.
+The [Android guide](android/README.md) covers the official **Nuvio Fold** package `com.nuviofold.mobile`. Alpha 3 starts at version `1.2.0-alpha.3`, code 170. Keep this identity for alphas, betas and stable releases. The old standalone previews have different app IDs and signing keys. Users must install Alpha 3 once and check their data before removing an older app.
 
 The [motion checks](https://github.com/FateChopper/NuvioFold/actions/runs/50684303595) include the new navigation effect controller. On supported devices it counts missed frame deadlines while browsing. Two consecutive groups of 60 frames with at least 15 misses each qualify. It waits until fingers are up and input has stopped for 1.4 seconds before changing the bar. Battery saver can select the solid bar immediately. Playback keeps control of its own refresh rate.
 
@@ -22,7 +22,7 @@ Two further ideas from Arc deserve device tests. [Scheduled night audio](https:/
 
 ## Alpha 3 verification
 
-The [Android build and test](https://github.com/FateChopper/NuvioFold/actions/runs/50685110725) produced signed ARM64 and x86_64 installers from the same Android sources. The x86_64 app passed onboarding, guest profile creation, all six Fold setting checks, subtitle placement changes and wide navigation on Android 15. The public account endpoint responded. No credentials were submitted.
+The [Android build and test](https://github.com/FateChopper/NuvioFold/actions/runs/50687437407) built ARM64 and x86_64 from the same Android sources. Android 15 replaced a lower-code fixture with the emulator client while retaining its UID and first install time. This tests replacement inside the new package with a test key. The separately signed ARM64 build is checked against the permanent certificate. The x86_64 app passed onboarding, guest profile creation, all six Fold setting checks, subtitle placement changes and wide navigation on Android 15. The public account endpoint responded. No credentials were submitted.
 
 Standalone tests exercised subtitle routing, expansion and wake conditions, nine MPV codec cases and 1,012 pane heights. These are logic checks. Use the [tabletop playback checklist](android/README.md#check-tabletop-playback) to assess real video, the physical hinge and touch behavior. The 120 Hz checks simulate display modes. Actual frame pacing needs hardware measurements.
 
@@ -102,28 +102,20 @@ Every alpha, beta and stable release needs a signed, installable APK built from 
 3. Start the release notes with a direct Markdown APK link on its own line. Give installation requirements, the changes users will notice and known limitations. Use up to 72 characters for the title and 140 words for the notes.
 4. Check the package, signing certificate, version, ABI and uploaded digest. After publication, download the public APK, verify the checksum again and check the links on the project page and in the README.
 
-### Publish a verified preview
+### Sign and publish
 
-The manual [Android alpha workflow](.github/workflows/publish-alpha.yml) accepts a successful main-branch Android run ID and the ARM64 installer and signer SHA-256 values printed by that build. It verifies both Android jobs and retrieves the original artifact. With the publish option off, it only checks the files. With the option on, the script checks the three draft attachments before making the prerelease public, then downloads and verifies the published installer. It refuses to replace an existing tag.
+Keep an encrypted offline backup of the release keystore and protect its passphrase separately. Losing the key breaks Android update compatibility. Never put private key material, passwords or local settings in Git, build artifacts or issue reports. The repository contains only the public certificate and public APK signature.
 
-The preview script is scoped to Alpha 2. Update its expected version, label, package, code and notes for a future preview. Record verified digests in `tools/review_release.py`, update the public links, and run Release review after Pages has deployed. Keep the signed production path separate.
-
-### Production package checks
-
-The production verifier targets `com.nuviofold.app` and requires its original release certificate. Alpha 1 and Alpha 2 each use a separate one-time certificate. Keep beta.9 installed to preserve its local data. Neither alpha can receive in-place updates.
-
-Use Python 3 with GitHub CLI, `apksigner` and `apkanalyzer` on your path. Substitute the actual tag, APK path and previous production version code in this example.
-
-```sh
-sha256sum NuvioFold-1.2.0-beta.1-arm64-v8a.apk > NuvioFold-1.2.0-beta.1-arm64-v8a.apk.sha256
-python3 tools/release_apk.py 1.2.0-beta.1 NuvioFold-1.2.0-beta.1-arm64-v8a.apk --previous-code 167
-```
-
-The script leaves the release in draft by default. For an approved production release, repeat with `--publish` to publish and verify the public download. If that last check fails, inspect the published release before retrying. Manual GitHub publication bypasses the script.
+1. Increment `CODE` and advance `VERSION` in [version.properties](android/version.properties). Update release notes, the README and the website. Keep the application ID, label, certificate and ABI unchanged.
+2. Inspect the Android changes and run the [Android workflow](.github/workflows/android-alpha.yml). Require successful build, request and emulator jobs for one commit. Verify the source archive and unsigned APK hashes from the build match the request job. The Android SDK constructs the APK v2 signing payload.
+3. On the offline signing machine, use a reviewed copy of [sign_request.py](tools/sign_request.py) with Python and the cryptography package. Pipe just the base64 value of `FOLD_SIGN_REQUEST` on standard input. Supply the path to the owner-only directory containing `fold-release.p12` and `keystore.pass` as the only argument. Check the repository, commit and run first. Never sign requests supplied by a third party.
+4. Record the public signature in `tools/signed-build.json` with the run ID, commit, version, code, certificate SHA-256, unsigned APK SHA-256 and source ZIP SHA-256. Review the changes and merge to main. Any changed app inputs require a fresh build and signature.
+5. Run [Publish verified Nuvio Fold update](.github/workflows/publish-alpha.yml) on main with that build ID. Publication is opt-in. Android apksig checks the public response, and apksigner validates the resulting APK. The workflow rejects a changed identity, mismatched source, reused version, lower version code or incorrect release assets.
+6. After publication run [Release review](.github/workflows/release-review.yml) with the tag. Confirm the public installer, checksum, source and website agree. Keep all previous releases intact.
 
 ## Update channels
 
-Stable accepts tags such as `1.2.0`. Beta also accepts tags such as `1.2.0-beta.1`. Neither channel offers alphas. The Full app checks at startup, skips ignored releases and can stage eligible downloads on unmetered networks. Installation requires user approval. Debug builds do not auto-update. Run `node tools/check.cjs` to test release selection.
+The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs and corresponds to **Previews** on the website. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code. Run `node tools/check.cjs` to exercise the website selector.
 
 ## Experimental player components
 
