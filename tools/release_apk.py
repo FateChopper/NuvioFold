@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Check a Nuvio Fold GitHub draft. Publish only with explicit --publish."""
+"""Check a Nuvio Fold production draft. Supply the APK beside NuvioFold-Mobile-source.zip.
+The checksum asset must contain the standard sha256sum line. Publish only with --publish.
+"""
 import argparse
 from hashlib import sha256
 import json
@@ -16,6 +18,8 @@ CERT = "8384a7d624351c329e3444300f7168c5ca78dbf649fb7e88ff8e38031fb65b99"
 NUM = r"(?:0|[1-9][0-9]{0,7})"
 TAG = re.compile(rf"{NUM}\.{NUM}\.{NUM}(?:-(alpha|beta)\.[1-9][0-9]{{0,7}})?")
 LIMIT = 256 * 1024 * 1024
+SOURCE = "NuvioFold-Mobile-source.zip"
+DOWNLOAD = f"https://github.com/{REPO}/releases/download"
 
 
 def require(ok, reason):
@@ -32,11 +36,24 @@ def digest(stream, size):
     result = sha256()
     while size:
         block = stream.read(min(size, 1024 * 1024))
-        require(block, "Truncated APK")
+        require(block, "Truncated file")
         size -= len(block)
         result.update(block)
-    require(not stream.read(1), "Unexpected APK size")
+    require(not stream.read(1), "Unexpected file size")
     return "sha256:" + result.hexdigest()
+
+
+def check_signer(info):
+    # Android build tools have used both numbered and scheme-prefixed signer labels.
+    counts = [line for line in info.splitlines() if line.startswith("Number of signers:")]
+    require(not counts or counts == ["Number of signers: 1"], "Expected exactly one signer")
+    certs = [line for line in info.splitlines() if "certificate SHA-256 digest:" in line]
+    require(len(certs) == 1, "Expected exactly one signing certificate")
+    match = re.fullmatch(
+        r"(?:Signer #1|V(?:1|2|3(?:\.[12])?|4) Signer:?) certificate SHA-256 digest: ([a-fA-F0-9]{64})",
+        certs[0],
+    )
+    require(match and match[1].lower() == CERT, "Unexpected signing certificate")
 
 
 def verify(path, tag, previous):
@@ -48,10 +65,8 @@ def verify(path, tag, previous):
     with path.open("rb") as stream:
         expected = digest(stream, size)
     apk = str(path.resolve())
-    info = run("apksigner", "verify", "--print-certs", apk)
-    certs = re.findall(r"^Signer #(\d+) certificate SHA-256 digest: ([a-fA-F0-9]{64})$", info, re.M)
-    require(len(certs) == 1 and certs[0][0] == "1" and certs[0][1].lower() == CERT,
-            "Unexpected signing certificate")
+    check_signer(run("apksigner", "verify", "--verbose", "--print-certs", apk))
+
     def field(name):
         return run("apkanalyzer", "manifest", name, apk)
     require(field("application-id") == "com.nuviofold.app", "Wrong package")
@@ -64,33 +79,66 @@ def verify(path, tag, previous):
     return size, expected
 
 
-def check_asset(release, tag, name, size, expected, draft=True):
+def expected_assets(path, size, expected):
+    source = path.with_name(SOURCE)
+    require(source.is_file(), f"Place {SOURCE} beside the APK")
+    source_size = source.stat().st_size
+    with ZipFile(source) as archive:
+        require(any(not entry.is_dir() for entry in archive.infolist()) and archive.testzip() is None,
+                "Empty or damaged Android source ZIP")
+    with source.open("rb") as stream:
+        source_hash = digest(stream, source_size)
+    # Derive the canonical checksum from the verified bytes, never from an untrusted sidecar.
+    checksum = f"{expected.split(':')[1]}  {path.name}\n".encode("ascii")
+    return {
+        path.name: (size, expected),
+        path.name + ".sha256": (len(checksum), "sha256:" + sha256(checksum).hexdigest()),
+        SOURCE: (source_size, source_hash),
+    }
+
+
+def check_notes(body, url):
+    body = (body or "").replace("\r\n", "\n").lstrip("\n")
+    first, _, rest = body.partition("\n")
+    link = rf"\[[^\[\]\n]+\]\({re.escape(url)}\)"
+    require(re.fullmatch(link, first.rstrip()) or re.fullmatch(rf"\*\*{link}\*\*", first.rstrip()),
+            "Start release notes with a standalone Markdown download link to the exact ARM64 APK")
+    require(not re.search(r"\.apk(?!\.sha256\b)\b", rest, re.I), "Only one APK link is allowed")
+
+
+def check_assets(release, tag, url, expected, draft=True):
     require(release["draft"] is draft and release["tag_name"] == tag, "Wrong tag or draft state")
     require(release["prerelease"] is ("-" in tag), "Wrong prerelease setting")
-    copies = [a for a in release["assets"] if a["name"] == name]
-    require(len(copies) == 1, "Attach the matching APK directly to this draft")
-    a = copies[0]
-    require(a.get("state") == "uploaded" and a.get("size") == size and a.get("digest") == expected,
-            "GitHub APK does not match the verified local build")
-    return a
+    check_notes(release.get("body"), url)
+    assets = release["assets"]
+    require(len(assets) == len(expected) and {a["name"] for a in assets} == set(expected),
+            f"Attach only the matching APK, its .apk.sha256 and {SOURCE}")
+    for asset in assets:
+        name = asset["name"]
+        size, hash_value = expected[name]
+        require(asset.get("state") == "uploaded" and asset.get("size") == size
+                and asset.get("digest") == hash_value, f"GitHub asset mismatch for {name}")
+        if not draft:
+            require(asset.get("browser_download_url") == f"{DOWNLOAD}/{tag}/{name}",
+                    f"Unexpected public URL for {name}")
 
 
-def release(path, tag, previous, publish):
-    size, expected = verify(path, tag, previous)
+def release(path, tag, previous, publish=False):
+    size, apk_hash = verify(path, tag, previous)
+    expected = expected_assets(path, size, apk_hash)
+    url = f"{DOWNLOAD}/{tag}/{path.name}"
     rid = int(run("gh", "release", "view", tag, "--repo", REPO, "--json", "databaseId",
                   "--jq", ".databaseId"))
     api = f"repos/{REPO}/releases/{rid}"
-    check_asset(json.loads(run("gh", "api", api)), tag, path.name, size, expected)
+    check_assets(json.loads(run("gh", "api", api)), tag, url, expected)
     if not publish:
-        print("Verified the signed APK and GitHub asset. Release remains a draft.")
+        print("Verified the signed APK, checksum, source and release notes. Release remains a draft.")
         return
     result = json.loads(run("gh", "api", api, "--method", "PATCH", "-F", "draft=false"))
     print("GitHub accepted publication. Checking the public download.", flush=True)
-    asset = check_asset(result, tag, path.name, size, expected, draft=False)
-    url = f"https://github.com/{REPO}/releases/download/{tag}/{path.name}"
-    require(asset["browser_download_url"] == url, "Unexpected asset URL")
+    check_assets(result, tag, url, expected, draft=False)
     with urlopen(url, timeout=60) as stream:
-        require(digest(stream, size) == expected, "Public download differs from local APK")
+        require(digest(stream, size) == apk_hash, "Public download differs from local APK")
     print(url)
 
 
