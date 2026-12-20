@@ -6,7 +6,7 @@ from time import sleep
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-PACKAGE = 'com.nuviofold.alpha2'
+PACKAGE = 'com.nuviofold.alpha3'
 
 
 def adb(*args):
@@ -122,6 +122,7 @@ adb('shell','input','tap',*point)
 sleep(1)
 assert subtitle_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
+find('Adaptive navigation effects', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
@@ -145,4 +146,4 @@ find('Profile', click=True)
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, five Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, six Fold options, wide dock and tab navigation passed on Android 15.')
