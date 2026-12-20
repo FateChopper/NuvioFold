@@ -1,6 +1,6 @@
 # Building the Android client
 
-Use the [Nuvio Mobile Android workflow](.github/workflows/android-alpha.yml) as the reference. The Full distribution ships with Nuvio's account, catalog, add-on, library and player screens. The Fold integration is maintained as patches to a fixed Nuvio Mobile revision.
+Use the [Nuvio Mobile Android workflow](../.github/workflows/android-alpha.yml) as the reference. The Full distribution ships with Nuvio's account, catalog, add-on, library and player screens. The Fold integration is maintained as patches to a fixed Nuvio Mobile revision.
 
 ## Build locally
 
@@ -8,7 +8,7 @@ Use Linux, JDK 21, Git LFS, Python 3, OpenSSL, zip tools and the Android SDK. Se
 
 ```sh
 git clone https://github.com/FateChopper/NuvioFold.git
-cd NuvioFold
+cd NuvioFold/android
 git init -q mobile
 git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
 git -C mobile fetch --no-recurse-submodules --depth=1 origin 451f164b350b9d0151ae31ec078661b47876b1e6
@@ -25,6 +25,3 @@ The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive a
 
 The script checks the Android package, version, signing validity, native libraries, Nuvio configuration, activity, Fold integration and release feed. GitHub Actions installs the x86_64 variant on Android 15 and checks for Nuvio onboarding. It requests the public authentication settings from Nuvio without providing an email or password. The server check tests reachability only. Test live account sync, playback, folding, unfolding and rotation on hardware before promoting an alpha. Verify the public APK against its SHA-256 file.
 
-## Archived local player
-
-The root `build-alpha.sh`, Java activities and standalone manifest belong to the original local-file experiment. Use `build-nuvio.sh` for Nuvio Fold.

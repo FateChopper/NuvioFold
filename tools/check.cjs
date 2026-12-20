@@ -1,5 +1,5 @@
 const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/strict");
-const page=fs.readFileSync(__dirname+"/index.html","utf8");
+const page=fs.readFileSync(__dirname+"/../index.html","utf8");
 let js=page.split("<script>")[1].split("</script>")[0];
 new vm.Script(js);
 const ctx={base:"https://github.com/FateChopper/NuvioFold/releases"};

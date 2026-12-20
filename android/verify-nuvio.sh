@@ -55,7 +55,7 @@ component=$(android_cmd shell cmd package resolve-activity --brief -a android.in
 echo "Launcher: $component"
 [[ "$component" = "$pkg"/com.nuvio.app.launcher.* ]]
 # Test reachability without submitting an account or logging server contents.
-publishable=$(sed -n 's/^NUVIO_SUPABASE_ANON_KEY=//p' nuvio-public.properties)
+publishable=$(sed -n 's/^NUVIO_SUPABASE_ANON_KEY=//p' "$(dirname "$0")/nuvio-public.properties")
 status=$(curl -sS --max-time 15 -H "apikey: $publishable" -o "$RUNNER_TEMP/settings.json" -w '%{http_code}' https://api.nuvio.tv/auth/v1/settings || true)
 echo "Public Nuvio authentication settings returned HTTP $status"
 if test "$status" = 200; then

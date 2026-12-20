@@ -2,7 +2,7 @@
 
 ## Alpha 1 · Nuvio Mobile for foldables
 
-**[Download Nuvio Fold Lab for ARM64](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk)** · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256) · [Android screenshot](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Android.png) · [Complete Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip)
+**[Download Nuvio Fold Lab for ARM64](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk)** · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256) · [Android screenshot](https://github.com/FateChopper/NuvioFold/blob/main/docs/alpha-1/welcome.png) · [Complete Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip)
 
 This independent build of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile/tree/451f164b350b9d0151ae31ec078661b47876b1e6) includes its home screen, accounts, add-ons, library and player. Nuvio's authentication service accepted the public client settings and reported that email sign-in is enabled. The test used no personal credentials. On supported devices, a horizontal half-open hinge activates the player's tabletop layout.
 
@@ -16,7 +16,7 @@ The build verifies the APK signature, package, version, ARM64 libraries and Nuvi
 
 ## Build the Android app
 
-The [Android workflow](.github/workflows/android-alpha.yml) fetches the pinned upstream revision, adds the Fold changes, builds both APKs and checks startup. The Alpha 1 release uses the signed ARM64 APK from [the original build](https://github.com/FateChopper/NuvioFold/actions/runs/50669154213). Ordinary builds do not overwrite public releases. See [the build guide](ANDROID-ALPHA.md) and [the exact changes](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-changes.patch).
+The [Android workflow](.github/workflows/android-alpha.yml) fetches the pinned upstream revision, adds the Fold changes, builds both APKs and checks startup. The Alpha 1 release uses the signed ARM64 APK from [the original build](https://github.com/FateChopper/NuvioFold/actions/runs/50669154213). Ordinary builds do not overwrite public releases. See [the build guide](android/README.md) and [the exact changes](https://github.com/FateChopper/NuvioFold/blob/main/docs/alpha-1/changes.patch).
 
 ## Release checklist
 
@@ -27,7 +27,7 @@ Every new alpha, beta and stable release must include a signed, installable Andr
 3. With Python 3, GitHub CLI, `apksigner` and `apkanalyzer` on PATH, run the check below. Substitute the actual tag, path and last published version code.
 
 ```sh
-python3 release_apk.py 1.2.0-alpha.2 NuvioFold-1.2.0-alpha.2-arm64-v8a.apk --previous-code 167
+python3 tools/release_apk.py 1.2.0-alpha.2 NuvioFold-1.2.0-alpha.2-arm64-v8a.apk --previous-code 167
 ```
 
 The check verifies the original production package, signer, version, ARM64 support and uploaded file digest. It leaves the release in draft by default. For an approved release, repeat with `--publish` to publish and verify the public download. Share the printed APK link. If the final download check fails, inspect the published release before retrying. The script cannot block manual publication through GitHub's web interface.
@@ -36,7 +36,7 @@ The check verifies the original production package, signer, version, ARM64 suppo
 
 The updater patch connects the Full variant to this repository. It uses the existing startup check, skips ignored releases, and stages newer matching packages on unmetered networks. Installation requires an explicit action and Android approval. The production guard requires the original package, release certificate and a higher version code. Lab builds only accept their own package and current signer. Alpha 1 has a one-time signing key, so there is no in-place upgrade path for this build. Debug builds do not auto-update. The lab cannot replace the original app.
 
-Stable uses tags like `1.2.0`. Beta also accepts prereleases like `1.2.0-beta.1`. Android releases need an uploaded `NuvioFold-<tag>-arm64-v8a.apk` with the matching tag and version name. Alpha builds stay out of both in-app update channels. Check selection rules with `node check.cjs`.
+Stable uses tags like `1.2.0`. Beta also accepts prereleases like `1.2.0-beta.1`. Android releases need an uploaded `NuvioFold-<tag>-arm64-v8a.apk` with the matching tag and version name. Alpha builds stay out of both in-app update channels. Check selection rules with `node tools/check.cjs`.
 
 ### Player components
 

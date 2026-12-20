@@ -1,0 +1,541 @@
+diff --git a/androidApp/build.gradle.kts b/androidApp/build.gradle.kts
+index af5f417..5037dda 100644
+--- a/androidApp/build.gradle.kts
++++ b/androidApp/build.gradle.kts
+@@ -67,7 +67,7 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = "com.nuvio.app"
++        applicationId = "com.nuviofold.lab"
+         minSdk = libs.versions.android.minSdk.get().toInt()
+         targetSdk = libs.versions.android.targetSdk.get().toInt()
+         versionCode = releaseAppVersionCode
+@@ -128,7 +128,7 @@ android {
+         abi {
+             isEnable = buildsReleaseApks
+             reset()
+-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
++            include("arm64-v8a", "x86_64")
+             isUniversalApk = false
+         }
+     }
+@@ -168,15 +168,15 @@ android {
+ 
+ androidComponents {
+     onVariants(selector().withBuildType("debug")) { variant ->
+-        variant.applicationId.set("com.nuviodebug.com")
++        variant.applicationId.set("com.nuviofold.lab.debug")
+     }
+     onVariants(selector().withBuildType("benchmark")) { variant ->
+-        variant.applicationId.set("com.nuviodebug.com")
++        variant.applicationId.set("com.nuviofold.lab.debug")
+     }
+     onVariants { variant ->
+         val buildType = variant.buildType.orEmpty()
+         if (buildType.startsWith("nonMinified") || buildType.startsWith("benchmark") && buildType != "benchmark") {
+-            variant.applicationId.set("com.nuviodebug.com")
++            variant.applicationId.set("com.nuviofold.lab.debug")
+             variant.signingConfig.setConfig(android.signingConfigs.getByName("debug"))
+         }
+     }
+diff --git a/androidApp/src/main/AndroidManifest.xml b/androidApp/src/main/AndroidManifest.xml
+index 24e9049..bfce92f 100644
+--- a/androidApp/src/main/AndroidManifest.xml
++++ b/androidApp/src/main/AndroidManifest.xml
+@@ -18,7 +18,7 @@
+         android:enableOnBackInvokedCallback="false"
+         android:icon="@mipmap/ic_launcher"
+         android:largeHeap="true"
+-        android:label="@string/app_name"
++        android:label="@string/fold_lab_name"
+         android:usesCleartextTraffic="true"
+         android:networkSecurityConfig="@xml/network_security_config"
+         android:roundIcon="@mipmap/ic_launcher_round"
+@@ -100,7 +100,7 @@
+             android:enabled="true"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash">
+             <intent-filter>
+@@ -115,7 +115,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_arctic_blue"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.ArcticBlue">
+             <intent-filter>
+@@ -130,7 +130,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_emerald"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.Emerald">
+             <intent-filter>
+@@ -145,7 +145,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_rose_gold"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.RoseGold">
+             <intent-filter>
+@@ -160,7 +160,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_copper"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.Copper">
+             <intent-filter>
+@@ -175,7 +175,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_graphite"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.Graphite">
+             <intent-filter>
+@@ -190,7 +190,7 @@
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_gold"
+-            android:label="@string/app_name"
++            android:label="@string/fold_lab_name"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash.Gold">
+             <intent-filter>
+diff --git a/androidApp/src/main/res/values/fold_lab_name.xml b/androidApp/src/main/res/values/fold_lab_name.xml
+new file mode 100644
+index 0000000..99fe81c
+--- /dev/null
++++ b/androidApp/src/main/res/values/fold_lab_name.xml
+@@ -0,0 +1,3 @@
++<resources>
++    <string name="fold_lab_name" translatable="false">Nuvio Fold Lab</string>
++</resources>
+diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
+index 7ba6d2f..cb3daab 100644
+--- a/composeApp/build.gradle.kts
++++ b/composeApp/build.gradle.kts
+@@ -503,6 +503,7 @@ kotlin {
+                 implementation(libs.compose.uiToolingPreview)
+                 implementation(libs.androidx.appcompat)
+                 implementation(libs.androidx.activity.compose)
++                implementation("androidx.window:window:1.4.0")
+                 implementation(libs.androidx.core.splashscreen)
+                 implementation(libs.androidx.work.runtime)
+                 implementation(libs.coil.gif)
+diff --git a/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
+index fda977b..0098fc8 100644
+--- a/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
++++ b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
+@@ -33,13 +33,15 @@ object AndroidAppUpdaterPlatform {
+         .readTimeout(60, TimeUnit.SECONDS)
+         .writeTimeout(60, TimeUnit.SECONDS)
+         .followRedirects(true)
+-        .followSslRedirects(true)
++        .followSslRedirects(false)
+         .build()
+ 
+     private var appContext: Context? = null
+ 
+     fun initialize(context: Context) {
+-        appContext = context.applicationContext
++        val app = context.applicationContext
++        appContext = app
++        FoldUpdateFeed.unmetered = { FoldInstallGuard.unmetered(app) }
+     }
+ 
+     fun getSupportedAbis(): List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty()
+@@ -75,42 +77,57 @@ object AndroidAppUpdaterPlatform {
+     ): Result<String> = withContext(Dispatchers.IO) {
+         runCatching {
+             val context = requireContext()
+-            val safeName = assetName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+-            val destination = File(File(context.cacheDir, "updates"), safeName)
+-            destination.parentFile?.mkdirs()
+-            if (destination.exists()) {
+-                destination.delete()
+-            }
+-
+-            val request = Request.Builder()
+-                .url(assetUrl)
+-                .build()
++            val tag = assetName.removePrefix("NuvioFold-").removeSuffix("-arm64-v8a.apk")
++            require(FoldUpdateFeed.accepts(tag, assetName, assetUrl)) { "Unexpected update URL." }
++            val dir = File(context.cacheDir, "updates")
++            check(dir.isDirectory || dir.mkdirs())
++            val destination = File(dir, assetName)
++            if (destination.isFile && runCatching {
++                    FoldInstallGuard.verify(context, destination, tag)
++                }.isSuccess) return@runCatching destination.absolutePath
++
++            val temp = File.createTempFile("download-", ".apk", dir)
++            try {
++                val request = Request.Builder()
++                    .url(assetUrl)
++                    .build()
+ 
+-            httpClient.newCall(request).execute().use { response ->
+-                if (!response.isSuccessful) {
+-                    error(runBlocking { getString(Res.string.updates_download_failed_http, response.code) })
+-                }
++                httpClient.newCall(request).execute().use { response ->
++                    if (!response.isSuccessful) {
++                        error(runBlocking { getString(Res.string.updates_download_failed_http, response.code) })
++                    }
+ 
+-                val body = response.body ?: error(runBlocking { getString(Res.string.updates_empty_download_body) })
+-                val totalBytes = body.contentLength().takeIf { it > 0L }
+-                body.byteStream().use { input ->
+-                    FileOutputStream(destination).use { output ->
+-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+-                        var downloadedBytes = 0L
+-                        while (true) {
+-                            currentCoroutineContext().ensureActive()
+-                            val read = input.read(buffer)
+-                            currentCoroutineContext().ensureActive()
+-                            if (read <= 0) break
+-                            output.write(buffer, 0, read)
+-                            downloadedBytes += read
+-                            onProgress(downloadedBytes, totalBytes)
++                    val body = response.body ?: error(runBlocking { getString(Res.string.updates_empty_download_body) })
++                    val totalBytes = body.contentLength().takeIf { it > 0L }
++                    body.byteStream().use { input ->
++                        FileOutputStream(temp).use { output ->
++                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
++                            var downloadedBytes = 0L
++                            while (true) {
++                                currentCoroutineContext().ensureActive()
++                                val read = input.read(buffer)
++                                currentCoroutineContext().ensureActive()
++                                if (read <= 0) break
++                                require(downloadedBytes + read <= FoldUpdateFeed.LIMIT) { "APK too large." }
++                                output.write(buffer, 0, read)
++                                downloadedBytes += read
++                                onProgress(downloadedBytes, totalBytes)
++                            }
++                            require(totalBytes == null || totalBytes == downloadedBytes) { "Incomplete update." }
++                            output.flush()
+                         }
+-                        output.flush()
+                     }
+                 }
+-            }
+ 
++                currentCoroutineContext().ensureActive()
++                FoldInstallGuard.verify(context, temp, tag)
++                currentCoroutineContext().ensureActive()
++                check(temp.renameTo(destination)) { "Could not save verified update." }
++                dir.listFiles()?.filter { it != destination && it.name.startsWith("NuvioFold-") &&
++                    it.name.endsWith("-arm64-v8a.apk") }?.forEach { it.delete() }
++            } finally {
++                temp.delete()
++            }
+             destination.absolutePath
+         }
+     }
+diff --git a/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/FoldInstallGuard.kt b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/FoldInstallGuard.kt
+new file mode 100644
+index 0000000..9b5e14c
+--- /dev/null
++++ b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/FoldInstallGuard.kt
+@@ -0,0 +1,48 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.updater
++
++import android.content.Context
++import android.content.pm.ApplicationInfo
++import android.content.pm.PackageInfo
++import android.content.pm.PackageManager
++import android.net.ConnectivityManager
++import android.net.NetworkCapabilities
++import android.os.Build
++import java.io.File
++import java.security.MessageDigest
++
++@Suppress("DEPRECATION")
++internal object FoldInstallGuard {
++    private const val PACKAGE = "com.nuviofold.lab"
++
++    fun unmetered(context: Context): Boolean = try {
++        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
++        val network = manager.getNetworkCapabilities(manager.activeNetwork)
++        !manager.isActiveNetworkMetered &&
++            network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true &&
++            network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
++    } catch (_: SecurityException) {
++        false
++    }
++
++    private fun PackageInfo.signer(): String {
++        val list = if (Build.VERSION.SDK_INT >= 28) signingInfo?.apkContentsSigners else signatures
++        val cert = requireNotNull(list?.singleOrNull()) { "Cannot verify the APK signer." }
++        return MessageDigest.getInstance("SHA-256").digest(cert.toByteArray())
++            .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
++    }
++
++    private fun PackageInfo.code() = if (Build.VERSION.SDK_INT >= 28) longVersionCode else versionCode.toLong()
++
++    fun verify(context: Context, apk: File, expected: String) {
++        val pm = context.packageManager
++        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
++        val current = pm.getPackageInfo(context.packageName, flags)
++        val incoming = requireNotNull(pm.getPackageArchiveInfo(apk.absolutePath, flags)) { "Invalid APK." }
++        require(current.packageName == PACKAGE && incoming.packageName == PACKAGE) { "Wrong app." }
++        require(incoming.versionName == expected && incoming.code() > current.code() &&
++            VersionUtils.isRemoteNewer(expected, current.versionName.orEmpty())) { "Update version mismatch." }
++        require((requireNotNull(incoming.applicationInfo).flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0)
++        require(current.signer() == incoming.signer()) { "Unexpected APK signer." }
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/FoldPosture.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/FoldPosture.kt
+new file mode 100644
+index 0000000..d509df2
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/FoldPosture.kt
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.platform.LocalDensity
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import androidx.window.layout.FoldingFeature
++import androidx.window.layout.WindowInfoTracker
++import androidx.window.layout.WindowLayoutInfo
++import com.nuvio.app.core.ui.Fold
++
++/** Supply the existing player with window-relative hinge edges in tabletop posture. */
++@Composable
++internal fun rememberTabletopFold(activity: MainActivity): Fold? {
++    val layoutFlow = remember(activity) {
++        WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity)
++    }
++    val layout: WindowLayoutInfo? = layoutFlow.collectAsStateWithLifecycle(initialValue = null).value
++    val density = LocalDensity.current
++    val hinge = layout?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
++        it.state == FoldingFeature.State.HALF_OPENED &&
++            it.orientation == FoldingFeature.Orientation.HORIZONTAL
++    } ?: return null
++
++    val edges = hinge.bounds
++    val height = activity.window.decorView.height
++    if (edges.top <= 0 || (height > 0 && edges.bottom >= height)) return null
++    return with(density) { Fold(edges.top.toDp(), edges.bottom.toDp()) }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+index 804f46b..1cd9c18 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+@@ -175,6 +175,7 @@ open class MainActivity : AppCompatActivity() {
+         setContent {
+             CompositionLocalProvider(
+                 LocalLaunchAnimationLoading provides { loadingAnimation = it },
++                com.nuvio.app.core.ui.LocalFold provides rememberTabletopFold(this@MainActivity),
+                 LocalLaunchIcon provides launchIcon,
+             ) {
+                 App()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt
+index 2a870d1..685b170 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt
+@@ -132,6 +132,12 @@ class AppUpdaterController internal constructor(
+                     )
+                 }
+ 
++                // Prefetch at startup only. The install action remains a user decision.
++                if (!force && shouldShowDialog && _uiState.value.downloadedApkPath == null &&
++                    FoldUpdateFeed.unmetered()) {
++                    startDownload(automatic = true)
++                }
++
+                 if (showNoUpdateFeedback && !remoteNewer) {
+                     NuvioToastController.show(noUpdateMessage(channel))
+                 }
+@@ -188,7 +194,9 @@ class AppUpdaterController internal constructor(
+         dismissDialog()
+     }
+ 
+-    fun downloadUpdate() {
++    fun downloadUpdate() = startDownload(automatic = false)
++
++    private fun startDownload(automatic: Boolean) {
+         if (_uiState.value.isDownloading) return
+         val update = _uiState.value.update ?: return
+         if (_uiState.value.isDebugTest) {
+@@ -210,11 +218,16 @@ class AppUpdaterController internal constructor(
+                 )
+             }
+ 
++            var nextNetworkCheck = 0L
+             val result = AppUpdaterPlatform.downloadApk(
+                 assetUrl = update.assetUrl,
+                 assetName = update.assetName,
+             ) { downloadedBytes, totalBytes ->
+                 downloadContext.ensureActive()
++                if (automatic && downloadedBytes >= nextNetworkCheck) {
++                    check(FoldUpdateFeed.unmetered()) { "Automatic download stopped. Retry when connected." }
++                    nextNetworkCheck = downloadedBytes + 1024L * 1024L
++                }
+                 val progress = if (totalBytes != null && totalBytes > 0L) {
+                     (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                 } else {
+@@ -235,7 +248,7 @@ class AppUpdaterController internal constructor(
+                         errorMessage = null,
+                     )
+                 }
+-                installDownloadedUpdate()
++                if (!automatic) installDownloadedUpdate()
+             }.onFailure { error ->
+                 _uiState.update { state ->
+                     state.copy(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt
+index f90e8fe..b4b4b5b 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt
+@@ -27,6 +27,7 @@ internal data class GitHubAssetDto(
+     @SerialName("browser_download_url") val browserDownloadUrl: String,
+     val size: Long? = null,
+     @SerialName("content_type") val contentType: String? = null,
++    val state: String? = null,
+ )
+ 
+ internal class NoChannelReleaseException : IllegalStateException()
+@@ -40,10 +41,10 @@ internal object AppUpdaterRepository {
+     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
+         val response = httpRequestRaw(
+             method = "GET",
+-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
++            url = FoldUpdateFeed.API + releasePath(channel),
+             headers = mapOf(
+                 "Accept" to "application/vnd.github+json",
+-                "User-Agent" to "NuvioMobile",
++                "User-Agent" to "NuvioFold",
+             ),
+             body = "",
+         )
+@@ -52,7 +53,7 @@ internal object AppUpdaterRepository {
+         if (response.status !in 200..299) {
+             error(getString(Res.string.updates_github_api_error, response.status))
+         }
+-        selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
++        FoldUpdateFeed.select(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
+             ?: throw NoChannelReleaseException()
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/FoldUpdateFeed.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/FoldUpdateFeed.kt
+new file mode 100644
+index 0000000..4d81aa2
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/FoldUpdateFeed.kt
+@@ -0,0 +1,47 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.updater
++
++import kotlinx.serialization.json.Json
++
++internal object FoldUpdateFeed {
++    const val API = "https://api.github.com/repos/FateChopper/NuvioFold/"
++    const val LIMIT = 256L * 1024 * 1024
++    private const val RELEASES = "https://github.com/FateChopper/NuvioFold/releases"
++    private const val N = "(?:0|[1-9][0-9]{0,7})"
++    private val version = Regex("$N\\.$N\\.$N(?:-beta\\.[1-9][0-9]{0,7})?")
++    private val json = Json { ignoreUnknownKeys = true }
++
++    // The Android Full initializer installs this check. Other targets never prefetch.
++    var unmetered: () -> Boolean = { false }
++
++    fun fileName(tag: String) = "NuvioFold-$tag-arm64-v8a.apk"
++
++    fun accepts(tag: String, name: String, url: String): Boolean =
++        version.matches(tag) && name == fileName(tag) &&
++            url == "$RELEASES/download/$tag/$name"
++
++    fun select(body: String, channel: UpdateChannel, abis: List<String>): AppUpdate? {
++        if ("arm64-v8a" !in abis) return null
++        val rows = when (channel) {
++            UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(body))
++            UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(body)
++        }
++        return ReleaseSelector.eligibleReleases(rows, channel).firstNotNullOfOrNull { release ->
++            val tag = release.tagName ?: return@firstNotNullOfOrNull null
++            if (release.prerelease != tag.contains("-beta.")) return@firstNotNullOfOrNull null
++            val apk = release.assets.singleOrNull {
++                it.state == "uploaded" && (it.size ?: 0L) in 1L..LIMIT &&
++                    accepts(tag, it.name, it.browserDownloadUrl)
++            } ?: return@firstNotNullOfOrNull null
++            AppUpdate(
++                tag = tag,
++                title = release.name?.takeIf { it.isNotBlank() } ?: tag,
++                notes = release.body.orEmpty(),
++                releaseUrl = "$RELEASES/tag/$tag",
++                assetName = apk.name,
++                assetUrl = apk.browserDownloadUrl,
++                assetSizeBytes = apk.size,
++            )
++        }
++    }
++}
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/FoldUpdateFeedTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/FoldUpdateFeedTest.kt
+new file mode 100644
+index 0000000..52bc522
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/FoldUpdateFeedTest.kt
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.updater
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++class FoldUpdateFeedTest {
++    private val arm = listOf("arm64-v8a")
++    private fun row(tag: String): String {
++        val name = FoldUpdateFeed.fileName(tag)
++        val url = "https://github.com/FateChopper/NuvioFold/releases/download/$tag/$name"
++        return """{"tag_name":"$tag","draft":false,"prerelease":${tag.contains('-')},
++            "assets":[{"state":"uploaded","size":1234,"name":"$name","browser_download_url":"$url"}]}"""
++    }
++
++    @Test fun channelAndVersion() {
++        val beta = row("1.1.0-beta.10")
++        assertNull(FoldUpdateFeed.select(beta, UpdateChannel.STABLE, arm))
++        val list = """[${row("1.1.0-beta.9")},$beta,${row("1.2.0-alpha.1")}]"""
++        assertEquals("1.1.0-beta.10", FoldUpdateFeed.select(list, UpdateChannel.BETA, arm)?.tag)
++        assertEquals("1.1.0", FoldUpdateFeed.select(row("1.1.0"), UpdateChannel.STABLE, arm)?.tag)
++        assertNull(FoldUpdateFeed.select("[]", UpdateChannel.BETA, arm))
++    }
++
++    @Test fun rejectIncompatibleOrIncompleteAssets() {
++        val good = row("1.1.1")
++        assertNull(FoldUpdateFeed.select(good, UpdateChannel.STABLE, listOf("x86_64")))
++        for (bad in listOf(good.replace("github.com", "example.com"), good.replace("uploaded", "new"),
++            good.replace("1234", "0"), good.replace("1234", "268435457"), good.replace("arm64", "x86"),
++            good.replace("draft\":false", "draft\":true"), row("1.01.1"), row("v1.1.1"))) {
++            assertNull(FoldUpdateFeed.select(bad, UpdateChannel.STABLE, arm))
++        }
++    }
++}
+diff --git a/iosApp/Configuration/Version.xcconfig b/iosApp/Configuration/Version.xcconfig
+index 276b019..2b4dbbe 100644
+--- a/iosApp/Configuration/Version.xcconfig
++++ b/iosApp/Configuration/Version.xcconfig
+@@ -1,2 +1,2 @@
+-CURRENT_PROJECT_VERSION=167
+-MARKETING_VERSION=1.1.0-beta.9
++CURRENT_PROJECT_VERSION=168
++MARKETING_VERSION=1.2.0-alpha.1

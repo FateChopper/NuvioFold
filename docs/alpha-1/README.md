@@ -1,6 +1,6 @@
 # Nuvio Fold Alpha 1 for Android
 
-**[Download Nuvio Fold Lab for ARM64](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk)** · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256) · [Android screenshot](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Android.png) · [Complete Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip)
+**[Download Nuvio Fold Lab for ARM64](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk)** · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256) · [Android screenshot](https://github.com/FateChopper/NuvioFold/blob/main/docs/alpha-1/welcome.png) · [Complete Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip)
 
 This independent build of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile/tree/451f164b350b9d0151ae31ec078661b47876b1e6) includes its home screen, accounts, add-ons, library and player. Nuvio's authentication service accepted the public client settings and reported that email sign-in is enabled. The test used no personal credentials. On supported devices, a horizontal half-open hinge activates the player's tabletop layout.
 
