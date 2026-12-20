@@ -26,10 +26,11 @@ jobs:
       - name: Prepare Android toolchain
         run: |
           df -h .
+          ls "$ANDROID_HOME/platforms"
           export JAVA_HOME="$JAVA_HOME_21_X64"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'platforms;android-37' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
       - uses: gradle/actions/setup-gradle@v4
       - name: Build signed Nuvio Mobile with Fold support
         run: bash build-nuvio.sh
