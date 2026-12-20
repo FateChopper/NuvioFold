@@ -1,0 +1,60 @@
+name: Build Android Alpha 1
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-alpha.yml']
+permissions:
+  contents: read
+concurrency: nuvio-fold-alpha-1
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'FateChopper/NuvioFold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, sign and verify Alpha 1
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash build-alpha.sh
+          git archive --format=zip --prefix=NuvioFold-Android-Alpha-1/ --output=dist/NuvioFold-Android-Alpha-1-source.zip HEAD AndroidManifest.xml MainActivity.java PlayerActivity.java fold_mark.xml build-alpha.sh test-alpha.sh ANDROID-ALPHA.md LICENSE .github/workflows/android-alpha.yml
+      - name: Install and launch on Android 15
+        run: |
+          if test -r /dev/kvm && test -w /dev/kvm; then
+            bash test-alpha.sh
+          else
+            sudo -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash test-alpha.sh
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-alpha-1
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+  attach:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-alpha-1
+      - name: Attach signed installer and source to the existing preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FateChopper/NuvioFold
+          sha256sum -c NuvioFold-Alpha-1.apk.sha256
+          gh release view alpha-1 -R "$repo" --json isPrerelease,assets | jq -e '.isPrerelease and ([.assets[].name | select(endswith(".apk"))] | length == 0)'
+          gh release upload alpha-1 -R "$repo" NuvioFold-Android-Alpha-1-source.zip NuvioFold-Alpha-1.apk.sha256 Alpha-1-Android.png NuvioFold-Alpha-1.apk
+          mkdir public-copy
+          cd public-copy
+          curl --fail --location --retry 3 --retry-all-errors -o NuvioFold-Alpha-1.apk https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Alpha-1.apk
+          sha256sum -c ../NuvioFold-Alpha-1.apk.sha256
