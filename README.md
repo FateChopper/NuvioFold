@@ -10,6 +10,20 @@ Open a video on your device, then switch layouts while it plays. Open uses the f
 
 This release includes the browser player and Android source patches. It has no APK, account sync or live sign-in. Keep any existing installation. The Android work starts from the public upstream base and does not restore all earlier Fold features.
 
+## Release checklist
+
+Every new alpha, beta and stable release must include a signed, installable Android APK as a direct GitHub release asset. Keep the release in draft until the matching APK is ready. Source ZIPs and browser previews may accompany it. Alpha 1 predates this rule.
+
+1. Test the exact build on Android. Check that it installs, opens and plays a video. For updates, test installation over the previous version.
+2. Create a GitHub draft. Use the version name as the tag and mark alphas and betas as prereleases. Attach `NuvioFold-<tag>-arm64-v8a.apk` directly alongside the corresponding source.
+3. With Python 3, GitHub CLI, `apksigner` and `apkanalyzer` on PATH, run the check below. Substitute the actual tag, path and last published version code.
+
+```sh
+python3 release_apk.py 1.2.0-alpha.2 NuvioFold-1.2.0-alpha.2-arm64-v8a.apk --previous-code 167
+```
+
+The check verifies the original production package, signer, version, ARM64 support and uploaded file digest. It leaves the release in draft by default. For an approved release, repeat with `--publish` to publish and verify the public download. Share the printed APK link. If the final download check fails, inspect the published release before retrying. The script cannot block manual publication through GitHub's web interface.
+
 ## Android development
 
 The patches target [NuvioMedia/NuvioMobile at 451f164](https://github.com/NuvioMedia/NuvioMobile/tree/451f164b350b9d0151ae31ec078661b47876b1e6). Use a clean checkout. The lab patch gives the debug app the separate ID `com.nuviofold.lab.debug`. Keep the lab build separate from production.
@@ -30,7 +44,7 @@ Use upstream Android build prerequisites and [client settings](https://github.co
 
 The updater patch connects the Full variant to this repository. It uses the existing startup check, skips ignored releases, and stages newer matching packages on unmetered networks. Installation requires an explicit action and Android approval. The production guard requires the original package, release certificate and a higher version code. Debug builds do not auto-update. The lab cannot replace the original app.
 
-Stable uses tags like `1.2.0`. Beta also accepts prereleases like `1.2.0-beta.1`. Android releases need an uploaded `NuvioFold-<tag>-arm64-v8a.apk` with the matching tag and version name. The web player and source releases are excluded. Check selection rules with `node check.cjs`.
+Stable uses tags like `1.2.0`. Beta also accepts prereleases like `1.2.0-beta.1`. Android releases need an uploaded `NuvioFold-<tag>-arm64-v8a.apk` with the matching tag and version name. Alpha builds stay out of both in-app update channels. Check selection rules with `node check.cjs`.
 
 ### Player components
 
