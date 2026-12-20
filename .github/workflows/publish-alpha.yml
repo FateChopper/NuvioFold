@@ -51,3 +51,16 @@ jobs:
           args=()
           if test "$PUBLISH" = true; then args+=(--publish); fi
           python3 tools/publish_alpha.py "${args[@]}"
+      - name: Fetch emulator screenshots from this exact build
+        if: inputs.publish
+        uses: actions/download-artifact@v7
+        with:
+          name: mobile-screen
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: screenshots
+      - name: Archive the clean emulator screens in the public documentation
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/document_screens.py
