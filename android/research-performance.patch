@@ -1,0 +1,59 @@
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
+@@ -179,18 +179,19 @@
+     val effectiveWatchProgressSource = watchProgressUiState.source
+     val cloudLibraryUiState by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
+     val networkStatusUiState by NetworkStatusRepository.uiState.collectAsStateWithLifecycle()
+-    val trackingSettingsUiState by remember {
+-        TrackingSettingsRepository.ensureLoaded()
+-        TrackingSettingsRepository.uiState
+-    }.collectAsStateWithLifecycle()
+-    val accountRewatchRuns = SimklSyncRepository.state.collectAsStateWithLifecycle().value.snapshot.rewatchRuns
+-    val optimisticRewatchRuns by ContinueWatchingRewatchMarks.state.collectAsStateWithLifecycle()
+-    val simklRewatchRuns = remember(accountRewatchRuns, optimisticRewatchRuns) {
+-        mergeOptimisticRewatchRuns(
+-            accountRewatchRuns,
+-            optimisticRewatchRuns.forProfile(ProfileRepository.activeProfileId),
+-        )
+-    }
++    val continueWatchingDaysCap by remember {
++        TrackingSettingsRepository.ensureLoaded()
++        TrackingSettingsRepository.uiState
++    }.collectMappedAsState { it.continueWatchingDaysCap }
++    val activeProfileId by ProfileRepository.state.collectMappedAsState { it.activeProfile?.profileIndex ?: 1 }
++    val accountRewatchRuns by SimklSyncRepository.state.collectMappedAsState { it.snapshot.rewatchRuns }
++    val optimisticRewatchRuns by ContinueWatchingRewatchMarks.state.collectAsStateWithLifecycle()
++    val simklRewatchRuns = remember(activeProfileId, accountRewatchRuns, optimisticRewatchRuns) {
++        mergeOptimisticRewatchRuns(
++            accountRewatchRuns,
++            optimisticRewatchRuns.forProfile(activeProfileId),
++        )
++    }
+     var observedOfflineState by remember { mutableStateOf(false) }
+ 
+     ScreenActivityEffect(scrollToTopRequests) { active ->
+@@ -227,10 +228,10 @@
+     }
+     val continueWatchingCutoffEpochMs = remember(
+         effectiveWatchProgressSource,
+-        trackingSettingsUiState.continueWatchingDaysCap,
+-    ) {
+-        WatchProgressRepository.activeProviderContinueWatchingCutoffEpochMs(
+-            daysCap = trackingSettingsUiState.continueWatchingDaysCap,
++        continueWatchingDaysCap,
++    ) {
++        WatchProgressRepository.activeProviderContinueWatchingCutoffEpochMs(
++            daysCap = continueWatchingDaysCap,
+             nowEpochMs = WatchProgressClock.nowEpochMs(),
+         )
+     }
+@@ -357,8 +358,6 @@
+             candidate.content.id !in nextUpSuppressedSeriesIds
+         }
+     }
+-    val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
+-    val activeProfileId = profileState.activeProfile?.profileIndex ?: 1
+     val cwCacheGeneration by ContinueWatchingEnrichmentCache.generation.collectAsStateWithLifecycle()
+     var hasUserScrolledContinueWatching by remember(activeProfileId) { mutableStateOf(false) }
+     var hasUserScrolledUpcoming by remember(activeProfileId) { mutableStateOf(false) }

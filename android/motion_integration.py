@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Wire the browser refresh hint into a pinned Android Nuvio Mobile checkout."""
+from pathlib import Path
+from shutil import copyfile
+from sys import argv
+
+src = Path(argv[1]) / 'composeApp/src/androidMain/kotlin/com/nuvio/app'
+activity = src / 'MainActivity.kt'
+player = src / 'features/player/PlayerPlatformEffects.android.kt'
+main = activity.read_text()
+effects = player.read_text()
+
+def insert_once(text, anchor, replacement):
+    if text.count(anchor) != 1:
+        raise SystemExit('Unexpected Nuvio integration point: ' + anchor)
+    return text.replace(anchor, replacement)
+
+if 'adaptiveRefresh' in main or 'adaptiveRefresh' in effects:
+    raise SystemExit('Motion integration already present')
+anchor = 'open class MainActivity : AppCompatActivity() {'
+main = insert_once(main, anchor, anchor + """
+    internal val adaptiveRefresh by lazy(LazyThreadSafetyMode.NONE) { AdaptiveRefresh(this) }
+
+    override fun onResume() {
+        super.onResume()
+        adaptiveRefresh.resume()
+    }
+
+    override fun onPause() {
+        adaptiveRefresh.pause()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        adaptiveRefresh.focusChanged(hasFocus)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        adaptiveRefresh.refreshDisplay()
+        adaptiveRefresh.interaction()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        adaptiveRefresh.interaction()
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_MOVE) adaptiveRefresh.interaction()
+        return super.dispatchTouchEvent(event)
+    }
+""")
+anchor = '        PlayerPictureInPictureManager.onPictureInPictureModeChanged(this, isInPictureInPictureMode)'
+main = insert_once(main, anchor, anchor + '\n        if (isInPictureInPictureMode) adaptiveRefresh.focusChanged(false)')
+anchor = """    DisposableEffect(activity) {
+        onDispose {
+            PlayerPictureInPictureManager.clearSession(activity)
+        }
+    }"""
+effects = insert_once(effects, anchor, """    DisposableEffect(activity) {
+        val refresh = (activity as? com.nuvio.app.MainActivity)?.adaptiveRefresh
+        refresh?.startPlayer()
+        onDispose {
+            PlayerPictureInPictureManager.clearSession(activity)
+            refresh?.finishPlayer()
+        }
+    }""")
+copyfile(Path(__file__).with_name('AdaptiveRefresh.kt'), src / 'AdaptiveRefresh.kt')
+activity.write_text(main)
+player.write_text(effects)

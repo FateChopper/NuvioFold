@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Fold navigation and motion controls for the pinned Android app."""
+from pathlib import Path
+from sys import argv
+from shutil import copyfile
+root = Path(argv[1]) / "composeApp/src"
+common = root/"commonMain/kotlin/com/nuvio/app"
+android = root/"androidMain/kotlin/com/nuvio/app"
+
+def edit(file, old, new):
+    text=file.read_text()
+    if text.count(old)!=1:
+        raise ValueError(f'{file} expected one occurrence of {old[:55]}')
+    file.write_text(text.replace(old,new))
+
+copyfile(Path(__file__).with_name('FoldOptions.kt'),common/'FoldOptions.kt')
+activity=android/'MainActivity.kt'
+anchor='        ThemeSettingsStorage.initialize(applicationContext)'
+edit(activity,anchor,'''        val foldPrefs = applicationContext.getSharedPreferences("fold_motion", 0)
+        FoldOptions.attach(
+            read = { key, initial -> foldPrefs.getBoolean(key, initial) },
+            write = { key, value -> foldPrefs.edit().putBoolean(key, value).apply() },
+        )
+'''+anchor)
+appearance=common/'features/settings/AppearanceSettingsPage.kt'
+edit(appearance,'package com.nuvio.app.features.settings','package com.nuvio.app.features.settings\n\nimport com.nuvio.app.FoldOptions')
+anchor='        var showLanguageSheet by remember { mutableStateOf(false) }'
+edit(appearance,anchor,'''        if (FoldOptions.available) {
+            SettingsSection(title = "Fold & motion", isTablet = isTablet) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsSwitchRow(
+                        title = "Smooth browsing",
+                        description = "Request up to 120 Hz while scrolling and switching tabs. Follows your display and battery settings.",
+                        checked = FoldOptions.boost,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("boost", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Animate tab changes",
+                        description = "Slide between Home, Search, Library and Profile.",
+                        checked = FoldOptions.motion,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("motion", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Bottom navigation on wide screens",
+                        description = "Keep the floating bar within thumb reach when unfolded.",
+                        checked = FoldOptions.bottom,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("bottom", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Solid navigation bar",
+                        description = "Skip background blur and glow on the floating bar.",
+                        checked = FoldOptions.solid,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("solid", it) },
+                    )
+                }
+            }
+        }
+    }
+    item {
+'''+anchor)
+tabs=common/'MainTabsDestination.kt'
+edit(tabs,'import androidx.compose.foundation.layout.statusBars','import androidx.compose.foundation.layout.statusBars\nimport com.nuvio.app.core.ui.floatingNavigationBarPadding')
+edit(tabs,'        val tabActions = remember(actions, isTabletLayout)', '''        val bottomDock = isTabletLayout && FoldOptions.bottom
+        val solidDock = FoldOptions.solid
+        val tabActions = remember(actions, isTabletLayout)''')
+edit(tabs,'popupBelowAnchor = isTabletLayout,','popupBelowAnchor = isTabletLayout && !bottomDock,')
+edit(tabs,'else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp','else if (bottomDock || (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC)) 72.dp else 0.dp')
+edit(tabs,'if (isTabletLayout || navBarStyleSetting != NavBarStyle.CLASSIC) Modifier.hazeSource','if (!solidDock && (isTabletLayout || navBarStyleSetting != NavBarStyle.CLASSIC)) Modifier.hazeSource')
+edit(tabs,'Modifier.align(Alignment.TopCenter).widthIn(max = 416.dp)','Modifier.align(if (bottomDock) Alignment.BottomCenter else Alignment.TopCenter).widthIn(max = 460.dp)')
+edit(tabs,'contentPadding = PaddingValues(\n                            top = WindowInsets.statusBars','contentPadding = if (bottomDock) floatingNavigationBarPadding() else PaddingValues(\n                            top = WindowInsets.statusBars')
+nav=android/'core/ui/FloatingNavigationBar.android.kt'
+edit(nav,'package com.nuvio.app.core.ui','package com.nuvio.app.core.ui\n\nimport com.nuvio.app.FoldOptions')
+if 'import androidx.compose.foundation.background\n' not in nav.read_text():
+    edit(nav,'import com.nuvio.app.FoldOptions','import com.nuvio.app.FoldOptions\nimport androidx.compose.foundation.background')
+edit(nav,'    val showGlow = !floatingNavigationGlowSupported || glowEnabled','    val solid = FoldOptions.solid\n    val showGlow = !solid && (!floatingNavigationGlowSupported || glowEnabled)')
+edit(nav,'drawJellyGlow(motion.frame,','if (!solid) drawJellyGlow(motion.frame,')
+edit(nav,'                            GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)','''                            if (solid) {
+                                Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface))
+                            } else {
+                                GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)
+                            }''')
+edit(nav,'tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)','tween(210, easing = NuvioTokens.Motion.standard)')
+host=common/'RootTabHost.kt'
+edit(host,'package com.nuvio.app','''package com.nuvio.app
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp''')
+edit(host,'        SideEffect { visitedTabs += selectedTab }','''        val previousTab = remember { arrayOf(selectedTab) }
+        val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+        val direction = remember(selectedTab) { selectedTab.ordinal.compareTo(previousTab[0].ordinal) }
+        val animate = FoldOptions.motion && direction != 0
+        // Only measure the incoming pane. Read progress during drawing, never in composition.
+        val arrival = remember(selectedTab) { Animatable(if (animate && hostActive) 0f else 1f) }
+        LaunchedEffect(arrival, animate, hostActive) {
+            if (!hostActive || !animate) arrival.snapTo(1f)
+            else if (arrival.value < 1f) arrival.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+        }
+        SideEffect {
+            visitedTabs += selectedTab
+            previousTab[0] = selectedTab
+        }''')
+edit(host,'                            stateHolder = tabStateHolder,','''                            stateHolder = tabStateHolder,
+                            enterLayer = if (tab == selectedTab && animate) {
+                                Modifier.graphicsLayer {
+                                    val remaining = 1f - arrival.value
+                                    translationX = sign * direction * 22.dp.toPx() * remaining
+                                    alpha = 1f - 0.24f * remaining
+                                }
+                            } else Modifier.graphicsLayer(),''')
+edit(host,'    stateHolder: SaveableStateHolder,','    stateHolder: SaveableStateHolder,\n    enterLayer: Modifier,')
+edit(host,'                    .graphicsLayer()\n                    .focusProperties','                    .then(enterLayer)\n                    .focusProperties')

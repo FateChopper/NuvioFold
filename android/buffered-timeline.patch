@@ -1,0 +1,115 @@
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
+@@ -58,6 +58,7 @@
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.material.icons.automirrored.rounded.Toc
+ import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.geometry.CornerRadius
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.Color
+@@ -711,6 +712,7 @@
+         )
+         PlayerSeekBar(
+             durationMs = playbackSnapshot.durationMs,
++            bufferedPositionMs = playbackSnapshot.bufferedPositionMs,
+             displayedPositionMs = displayedPositionMs,
+             metrics = metrics,
+             onScrubChange = onScrubChange,
+@@ -791,6 +793,7 @@
+     onScrubFinished: (Long) -> Unit,
+     modifier: Modifier = Modifier,
+     chapters: List<PlayerChapter> = emptyList(),
++    bufferedPositionMs: Long = 0L,
+ ) {
+     val seekDurationMs = durationMs.coerceAtLeast(1L)
+     val seekDescription = stringResource(Res.string.player_seek_position)
+@@ -807,7 +810,9 @@
+             onValueChange = { value -> onScrubChange(value.toLong()) },
+             onValueChangeFinished = { onScrubFinished(displayedPositionMs.coerceIn(0L, seekDurationMs)) },
+             enabled = durationMs > 0L,
+-            track = { sliderState -> PlayerProgressTrack(sliderState, chapters, durationMs) },
++            track = { sliderState ->
++                PlayerProgressTrack(sliderState, chapters, durationMs, bufferedPositionMs)
++            },
+         )
+         Row(
+             modifier = Modifier
+@@ -823,11 +828,35 @@
+     }
+ }
+ 
++// The player already reports the buffer edge. Only paint the unplayed part,
++// without fetching frames or adding a second slider, timer or player listener.
++private fun Modifier.bufferedAhead(
++    state: SliderState,
++    durationMs: Long,
++    bufferedPositionMs: Long,
++): Modifier {
++    if (durationMs <= 0L || bufferedPositionMs <= 0L) return this
++    val end = bufferedPositionMs.coerceAtMost(durationMs).toFloat() / durationMs
++    return drawWithContent {
++        drawContent()
++        val start = (state.value / durationMs).coerceIn(0f, 1f)
++        if (end <= start) return@drawWithContent
++        val left = if (layoutDirection == LayoutDirection.Rtl) 1f - end else start
++        drawRoundRect(
++            color = Color.White.copy(alpha = 0.32f),
++            topLeft = Offset(size.width * left, 0f),
++            size = Size(size.width * (end - start), size.height),
++            cornerRadius = CornerRadius(size.height / 2f),
++        )
++    }
++}
++
+ @Composable
+ private fun PlayerProgressTrack(
+     sliderState: SliderState,
+     chapters: List<PlayerChapter> = emptyList(),
+     durationMs: Long = 0L,
++    bufferedPositionMs: Long = 0L,
+ ) {
+     val palette = MaterialTheme.themePalette
+     val inactiveTrackColors = SliderDefaults.colors(
+@@ -859,6 +888,7 @@
+     ) {
+         SliderDefaults.Track(
+             sliderState = sliderState,
++            modifier = Modifier.bufferedAhead(sliderState, durationMs, bufferedPositionMs),
+             colors = inactiveTrackColors,
+         )
+         SliderDefaults.Track(
+@@ -944,17 +974,30 @@
+                 .padding(bottom = metrics.sliderBottomOffset),
+         ) {
+             if (useLegacyLayout) {
++                val lockedState = remember(durationMs) { SliderState(trackRange = 0f..durationMs.toFloat()) }
++                lockedState.value = displayedPositionMs.coerceIn(0L, durationMs).toFloat()
+                 Slider(
+                     modifier = Modifier
+                         .fillMaxWidth()
+                         .height(metrics.sliderTouchHeight)
+                         .graphicsLayer(scaleY = metrics.sliderScaleY),
+-                    value = displayedPositionMs.coerceIn(0L, durationMs).toFloat(),
++                    state = lockedState,
+                     onValueChange = {},
+                     onValueChangeFinished = {},
+-                    valueRange = 0f..durationMs.toFloat(),
+                     enabled = false,
+                     colors = sliderColors,
++                    track = { sliderState ->
++                        SliderDefaults.Track(
++                            sliderState = sliderState,
++                            enabled = false,
++                            colors = sliderColors,
++                            modifier = Modifier.bufferedAhead(
++                                sliderState,
++                                playbackSnapshot.durationMs,
++                                playbackSnapshot.bufferedPositionMs,
++                            ),
++                        )
++                    },
+                 )
+                 Row(
+                     modifier = Modifier
