@@ -6,7 +6,7 @@ from time import sleep
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-PACKAGE = 'com.nuviofold.alpha3'
+PACKAGE = 'com.nuviofold.mobile'
 
 
 def adb(*args):
