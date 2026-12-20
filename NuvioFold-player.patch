@@ -1,0 +1,1340 @@
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldMedia3OutputTest.kt
+@@ -0,0 +1,61 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player
++
++import androidx.activity.ComponentActivity
++import androidx.media3.common.MediaItem
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.ExoPlayer
++import androidx.media3.ui.PlayerView
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertSame
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.LooperMode
++
++@UnstableApi
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [35])
++@LooperMode(LooperMode.Mode.PAUSED)
++class FoldMedia3OutputTest {
++    @Test fun movingTheViewKeepsTheSamePlayerAndTimeline() {
++        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
++        val activity = controller.get()
++        val player = ExoPlayer.Builder(activity.applicationContext).build()
++        val output = FoldMedia3Output(player)
++        try {
++            // No network access or prepare. This only exercises the pending timeline.
++            val item = MediaItem.Builder().setMediaId("fixture").setUri("file:///fixture.mp4").build()
++            player.setMediaItem(item, 43_000L)
++            player.setPlaybackSpeed(1.5f)
++            player.playWhenReady = true
++            val cover = PlayerView(activity)
++            val inner = PlayerView(activity)
++            val old = output.attach(cover)
++            val current = output.attach(inner)
++            old.close()
++            assertNull(cover.player)
++            assertSame(player, inner.player)
++            assertTrue(player.playWhenReady)
++            assertEquals(43_000L, player.currentPosition)
++            assertEquals(1.5f, player.playbackParameters.speed, 0f)
++            assertEquals("fixture", player.currentMediaItem?.mediaId)
++            player.pause()
++            current.close()
++            assertNull(inner.player)
++            val back = output.attach(cover)
++            assertSame(player, cover.player)
++            assertEquals(false, player.playWhenReady)
++            assertEquals(43_000L, player.currentPosition)
++            back.close()
++        } finally {
++            output.close()
++            player.release()
++            controller.pause().stop().destroy()
++        }
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldPlayerOrientationTest.kt
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player
++
++import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT as PORTRAIT
++import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE as LANDSCAPE
++import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED as SYSTEM
++import androidx.activity.ComponentActivity
++import androidx.lifecycle.ViewModelProvider
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertSame
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [35])
++class FoldPlayerOrientationTest {
++    @Test fun compactFlatOnly() {
++        assertTrue(FoldRotation.prefersLandscape(599, false, false, false))
++        assertFalse(FoldRotation.prefersLandscape(600, false, false, false))
++        assertFalse(FoldRotation.prefersLandscape(360, null, false, false))
++        assertFalse(FoldRotation.prefersLandscape(360, true, false, false))
++        assertFalse(FoldRotation.prefersLandscape(360, false, true, false))
++        assertFalse(FoldRotation.prefersLandscape(360, false, false, true))
++    }
++
++    @Test fun restoresAfterRecreationWithInheritedRequest() {
++        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
++        try {
++            val first = controller.get()
++            first.requestedOrientation = SYSTEM
++            val cover = FoldRotationWindow(first)
++            cover.attach()
++            cover.update(true)
++            assertEquals(LANDSCAPE, first.requestedOrientation)
++            val owner = ViewModelProvider(first)[FoldRotationOwner::class.java]
++            controller.recreate()
++            val second = controller.get()
++            assertSame(owner, ViewModelProvider(second)[FoldRotationOwner::class.java])
++            // Model an OEM that carries the previous request to the new window.
++            second.requestedOrientation = LANDSCAPE
++            val inner = FoldRotationWindow(second)
++            inner.attach()
++            inner.update(false)
++            cover.detach()
++            assertEquals(SYSTEM, second.requestedOrientation)
++            inner.detach()
++        } finally {
++            controller.pause().stop().destroy()
++        }
++    }
++
++    @Test fun independentWindowAndLaterPreferenceSurviveExit() {
++        val first = Robolectric.buildActivity(ComponentActivity::class.java).setup()
++        val second = Robolectric.buildActivity(ComponentActivity::class.java).setup()
++        try {
++            first.get().requestedOrientation = SYSTEM
++            second.get().requestedOrientation = PORTRAIT
++            val left = FoldRotationWindow(first.get())
++            val right = FoldRotationWindow(second.get())
++            left.attach()
++            right.attach()
++            left.update(true)
++            right.update(true)
++            first.get().requestedOrientation = PORTRAIT
++            left.detach()
++            left.detach()
++            assertEquals(PORTRAIT, first.get().requestedOrientation)
++            assertEquals(LANDSCAPE, second.get().requestedOrientation)
++            right.detach()
++            assertEquals(PORTRAIT, second.get().requestedOrientation)
++        } finally {
++            second.pause().stop().destroy()
++            first.pause().stop().destroy()
++        }
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/java/com/nuvio/app/features/player/FoldRotation.java
+@@ -0,0 +1,101 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import java.util.Objects;
++
++/**
++ * Keep one instance in the activity's ViewModelStore. UI thread only.
++ * A binding lives in the composition. Only integers and an opaque generation
++ * token survive recreation, never an Activity, view or lambda.
++ */
++public final class FoldRotation {
++    public interface Host {
++        int current();
++        void request(int orientation);
++    }
++
++    private final int landscape;
++    private Object latest;
++    private Integer original;
++
++    public FoldRotation(int landscape) {
++        this.landscape = landscape;
++    }
++
++    public static boolean prefersLandscape(int smallestWidthDp, Boolean halfOpened,
++                                           boolean multiWindow, boolean pip) {
++        return smallestWidthDp > 0 && smallestWidthDp < 600
++                && Boolean.FALSE.equals(halfOpened) && !multiWindow && !pip;
++    }
++
++    /** Bind once per composition, independently of the current posture. */
++    public Binding bind(Host host) {
++        Objects.requireNonNull(host);
++        Object token = new Object();
++        latest = token;
++        return new Binding(token, host);
++    }
++
++    private void apply(Host host, boolean preferLandscape) {
++        if (!preferLandscape) {
++            restore(host);
++            return;
++        }
++        int now = host.current();
++        if (now == landscape) return;
++        // Reapply only if the new Activity reset to its pre-player value.
++        if (original != null && original != now) {
++            original = null;
++            return;
++        }
++        original = now;
++        if (!write(host, landscape)) original = null;
++    }
++
++    private boolean write(Host host, int value) {
++        try {
++            host.request(value);
++            return true;
++        } catch (IllegalStateException | SecurityException unsupportedWindow) {
++            // Some hosts reject orientation changes. Let Android manage rotation.
++            return false;
++        }
++    }
++
++    private void restore(Host host) {
++        if (original == null) return;
++        if (host.current() != landscape) {
++            original = null;
++            return;
++        }
++        // Some platforms silently ignore a request. Keep the saved value until
++        // readback confirms the change. Retry only on a new transition or exit.
++        if (write(host, original) && host.current() != landscape) original = null;
++    }
++
++    public final class Binding {
++        private final Object token;
++        private Host host;
++        private Boolean preferred;
++
++        private Binding(Object token, Host host) {
++            this.token = token;
++            this.host = host;
++        }
++
++        /** Recomposition and superseded Activities must never issue extra requests. */
++        public void setPreferred(boolean enabled) {
++            if (host == null || latest != token || (preferred != null && preferred == enabled)) return;
++            preferred = enabled;
++            apply(host, enabled);
++        }
++
++        public void dispose(boolean changingConfigurations) {
++            Host old = host;
++            host = null;
++            if (old == null || latest != token) return;
++            latest = null;
++            if (!changingConfigurations) restore(old);
++        }
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/java/com/nuvio/app/features/player/FoldSeekPreview.java
+@@ -0,0 +1,118 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++/**
++ * Coordinates seek previews for a single player. Serialize all calls on the UI
++ * thread. Read frame() after a move, completion or stop to update the overlay.
++ * The caller owns decoding and scheduling. This class never seeks the player.
++ */
++public final class FoldSeekPreview<T> {
++    /** A unique completion token. Use the exact source identified by assetId. */
++    public static final class Request {
++        public final String assetId;
++        public final long positionMs;
++        private final Object gesture;
++
++        private Request(String assetId, long positionMs, Object gesture) {
++            this.assetId = assetId;
++            this.positionMs = positionMs;
++            this.gesture = gesture;
++        }
++    }
++
++    private final long bucketMs;
++    private final long minIntervalMs;
++    private long lastStartMs = -1;
++    private Request inFlight;
++    private Object gesture;
++    private String assetId;
++    private long durationMs;
++    private long targetMs = -1;
++    private boolean pending;
++    private T frame;
++
++    public FoldSeekPreview(long bucketMs, long minIntervalMs) {
++        if (bucketMs <= 0 || minIntervalMs < 0) {
++            throw new IllegalArgumentException("Expected positive bucket and nonnegative interval");
++        }
++        this.bucketMs = bucketMs;
++        this.minIntervalMs = minIntervalMs;
++    }
++
++    /** Start a fresh gesture, including when scrubbing the same asset again. */
++    public boolean begin(String assetId, long durationMs, boolean seekable,
++                         boolean live, boolean supported) {
++        stop();
++        if (!seekable || live || !supported || durationMs <= 0 ||
++                assetId == null || assetId.trim().isEmpty()) return false;
++        this.assetId = assetId;
++        this.durationMs = durationMs;
++        gesture = new Object();
++        return true;
++    }
++
++    /** Sample the bucket start in [0, durationMs). Discard obsolete pending moves. */
++    public void move(long positionMs) {
++        if (gesture == null) return;
++        long bounded = Math.max(0, Math.min(positionMs, durationMs - 1));
++        long bucket = bounded - bounded % bucketMs;
++        if (targetMs != bucket) {
++            frame = null;
++            targetMs = bucket;
++        }
++        pending = frame == null && !matches(inFlight);
++    }
++
++    private boolean matches(Request request) {
++        return request != null && request.gesture == gesture && request.positionMs == targetMs;
++    }
++
++    /**
++     * Use a nonnegative monotonic clock, e.g. elapsedRealtime(). Return -1 when
++     * no timer is needed, 0 when ready, otherwise the wait until the next poll.
++     */
++    public long delayMs(long nowMs) {
++        if (nowMs < 0) throw new IllegalArgumentException("Negative clock reading");
++        if (!pending || inFlight != null) return -1;
++        if (lastStartMs < 0) return 0;
++        long elapsed = Math.max(0, nowMs - lastStartMs);
++        return Math.max(0, minIntervalMs - elapsed);
++    }
++
++    /** Poll after moves, completions and timer expiry. Only one load may run. */
++    public Request poll(long nowMs) {
++        if (delayMs(nowMs) != 0) return null;
++        pending = false;
++        lastStartMs = nowMs;
++        inFlight = new Request(assetId, targetMs, gesture);
++        return inFlight;
++    }
++
++    /**
++     * Complete every issued request when the loader has actually stopped, even
++     * after cancellation. Pass null for failure. The next move may retry it.
++     * Returns true only when the supplied frame should be displayed.
++     */
++    public boolean complete(Request request, T result) {
++        if (request == null || request != inFlight) return false;
++        inFlight = null;
++        if (result == null || !matches(request)) return false;
++        frame = result;
++        return true;
++    }
++
++    /** Null hides the overlay. */
++    public T frame() {
++        return frame;
++    }
++
++    /** End or cancel the gesture. Keep the loader slot until completion. */
++    public void stop() {
++        gesture = null;
++        assetId = null;
++        durationMs = 0;
++        targetMs = -1;
++        pending = false;
++        frame = null;
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/java/com/nuvio/app/features/player/FoldStoryboard.java
+@@ -0,0 +1,129 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Immutable index for a restricted, single-image-per-cue WebVTT track. */
++public final class FoldStoryboard {
++    private static final int MAX_TEXT = 1 << 20, MAX_LINES = 50000, MAX_CUES = 10000;
++    private static final int MAX_EDGE = 16384;
++    private static final Pattern CLOCK =
++            Pattern.compile("(?:([0-9]{2,3}):)?([0-5][0-9]):([0-5][0-9])\\.([0-9]{3})");
++    private static final Pattern TIMING = Pattern.compile("([0-9:.]+)[ \\t]+-->[ \\t]+([0-9:.]+)");
++    private static final Pattern PART = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9_.-]*");
++    private static final Pattern CROP =
++            Pattern.compile("xywh=([0-9]{1,5}),([0-9]{1,5}),([0-9]{1,5}),([0-9]{1,5})");
++
++    public static final class Cue {
++        public final long startMs, endMs;
++        /** Opaque lookup key for the caller's approved image map. Never resolve as a URI or file. */
++        public final String image;
++        /** A zero width and height mean the full image. Check bounds against the real image too. */
++        public final int x, y, width, height;
++
++        private Cue(long start, long end, String payload) {
++            startMs = start;
++            endMs = end;
++            int hash = payload.indexOf('#');
++            image = hash < 0 ? payload : payload.substring(0, hash);
++            if (image.length() > 240 || image.contains("..")) throw invalid();
++            for (String part : image.split("/", -1)) {
++                if (!PART.matcher(part).matches() || part.endsWith(".")) throw invalid();
++            }
++            if (hash < 0) {
++                x = y = width = height = 0;
++            } else {
++                Matcher crop = CROP.matcher(payload.substring(hash + 1));
++                if (!crop.matches()) throw invalid();
++                x = Integer.parseInt(crop.group(1));
++                y = Integer.parseInt(crop.group(2));
++                width = Integer.parseInt(crop.group(3));
++                height = Integer.parseInt(crop.group(4));
++                if (width == 0 || height == 0 || x + width > MAX_EDGE || y + height > MAX_EDGE
++                        || (long) width * height > 16777216L) throw invalid();
++            }
++        }
++    }
++
++    private final Cue[] cues;
++
++    private FoldStoryboard(List<Cue> input) {
++        cues = input.toArray(new Cue[input.size()]);
++    }
++
++    private static IllegalArgumentException invalid() {
++        return new IllegalArgumentException("Invalid or unsupported WebVTT storyboard");
++    }
++
++    private static long time(String stamp) {
++        Matcher m = CLOCK.matcher(stamp);
++        if (!m.matches()) throw invalid();
++        long hours = m.group(1) == null ? 0 : Long.parseLong(m.group(1));
++        return hours * 3600000L + Long.parseLong(m.group(2)) * 60000L
++                + Long.parseLong(m.group(3)) * 1000L + Long.parseLong(m.group(4));
++    }
++
++    /**
++     * Accept an optional BOM, an optional header title, NOTE blocks, optional cue IDs
++     * and one relative asset key per cue with an optional #xywh=x,y,w,h crop.
++     * Reject the entire document on malformed input, overlap, or unsupported syntax.
++     * Parse once off the UI thread. No network, disk access or image decoding.
++     */
++    public static FoldStoryboard parse(String text) {
++        if (text == null || text.length() > MAX_TEXT) throw invalid();
++        for (int i = 0; i < text.length(); i++) {
++            char c = text.charAt(i);
++            if (c < 32 && c != '\r' && c != '\n' && c != '\t') throw invalid();
++        }
++        String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", MAX_LINES + 1);
++        if (lines.length < 3 || lines.length > MAX_LINES) throw invalid();
++        String header = lines[0].startsWith("\uFEFF") ? lines[0].substring(1) : lines[0];
++        if (!(header.equals("WEBVTT") || header.startsWith("WEBVTT ") || header.startsWith("WEBVTT\t"))
++                || header.contains("-->") || !lines[1].trim().isEmpty()) throw invalid();
++        for (int i = 0; i < lines.length; i++) {
++            if (lines[i].length() > 512) throw invalid();
++            lines[i] = lines[i].trim();
++        }
++
++        List<Cue> entries = new ArrayList<>();
++        long lastEnd = 0;
++        int i = 2;
++        while (i < lines.length) {
++            String line = lines[i++];
++            if (line.isEmpty()) continue;
++            if (line.equals("NOTE") || line.startsWith("NOTE ") || line.startsWith("NOTE\t")) {
++                while (i < lines.length && !lines[i].isEmpty()) i++;
++                continue;
++            }
++            if (!line.contains("-->")) {
++                if (i == lines.length || line.equals("STYLE") || line.equals("REGION")) throw invalid();
++                line = lines[i++]; // The first line was a cue identifier.
++            }
++            Matcher timing = TIMING.matcher(line);
++            if (!timing.matches() || i == lines.length || entries.size() == MAX_CUES) throw invalid();
++            long start = time(timing.group(1)), end = time(timing.group(2));
++            if (start < lastEnd || start >= end) throw invalid();
++            entries.add(new Cue(start, end, lines[i++]));
++            if (i < lines.length && !lines[i].isEmpty()) throw invalid();
++            lastEnd = end;
++        }
++        if (entries.isEmpty()) throw invalid();
++        return new FoldStoryboard(entries);
++    }
++
++    /** Return the cue for [startMs, endMs), or null in a gap or outside the track. */
++    public Cue at(long positionMs) {
++        int lo = 0, hi = cues.length - 1;
++        while (lo <= hi) {
++            int mid = (lo + hi) >>> 1;
++            Cue cue = cues[mid];
++            if (positionMs < cue.startMs) hi = mid - 1;
++            else if (positionMs >= cue.endMs) lo = mid + 1;
++            else return cue;
++        }
++        return null;
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/java/com/nuvio/app/features/player/FoldVideoTargets.java
+@@ -0,0 +1,89 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import java.util.Objects;
++
++/**
++ * Routes one retained player's output to at most one view. Use on the player's
++ * application thread (the UI thread for PlayerView). Never releases the player.
++ *
++ * <p>A switcher may synchronously close an obsolete lease, but must not call
++ * attach or close on the router itself. If switching throws, the exception
++ * propagates and the router closes without trying to reverse a partial switch.
++ * The caller must check the actual view bindings before creating another router.
++ */
++public final class FoldVideoTargets<V> implements AutoCloseable {
++    @FunctionalInterface
++    public interface Switcher<V> {
++        /** Null oldView means first attach. Null newView means detach. */
++        void switchTarget(V oldView, V newView);
++    }
++
++    public interface Lease extends AutoCloseable {
++        /** Detach only if this lease still owns the current binding. */
++        @Override void close();
++    }
++
++    // A revoked lease retains neither a view nor the router and its player callback.
++    private static final class Attachment implements Lease {
++        private FoldVideoTargets<?> owner;
++
++        Attachment(FoldVideoTargets<?> owner) {
++            this.owner = owner;
++        }
++
++        @Override public void close() {
++            if (owner != null) owner.moveTo(null);
++        }
++    }
++
++    private Switcher<V> switcher;
++    private Attachment current;
++    private V view;
++    private boolean switching;
++
++    public FoldVideoTargets(Switcher<V> switcher) {
++        this.switcher = Objects.requireNonNull(switcher, "switcher");
++    }
++
++    /**
++     * Supersedes the previous lease, even when reusing the same view. Switching
++     * between two views is one call, with no intermediate detach.
++     */
++    public Lease attach(V next) {
++        if (switcher == null) throw new IllegalStateException("Video targets closed");
++        moveTo(Objects.requireNonNull(next, "view"));
++        current = new Attachment(this);
++        return current;
++    }
++
++    /** Detach once and permanently stop accepting attachments. */
++    @Override public void close() {
++        if (switcher == null) return;
++        moveTo(null);
++        switcher = null;
++    }
++
++    private void moveTo(V next) {
++        if (switching) throw new IllegalStateException("Reentrant video target switch");
++        // Revoke before calling out. Disposing the old surface can trigger callbacks.
++        if (current != null) {
++            current.owner = null;
++            current = null;
++        }
++        if (view == next) return;
++
++        V previous = view;
++        view = null;
++        switching = true;
++        try {
++            switcher.switchTarget(previous, next);
++            view = next;
++        } catch (Throwable failure) {
++            switcher = null;
++            throw failure;
++        } finally {
++            switching = false;
++        }
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldMedia3Video.kt
+@@ -0,0 +1,71 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player
++
++import android.content.Context
++import android.os.Looper
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.key
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.viewinterop.AndroidView
++import androidx.media3.common.Player
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.ui.PlayerView
++import java.util.IdentityHashMap
++
++/**
++ * One output per retained Media3 player. The existing playback owner keeps
++ * responsibility for media, position, playback intent and player.release().
++ * Close this output on the main thread immediately before releasing the player.
++ */
++@UnstableApi
++internal class FoldMedia3Output(player: Player) : AutoCloseable {
++    init {
++        require(player.applicationLooper == Looper.getMainLooper())
++    }
++
++    private val targets = FoldVideoTargets<PlayerView> { previous, next ->
++        PlayerView.switchTargetView(player, previous, next)
++    }
++
++    fun attach(view: PlayerView): FoldVideoTargets.Lease {
++        check(Looper.myLooper() == Looper.getMainLooper())
++        return targets.attach(view)
++    }
++
++    override fun close() {
++        check(Looper.myLooper() == Looper.getMainLooper())
++        targets.close()
++    }
++}
++
++/**
++ * Factory and update configure the view only. The factory must return a fresh,
++ * unbound PlayerView. Do not set the player again in update.
++ */
++@UnstableApi
++@Composable
++internal fun FoldMedia3Video(
++    output: FoldMedia3Output,
++    modifier: Modifier = Modifier,
++    factory: (Context) -> PlayerView = { PlayerView(it).apply { useController = false } },
++    update: (PlayerView) -> Unit = {},
++) {
++    key(output) {
++        // Keep leases local to this composition. A late release for an outgoing
++        // cover must never remove the new inner view from the retained player.
++        val leases = remember { IdentityHashMap<PlayerView, FoldVideoTargets.Lease>() }
++        AndroidView(
++            factory = { context ->
++                factory(context).also { view ->
++                    check(view.player == null)
++                    leases[view] = output.attach(view)
++                }
++            },
++            modifier = modifier,
++            onReset = null,
++            onRelease = { view -> leases.remove(view)?.close() },
++            update = update,
++        )
++    }
++}
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldPlayerOrientation.kt
+@@ -0,0 +1,93 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player
++
++import android.content.pm.ActivityInfo
++import androidx.activity.ComponentActivity
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.LocalConfiguration
++import androidx.core.app.MultiWindowModeChangedInfo
++import androidx.core.app.PictureInPictureModeChangedInfo
++import androidx.core.util.Consumer
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
++
++/** Shared only within the Activity's retained store. No window references. */
++internal class FoldRotationOwner : ViewModel() {
++    val rotation = FoldRotation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
++}
++
++/** Transient connection. Never stored in the ViewModel. */
++internal class FoldRotationWindow(private val activity: ComponentActivity) : FoldRotation.Host {
++    private var binding: FoldRotation.Binding? = null
++    private val usable: Boolean
++        get() = !activity.isFinishing && !activity.isDestroyed && !activity.isChangingConfigurations
++
++    override fun current(): Int = activity.requestedOrientation
++
++    override fun request(orientation: Int) {
++        check(usable)
++        activity.requestedOrientation = orientation
++    }
++
++    fun attach() {
++        if (!usable || binding != null) return
++        val owner = ViewModelProvider(activity)[FoldRotationOwner::class.java]
++        binding = owner.rotation.bind(this)
++    }
++
++    fun update(preferLandscape: Boolean) {
++        if (usable) binding?.setPreferred(preferLandscape)
++    }
++
++    fun detach() {
++        binding?.dispose(activity.isChangingConfigurations)
++        binding = null
++    }
++}
++
++/**
++ * Place once above all of the player route's layout branches. Pass null while
++ * posture is unknown. When leaving auto mode, apply the explicit preference
++ * via the route's own handler. Never key this effect on window size.
++ */
++@Composable
++internal fun FoldPlayerOrientation(
++    activity: ComponentActivity,
++    halfOpened: Boolean?,
++    automatic: Boolean = true,
++) {
++    val smallestWidth = LocalConfiguration.current.smallestScreenWidthDp
++    val window = remember(activity) { FoldRotationWindow(activity) }
++    var multiWindow by remember(activity) { mutableStateOf(activity.isInMultiWindowMode) }
++    var pip by remember(activity) { mutableStateOf(activity.isInPictureInPictureMode) }
++
++    DisposableEffect(activity, window) {
++        val onWindow = Consumer<MultiWindowModeChangedInfo> { multiWindow = it.isInMultiWindowMode }
++        val onPicture = Consumer<PictureInPictureModeChangedInfo> { pip = it.isInPictureInPictureMode }
++        activity.addOnMultiWindowModeChangedListener(onWindow)
++        activity.addOnPictureInPictureModeChangedListener(onPicture)
++        multiWindow = activity.isInMultiWindowMode
++        pip = activity.isInPictureInPictureMode
++        window.attach()
++        onDispose {
++            activity.removeOnMultiWindowModeChangedListener(onWindow)
++            activity.removeOnPictureInPictureModeChangedListener(onPicture)
++            window.detach()
++        }
++    }
++
++    // Read both observed values during composition so callbacks schedule a
++    // recomposition even if a PiP or split-screen change keeps the same width.
++    val prefer = automatic && FoldRotation.prefersLandscape(
++        smallestWidth, halfOpened, multiWindow, pip,
++    )
++    SideEffect {
++        window.update(prefer && !activity.isInMultiWindowMode && !activity.isInPictureInPictureMode)
++    }
++}
+--- /dev/null
++++ b/tools/jvm/com/nuvio/app/features/player/FoldRotationTest.java
+@@ -0,0 +1,140 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++
++public final class FoldRotationTest {
++    private static final int AUTO = -1, LAND = 6, PORTRAIT = 1;
++    static final class Window implements FoldRotation.Host {
++        int value = AUTO;
++        boolean reject, ignore;
++        final List<Integer> writes = new ArrayList<>();
++        public int current() { return value; }
++        public void request(int orientation) {
++            writes.add(orientation);
++            if (reject) throw new IllegalStateException("window rejected request");
++            if (!ignore) value = orientation;
++        }
++        void expect(Integer... values) {
++            if (!writes.equals(Arrays.asList(values))) throw new AssertionError(writes.toString());
++        }
++    }
++
++    private static FoldRotation.Binding start(FoldRotation f, Window w, boolean compact) {
++        FoldRotation.Binding b = f.bind(w);
++        b.setPreferred(compact);
++        return b;
++    }
++
++    public static void main(String[] args) {
++        int checks = 0;
++        for (int sw : new int[]{-1,0,1,360,412,599,600,601,673,760,840,900})
++            for (Boolean half : new Boolean[]{true,false,null})
++                for (int modes = 0; modes < 4; modes++) {
++                    boolean wanted = (sw == 1 || sw == 360 || sw == 412 || sw == 599)
++                            && Boolean.FALSE.equals(half) && modes == 0;
++                    if (FoldRotation.prefersLandscape(sw, half, (modes & 1)!=0, (modes & 2)!=0)
++                            != wanted) throw new AssertionError("width " + sw);
++                    checks++;
++                }
++        FoldRotation f = new FoldRotation(LAND);
++        Window cover = new Window();
++        FoldRotation.Binding first = start(f, cover, true);
++        first.dispose(true);
++        cover.expect(LAND);
++        Window inner = new Window();
++        inner.value = LAND;
++        FoldRotation.Binding large = start(f, inner, false);
++        inner.expect(AUTO);
++        large.dispose(false);
++        large.dispose(false);
++        inner.expect(AUTO);
++
++        Window same = new Window();
++        FoldRotation.Binding old = start(f, same, true);
++        FoldRotation.Binding current = start(f, same, true);
++        old.dispose(false);
++        same.expect(LAND);
++        current.dispose(false);
++        current.dispose(false);
++        same.expect(LAND, AUTO);
++
++        Window custom = new Window();
++        custom.value = LAND;
++        start(f, custom, true).dispose(false);
++        custom.expect();
++        custom.value = AUTO;
++        FoldRotation.Binding owned = start(f, custom, true);
++        custom.value = PORTRAIT;
++        owned.dispose(false);
++        custom.expect(LAND);
++
++        Window delayed = new Window();
++        delayed.ignore = true;
++        start(f, delayed, true).dispose(false);
++        delayed.expect(LAND);
++        FoldRotation.Binding slow = start(f, delayed, true);
++        delayed.value = LAND;
++        slow.dispose(false);
++        delayed.expect(LAND, LAND, AUTO);
++
++        Window denied = new Window();
++        denied.reject = true;
++        start(f, denied, true).dispose(false);
++        denied.expect(LAND);
++        denied.reject = false;
++        FoldRotation.Binding release = start(f, denied, true);
++        denied.reject = true;
++        release.dispose(false);
++        denied.reject = false;
++        start(f, denied, false).dispose(false);
++        denied.expect(LAND, LAND, AUTO, AUTO);
++
++        Window reset = new Window();
++        reset.value = PORTRAIT;
++        start(f, reset, true).dispose(true);
++        reset.value = PORTRAIT;
++        start(f, reset, true).dispose(false);
++        reset.expect(LAND, LAND, PORTRAIT);
++        Window changed = new Window();
++        start(f, changed, true).dispose(true);
++        changed.value = PORTRAIT;
++        start(f, changed, true).dispose(false);
++        changed.expect(LAND);
++        Window silent = new Window();
++        FoldRotation.Binding handover = start(f, silent, true);
++        silent.ignore = true;
++        handover.setPreferred(false);
++        handover.setPreferred(false);
++        silent.expect(LAND, AUTO);
++        silent.ignore = false;
++        handover.dispose(false);
++        silent.expect(LAND, AUTO, AUTO);
++        if (silent.value != AUTO) throw new AssertionError("Restore was not retried");
++
++        Window shared = new Window();
++        FoldRotation.Binding previous = start(f, shared, true);
++        FoldRotation.Binding replacement = start(f, shared, false);
++        previous.setPreferred(false);
++        previous.setPreferred(true);
++        previous.dispose(true);
++        replacement.dispose(false);
++        replacement.setPreferred(true);
++        shared.expect(LAND, AUTO);
++
++        Window oscillating = new Window();
++        FoldRotation.Binding panels = start(f, oscillating, true);
++        for (int i = 0; i < 100; ++i) {
++            panels.setPreferred(true);
++            panels.setPreferred(false);
++            panels.setPreferred(false);
++            panels.setPreferred(true);
++        }
++        panels.dispose(false);
++        if (oscillating.value != AUTO || oscillating.writes.size() != 202)
++            throw new AssertionError("Unbalanced orientation changes");
++        System.out.println("FoldRotationTest passed: " + checks + " policy combinations and lifecycle regression cases");
++    }
++}
+--- /dev/null
++++ b/tools/jvm/com/nuvio/app/features/player/FoldSeekPreviewTest.java
+@@ -0,0 +1,157 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import com.nuvio.app.features.player.FoldSeekPreview.Request;
++
++/** Deterministic clock and manually completed loads. No Android or decoder required. */
++public final class FoldSeekPreviewTest {
++    private static void check(boolean condition, String message) {
++        if (!condition) throw new AssertionError(message);
++    }
++
++    private static void invalid(Runnable action) {
++        try {
++            action.run();
++            throw new AssertionError("Expected IllegalArgumentException");
++        } catch (IllegalArgumentException expected) {
++            // Invalid timing parameters are rejected before issuing a request.
++        }
++    }
++
++    private static FoldSeekPreview<String> ready() {
++        FoldSeekPreview<String> previews = new FoldSeekPreview<>(1000, 100);
++        check(previews.begin("A", 10500, true, false, true), "valid source disabled");
++        return previews;
++    }
++
++    private static Request take(FoldSeekPreview<String> p, long now, String id, long position) {
++        check(p.delayMs(now) == 0, "request should be ready");
++        Request r = p.poll(now);
++        check(r != null && id.equals(r.assetId) && position == r.positionMs, "wrong request");
++        check(p.poll(now) == null && p.delayMs(now) == -1, "concurrent request");
++        return r;
++    }
++
++    private static void unsupportedAndInvalid() {
++        invalid(() -> new FoldSeekPreview<>(0, 1));
++        invalid(() -> new FoldSeekPreview<>(1, -1));
++        FoldSeekPreview<String> p = ready();
++        invalid(() -> p.poll(-1));
++        check(p.poll(0) == null, "begin must wait for a move");
++        p.move(0);
++        check(p.complete(take(p, 0, "A", 0), "visible"), "first result");
++        check(!p.begin("A", 1000, false, false, true), "non-seekable");
++        check(p.frame() == null, "disabled asset must hide previous frame");
++        check(!p.begin("A", 1000, true, true, true), "live");
++        check(!p.begin("A", 1000, true, false, false), "unsupported");
++        check(!p.begin("A", 0, true, false, true), "empty");
++        check(!p.begin("A", Long.MIN_VALUE, true, false, true), "unknown duration");
++        check(!p.begin(null, 1000, true, false, true), "null id");
++        check(!p.begin("   ", 1000, true, false, true), "blank id");
++        p.move(100);
++        check(p.poll(500) == null && p.delayMs(500) == -1, "disabled work");
++    }
++
++    private static void rapidMovesAndThrottle() {
++        FoldSeekPreview<String> p = ready();
++        p.move(1);
++        Request first = take(p, 200, "A", 0);
++        for (int i = 0; i < 9000; i++) {
++            p.move(i);
++            check(p.poll(225) == null && p.delayMs(225) == -1, "overlapping decode");
++        }
++        check(!p.complete(first, "obsolete") && p.frame() == null, "stale position");
++        check(p.delayMs(225) == 75 && p.poll(299) == null, "early request");
++        p.move(9300);
++        Request second = take(p, 300, "A", 9000);
++        check(!p.complete(first, "late duplicate"), "duplicate displaced current request");
++        check(p.complete(second, "latest") && "latest".equals(p.frame()), "coalescing");
++        p.move(8200);
++        check(p.frame() == null, "obsolete frame remained visible");
++        check(p.delayMs(350) == 50 && p.delayMs(399) == 1, "throttle drift");
++        p.move(2000);
++        check(p.complete(take(p, 400, "A", 2000), "backward"), "backward scrub");
++    }
++
++    private static void bucketDeduplication() {
++        FoldSeekPreview<String> p = ready();
++        p.move(1000);
++        Request first = take(p, 0, "A", 1000);
++        p.move(1999);
++        p.move(2000);
++        p.move(1010);
++        check(p.complete(first, "same bucket"), "return to current bucket");
++        p.move(1500);
++        check(p.poll(500) == null && "same bucket".equals(p.frame()), "duplicate decode");
++        p.move(2000);
++        check(p.complete(take(p, 500, "A", 2000), "next"), "bucket boundary");
++        p.stop();
++        p.stop();
++        p.move(3000);
++        check(p.frame() == null && p.poll(900) == null, "stop must clear display and pending work");
++    }
++
++    private static void oldGestureAndAsset() {
++        FoldSeekPreview<String> p = ready();
++        p.move(3000);
++        Request old = take(p, 0, "A", 3000);
++        p.move(4000);
++        p.stop();
++        check(p.begin("A", 10500, true, false, true), "restart");
++        p.move(3000);
++        check(p.poll(200) == null, "cancelling request still occupies loader");
++        check(!p.complete(old, "old gesture") && p.frame() == null, "gesture identity");
++        Request current = take(p, 200, "A", 3000);
++        check(p.begin("B", 10500, true, false, true), "source change");
++        p.move(3000);
++        check(!p.complete(current, "wrong episode"), "asset identity");
++        Request next = take(p, 300, "B", 3000);
++        check(!p.complete(old, null) && !p.complete(null, "bogus"), "unknown token");
++        check(p.complete(next, "episode B"), "latest source blocked");
++        check(!p.complete(next, "duplicate") && "episode B".equals(p.frame()), "duplicate result");
++    }
++
++    private static void failureAndCancellation() {
++        FoldSeekPreview<String> p = ready();
++        p.move(20);
++        Request failed = take(p, 0, "A", 0);
++        check(!p.complete(failed, null) && p.frame() == null, "failed load");
++        check(p.delayMs(100) == -1 && p.poll(100) == null, "busy retry loop");
++        p.move(21);
++        check(p.complete(take(p, 101, "A", 0), "retry"), "failed bucket was cached");
++        p.move(2001);
++        Request cancelled = take(p, 201, "A", 2000);
++        p.move(3010);
++        check(!p.complete(cancelled, null), "cancelled load");
++        Request last = take(p, 301, "A", 3000);
++        p.stop();
++        check(!p.complete(last, "too late") && p.frame() == null, "cancelled gesture");
++    }
++
++    private static void positionsAndTimeBounds() {
++        FoldSeekPreview<String> p = ready();
++        p.move(Long.MIN_VALUE);
++        check(p.complete(take(p, 0, "A", 0), "start"), "negative position");
++        p.move(Long.MAX_VALUE);
++        check(p.complete(take(p, 100, "A", 10000), "end"), "last partial bucket");
++        p.begin("B", 1000, true, false, true);
++        p.move(1000);
++        check(p.complete(take(p, 200, "B", 0), "end"), "exact duration overflow");
++        FoldSeekPreview<String> precise = new FoldSeekPreview<>(1, 0);
++        precise.begin("C", Long.MAX_VALUE, true, false, true);
++        precise.move(Long.MAX_VALUE);
++        precise.complete(take(precise, Long.MAX_VALUE, "C", Long.MAX_VALUE - 1), "last");
++        precise.move(0);
++        take(precise, Long.MAX_VALUE, "C", 0);
++    }
++
++    public static void main(String[] args) {
++        unsupportedAndInvalid();
++        rapidMovesAndThrottle();
++        bucketDeduplication();
++        oldGestureAndAsset();
++        failureAndCancellation();
++        positionsAndTimeBounds();
++        System.out.println("FoldSeekPreviewTest: 6 groups passed");
++    }
++}
+--- /dev/null
++++ b/tools/jvm/com/nuvio/app/features/player/FoldStoryboardTest.java
+@@ -0,0 +1,109 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import java.util.Arrays;
++
++public final class FoldStoryboardTest {
++    private static final String HEADER = "WEBVTT\n\n";
++    private static final String TIMING = "00:00.000 --> 00:05.000\n";
++    private static int checks;
++
++    private static void check(boolean result) {
++        checks++;
++        if (!result) throw new AssertionError("Failed storyboard check " + checks);
++    }
++
++    private static void reject(String text) {
++        try {
++            FoldStoryboard.parse(text);
++        } catch (IllegalArgumentException expected) {
++            checks++;
++            return;
++        }
++        throw new AssertionError("Unexpected valid storyboard at check " + (checks + 1));
++    }
++
++    private static void lookup() {
++        String text = "\uFEFFWEBVTT My tiles\n\nNOTE interval in milliseconds\ninfo\n\n"
++                + "frame 01\n00:00.125\t-->\t00:04.999\ntiles/01-a.webp#xywh=5,10,120,80\n\n"
++                + "00:04.999 --> 00:00:10.000\nother_2.jpg\n\n"
++                + "NOTE\n\n00:59:59.999 --> 01:00:00.001\nsheet#xywh=16383,16383,1,1";
++        for (String eol : new String[]{"\n", "\r", "\r\n"}) {
++            FoldStoryboard s = FoldStoryboard.parse(text.replace("\n", eol));
++            check(s.at(Long.MIN_VALUE) == null && s.at(124) == null);
++            FoldStoryboard.Cue a = s.at(125);
++            check(a != null && a.startMs == 125 && a.endMs == 4999 && a == s.at(4998));
++            check(a.image.equals("tiles/01-a.webp") && a.x == 5 && a.y == 10
++                    && a.width == 120 && a.height == 80);
++            FoldStoryboard.Cue b = s.at(4999);
++            check(b != null && b.image.equals("other_2.jpg") && b == s.at(9999));
++            check(b.x == 0 && b.y == 0 && b.width == 0 && b.height == 0);
++            check(s.at(10000) == null && s.at(3599998) == null);
++            FoldStoryboard.Cue last = s.at(3599999);
++            check(last != null && last == s.at(3600000) && last.x == 16383 && last.y == 16383);
++            check(s.at(3600001) == null && s.at(Long.MAX_VALUE) == null);
++        }
++        FoldStoryboard longTrack = FoldStoryboard.parse(HEADER
++                + "998:59:59.999 --> 999:00:00.000\nsheet.png#xywh=0,0,4096,4096\n");
++        check(longTrack.at(999L * 3600000 - 1) != null);
++        check(longTrack.at(999L * 3600000) == null);
++    }
++
++    private static void invalidDocuments() {
++        String first = HEADER + TIMING + "one.jpg\n\n";
++        for (String bad : new String[]{null, "", HEADER, HEADER + "NOTE only",
++                "WEBVTT\n" + TIMING + "a", "WEBVTTX\n\n" + TIMING + "a",
++                HEADER + "id", HEADER + TIMING, HEADER + TIMING + "a\nb",
++                HEADER + "00:00.000-->00:01.000\na",
++                HEADER + "00:00.000 --> 00:01.000 align:start\na",
++                HEADER + "00:05.000 --> 00:05.000\na",
++                HEADER + "00:10.000 --> 00:05.000\na",
++                first + "00:04.999 --> 00:05.001\nb",
++                first + TIMING + "b", first + "bad\n\n",
++                HEADER + "01:00.000 --> 02:00.000\na\n\n" + TIMING + "b"}) reject(bad);
++        for (String bad : new String[]{"00:60.000", "60:00.000", "00:60:00.000", "1:20.000",
++                "1:00:00.000", "+00:01.000", "-00:01.000", "00:00,123", "00:00.12",
++                "00:00.1234", "00:00:00", "1000:00:00.000", "999999999999:00:00.000"})
++            reject(HEADER + bad + " --> 999:59:59.999\nimage");
++        for (String bad : new String[]{"", "/", "/a", "//host/x", "https://host/tile.jpg",
++                "http:foo", "file:///tmp/a", "content://a", "data:image/png;base64,AA==",
++                "C:\\tile", "tiles\\file", "a//b", "../a", "a/../b", ".", "a/./b",
++                "a/", "a/%2e%2e/b", "a%2fb", "a?url=http://host", "x.jpg#foo",
++                "a#xywh=0,0,1,1#xywh=1,2,3,4", "a b", "a\u0000b", "a\u2215b"})
++            reject(HEADER + TIMING + bad);
++        for (String bad : new String[]{"", "-1,0,1,1", "0,0,0,2", "0,0,1,0", "0,0,1",
++                "0,0,1,1,1", "0,0,1.5,1", "0,0,1, 2", "16384,0,1,1", "1,0,16384,1",
++                "0,16383,1,2", "0,0,4096,4097", "0,0,999999999999,1"})
++            reject(HEADER + TIMING + "a#xywh=" + bad);
++    }
++
++    private static String stamp(int ms) {
++        return "00:" + (ms < 10000 ? "0" : "") + (ms / 1000) + "."
++                + Integer.toString(1000 + ms % 1000).substring(1);
++    }
++
++    private static void limits() {
++        char[] chars = new char[(1 << 20) + 1];
++        Arrays.fill(chars, 'a');
++        reject(new String(chars));
++        reject(HEADER + TIMING + new String(chars, 0, 241));
++        reject(HEADER + new String(chars, 0, 513) + "\n" + TIMING + "a");
++        StringBuilder track = new StringBuilder(HEADER);
++        for (int i = 0; i < 10000; i++) {
++            track.append(stamp(i)).append(" --> ").append(stamp(i + 1))
++                    .append("\n").append(i).append(".jpg\n\n");
++        }
++        FoldStoryboard index = FoldStoryboard.parse(track.toString());
++        for (int i = 9999; i >= 0; i--) check(index.at(i).image.equals(i + ".jpg"));
++        check(index.at(10000) == null);
++        reject(track.append("00:10.000 --> 00:11.000\na").toString());
++    }
++
++    public static void main(String[] args) {
++        lookup();
++        invalidDocuments();
++        limits();
++        System.out.println("FoldStoryboardTest passed: " + checks
++                + " checks including every lookup in a 10,000-cue track");
++    }
++}
+--- /dev/null
++++ b/tools/jvm/com/nuvio/app/features/player/FoldVideoTargetsTest.java
+@@ -0,0 +1,155 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.nuvio.app.features.player;
++
++import com.nuvio.app.features.player.FoldVideoTargets.Lease;
++import java.util.ArrayList;
++import java.util.List;
++
++/** Java 8 checks with fake surfaces. No Android SDK, JUnit or -ea required. */
++public final class FoldVideoTargetsTest {
++    private static final Object COVER = new Object();
++    private static final Object INNER = new Object();
++
++    private static final class Trace implements FoldVideoTargets.Switcher<Object> {
++        final FoldVideoTargets<Object> targets = new FoldVideoTargets<>(this);
++        final List<Object> calls = new ArrayList<>();
++        Runnable duringSwitch = () -> {};
++
++        @Override public void switchTarget(Object oldView, Object newView) {
++            calls.add(oldView);
++            calls.add(newView);
++            duringSwitch.run();
++        }
++
++        void check(Object... expected) {
++            if (calls.size() != expected.length) {
++                throw new AssertionError("Unexpected switch count " + calls.size() / 2);
++            }
++            for (int i = 0; i < expected.length; i++) {
++                if (calls.get(i) != expected[i]) {
++                    throw new AssertionError("Unexpected view at argument " + i);
++                }
++            }
++        }
++    }
++
++    private static void expect(Class<? extends RuntimeException> type, Runnable action) {
++        try {
++            action.run();
++        } catch (RuntimeException error) {
++            if (type.isInstance(error)) return;
++            throw error;
++        }
++        throw new AssertionError("Expected " + type.getSimpleName());
++    }
++
++    private static void directHandoffAndLateCallbacks() {
++        Trace t = new Trace();
++        Lease first = t.targets.attach(COVER);
++        t.duringSwitch = first::close;
++        Lease second = t.targets.attach(INNER);
++        first.close();
++        t.check(null, COVER, COVER, INNER);
++        Lease third = t.targets.attach(COVER);
++        first.close();
++        second.close();
++        t.check(null, COVER, COVER, INNER, INNER, COVER);
++        third.close();
++        third.close();
++        t.targets.close();
++        t.check(null, COVER, COVER, INNER, INNER, COVER, COVER, null);
++    }
++
++    private static void reboundAndIdentity() {
++        Trace rebound = new Trace();
++        Lease old = rebound.targets.attach(COVER);
++        Lease active = rebound.targets.attach(COVER);
++        old.close();
++        rebound.check(null, COVER);
++        active.close();
++        active.close();
++        rebound.check(null, COVER, COVER, null);
++
++        Trace t = new Trace();
++        Object a = new String("same");
++        Object b = new String("same");
++        Lease stale = t.targets.attach(a);
++        Lease fresh = t.targets.attach(a);
++        stale.close();
++        t.check(null, a);
++        Lease last = t.targets.attach(b);
++        fresh.close();
++        t.check(null, a, a, b);
++        t.targets.close();
++        last.close();
++        t.targets.close();
++        t.check(null, a, a, b, b, null);
++        expect(IllegalStateException.class, () -> t.targets.attach(a));
++    }
++
++    private static void disposalBeforeNewView() {
++        Trace t = new Trace();
++        Lease old = t.targets.attach(COVER);
++        old.close();
++        Lease active = t.targets.attach(INNER);
++        old.close();
++        active.close();
++        t.check(null, COVER, COVER, null, null, INNER, INNER, null);
++    }
++
++    private static void invalidArgumentsAndEmptyClose() {
++        expect(NullPointerException.class, () -> new FoldVideoTargets<>(null));
++        Trace t = new Trace();
++        Lease lease = t.targets.attach(COVER);
++        expect(NullPointerException.class, () -> t.targets.attach(null));
++        lease.close();
++        t.check(null, COVER, COVER, null);
++        Trace empty = new Trace();
++        empty.targets.close();
++        empty.targets.close();
++        expect(IllegalStateException.class, () -> empty.targets.attach(INNER));
++        empty.check();
++    }
++
++    private static void switchFailureClosesRouter() {
++        for (int i = 0; i < 4; i++) {
++            Trace t = new Trace();
++            Lease lease = i == 0 ? null : t.targets.attach(COVER);
++            RuntimeException failure = new RuntimeException("Surface unavailable");
++            t.duringSwitch = () -> { throw failure; };
++            try {
++                if (i < 2) t.targets.attach(INNER);
++                else if (i == 2) lease.close();
++                else t.targets.close();
++                throw new AssertionError("Expected switch failure");
++            } catch (RuntimeException thrown) {
++                if (thrown != failure) throw thrown;
++            }
++            if (lease != null) lease.close();
++            t.targets.close();
++            expect(IllegalStateException.class, () -> t.targets.attach(INNER));
++            if (i == 0) t.check(null, INNER);
++            else t.check(null, COVER, COVER, i == 1 ? INNER : null);
++        }
++    }
++
++    private static void reentrantMutationRejected() {
++        Trace t = new Trace();
++        t.duringSwitch = () -> {
++            expect(IllegalStateException.class, () -> t.targets.attach(INNER));
++            expect(IllegalStateException.class, t.targets::close);
++        };
++        t.targets.attach(COVER).close();
++        t.check(null, COVER, COVER, null);
++    }
++
++    public static void main(String[] args) {
++        directHandoffAndLateCallbacks();
++        reboundAndIdentity();
++        disposalBeforeNewView();
++        invalidArgumentsAndEmptyClose();
++        switchFailureClosesRouter();
++        reentrantMutationRejected();
++        System.out.println("FoldVideoTargetsTest: 6 groups passed");
++    }
++}

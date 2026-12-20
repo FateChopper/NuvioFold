@@ -31,6 +31,29 @@ h1{font-size:clamp(62px,7.4vw,107px);line-height:.99;font-weight:660;letter-spac
 .button:hover{background:#c8ffee;text-decoration:none}
 .hero .button{margin-top:32px}
 .fine{font-size:13px;color:var(--dim)}
+[hidden]{display:none!important}
+.actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:inherit}
+.actions a{font-weight:590;font-size:14px;line-height:1.5}
+.hero .actions{margin-top:30px}
+.hero .actions .button{margin-top:0}
+@media(max-width:860px){.hero .actions{justify-content:center}}
+.phone.playing{transform:none!important;background:#070b0c}
+.phone.playing>.scene,.phone.playing>.keys,.phone.playing>.device-top,.phone.playing>.hud,.phone.playing>.panel,.phone.playing:after{display:none!important}
+#movie{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;object-fit:contain}
+.phone[data-mode="table"] #movie{height:49%}
+.phone[data-mode="book"] #movie{width:49%}
+#remote{display:grid;align-content:center;gap:10px;position:absolute;inset:51% 0 0;padding:4%;background:#17282b;font-size:13px}
+.phone[data-mode="book"] #remote{inset:0 0 0 51%}
+#remote button,#closeVideo{border:1px solid #486064;border-radius:16px;padding:7px 9px;min-height:35px;font-size:13px}
+#remote button:hover,#closeVideo:hover{background:#294448}
+#remote button:first-child{background:var(--mint);color:#102924;border:0;font-weight:650}
+.transport{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap}
+#seek{width:100%;accent-color:var(--mint);margin:0;min-width:0}
+#elapsed{font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.phone[data-mode="book"] .transport{flex-direction:column}
+@media(max-width:420px){#remote{gap:5px}#remote button{font-size:12px;padding:6px 9px}}
+.alpha{background:linear-gradient(108deg,#153933,#102426);border:1px solid #356054;border-radius:17px;padding:21px 25px;margin:0 0 35px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alpha h3{font-size:20px;margin:0 0 6px;letter-spacing:-.035em}.alpha p{font-size:14px;color:#bad5d0;max-width:650px}.alpha a{font-weight:620;font-size:15px}
 .hero .fine{margin-top:15px}
 .stage{display:grid;place-items:center;gap:20px;min-width:0}
 .frame{position:relative;width:100%;display:grid;place-items:center;perspective:1250px}
@@ -96,15 +119,22 @@ footer a{color:#bcdbd4}
 <main id="top">
 <div class="hero">
 <section>
-<p class="kicker">Android · Foldable player</p>
+<p class="kicker">Alpha 1 · Browser preview</p>
 <h1>Nuvio Fold</h1>
 <p class="intro">Watch on the cover screen, open up for a wider view, or set your phone down and use the lower half for controls.</p>
-<a class="button" href="#releases">Explore releases <span aria-hidden="true">↓</span></a>
-<p class="fine">An independent fork of Nuvio Mobile</p>
+<div class="actions"><button class="button" id="chooseVideo">Open a video <span aria-hidden="true">▸</span></button><a href="#releases">Releases ↓</a></div>
+<input type="file" accept="video/*" id="localVideo" hidden>
+<p class="fine" id="privacy" role="status">Choose a video from this device. It stays in your browser.</p>
 </section>
 <div class="stage">
 <div class="frame">
-<div class="phone" data-mode="open" role="img" aria-label="Illustration of the player on a foldable phone">
+<div class="phone" data-mode="open" role="group" aria-label="Foldable player">
+<video id="movie" playsinline preload="metadata" hidden aria-label="Your local video"></video>
+<div id="remote" hidden>
+<div class="transport"><button id="toggle">Play</button><button id="back10" aria-label="Back ten seconds">−10s</button><button id="next10" aria-label="Forward ten seconds">+10s</button><button id="rate" aria-label="Change playback speed">1×</button></div>
+<input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Playback position">
+<output id="elapsed">0:00 / 0:00</output>
+</div>
 <svg class="scene" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#22455e"/><stop offset=".45" stop-color="#ac8592"/><stop offset=".75" stop-color="#ff9c61"/><stop offset="1" stop-color="#ffcc7e"/></linearGradient>
@@ -136,10 +166,12 @@ footer a{color:#bcdbd4}
 </div>
 </div>
 <div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="true" data-mode="open">Open</button><button aria-pressed="false" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
+<button id="closeVideo" hidden>Close video</button>
 <p class="fine" id="caption" aria-live="polite">Layout preview · Video spans the unfolded display.</p>
 </div>
 </div>
 <section id="releases">
+<div class="alpha"><div><h3>Alpha 1 · Web player and Android source</h3><p>Try a local video above. Switch between Open, Tabletop and Book without restarting it. This preview has no Android installer or account sign-in.</p></div><a href="https://github.com/FateChopper/NuvioFold/releases">GitHub releases ↗</a></div>
 <div class="row"><h2>Releases</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="true">Stable</button><button data-channel="beta" aria-pressed="false">Beta</button></div></div>
 <div id="result">
 <div aria-live="polite"><p id="status">Android releases</p><p id="detail">Check GitHub for available ARM64 builds.</p></div>
@@ -165,17 +197,55 @@ for(let i=0;i<460;i++){
 }
 const captions={open:'Video spans the unfolded display.',table:'Video above the hinge, controls below.',book:'Watch on one side and browse episodes on the other.'};
 function select(btn){for(const sibling of btn.parentElement.children)sibling.setAttribute('aria-pressed',sibling===btn?'true':'false')}
-for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>{select(btn);const key=btn.dataset.mode;document.querySelector('.phone').dataset.mode=key;el('caption').textContent='Layout preview · '+captions[key]};
+for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>{select(btn);const key=btn.dataset.mode;document.querySelector('.phone').dataset.mode=key;layout()};
+const phone=document.querySelector('.phone'),movie=el('movie'),picker=el('localVideo');
+let objectUrl=null;
+function layout(){
+ const mode=phone.dataset.mode,opened=!!objectUrl;
+ movie.controls=opened&&mode==='open';
+ el('remote').hidden=!opened||mode==='open';
+ el('caption').textContent=opened?({open:'Video across the full display.',table:'Playback controls below the hinge.',book:'Playback controls on the right.'})[mode]:'Layout preview · '+captions[mode];
+}
+function clock(t){const n=Math.floor(Number.isFinite(t)?t:0);return (n>=3600?Math.floor(n/3600)+':':'')+String(Math.floor(n/60)%60).padStart(n>=3600?2:1,'0')+':'+String(n%60).padStart(2,'0')}
+function sync(){
+ const d=Number.isFinite(movie.duration)?movie.duration:0;
+ el('seek').disabled=!d;el('seek').max=d||1;el('seek').value=movie.currentTime||0;
+ el('elapsed').textContent=clock(movie.currentTime)+' / '+clock(d);
+ el('toggle').textContent=movie.paused?'Play':'Pause';
+ el('rate').textContent=movie.playbackRate+'×'
+}
+function closeVideo(){
+ movie.pause();movie.removeAttribute('src');movie.load();
+ if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
+ movie.hidden=true;el('closeVideo').hidden=true;phone.classList.remove('playing');
+ el('privacy').textContent='Choose a video from this device. It stays in your browser.';layout()
+}
+el('chooseVideo').onclick=()=>picker.click();
+picker.onchange=()=>{
+ const file=picker.files[0];if(!file)return;picker.value='';closeVideo();
+ objectUrl=URL.createObjectURL(file);movie.src=objectUrl;
+ movie.hidden=false;el('closeVideo').hidden=false;phone.classList.add('playing');
+ el('privacy').textContent='Playing locally. Switch the layout below the player.';layout();sync();
+ movie.scrollIntoView({block:'nearest'});movie.play().catch(()=>{})
+};
+movie.onerror=()=>{if(!objectUrl||!movie.error)return;closeVideo();el('privacy').textContent='This browser cannot play that file. Try another video.'};
+el('closeVideo').onclick=closeVideo;
+el('toggle').onclick=()=>{if(movie.paused)movie.play().catch(()=>{});else movie.pause()};
+el('back10').onclick=()=>movie.currentTime=Math.max(0,movie.currentTime-10);
+el('next10').onclick=()=>{if(Number.isFinite(movie.duration))movie.currentTime=Math.min(movie.duration,movie.currentTime+10)};
+el('seek').oninput=e=>movie.currentTime=Number(e.target.value);
+el('rate').onclick=()=>{const rates=[1,1.25,1.5,2,.75];movie.playbackRate=rates[(rates.indexOf(movie.playbackRate)+1)%rates.length]};
+for(const event of ['timeupdate','play','pause','loadedmetadata','ratechange','ended'])movie.addEventListener(event,sync);
 const repo='FateChopper/NuvioFold',base='https://github.com/'+repo+'/releases';
 let channel='stable',items=null,failed=false;
 function candidate(list,beta){
  const hits=[];
  for(const row of list){
-  if(row.draft!==false || typeof row.tag_name!=='string')continue;
+  if(!row || row.draft!==false || typeof row.tag_name!=='string')continue;
   const match=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-beta\.([1-9]\d{0,7}))?$/.exec(row.tag_name);
   if(!match || row.prerelease!==Boolean(match[4]) || (!beta&&row.prerelease))continue;
   const file='NuvioFold-'+row.tag_name+'-arm64-v8a.apk',url=base+'/download/'+row.tag_name+'/'+file;
-  const apk=Array.isArray(row.assets)&&row.assets.find(a=>a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0);
+  const apk=Array.isArray(row.assets)&&row.assets.find(a=>a&&a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=268435456);
   if(apk)hits.push({version:[+match[1],+match[2],+match[3],match[4]?+match[4]:Infinity],url,tag:row.tag_name,bytes:apk.size});
  }
  return hits.sort((a,b)=>{for(let i=0;i<4;i++)if(a.version[i]!==b.version[i])return b.version[i]-a.version[i];return 0})[0]
