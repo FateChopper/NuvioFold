@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main, alpha-3]
-    paths: ['android/*.sh', 'android/*.py', 'android/*.kt', 'android/*.patch', 'android/*.properties']
+    paths: ['android/*.sh', 'android/*.py', 'android/*.kt', 'android/*.patch', 'android/*.properties', 'android/*.java', 'android/*.pem']
 permissions:
   contents: read
-concurrency: nuvio-mobile-lab
+concurrency: nuvio-mobile
 jobs:
   build:
     if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-3') && github.repository == 'FateChopper/NuvioFold'
@@ -33,7 +33,7 @@ jobs:
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build signed Nuvio Mobile with Fold support
+      - name: Build ARM64 client and test an isolated emulator signing identity
         run: bash android/build-nuvio.sh
       - uses: actions/upload-artifact@v6
         with:
@@ -44,6 +44,21 @@ jobs:
             android/test/
           if-no-files-found: error
           retention-days: 3
+  request:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: mobile-client
+      - name: Prepare the public APK v2 signing request
+        run: |
+          sha256sum output/NuvioFold-Mobile-source.zip
+          bash android/offline-sign.sh output/arm64.unsigned
   verify:
     needs: build
     runs-on: ubuntu-24.04
@@ -55,8 +70,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: mobile-client
-      - name: Check caption logic and enable the guest test on the development branch
-        if: github.ref == 'refs/heads/alpha-3'
+      - name: Exercise caption logic and enable guest and install-over checks
         run: |
           python3 tools/check_captions.py output/NuvioFold-Mobile-source.zip
           grep -q 'Verified Nuvio onboarding' android/verify-nuvio.sh
