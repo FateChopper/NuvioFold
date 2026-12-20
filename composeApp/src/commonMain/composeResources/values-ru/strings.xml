@@ -1840,7 +1840,7 @@
     <string name="addon_already_installed">Этот аддон уже установлен.</string>
     <string name="addon_invalid_url">Введите корректный URL аддона</string>
     <string name="addon_load_manifest_failed">Не удалось загрузить манифест</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Nuvio Fold</string>
     <string name="auth_account_deletion_failed">Не удалось удалить аккаунт</string>
     <string name="auth_sign_in_failed">Не удалось войти в аккаунт</string>
     <string name="auth_sign_out_failed">Не удалось выйти из аккаунта</string>

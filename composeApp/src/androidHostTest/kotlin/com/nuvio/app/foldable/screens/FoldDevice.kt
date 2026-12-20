@@ -1,0 +1,42 @@
+package com.nuvio.app.foldable.screens
+
+import androidx.window.layout.FoldingFeature.Orientation
+import androidx.window.layout.FoldingFeature.State
+
+/** Where the hinge is and how far it is bent. Null [state] means the window has no folding feature. */
+enum class Posture(val state: State?) {
+    Flat(State.FLAT),
+    Book(State.HALF_OPENED),
+    Tabletop(State.HALF_OPENED),
+    None(null),
+}
+
+/**
+ * One window of the device matrix in PIPELINE.md. The hinge axis is physical, so tabletop on a book-style
+ * foldable (Z Fold, Pixel Fold inner screens) is the rotated window: the hinge is horizontal only after rotating.
+ */
+enum class FoldDevice(
+    val widthDp: Int,
+    val heightDp: Int,
+    val posture: Posture,
+    val hinge: Orientation? = null,
+) {
+    FoldCover(360, 800, Posture.None),
+    FoldInnerFlat(840, 900, Posture.Flat, Orientation.VERTICAL),
+    FoldInnerBook(840, 900, Posture.Book, Orientation.VERTICAL),
+    FoldInnerTabletop(900, 840, Posture.Tabletop, Orientation.HORIZONTAL),
+    PixelFoldInnerFlat(900, 760, Posture.Flat, Orientation.VERTICAL),
+    PixelFoldInnerTabletop(760, 900, Posture.Tabletop, Orientation.HORIZONTAL),
+    FlipFlat(412, 915, Posture.Flat, Orientation.HORIZONTAL),
+    FlipTabletop(412, 915, Posture.Tabletop, Orientation.HORIZONTAL),
+    Phone(360, 640, Posture.None),
+    ;
+
+    /** Robolectric resource qualifiers for this window, rendered at 2x so text stays legible in the PNGs. */
+    val qualifiers: String
+        get() = "w${widthDp}dp-h${heightDp}dp-${if (widthDp > heightDp) "land" else "port"}-xhdpi"
+
+    /** Kebab-case name used in screenshot file names, e.g. `fold-inner-tabletop`. */
+    val fileName: String
+        get() = name.replace(Regex("(?<=[a-z])(?=[A-Z])"), "-").lowercase()
+}
