@@ -1,6 +1,11 @@
 name: Motion and episode tests
 on:
   workflow_dispatch:
+    inputs:
+      android_run:
+        type: string
+        description: Successful main Android run to retest in local guest mode
+        required: false
   push:
     paths:
       - '.github/workflows/android-checks.yml'
@@ -23,3 +28,44 @@ jobs:
         run: bash tools/check_motion.sh
       - name: Exercise episode queries and filters
         run: python3 android/feature_check.py
+  navigation:
+    if: github.event_name == 'workflow_dispatch' && inputs.android_run != '' && github.repository == 'FateChopper/NuvioFold' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require an Android build and successful onboarding test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.android_run }}
+        run: python3 tools/publish_alpha.py --origin
+      - uses: actions/download-artifact@v7
+        with:
+          name: mobile-client
+          run-id: ${{ inputs.android_run }}
+          github-token: ${{ github.token }}
+      - name: Extend onboarding with a guest session in the same emulator
+        run: |
+          grep -q 'Verified Nuvio onboarding' android/verify-nuvio.sh
+          sed -i '/Verified Nuvio onboarding/a\    python3 tools/check_navigation.py' android/verify-nuvio.sh
+      - name: Install on Android 15 and assert Nuvio onboarding
+        run: |
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          if test -r /dev/kvm && test -w /dev/kvm; then
+            bash android/verify-nuvio.sh
+          else
+            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash android/verify-nuvio.sh
+          fi
+      - uses: actions/upload-artifact@v6
+        if: success() || failure()
+        with:
+          name: mobile-screen
+          path: output/*.png
+          retention-days: 3

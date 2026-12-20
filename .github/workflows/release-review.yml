@@ -6,7 +6,7 @@ on:
         description: Published release tag
         type: string
         required: true
-        default: alpha-1
+        default: 1.2.0-alpha.2
   release:
     types: [published, edited]
   pull_request:
