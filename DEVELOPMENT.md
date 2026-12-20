@@ -1,6 +1,24 @@
 # Developing Nuvio Fold
 
-## Build Alpha 2
+## Alpha 3 development
+
+Build from the `alpha-3` branch using the [Android guide](android/README.md). The development package is `com.nuviofold.alpha3`, version `1.2.0-alpha.3`, code 170. Its temporary certificate changes each build. The public download and the promotion scripts still target Alpha 2.
+
+The [motion checks](https://github.com/FateChopper/NuvioFold/actions/runs/50684303595) include the new navigation effect controller. On supported devices it counts missed frame deadlines while browsing. Two consecutive groups of 60 frames with at least 15 misses each qualify. It waits until fingers are up and input has stopped for 1.4 seconds before changing the bar. Battery saver can select the solid bar immediately. Playback keeps control of its own refresh rate.
+
+## Alpha 3 research priorities
+
+Reviewed on December 20, 2026. These are proposed experiments. The acceptance checks describe what a future build should demonstrate.
+
+| Priority | Evidence and decision | Acceptance check |
+| --- | --- | --- |
+| 1. Subtitle sync and quick toggle | [Mobile #2969](https://github.com/NuvioMedia/NuvioMobile/pull/2969) merged after our base. Port the long press on the track button and the sync panel together. Keep the placement switch separate so turning text off preserves its location. | Restore the same track and delay on both engines. Exercise pause, episode change, unfolding and a tap during fade. No duplicate cues. |
+| 2. Faster collection revisits | [Report #3015](https://github.com/NuvioMedia/NuvioMobile/issues/3015) came from iPad. Our [shared route cleanup](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt#L80) also clears [folder state](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt#L237-L273). Try keeping just one recently opened folder in memory per active profile and invalidate it when sources change. | Count requests on open, back and immediate reopen. Reuse completed pages, retry failed tabs and restore scroll. Verify a profile switch cannot reveal the previous folder. |
+| 3. Local subtitle import | [Request #3057](https://github.com/NuvioMedia/NuvioMobile/issues/3057) describes missing language tracks. Try Android’s [system document picker](https://developer.android.com/training/data-storage/shared/documents-files) and a bounded, session-only SRT or WebVTT import. | Open a user-selected file offline without broad storage permission. Verify timing, malformed files and cleanup on episode changes. |
+| 4. Picture previews while seeking | [Reshaped on Android](https://github.com/DavidVamaiotu/NuvioMobile-Reshaped/blob/c191cdc093eb5433726855138e80d1a1c5595878/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/seekpreview/local/LocalPreviewTrack.kt#L41-L54) reuses keyframes already downloaded during playback. [Enhanced’s initial filmstrip](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/commit/8ac51c4cebf55fdbe76cf0a2098260c5ece397ca) targets iOS. Start with one thumbnail during a drag on Android and keep Alpha 3’s text preview for missing frames. | No extra network requests or decoding during normal playback. Measure frame drops and peak memory with 4K video. Clear frames on source or profile change. |
+| 5. Hide one episode | [Arc 1.2.0-arc.8](https://github.com/ysosrs123/NuvioTV-Fork/releases/tag/1.2.0-arc.8) distinguishes removing a single upcoming episode from hiding a series. Test a reversible, profile-specific action on mobile. | The next episode still appears and watch history stays intact. Verify Undo and episode numbering across seasons. |
+
+## Published Alpha 2
 
 Follow the [Android build guide](android/README.md). The [build scripts](android/) apply Fold changes to [Nuvio Mobile at 451f164](https://github.com/NuvioMedia/NuvioMobile/tree/451f164b350b9d0151ae31ec078661b47876b1e6). Keep signing keys and account credentials private.
 
@@ -37,11 +55,13 @@ We compared [Nuvio Mobile forks by stars](https://github.com/NuvioMedia/NuvioMob
 
 ## Tabletop subtitles
 
-In **Appearance → Fold & motion**, enable **Subtitles below the hinge**. Select a text track in the player. Both ExoPlayer and libmpv use the existing subtitle clock. The strip sits below the lower hinge edge and stays visible when controls dim. It reserves a stable height as cues change. The controls scroll on short displays.
+Enable **Subtitles below the hinge** under **Appearance → Fold & motion**, or use the placement tile in the tabletop controls. Select a text track in the player. Both ExoPlayer and libmpv use the existing subtitle clock. The strip sits above the controls until their 700 ms fade completes. Then the lower pane shows centered text at up to 135% of the chosen size. The first tap wakes the controls and restores the strip. A missing cue leaves the pane black. The placement stays compact while scrubbing or with an open panel or locked controls.
+
+Android’s [accessibility timeout](https://developer.android.com/reference/kotlin/androidx/compose/ui/platform/AccessibilityManager) can extend the default five seconds before dimming. Volume and brightness expose [adjustable progress](https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/package-summary) for assistive input.
 
 With less than 190 dp below the hinge, outside tabletop mode or during picture-in-picture, the player uses the video overlay. Bitmap subtitles and native ASS rendering keep their original positioning. The app ships with the switch off.
 
-## Testing on a foldable
+## Alpha 2 baseline and hardware checks
 
 The [automated motion and search checks](https://github.com/FateChopper/NuvioFold/actions/runs/50683099075) exercised 21 controller states, display selection, listener cleanup, repeated touch events and nine episode queries on the JVM. The caption checks cover ExoPlayer cue changes, nine MPV codec cases and 1,012 simulated lower-pane heights. The display tests substitute simulated Android APIs for hardware. Run `bash tools/check_motion.sh` and `python3 android/feature_check.py` with Kotlin and a JDK to repeat them.
 

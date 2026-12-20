@@ -2,6 +2,16 @@
 
 An independent [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile) fork for foldable phones. Watch above the hinge with playback controls below it.
 
+## Alpha 3 in development
+
+- **Tabletop reading.** Choose **Subtitles → Below hinge** in the player. When the controls finish fading, larger text centers in the full lower screen. Tap once anywhere below the hinge to bring the controls back.
+- **Seek preview.** Drag the timeline to see the target time, distance from your starting point and time left in the chapter. Without chapter data, the preview shows progress as a percentage.
+- **Adaptive navigation effects.** If browsing repeatedly misses frame deadlines, the navigation bar switches to a solid background after you finish interacting. Change this in **Appearance → Fold & motion**.
+
+[Build and test Alpha 3](android/README.md) · [Research priorities](DEVELOPMENT.md#alpha-3-research-priorities) · [Android checks](https://github.com/FateChopper/NuvioFold/actions/workflows/android-alpha.yml?query=branch%3Aalpha-3)
+
+## Current release
+
 **[Download Android APK · Alpha 2 · 87 MB](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk)**
 
 Android 7+ · ARM64 · `1.2.0-alpha.2` · [Release notes](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.2) · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk.sha256)
