@@ -1,11 +1,17 @@
 name: Nuvio Mobile Android
 on:
   workflow_dispatch:
+    inputs:
+      retest_alpha:
+        type: boolean
+        description: Verify and attach the original signed Alpha 1 artifact
+        default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/android-alpha.yml', 'build-nuvio.sh', 'verify-nuvio.sh', 'prepare-nuvio.py', 'FoldPosture.kt']
+    paths: ['build-nuvio.sh', 'prepare-nuvio.py', 'FoldPosture.kt', 'NuvioFold-lab.patch', 'NuvioFold-updater.patch', 'nuvio-public.properties']
 permissions:
   contents: read
+  actions: read
 concurrency: nuvio-mobile-lab
 jobs:
   build:
@@ -14,9 +20,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
+        if: ${{ !inputs.retest_alpha }}
         with:
           persist-credentials: false
       - name: Fetch the pinned public Nuvio Mobile source
+        if: ${{ !inputs.retest_alpha }}
         run: |
           git init -q mobile
           git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
@@ -24,6 +32,7 @@ jobs:
           git -C mobile checkout --detach FETCH_HEAD
           git -C mobile lfs pull
       - name: Prepare Android toolchain
+        if: ${{ !inputs.retest_alpha }}
         run: |
           df -h .
           ls "$ANDROID_HOME/platforms"
@@ -32,8 +41,20 @@ jobs:
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !inputs.retest_alpha }}
       - name: Build signed Nuvio Mobile with Fold support
+        if: ${{ !inputs.retest_alpha }}
         run: bash build-nuvio.sh
+      - name: Retrieve the signed Alpha 1 build
+        if: inputs.retest_alpha
+        uses: actions/download-artifact@v7
+        with:
+          name: mobile-client
+          github-token: ${{ github.token }}
+          run-id: 50669154213
+      - name: Check the original ARM64 digest
+        if: inputs.retest_alpha
+        run: echo 'c25447a58bca476b25cbf7d5af79932991894f5113d9b7c2398f075c9129c5bd  output/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk' | sha256sum -c -
       - uses: actions/upload-artifact@v6
         with:
           name: mobile-client
@@ -71,6 +92,7 @@ jobs:
           path: output/*.png
           retention-days: 3
   attach:
+    if: inputs.retest_alpha
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 7
