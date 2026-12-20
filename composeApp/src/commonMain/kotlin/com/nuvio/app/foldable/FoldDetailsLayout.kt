@@ -2,7 +2,9 @@ package com.nuvio.app.foldable
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.LocalOnBackdrop
 import com.nuvio.app.core.ui.NuvioTokens
 
@@ -22,22 +25,32 @@ import com.nuvio.app.core.ui.NuvioTokens
 internal const val DetailsHeroPaneFraction = 0.45f
 
 /**
- * Whether the details hero gets a pane of its own: when a vertical hinge splits the window, or the window is
- * Expanded. Narrower windows keep a single column, with the hero as its first item.
+ * Whether the details hero gets a pane of its own: when a vertical hinge splits the window, in tabletop posture, or
+ * when the window is Expanded. Narrower windows keep a single column, with the hero as its first item.
  */
 @Composable
 internal fun detailsHeroHasOwnPane(width: Dp): Boolean =
-    hasVerticalHinge() || FoldWidthClass.of(width) == FoldWidthClass.Expanded
+    hasVerticalHinge() || LocalFold.current != null || FoldWidthClass.of(width) == FoldWidthClass.Expanded
 
 /**
- * The details screen body over its backdrop. With a [hero], the hero stays in the start pane and [sections] scroll
- * on their own in the end pane, split at a vertical hinge (or at [fallbackStartWidth]); without one, [sections]
- * fill the screen. [onBackdrop] tells both panes whether they draw over artwork.
+ * Top gap of the sections list when the hero has its own pane. Beside the hero, the first heading lines up with the
+ * back arrow below the status bar; under a tabletop hinge, it is a plain gap.
+ */
+@Composable
+internal fun detailsSectionsTopGap(screenTopInset: Dp): Dp =
+    if (LocalFold.current != null) SectionsTopGap else screenTopInset + SectionsTopGap
+
+/**
+ * The details screen body over its backdrop. With a [hero], the hero gets its own pane and [sections] scroll on
+ * their own in the other: in tabletop posture the hero sits above the hinge and the sections below it; otherwise
+ * they are split at a vertical hinge (or at [fallbackStartWidth]). The hero is given a modifier that makes it at
+ * least as tall as its pane. Without a hero, [sections] fill the screen. [onBackdrop] tells both panes whether they
+ * draw over artwork.
  */
 @Composable
 internal fun FoldDetailsLayout(
     onBackdrop: Boolean,
-    hero: (@Composable () -> Unit)?,
+    hero: (@Composable (Modifier) -> Unit)?,
     fallbackStartWidth: Dp,
     sections: @Composable () -> Unit,
 ) {
@@ -46,12 +59,23 @@ internal fun FoldDetailsLayout(
             sections()
         } else {
             val scrim = sectionsScrimColor()
-            HingeSplit(
-                start = { Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { hero() } },
-                end = { Box(Modifier.fillMaxSize().background(scrim)) { sections() } },
-                fallbackStartWidth = fallbackStartWidth,
-            )
+            val heroPane = @Composable { HeroPane(hero) }
+            val sectionsPane = @Composable { Box(Modifier.fillMaxSize().background(scrim)) { sections() } }
+            if (LocalFold.current != null) {
+                HingeStack(modifier = Modifier.fillMaxSize(), top = heroPane, bottom = sectionsPane)
+            } else {
+                HingeSplit(start = heroPane, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
+            }
         }
+    }
+}
+
+/** Scrolls [hero] on its own when it is taller than its pane. */
+@Composable
+private fun HeroPane(hero: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val paneHeight = maxHeight
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { hero(Modifier.heightIn(min = paneHeight)) }
     }
 }
 
@@ -77,3 +101,4 @@ internal fun DetailsSectionsScrim(top: () -> Float, modifier: Modifier = Modifie
 private fun sectionsScrimColor() = MaterialTheme.colorScheme.background.copy(alpha = NuvioTokens.Opacity.strong)
 
 private val ScrimFade = 96.dp
+private val SectionsTopGap = 16.dp

@@ -27,6 +27,8 @@ internal expect object PlayerSettingsStorage {
     fun saveShowParentalGuide(enabled: Boolean)
     fun loadResizeMode(): String?
     fun saveResizeMode(mode: String)
+    fun loadFoldPlaybackMemory(): String?
+    fun saveFoldPlaybackMemory(value: String)
     fun loadHoldToSpeedEnabled(): Boolean?
     fun saveHoldToSpeedEnabled(enabled: Boolean)
     fun loadHoldToSpeedValue(): Float?

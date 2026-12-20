@@ -1,4 +1,4 @@
-package com.nuvio.app.features.home.components
+package com.nuvio.app.foldable
 
 import android.app.Application
 import androidx.activity.ComponentActivity
@@ -21,7 +21,7 @@ import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
-import com.nuvio.app.foldable.ProvideFoldPosture
+import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 /** An 840 × 900 dp window at 1x density, a book hinge at x = 420 dp and a row starting after an 88 dp rail. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w840dp-h900dp-mdpi")
-class FoldHomeRowTest {
+class HingeRowTest {
     @get:Rule
     val publisher = WindowLayoutInfoPublisherRule()
 
@@ -61,12 +61,15 @@ class FoldHomeRowTest {
     }
 
     @Test
-    fun `the pitch keeps the card width within 10 percent and widens the gap only as needed`() {
+    fun `the pitch keeps the card width within 10 percent, or 20 when it must, and widens the gap only as needed`() {
         assertEquals(RowPitch(cardWidth = 130f, spacing = 10f), hingeAlignedPitch(distance = 275f, baseWidth = 126f, baseSpacing = 10f))
 
         val stretched = assertNotNull(hingeAlignedPitch(distance = 307.5f, baseWidth = 125.5f, baseSpacing = 10f))
         assertTrue(stretched.cardWidth <= 125.5f * 1.1f + 0.01f)
         assertEquals(307.5f, 2 * stretched.cardWidth + 1.5f * stretched.spacing, 0.01f)
+
+        val fallback = assertNotNull(hingeAlignedPitch(distance = 316f, baseWidth = 126f, baseSpacing = 10f))
+        assertEquals(RowPitch(cardWidth = 150.5f, spacing = 10f), fallback, "No ±10 % pitch fits, so ±20 % is used")
 
         assertNull(hingeAlignedPitch(distance = 60f, baseWidth = 126f, baseSpacing = 10f), "No card fits before the hinge")
     }

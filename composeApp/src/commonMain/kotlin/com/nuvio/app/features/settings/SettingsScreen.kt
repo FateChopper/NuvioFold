@@ -108,6 +108,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val SettingsSearchRevealThreshold = 28.dp
+
+/** The list pane's width cap without a hinge; at a 585 dp Medium content area it leaves 300 dp cards. */
+private val SettingsListPaneMaxWidth = 205.dp
+private const val SettingsListPaneMaxFraction = 0.35f
 private const val SettingsSearchRevealAnimationMillis = 240L
 private const val SettingsSearchRevealHapticDelayMillis = 90L
 
@@ -943,7 +947,7 @@ private fun TabletSettingsScreen(
 
     HingeSplit(
         modifier = Modifier.fillMaxSize(),
-        fallbackStartWidth = min(240.dp, width * 0.4f),
+        fallbackStartWidth = min(SettingsListPaneMaxWidth, width * SettingsListPaneMaxFraction),
         start = {
             Surface(
                 modifier = Modifier.fillMaxSize(),

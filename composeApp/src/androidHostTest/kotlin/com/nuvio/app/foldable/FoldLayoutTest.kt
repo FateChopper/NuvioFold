@@ -5,7 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -88,6 +92,29 @@ class FoldLayoutTest {
         publishHinge(State.HALF_OPENED, Orientation.VERTICAL)
 
         assertPanes(startLeft = 500.dp, startRight = 780.dp, endLeft = 780.dp)
+    }
+
+    @Test
+    fun `a full-width split lays out at the hinge on its first frame`() {
+        var shown by mutableStateOf(false)
+        val startWidths = mutableListOf<Int>()
+        compose.setContent {
+            ProvideFoldPosture {
+                if (shown) {
+                    HingeSplit(
+                        modifier = Modifier.fillMaxSize(),
+                        start = { Box(Modifier.fillMaxSize().onSizeChanged { startWidths += it.width }) },
+                        end = {},
+                        fallbackStartWidth = 280.dp,
+                    )
+                }
+            }
+        }
+        publishHinge(State.HALF_OPENED, Orientation.VERTICAL)
+        shown = true
+        compose.waitForIdle()
+
+        assertEquals(listOf(420), startWidths, "No frame may lay the split out at the fallback width")
     }
 
     private fun showSplit(offset: Dp = 0.dp) {

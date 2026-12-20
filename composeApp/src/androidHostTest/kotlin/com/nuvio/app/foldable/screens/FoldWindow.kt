@@ -6,7 +6,10 @@ import android.graphics.Paint
 import android.graphics.Rect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
+import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
@@ -31,11 +35,12 @@ import java.io.File
 class FoldWindow(
     private val compose: ComposeTestRule,
     private val publisher: WindowLayoutInfoPublisherRule,
-    private val device: FoldDevice,
+    val device: FoldDevice,
     private val window: DeviceWindow = device.window,
 ) : AutoCloseable {
     private val scenario: ActivityScenario<ComponentActivity>
     private var hinge: Rect? = null
+    private var hingeState: State? = null
 
     init {
         RuntimeEnvironment.setQualifiers(window.qualifiers)
@@ -43,29 +48,43 @@ class FoldWindow(
         compose.mainClock.autoAdvance = false
     }
 
-    fun show(content: @Composable () -> Unit) {
+    /** Shows [content] with the hinge in [posture]: the device's own by default, or e.g. flat before a fold. */
+    fun show(posture: State? = device.posture.state, content: @Composable () -> Unit) {
         scenario.onActivity { it.setContent { ProvideFoldPosture(content) } }
         compose.waitForIdle()
-        publishHinge()
+        posture?.let(::fold)
     }
 
-    private fun publishHinge() {
-        val state = device.posture.state ?: return
-        val orientation = checkNotNull(window.hinge) { "$device has a posture but no hinge axis" }
+    /** Bends or flattens the hinge mid-test, the way a user folds the device while a screen is open. */
+    fun fold(state: State) {
+        val orientation = checkNotNull(window.hinge) { "$device has no hinge to fold" }
         scenario.onActivity { activity ->
             val feature = FoldingFeature(activity, state = state, orientation = orientation)
             hinge = feature.bounds
+            hingeState = state
             publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
         }
         compose.waitForIdle()
     }
 
-    /** Advances [millis] of frame time, giving background loads (fixture addon, resources) real time too. */
+    /** Warms up native graphics with one plain frame; a cold JVM can abort on its first complex capture. */
+    fun warmUpGraphics() {
+        show { Box(Modifier.fillMaxSize()) }
+        compose.onRoot().captureToImage()
+    }
+
+    /**
+     * Advances [millis] of frame time in [FRAME_STEP_MS] steps (a shorter last one), giving background loads
+     * (fixture addon, resources) real time too.
+     */
     fun advance(millis: Long) {
-        repeat((millis / FRAME_STEP_MS).toInt()) {
-            compose.mainClock.advanceTimeBy(FRAME_STEP_MS)
+        var left = millis
+        while (left > 0) {
+            val step = minOf(left, FRAME_STEP_MS)
+            compose.mainClock.advanceTimeBy(step)
             Thread.sleep(REAL_TIME_PER_STEP_MS)
             compose.waitForIdle()
+            left -= step
         }
     }
 
@@ -94,7 +113,7 @@ class FoldWindow(
             if (width() < HINGE_MARK_PX) inset(-band, 0)
             if (height() < HINGE_MARK_PX) inset(0, -band)
         }
-        val paint = Paint().apply { color = if (device.posture == Posture.Flat) FLAT_HINGE else BENT_HINGE }
+        val paint = Paint().apply { color = if (hingeState == State.FLAT) FLAT_HINGE else BENT_HINGE }
         Canvas(bitmap).drawRect(area, paint)
     }
 

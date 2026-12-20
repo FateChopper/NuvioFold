@@ -3,6 +3,7 @@ package com.nuvio.app.foldable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -38,12 +39,13 @@ fun HingeSplit(
     fallbackStartWidth: Dp,
 ) {
     val hinge = rememberHingeSpan()
+    val window = LocalWindowInfo.current
     Layout(
         contents = listOf(start, end),
         modifier = modifier.then(hinge.modifier),
     ) { (startMeasurables, endMeasurables), constraints ->
         val width = constraints.maxWidth
-        val span = with(hinge) { verticalIn(width) }
+        val span = with(hinge) { verticalIn(width, window.containerSize.width) }
         val startWidth: Int
         val endX: Int
         when {

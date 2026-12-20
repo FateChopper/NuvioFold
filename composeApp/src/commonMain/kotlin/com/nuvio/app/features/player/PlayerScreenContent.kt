@@ -184,6 +184,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
             runtime.resizeMode = playerSettingsUiState.resizeMode
             runtime.lastSyncedSettingsResizeMode = playerSettingsUiState.resizeMode
         }
+        runtime.enterAspectClass(FoldAspectClass.of(maxWidth.value, maxHeight.value))
         runtime.resetIdentityStateIfNeeded()
 
         EnterImmersivePlayerMode(keepScreenAwake = keepScreenAwake)

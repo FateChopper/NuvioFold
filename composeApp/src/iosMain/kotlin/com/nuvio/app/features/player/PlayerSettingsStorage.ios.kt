@@ -25,6 +25,7 @@ actual object PlayerSettingsStorage {
     private const val pauseOverlayEnabledKey = "pause_overlay_enabled"
     private const val showParentalGuideKey = "show_parental_guide"
     private const val resizeModeKey = "resize_mode"
+    private const val foldPlaybackMemoryKey = "fold_playback_memory"
     private const val holdToSpeedEnabledKey = "hold_to_speed_enabled"
     private const val holdToSpeedValueKey = "hold_to_speed_value"
     private const val touchGesturesEnabledKey = "touch_gestures_enabled"
@@ -330,6 +331,13 @@ actual object PlayerSettingsStorage {
 
     actual fun saveResizeMode(mode: String) {
         NSUserDefaults.standardUserDefaults.setObject(mode, forKey = ProfileScopedKey.of(resizeModeKey))
+    }
+
+    actual fun loadFoldPlaybackMemory(): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of(foldPlaybackMemoryKey))
+
+    actual fun saveFoldPlaybackMemory(value: String) {
+        NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of(foldPlaybackMemoryKey))
     }
 
     actual fun loadHoldToSpeedEnabled(): Boolean? {
