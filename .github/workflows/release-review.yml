@@ -1,78 +1,70 @@
 name: Release review
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag
+        type: string
+        required: true
+        default: alpha-1
+  release:
+    types: [published, edited]
+  pull_request:
+    paths:
+      - 'tools/**'
+      - '.github/workflows/release-review.yml'
+      - 'README.md'
+      - 'index.html'
 permissions:
-  contents: write
+  contents: read
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
 jobs:
-  archive:
-    if: github.repository == 'FateChopper/NuvioFold' && github.ref == 'refs/heads/main'
+  editor:
+    name: Release editor
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 3
-      - name: Back up Alpha 1 materials and organize the repository
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          persist-credentials: false
+      - run: node tools/check.cjs
+      - run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Check release notes and download links
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/review_release.py editor "$TAG"
+  android:
+    name: Android package verification
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download and verify the APK, checksum and matching source
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test ! -e docs/archive/alpha-1-demo.zip
-          git diff --exit-code eb964d67a237a9d8873a975607600ecce2a28463 HEAD -- . ':!.github/workflows'
-          backup=$(mktemp -d)
-          mkdir -p docs/archive docs/alpha-1 android/experimental tools
-          cat > "$backup/SHA256SUMS" <<'EOF'
-          0bdb13741e9e8d43d2d045aa319b5b47fe11b6d90b70103e45568eadb07e36d0  Alpha-1-Android.png
-          59cab81d90f5415022098d1209826f51074723401c4c57071a81284aa02cd757  NuvioFold-Alpha-1.apk
-          110451f82245b0d1d6fb1b5df3b10a2c64dafd51d9c3c683251cbd1e842634ef  NuvioFold-Alpha-1.apk.sha256
-          0431d683d36f86071a9e988825c7aaa4c384afd2ddb8136a5318dbb1e5a465ba  NuvioFold-Alpha-1.zip
-          3e2ae435e8e306dd5aadca8b5b2269b4d655f96ac75c9253d2857962cefd2b57  NuvioFold-Android-Alpha-1-source.zip
-          7291206bdc862f7639048c62345d248d31e52ac25441b01e876e8ba139bbf123  NuvioFold-Android.png
-          37c3396aaec6cf4cc970dc61ed34ccbd12017b5eeea9d1e2dc7ca9cc09b38579  NuvioFold-changes.patch
-          EOF
-          (
-            cd "$backup"
-            while read -r digest file; do
-              curl --fail --location --silent --show-error --retry 3 -o "$file" "https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/$file"
-            done < SHA256SUMS
-            sha256sum -c SHA256SUMS
-          )
-          cp "$backup/NuvioFold-Android.png" docs/alpha-1/welcome.png
-          cp "$backup/NuvioFold-changes.patch" docs/alpha-1/changes.patch
-          (
-            destination="$PWD/docs/archive/alpha-1-demo.zip"
-            cd "$backup"
-            zip -q "$destination" Alpha-1-Android.png NuvioFold-Alpha-1.apk NuvioFold-Alpha-1.apk.sha256 NuvioFold-Alpha-1.zip NuvioFold-Android-Alpha-1-source.zip
-          )
-          mkdir -p docs/archive/local-player
-          git mv AndroidManifest.xml MainActivity.java PlayerActivity.java build-alpha.sh fold_mark.xml test-alpha.sh docs/archive/local-player/
-          git mv NuvioFold-player.patch android/experimental/
-          git mv build-nuvio.sh prepare-nuvio.py verify-nuvio.sh FoldPosture.kt NuvioFold-lab.patch NuvioFold-updater.patch nuvio-public.properties android/
-          git mv release_apk.py test_release_apk.py check.cjs tools/
-          git mv ALPHA-1.md docs/alpha-1/README.md
-          git mv ANDROID-ALPHA.md android/README.md
-          sed -i 's|__dirname+"/index.html"|__dirname+"/../index.html"|' tools/check.cjs
-          sed -i 's| nuvio-public.properties)| "$(dirname "$0")/nuvio-public.properties")|' android/verify-nuvio.sh
-          sed -i -e 's|/releases/download/alpha-1/NuvioFold-Android.png|/blob/main/docs/alpha-1/welcome.png|g' -e 's|/releases/download/alpha-1/NuvioFold-changes.patch|/blob/main/docs/alpha-1/changes.patch|g' README.md docs/alpha-1/README.md index.html
-          sed -i -e 's|](ANDROID-ALPHA.md)|](android/README.md)|g' -e 's|python3 release_apk.py|python3 tools/release_apk.py|g' -e 's|node check.cjs|node tools/check.cjs|g' README.md
-          sed -i -e 's|](.github/workflows/|](../.github/workflows/|g' -e 's|^cd NuvioFold$|cd NuvioFold/android|' -e '/## Archived local player/,$d' android/README.md
-          printf '%s\n' '# Archived local player' '' 'This folder preserves an early layout experiment. Use the [Nuvio Mobile build](../../android/) for Android releases.' '' 'The legacy [download archive](alpha-1-demo.zip) contains the five files originally attached to the experiment. The [welcome screen](../alpha-1/welcome.png) and [source patch](../alpha-1/changes.patch) belong to the Nuvio Fold Lab build.' > docs/archive/README.md
-          node tools/check.cjs
-          python3 -B -m unittest discover -s tools -p 'test_*.py'
-          bash -n android/build-nuvio.sh
-          bash -n android/verify-nuvio.sh
-          git add README.md index.html docs android tools
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Separate the Android client, release tools and archived preview'
-          git push origin HEAD:refs/heads/main
-          git fetch origin main
-          test "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)"
-          # Read the archive back from the public repository before retiring any download.
-          dest=$(mktemp -d)
-          base="https://raw.githubusercontent.com/FateChopper/NuvioFold/$(git rev-parse HEAD)/docs"
-          get() { curl --retry 4 --retry-all-errors -fsSL "$base/$1" -o "$dest/$2"; }
-          get archive/alpha-1-demo.zip demo.zip
-          get alpha-1/changes.patch NuvioFold-changes.patch
-          get alpha-1/welcome.png NuvioFold-Android.png
-          cd "$dest"
-          unzip -q demo.zip
-          sha256sum -c "$backup/SHA256SUMS"
-          echo "All seven archived downloads verified."
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          export PATH="$tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          python3 tools/review_release.py android "$TAG"
+  publisher:
+    name: Publishing lead
+    needs: [editor, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Compare the deployed website, repository and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/review_release.py publisher "$TAG"
