@@ -19,7 +19,7 @@ bash build-nuvio.sh
 
 The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project and uses a temporary signing identity by default. Never commit a keystore, account credentials or local settings.
 
-The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive and a patch to `output/`. The x86_64 emulator copy is in `test/`. Rebuilding produces a different signing certificate. Alpha 2 uses `com.nuviofold.alpha2` and installs beside Alpha 1 and beta.9. To test a new signing identity for the same package, use a fresh emulator. Keep existing installs with local data intact.
+The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive and a patch to `output/`. The x86_64 emulator copy is in `test/`. Rebuilding produces a different signing certificate. Alpha 3 uses `com.nuviofold.alpha3` and installs beside Alpha 1 and beta.9. To test a new signing identity for the same package, use a fresh emulator. Keep existing installs with local data intact.
 
 ## Verification
 

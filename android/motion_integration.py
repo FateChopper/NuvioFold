@@ -48,7 +48,11 @@ main = insert_once(main, anchor, anchor + """
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (event.actionMasked == android.view.MotionEvent.ACTION_MOVE) adaptiveRefresh.interaction()
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> adaptiveRefresh.touch(true)
+            android.view.MotionEvent.ACTION_MOVE -> adaptiveRefresh.interaction()
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> adaptiveRefresh.touch(false)
+        }
         return super.dispatchTouchEvent(event)
     }
 """)
@@ -67,6 +71,7 @@ effects = insert_once(effects, anchor, """    DisposableEffect(activity) {
             refresh?.finishPlayer()
         }
     }""")
-copyfile(Path(__file__).with_name('AdaptiveRefresh.kt'), src / 'AdaptiveRefresh.kt')
+for filename in ('AdaptiveRefresh.kt', 'FoldEffects.kt', 'EffectsPolicy.kt'):
+    copyfile(Path(__file__).with_name(filename), src / filename)
 activity.write_text(main)
 player.write_text(effects)

@@ -30,6 +30,7 @@ internal fun browsingRate(width: Int, height: Int, modes: Array<Display.Mode>): 
 /** Main-thread-only, activity-local hint. Compose continues to use its VSYNC clock. */
 internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.DisplayListener {
     private val handler = Handler(Looper.getMainLooper())
+    private val effects = FoldEffects(activity, handler)
     private val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
     private val displays = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val prefs = activity.getSharedPreferences("fold_motion", Context.MODE_PRIVATE)
@@ -49,7 +50,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     }
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "boost" || key == null) updateSettings()
+        if (key == "boost" || key == "automatic" || key == "solid" || key == null) updateSettings()
     }
     private val powerListener = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = updateSettings()
@@ -58,6 +59,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     fun resume() {
         if (resumed) return
         resumed = true
+        effects.resume()
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         ContextCompat.registerReceiver(
             activity, powerListener, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
@@ -71,6 +73,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     fun pause() {
         if (!resumed) return
         resumed = false
+        effects.pause()
         clearHint()
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         activity.unregisterReceiver(powerListener)
@@ -80,29 +83,42 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     private fun updateSettings() {
         enabled = prefs.getBoolean("boost", true)
         saving = power.isPowerSaveMode
-        if (enabled && !saving) interaction() else clearHint()
+        effects.configure(resumed && players == 0,
+            prefs.getBoolean("automatic", true) && !prefs.getBoolean("solid", false), saving)
+        if (!enabled || saving) clearHint()
+        interaction()
     }
 
     fun focusChanged(focused: Boolean) {
         if (focused && resumed) {
             refreshDisplay()
             interaction()
-        } else clearHint()
+        } else {
+            effects.stop()
+            clearHint()
+        }
     }
 
     fun startPlayer() {
         players++
+        updateSettings()
         clearHint()
     }
 
     fun finishPlayer() {
         if (players > 0) players--
-        if (players == 0) interaction()
+        if (players == 0 && resumed) updateSettings()
     }
 
     // On the touch path only extend a deadline. No handler churn, display-mode
     // scans, preference reads or window updates for each animation frame.
+    fun touch(pressed: Boolean) {
+        effects.touch(pressed)
+        interaction()
+    }
+
     fun interaction() {
+        if (resumed && players == 0) effects.interaction()
         if (!resumed || !enabled || saving || players != 0 || rate == 0f) return
         val now = SystemClock.uptimeMillis()
         if (requested > 0f) {
@@ -136,6 +152,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     fun refreshDisplay() {
         if (!resumed) return
         val display = activity.window.decorView.display?.takeIf { it.isValid }
+        effects.rate(display?.refreshRate ?: 60f)
         val current = display?.mode
         val next = if (display != null && current != null) {
             browsingRate(current.physicalWidth, current.physicalHeight, display.supportedModes)

@@ -42,7 +42,7 @@ for n in $(seq 1 110); do
   sleep 2
 done
 android_cmd shell getprop sys.boot_completed | grep 1
-pkg=com.nuviofold.alpha2
+pkg=com.nuviofold.alpha3
 android_cmd shell input keyevent 82
 android_cmd shell wm size 720x1500
 android_cmd shell wm density 300
@@ -95,7 +95,7 @@ fi
   android_cmd exec-out cat /sdcard/nuvio.xml > "$RUNNER_TEMP/nu.xml"
   if python3 - "$RUNNER_TEMP/nu.xml" <<'PY'
 import re,sys,xml.etree.ElementTree as et
-words = [node.get(attr,'')[:120] for node in et.parse(sys.argv[1]).iter() if node.get('package')=='com.nuviofold.alpha2' for attr in ('text','content-desc') if node.get(attr)]
+words = [node.get(attr,'')[:120] for node in et.parse(sys.argv[1]).iter() if node.get('package')=='com.nuviofold.alpha3' for attr in ('text','content-desc') if node.get(attr)]
 print('Android UI:',words[:18])
 if not re.search(r'sign in|welcome|start watching|get started|account|log in|language|continue|custom server|sign up|use as guest|email', ' '.join(words),re.I): sys.exit(1)
 PY
@@ -104,7 +104,7 @@ PY
     android_cmd shell pidof "$pkg"
     android_cmd exec-out screencap -p > output/NuvioFold-Android.png
     test -s output/NuvioFold-Android.png
-    echo 'Verified Nuvio onboarding in the Android 15 Alpha 2 build.'
+    echo 'Verified Nuvio onboarding in the Android 15 Alpha 3 build.'
     exit 0
   fi
 done

@@ -62,10 +62,20 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = "Solid navigation bar",
-                        description = "Skip background blur and glow on the floating bar.",
+                        description = "Always skip blur and glow. This overrides automatic effects.",
                         checked = FoldOptions.solid,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("solid", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Adaptive navigation effects",
+                        description = if (FoldOptions.solid) "The solid bar is always on."
+                            else "Pause blur and glow in battery saver or after repeated stutters. Keeps your tab layout.",
+                        checked = FoldOptions.automatic,
+                        enabled = !FoldOptions.solid,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("automatic", it) },
                     )
                 }
             }
@@ -76,7 +86,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
 tabs=common/'MainTabsDestination.kt'
 edit(tabs,'import androidx.compose.foundation.layout.statusBars','import androidx.compose.foundation.layout.statusBars\nimport com.nuvio.app.core.ui.floatingNavigationBarPadding')
 edit(tabs,'        val tabActions = remember(actions, isTabletLayout)', '''        val bottomDock = isTabletLayout && FoldOptions.bottom
-        val solidDock = FoldOptions.solid
+        val solidDock = FoldOptions.useSolidBar
         val tabActions = remember(actions, isTabletLayout)''')
 edit(tabs,'popupBelowAnchor = isTabletLayout,','popupBelowAnchor = isTabletLayout && !bottomDock,')
 edit(tabs,'else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp','else if (bottomDock || (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC)) 72.dp else 0.dp')
@@ -87,7 +97,7 @@ nav=android/'core/ui/FloatingNavigationBar.android.kt'
 edit(nav,'package com.nuvio.app.core.ui','package com.nuvio.app.core.ui\n\nimport com.nuvio.app.FoldOptions')
 if 'import androidx.compose.foundation.background\n' not in nav.read_text():
     edit(nav,'import com.nuvio.app.FoldOptions','import com.nuvio.app.FoldOptions\nimport androidx.compose.foundation.background')
-edit(nav,'    val showGlow = !floatingNavigationGlowSupported || glowEnabled','    val solid = FoldOptions.solid\n    val showGlow = !solid && (!floatingNavigationGlowSupported || glowEnabled)')
+edit(nav,'    val showGlow = !floatingNavigationGlowSupported || glowEnabled','    val solid = FoldOptions.useSolidBar\n    val showGlow = !solid && (!floatingNavigationGlowSupported || glowEnabled)')
 edit(nav,'drawJellyGlow(motion.frame,','if (!solid) drawJellyGlow(motion.frame,')
 edit(nav,'                            GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)','''                            if (solid) {
                                 Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface))

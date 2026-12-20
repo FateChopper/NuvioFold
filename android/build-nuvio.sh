@@ -27,13 +27,13 @@ if [[ -n "${FOLD_SIGNING_STORE_B64:-}" ]]; then
     : "${FOLD_SIGNING_PASSWORD:?Required for the existing lab certificate}"
 else
     export FOLD_SIGNING_PASSWORD="$(openssl rand -hex 30)"
-    keytool -genkeypair -alias fold -keystore "$tmp/lab.p12" -storetype PKCS12 -keyalg RSA -keysize 3072 -dname "CN=Nuvio Fold Alpha 2" -storepass:env FOLD_SIGNING_PASSWORD -validity 10000 -noprompt
+    keytool -genkeypair -alias fold -keystore "$tmp/lab.p12" -storetype PKCS12 -keyalg RSA -keysize 3072 -dname "CN=Nuvio Fold Alpha 3" -storepass:env FOLD_SIGNING_PASSWORD -validity 10000 -noprompt
 fi
 printf 'NUVIO_RELEASE_STORE_FILE=%s\nNUVIO_RELEASE_STORE_PASSWORD=%s\nNUVIO_RELEASE_KEY_ALIAS=fold\nNUVIO_RELEASE_KEY_PASSWORD=%s\n' "$tmp/lab.p12" "$FOLD_SIGNING_PASSWORD" "$FOLD_SIGNING_PASSWORD" > local.properties
 unset FOLD_SIGNING_PASSWORD FOLD_SIGNING_STORE_B64
 umask 022
 bash gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full \
-  -Pnuvio.app.versionName=1.2.0-alpha.2 -PreleaseMinifyEnabled=false \
+  -Pnuvio.app.versionName=1.2.0-alpha.3 -PreleaseMinifyEnabled=false \
   -Pkotlin.compiler.execution.strategy=in-process --no-daemon --no-configuration-cache --max-workers=2 \
   '-Dorg.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' --console=plain
 tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
@@ -42,7 +42,7 @@ for abi in arm64-v8a x86_64; do
     test -s "$file"
     "$tools/apksigner" verify --verbose --print-certs "$file"
     "$tools/aapt" dump badging "$file" > "$tmp/app"
-    grep -F "package: name='com.nuviofold.alpha2' versionCode='169' versionName='1.2.0-alpha.2'" "$tmp/app"
+    grep -F "package: name='com.nuviofold.alpha3' versionCode='170' versionName='1.2.0-alpha.3'" "$tmp/app"
     grep -F 'launchable-activity:' "$tmp/app"
     if grep -q '^application-debuggable' "$tmp/app"; then exit 1; fi
     python3 - "$file" "$abi" <<'PY'
@@ -52,7 +52,8 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert any(n.startswith('lib/'+sys.argv[2]+'/') for n in z.namelist())
     markers=[os.environ[k].encode() for k in ('NUVIO_SUPABASE_URL','NUVIO_SUPABASE_ANON_KEY')]
     markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/FoldPostureKt;',
-                b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;',b'TabletopSubtitlesKt;']
+                b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;',b'TabletopSubtitlesKt;',
+                b'Lcom/nuvio/app/EffectsPolicy;',b'Lcom/nuvio/app/FoldEffects;',b'ScrubPreviewTile',b'CaptionPlacementTile']
     for n in z.namelist():
         if n.startswith('classes') and n.endswith('.dex'):
             buf=z.read(n)
@@ -61,9 +62,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 print('Verified Nuvio Mobile, Fold integration, ABI, official client settings and release feed.')
 PY
     if [[ "$abi" = arm64-v8a ]]; then
-        cp "$file" ../output/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk
+        cp "$file" ../output/NuvioFold-1.2.0-alpha.3-arm64-v8a.apk
     else
         cp "$file" ../test/smoke.apk
     fi
 done
-(cd ../output && sha256sum *.apk | tee NuvioFold-1.2.0-alpha.2-arm64-v8a.apk.sha256)
+(cd ../output && sha256sum *.apk | tee NuvioFold-1.2.0-alpha.3-arm64-v8a.apk.sha256)
