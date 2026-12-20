@@ -31,6 +31,8 @@ actual object PlayerSettingsStorage {
     private const val holdToSpeedEnabledKey = "hold_to_speed_enabled"
     private const val holdToSpeedValueKey = "hold_to_speed_value"
     private const val touchGesturesEnabledKey = "touch_gestures_enabled"
+    private const val gestureTogglesKey = "gesture_toggles"
+    private const val precisionSeekStepSecondsKey = "precision_seek_step_seconds"
     private const val rememberBrightnessKey = "remember_brightness"
     private const val externalPlayerEnabledKey = "external_player_enabled"
     private const val externalPlayerForwardSubtitlesKey = "external_player_forward_subtitles"
@@ -397,6 +399,29 @@ actual object PlayerSettingsStorage {
         preferences
             ?.edit()
             ?.putBoolean(ProfileScopedKey.of(touchGesturesEnabledKey), enabled)
+            ?.apply()
+    }
+
+    actual fun loadGestureToggles(): String? =
+        preferences?.getString(ProfileScopedKey.of(gestureTogglesKey), null)
+
+    actual fun saveGestureToggles(value: String) {
+        preferences
+            ?.edit()
+            ?.putString(ProfileScopedKey.of(gestureTogglesKey), value)
+            ?.apply()
+    }
+
+    actual fun loadPrecisionSeekStepSeconds(): Int? =
+        preferences?.let { sharedPreferences ->
+            val key = ProfileScopedKey.of(precisionSeekStepSecondsKey)
+            if (sharedPreferences.contains(key)) sharedPreferences.getInt(key, 10) else null
+        }
+
+    actual fun savePrecisionSeekStepSeconds(seconds: Int) {
+        preferences
+            ?.edit()
+            ?.putInt(ProfileScopedKey.of(precisionSeekStepSecondsKey), seconds)
             ?.apply()
     }
 

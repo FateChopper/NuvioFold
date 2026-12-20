@@ -1,6 +1,8 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.player_ios_hardware_decoder_off
 import nuvio.composeapp.generated.resources.player_android_libmpv_output_gpu_desc
@@ -148,6 +150,32 @@ object PlayerLaunchStore {
         }
     }
 }
+
+/** Which touch gestures the player answers to; the master "Touch gestures" switch still overrides them all. */
+@Immutable
+@Serializable
+data class PlayerGestureToggles(
+    val horizontalSeek: Boolean = true,
+    val brightness: Boolean = true,
+    val volume: Boolean = true,
+    val doubleTapSeek: Boolean = true,
+    val holdToSpeed: Boolean = true,
+)
+
+/** The gestures in effect: none while the master switch is off. */
+internal val PlayerSettingsUiState.activeGestures: PlayerGestureToggles
+    get() = if (touchGesturesEnabled) gestureToggles else NoGestures
+
+private val NoGestures = PlayerGestureToggles(
+    horizontalSeek = false,
+    brightness = false,
+    volume = false,
+    doubleTapSeek = false,
+    holdToSpeed = false,
+)
+
+/** Double-tap seek steps offered in Settings. */
+internal val PrecisionSeekStepsSeconds = listOf(5, 10, 15, 30)
 
 enum class PlayerResizeMode {
     Fit,

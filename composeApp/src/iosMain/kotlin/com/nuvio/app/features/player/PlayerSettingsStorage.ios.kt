@@ -29,6 +29,8 @@ actual object PlayerSettingsStorage {
     private const val holdToSpeedEnabledKey = "hold_to_speed_enabled"
     private const val holdToSpeedValueKey = "hold_to_speed_value"
     private const val touchGesturesEnabledKey = "touch_gestures_enabled"
+    private const val gestureTogglesKey = "gesture_toggles"
+    private const val precisionSeekStepSecondsKey = "precision_seek_step_seconds"
     private const val rememberBrightnessKey = "remember_brightness"
     private const val externalPlayerEnabledKey = "external_player_enabled"
     private const val externalPlayerForwardSubtitlesKey = "external_player_forward_subtitles"
@@ -372,6 +374,19 @@ actual object PlayerSettingsStorage {
 
     actual fun saveTouchGesturesEnabled(enabled: Boolean) {
         saveBoolean(touchGesturesEnabledKey, enabled)
+    }
+
+    actual fun loadGestureToggles(): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of(gestureTogglesKey))
+
+    actual fun saveGestureToggles(value: String) {
+        NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of(gestureTogglesKey))
+    }
+
+    actual fun loadPrecisionSeekStepSeconds(): Int? = loadInt(precisionSeekStepSecondsKey)
+
+    actual fun savePrecisionSeekStepSeconds(seconds: Int) {
+        saveInt(precisionSeekStepSecondsKey, seconds)
     }
 
     actual fun loadRememberBrightness(): Boolean? = loadBoolean(rememberBrightnessKey)

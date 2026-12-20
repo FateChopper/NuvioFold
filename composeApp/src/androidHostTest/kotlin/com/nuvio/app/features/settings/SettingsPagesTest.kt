@@ -11,11 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.player.AndroidPlaybackEngine
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -154,7 +156,9 @@ class SettingsPagesTest {
         compose.onNodeWithText("Touch Gestures").performScrollTo().performClick()
         assertFalse(PlayerSettingsRepository.uiState.value.touchGesturesEnabled)
         assertEquals(false, PlayerSettingsStorage.loadTouchGesturesEnabled())
-        compose.onNodeWithText("Back").performScrollTo().performClick()
+        // The gesture switches push Back out of the composed window of the list.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithText("Back").performClick()
         compose.onNodeWithText("Audio").performScrollTo().performClick()
         compose.onNodeWithText("Preferred Audio Language").performClick()
         compose.onNodeWithText("Original language").performClick()

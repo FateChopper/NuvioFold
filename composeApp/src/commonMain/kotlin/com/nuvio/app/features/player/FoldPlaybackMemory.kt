@@ -54,6 +54,12 @@ internal class FoldPlaybackMemory(
         write(record.copy(resizeModes = record.resizeModes + (aspect to mode)))
     }
 
+    /** Forgets every per-class mode, so each class starts with the settings default again. */
+    fun clearResizeModes() {
+        val record = read()
+        if (record.resizeModes.isNotEmpty()) write(record.copy(resizeModes = emptyMap()))
+    }
+
     private fun read(): Record =
         load()?.let { runCatching { json.decodeFromString<Record>(it) }.getOrNull() } ?: Record()
 

@@ -76,7 +76,7 @@ fun <T> NuvioShelfSection(
     key: ((T) -> Any)? = null,
     animatePlacement: Boolean = false,
     state: LazyListState = rememberLazyListState(),
-    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
+    flingBehavior: FlingBehavior? = null,
     itemContent: @Composable (T) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -99,7 +99,7 @@ fun <T> NuvioShelfSection(
             modifier = rowModifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
             state = state,
             contentPadding = rowContentPadding.withVerticalBar(),
-            flingBehavior = flingBehavior,
+            flingBehavior = flingBehavior ?: ScrollableDefaults.flingBehavior(),
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
             if (key != null) {

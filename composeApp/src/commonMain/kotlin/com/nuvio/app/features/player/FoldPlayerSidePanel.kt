@@ -41,7 +41,7 @@ import com.nuvio.app.foldable.end
  * Splits the player at a half-opened vertical hinge (book posture): [playerModifier] confines the player to the
  * wider side (the right one on a tie) and [SidePane] fills the other. Outside book posture the player fills its
  * layout and the side pane is empty. Entering or leaving book posture resizes the player and slides the pane in or
- * out from its side, over [PostureTransitionMillis] (scaled by the system animation setting).
+ * out from its side, with [PostureProgress].
  *
  * Only [SidePane] reads the posture, and the transition is read only while laying out, so a posture change
  * relayouts the player without recomposing or recreating it.
@@ -53,9 +53,8 @@ internal class BookPostureSplit {
     private val hinge = HingeSpan(bookPosture, halfOpenedOnly = true)
 
     // 0 = flat (the player fills the screen), 1 = book.
-    private var progress by mutableFloatStateOf(0f)
-    private val paneShown = derivedStateOf { progress > 0f }
-    private var settled = false
+    private val progress = PostureProgress()
+    private val paneShown = derivedStateOf { progress.value > 0f }
 
     /** Goes on the player's root layout, which fills the screen. */
     val playerModifier: Modifier = hinge.modifier.layout { measurable, constraints ->
@@ -64,32 +63,18 @@ internal class BookPostureSplit {
         val placeable = if (side == null) {
             measurable.measure(constraints)
         } else {
-            val playerWidth = lerp(width, side.playerWidth, progress)
+            val playerWidth = lerp(width, side.playerWidth, progress.value)
             measurable.measure(constraints.copy(minWidth = playerWidth, maxWidth = playerWidth))
         }
-        layout(width, placeable.height) { placeable.place(side?.let { lerp(0, it.playerX, progress) } ?: 0, 0) }
+        layout(width, placeable.height) { placeable.place(side?.let { lerp(0, it.playerX, progress.value) } ?: 0, 0) }
     }
 
     /** The side of the hinge the player leaves free, while in book posture. Fills the screen, like the player. */
     @Composable
     fun SidePane(content: @Composable () -> Unit) {
         val book = LocalFoldPosture.current?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
-        val target = if (book != null) 1f else 0f
-        SideEffect {
-            if (book != null) bookPosture.value = book
-            // The first posture is where the player starts, not a change to animate.
-            if (!settled) {
-                progress = target
-                settled = true
-            }
-        }
-        LaunchedEffect(target) {
-            if (progress != target) {
-                animate(progress, target, animationSpec = tween(PostureTransitionMillis, easing = FastOutSlowInEasing)) { value, _ ->
-                    progress = value
-                }
-            }
-        }
+        SideEffect { if (book != null) bookPosture.value = book }
+        progress.Follow(target = if (book != null) 1f else 0f)
         if (book == null && !paneShown.value) return
         Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
             val side = sides(constraints.maxWidth)
@@ -98,7 +83,7 @@ internal class BookPostureSplit {
                 if (side == null || placeables == null) return@layout
                 // Just past its outer edge at 0, in place at 1.
                 val hiddenX = if (side.panelX == 0) -side.panelWidth else constraints.maxWidth
-                placeables.forEach { it.place(lerp(hiddenX, side.panelX, progress), 0) }
+                placeables.forEach { it.place(lerp(hiddenX, side.panelX, progress.value), 0) }
             }
         }
     }
@@ -111,6 +96,35 @@ internal class BookPostureSplit {
     }
 
     private class Sides(val playerX: Int, val playerWidth: Int, val panelX: Int, val panelWidth: Int)
+}
+
+/**
+ * How far a posture transition has got, from 0 to 1. [Follow] animates it to a new target over 300 ms (scaled by the
+ * system animation setting), resuming from where it is if interrupted. The first target is taken as is: it is where
+ * the player starts, not a change to animate. Read [value] only while laying out.
+ */
+@Stable
+internal class PostureProgress {
+    var value by mutableFloatStateOf(0f)
+        private set
+    private var settled = false
+
+    @Composable
+    fun Follow(target: Float) {
+        SideEffect {
+            if (!settled) {
+                value = target
+                settled = true
+            }
+        }
+        LaunchedEffect(target) {
+            if (value != target) {
+                animate(value, target, animationSpec = tween(PostureTransitionMillis, easing = FastOutSlowInEasing)) { v, _ ->
+                    value = v
+                }
+            }
+        }
+    }
 }
 
 private const val PostureTransitionMillis = 300

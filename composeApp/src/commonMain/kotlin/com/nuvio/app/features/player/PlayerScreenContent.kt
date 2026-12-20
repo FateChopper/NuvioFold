@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -184,7 +185,8 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
             runtime.resizeMode = playerSettingsUiState.resizeMode
             runtime.lastSyncedSettingsResizeMode = playerSettingsUiState.resizeMode
         }
-        runtime.enterAspectClass(FoldAspectClass.of(maxWidth.value, maxHeight.value))
+        val aspectClass = FoldAspectClass.of(maxWidth.value, maxHeight.value)
+        LaunchedEffect(aspectClass) { runtime.enterAspectClass(aspectClass) }
         runtime.resetIdentityStateIfNeeded()
 
         EnterImmersivePlayerMode(keepScreenAwake = keepScreenAwake)

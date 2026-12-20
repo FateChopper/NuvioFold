@@ -40,12 +40,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.FloatingNavigationItem
@@ -84,7 +86,8 @@ internal fun foldNavigationRailPadding(): PaddingValues {
 /**
  * The main tabs as a rail on the start edge, used from Medium width up. [classic] mirrors the flat classic
  * bottom bar; otherwise it is a floating glass capsule (blurred through [hazeState]) with an optional accent glow.
- * In tabletop posture the rail drops below the hinge, onto the half that lies on the table.
+ * In tabletop posture the rail drops below the hinge, onto the half that lies on the table; the classic surface drops
+ * with it, leaving the half above the hinge to the content.
  */
 @Composable
 internal fun FoldNavigationRail(
@@ -95,16 +98,15 @@ internal fun FoldNavigationRail(
     modifier: Modifier = Modifier,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val tabletopFold = LocalFoldPosture.current?.toFold()
-    val top by animateDpAsState(
-        targetValue = (tabletopFold?.bottom ?: statusBarTop) + EdgeGap,
+    val paneTop by animateDpAsState(
+        targetValue = LocalFoldPosture.current?.toFold()?.bottom ?: 0.dp,
         animationSpec = tween(MOTION_MILLIS, easing = NuvioTokens.Motion.emphasized),
-        label = "fold_rail_top",
+        label = "fold_rail_pane_top",
     )
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .then(if (classic) Modifier.background(MaterialTheme.nuvio.colors.background) else Modifier)
+            .then(if (classic) Modifier.fromTop { paneTop }.background(MaterialTheme.nuvio.colors.background) else Modifier)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
             .width(RailWidth),
     ) {
@@ -122,9 +124,21 @@ internal fun FoldNavigationRail(
             hazeState = hazeState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset { IntOffset(0, top.roundToPx()) },
+                .offset {
+                    val railTop = if (classic) paneTop else 0.dp
+                    IntOffset(0, (maxOf(paneTop, statusBarTop) + EdgeGap - railTop).roundToPx())
+                },
         )
     }
+}
+
+/** Lays the content out from [top] down to the bottom of its constraints, which stay the size it reports. */
+private fun Modifier.fromTop(top: () -> Dp): Modifier = layout { measurable, constraints ->
+    val y = top().roundToPx().coerceIn(0, constraints.maxHeight)
+    val placeable = measurable.measure(
+        constraints.copy(minHeight = (constraints.minHeight - y).coerceAtLeast(0), maxHeight = constraints.maxHeight - y),
+    )
+    layout(placeable.width, placeable.height + y) { placeable.place(0, y) }
 }
 
 @Composable

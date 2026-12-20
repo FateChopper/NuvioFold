@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_playback_gesture_seek">Swipe To Seek</string>
+    <string name="fold_playback_gesture_seek_description">Swipe sideways to move through the video.</string>
+    <string name="fold_playback_gesture_brightness">Brightness Swipe</string>
+    <string name="fold_playback_gesture_brightness_description">Swipe up or down on the left side to change brightness.</string>
+    <string name="fold_playback_gesture_volume">Volume Swipe</string>
+    <string name="fold_playback_gesture_volume_description">Swipe up or down on the right side to change volume.</string>
+    <string name="fold_playback_gesture_double_tap">Double-Tap To Seek</string>
+    <string name="fold_playback_gesture_double_tap_description">Double-tap the left or right side to skip back or ahead.</string>
+    <string name="fold_playback_seek_step">Double-Tap Seek Step</string>
+    <string name="fold_playback_seek_step_value">%1$d seconds</string>
+</resources>

@@ -1,6 +1,5 @@
 package com.nuvio.app.features.home.components
 
-import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,7 +91,7 @@ private fun HomeCatalogRowSectionContent(
         rowContentPadding = hingeRow?.contentPaddingFor(entries.size) ?: PaddingValues(horizontal = sectionPadding),
         rowModifier = hingeRow?.rowModifier ?: Modifier,
         itemSpacing = hingeRow?.spacing ?: NuvioShelfItemSpacing,
-        flingBehavior = hingeRow?.flingBehavior ?: ScrollableDefaults.flingBehavior(),
+        flingBehavior = hingeRow?.flingBehavior,
         state = rowState,
         onViewAllClick = onViewAllClick,
         viewAllPillSize = NuvioViewAllPillSize.Compact,

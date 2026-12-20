@@ -14,6 +14,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import java.io.ByteArrayOutputStream
+import java.net.URLDecoder
 
 /**
  * A local Stremio-style addon with made-up titles, so screens render real catalogs, details and artwork
@@ -73,10 +74,15 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
         }
     }
 
+    /** `/catalog/<type>/<id>.json`, with extras such as `/catalog/movie/popular/search=fold.json` before `.json`. */
     private fun catalog(route: String): MockResponse {
-        val type = route.removePrefix("/catalog/").substringBefore('/')
-        val catalogId = route.substringAfterLast('/').substringBefore('.')
-        val titles = TITLES.filter { it.type == type }.let { if (catalogId == "new") it.reversed() else it }
+        val parts = route.removePrefix("/catalog/").removeSuffix(".json").split('/')
+        val (type, catalogId) = parts
+        val extras = parts.getOrElse(2) { "" }.split('&').associate { it.substringBefore('=') to it.substringAfter('=') }
+        val query = URLDecoder.decode(extras["search"].orEmpty(), "UTF-8")
+        val titles = TITLES
+            .filter { it.type == type && it.name.contains(query, ignoreCase = true) }
+            .let { if (catalogId == "new") it.reversed() else it }
         return json("""{"metas":[${titles.joinToString(",") { it.metaJson() }}]}""")
     }
 
@@ -99,11 +105,11 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
     }
 
     private fun Title.episodes(): List<MetaVideo> = (1..2).flatMap { season ->
-        (1..6).map { episode ->
+        (1..episodesPerSeason).map { episode ->
             MetaVideo(
                 id = "$id:$season:$episode",
                 title = "Chapter $episode",
-                released = "2024-0$season-1${episode}T00:00:00.000Z",
+                released = "2024-0$season-${10 + episode}T00:00:00.000Z",
                 thumbnail = url("/art/backdrop/$id-$season-$episode.png"),
                 season = season,
                 episode = episode,
@@ -136,6 +142,7 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
         val rating: String,
         val runtime: String,
         val genres: List<String>,
+        val episodesPerSeason: Int = 6,
         val description: String = "A crew of night-shift engineers discovers the city above them folds shut at dawn, " +
             "and only they remember how to open it again.",
     )
@@ -150,7 +157,8 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
             Title("fx-m6", "movie", "Glass Orchard", 2023, "8.4", "2h 20min", listOf("Fantasy")),
             Title("fx-m7", "movie", "Undertow Signal", 2020, "6.6", "1h 41min", listOf("Action")),
             Title("fx-m8", "movie", "A Map of Folding Rooms", 2024, "7.7", "1h 58min", listOf("Romance", "Drama")),
-            Title("fx-s1", "series", "The Tabletop Society", 2024, "8.6", "48min", listOf("Comedy", "Drama")),
+            // Long enough that the book-posture episode list scrolls to the playing episode.
+            Title("fx-s1", "series", "The Tabletop Society", 2024, "8.6", "48min", listOf("Comedy", "Drama"), episodesPerSeason = 12),
             Title("fx-s2", "series", "Cover Screen", 2023, "7.9", "52min", listOf("Thriller")),
             Title("fx-s3", "series", "Halfway Open", 2022, "8.0", "41min", listOf("Sci-Fi")),
             Title("fx-s4", "series", "Seams", 2024, "7.2", "55min", listOf("Crime")),
@@ -161,7 +169,7 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
         const val MANIFEST = """{"id":"org.nuviofold.fixture","version":"1.0.0","name":"Fold Fixtures",
             "description":"Screenshot fixtures","resources":["catalog","meta"],"types":["movie","series"],
             "idPrefixes":["fx-"],"catalogs":[
-            {"type":"movie","id":"popular","name":"Popular"},
+            {"type":"movie","id":"popular","name":"Popular","extra":[{"name":"search"}]},
             {"type":"series","id":"popular","name":"Popular"},
             {"type":"movie","id":"new","name":"New"}]}"""
 

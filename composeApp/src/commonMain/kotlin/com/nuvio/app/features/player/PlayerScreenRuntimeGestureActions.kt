@@ -25,7 +25,7 @@ internal data class PlayerSurfaceGestureCallbacks(
     val clearLiveGestureFeedback: State<() -> Unit>,
     val revealLockedOverlay: State<() -> Unit>,
     val isHoldToSpeedGestureActive: State<Boolean>,
-    val touchGesturesEnabled: State<Boolean>,
+    val gestures: State<PlayerGestureToggles>,
     val playerControlsLocked: State<Boolean>,
     val currentPositionMs: State<Long>,
     val currentDurationMs: State<Long>,
@@ -222,16 +222,27 @@ internal fun PlayerScreenRuntime.seekBy(offsetMs: Long) {
     }
 }
 
+/** The way a double tap at [x] seeks, or null where it only toggles the controls. */
+private fun doubleTapSeekDirection(x: Float, width: Int, gestures: PlayerGestureToggles): PlayerSeekDirection? =
+    when {
+        !gestures.doubleTapSeek -> null
+        x < width * PlayerLeftGestureBoundary -> PlayerSeekDirection.Backward
+        x > width * PlayerRightGestureBoundary -> PlayerSeekDirection.Forward
+        else -> null
+    }
+
+/** Seeks one precision step in [direction]; taps in quick succession add up from the first one's position. */
 internal fun PlayerScreenRuntime.handleDoubleTapSeek(direction: PlayerSeekDirection) {
+    val stepMs = playerSettingsUiState.precisionSeekStepSeconds * 1_000L
     val currentPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     val currentSeekState = accumulatedSeekState
     val nextState = if (currentSeekState?.direction == direction) {
-        currentSeekState.copy(amountMs = currentSeekState.amountMs + PlayerDoubleTapSeekStepMs)
+        currentSeekState.copy(amountMs = currentSeekState.amountMs + stepMs)
     } else {
         PlayerAccumulatedSeekState(
             direction = direction,
             baselinePositionMs = currentPositionMs,
-            amountMs = PlayerDoubleTapSeekStepMs,
+            amountMs = stepMs,
         )
     }
     val maxDurationMs = playbackSnapshot.durationMs.takeIf { it > 0L }
@@ -287,7 +298,7 @@ internal fun PlayerScreenRuntime.cyclePlaybackSpeed() {
 }
 
 internal fun PlayerScreenRuntime.activateHoldToSpeed() {
-    if (!playerSettingsUiState.holdToSpeedEnabled) return
+    if (!playerSettingsUiState.activeGestures.holdToSpeed) return
     if (isPartySynced) return
     val controller = playerController ?: return
     if (speedBoostRestoreSpeed != null) return
@@ -334,18 +345,11 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
             revealLockedOverlay()
             return@rememberUpdatedState
         }
-        if (!playerSettingsUiState.touchGesturesEnabled) {
+        val direction = doubleTapSeekDirection(offset.x, layoutSize.width, playerSettingsUiState.activeGestures)
+        if (direction == null) {
             controlsVisible = !controlsVisible
-            return@rememberUpdatedState
-        }
-        when {
-            offset.x < layoutSize.width * PlayerLeftGestureBoundary -> {
-                handleDoubleTapSeek(PlayerSeekDirection.Backward)
-            }
-            offset.x > layoutSize.width * PlayerRightGestureBoundary -> {
-                handleDoubleTapSeek(PlayerSeekDirection.Forward)
-            }
-            else -> controlsVisible = !controlsVisible
+        } else {
+            handleDoubleTapSeek(direction)
         }
     }
     return PlayerSurfaceGestureCallbacks(
@@ -359,7 +363,7 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
         clearLiveGestureFeedback = rememberUpdatedState(::clearLiveGestureFeedback),
         revealLockedOverlay = rememberUpdatedState(::revealLockedOverlay),
         isHoldToSpeedGestureActive = rememberUpdatedState(isHoldToSpeedGestureActive),
-        touchGesturesEnabled = rememberUpdatedState(playerSettingsUiState.touchGesturesEnabled),
+        gestures = rememberUpdatedState(playerSettingsUiState.activeGestures),
         playerControlsLocked = rememberUpdatedState(playerControlsLocked),
         currentPositionMs = rememberUpdatedState(playbackSnapshot.positionMs.coerceAtLeast(0L)),
         currentDurationMs = rememberUpdatedState(playbackSnapshot.durationMs),

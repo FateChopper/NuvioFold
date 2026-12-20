@@ -8,6 +8,7 @@ import com.nuvio.app.features.streams.StreamAutoPlaySource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
 import kotlin.math.abs
 
 val STREAM_AUTO_PLAY_TIMEOUT_VALUES: List<Int> = listOf(
@@ -32,6 +33,8 @@ fun snapToAllowedTimeout(value: Int): Int {
     return bestValue
 }
 
+private val gestureTogglesJson = Json { ignoreUnknownKeys = true }
+
 data class PlayerSettingsUiState(
     val useLegacyPlayerLayout: Boolean = false,
     val showLoadingOverlay: Boolean = true,
@@ -42,6 +45,8 @@ data class PlayerSettingsUiState(
     val holdToSpeedEnabled: Boolean = true,
     val holdToSpeedValue: Float = 2f,
     val touchGesturesEnabled: Boolean = true,
+    val gestureToggles: PlayerGestureToggles = PlayerGestureToggles(),
+    val precisionSeekStepSeconds: Int = 10,
     val rememberBrightness: Boolean = false,
     val externalPlayerEnabled: Boolean = false,
     val externalPlayerForwardSubtitles: Boolean = false,
@@ -162,6 +167,8 @@ object PlayerSettingsRepository {
     private var holdToSpeedEnabled = true
     private var holdToSpeedValue = 2f
     private var touchGesturesEnabled = true
+    private var gestureToggles = PlayerGestureToggles()
+    private var precisionSeekStepSeconds = 10
     private var rememberBrightness = false
     private var externalPlayerEnabled = false
     private var externalPlayerForwardSubtitles = false
@@ -269,6 +276,8 @@ object PlayerSettingsRepository {
         holdToSpeedEnabled = true
         holdToSpeedValue = 2f
         touchGesturesEnabled = true
+        gestureToggles = PlayerGestureToggles()
+        precisionSeekStepSeconds = 10
         rememberBrightness = false
         externalPlayerEnabled = false
         externalPlayerForwardSubtitles = false
@@ -372,6 +381,12 @@ object PlayerSettingsRepository {
         holdToSpeedEnabled = PlayerSettingsStorage.loadHoldToSpeedEnabled() ?: true
         holdToSpeedValue = PlayerSettingsStorage.loadHoldToSpeedValue() ?: 2f
         touchGesturesEnabled = PlayerSettingsStorage.loadTouchGesturesEnabled() ?: true
+        gestureToggles = PlayerSettingsStorage.loadGestureToggles()
+            ?.let { runCatching { gestureTogglesJson.decodeFromString<PlayerGestureToggles>(it) }.getOrNull() }
+            ?: PlayerGestureToggles()
+        precisionSeekStepSeconds = PlayerSettingsStorage.loadPrecisionSeekStepSeconds()
+            ?.takeIf { it in PrecisionSeekStepsSeconds }
+            ?: 10
         rememberBrightness = PlayerSettingsStorage.loadRememberBrightness() ?: false
         externalPlayerEnabled = PlayerSettingsStorage.loadExternalPlayerEnabled() ?: false
         externalPlayerForwardSubtitles = PlayerSettingsStorage.loadExternalPlayerForwardSubtitles() ?: false
@@ -598,6 +613,7 @@ object PlayerSettingsRepository {
 
     fun setResizeMode(mode: PlayerResizeMode) {
         ensureLoaded()
+        FoldPlaybackMemory.Default.clearResizeModes()
         if (resizeMode == mode) return
         resizeMode = mode
         publish()
@@ -627,6 +643,25 @@ object PlayerSettingsRepository {
         touchGesturesEnabled = enabled
         publish()
         PlayerSettingsStorage.saveTouchGesturesEnabled(enabled)
+    }
+
+    /** [PlayerGestureToggles.holdToSpeed] is the hold-to-speed setting itself, so it is stored only there. */
+    fun setGestureToggles(toggles: PlayerGestureToggles) {
+        ensureLoaded()
+        if (toggles == gestureToggles.copy(holdToSpeed = holdToSpeedEnabled)) return
+        gestureToggles = toggles
+        holdToSpeedEnabled = toggles.holdToSpeed
+        publish()
+        PlayerSettingsStorage.saveGestureToggles(gestureTogglesJson.encodeToString(toggles))
+        PlayerSettingsStorage.saveHoldToSpeedEnabled(toggles.holdToSpeed)
+    }
+
+    fun setPrecisionSeekStepSeconds(seconds: Int) {
+        ensureLoaded()
+        if (precisionSeekStepSeconds == seconds || seconds !in PrecisionSeekStepsSeconds) return
+        precisionSeekStepSeconds = seconds
+        publish()
+        PlayerSettingsStorage.savePrecisionSeekStepSeconds(seconds)
     }
 
     fun setRememberBrightness(enabled: Boolean) {
@@ -1468,6 +1503,8 @@ object PlayerSettingsRepository {
             holdToSpeedEnabled = holdToSpeedEnabled,
             holdToSpeedValue = holdToSpeedValue,
             touchGesturesEnabled = touchGesturesEnabled,
+            gestureToggles = gestureToggles.copy(holdToSpeed = holdToSpeedEnabled),
+            precisionSeekStepSeconds = precisionSeekStepSeconds,
             rememberBrightness = rememberBrightness,
             externalPlayerEnabled = externalPlayerEnabled,
             externalPlayerForwardSubtitles = externalPlayerForwardSubtitles,

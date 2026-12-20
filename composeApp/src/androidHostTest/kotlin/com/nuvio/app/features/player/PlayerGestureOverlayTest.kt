@@ -65,7 +65,7 @@ class PlayerGestureOverlayTest {
                             playbackGesturesEnabled = true,
                             sideGestureSystemEdgeExclusionPx = 0f,
                             playerControlsLockedState = callbacks.playerControlsLocked,
-                            touchGesturesEnabledState = callbacks.touchGesturesEnabled,
+                            gesturesState = callbacks.gestures,
                             isHoldToSpeedGestureActiveState = callbacks.isHoldToSpeedGestureActive,
                             currentPositionMsState = callbacks.currentPositionMs,
                             currentDurationMsState = callbacks.currentDurationMs,
@@ -241,60 +241,61 @@ class PlayerGestureOverlayTest {
         compose.onNodeWithText("40").assertIsDisplayed()
         compose.onNodeWithText("2x").assertDoesNotExist()
     }
-
-    private class RecordingController(private val seeks: MutableList<Long>) : PlayerEngineController {
-        override fun play() = Unit
-        override fun pause() = Unit
-        override fun seekTo(positionMs: Long) {
-            seeks += positionMs
-        }
-        override fun seekBy(offsetMs: Long) = Unit
-        override fun retry() = Unit
-        override fun setPlaybackSpeed(speed: Float) = Unit
-        override fun getAudioTracks(): List<AudioTrack> = emptyList()
-        override fun getSubtitleTracks(): List<SubtitleTrack> = emptyList()
-        override fun applyAudioLanguagePreferences(languages: List<String>) = Unit
-        override fun selectAudioTrack(index: Int) = Unit
-        override fun selectSubtitleTrack(index: Int) = Unit
-        override fun setSubtitleUri(url: String) = Unit
-        override fun clearExternalSubtitle() = Unit
-        override fun clearExternalSubtitleAndSelect(trackIndex: Int) = Unit
-    }
-
-    private fun testPlayerScreenArgs() = PlayerScreenArgs(
-        profileId = 1,
-        title = "Title",
-        sourceUrl = "https://example.com/video.mp4",
-        sourceAudioUrl = null,
-        sourceHeaders = emptyMap(),
-        sourceResponseHeaders = emptyMap(),
-        streamType = null,
-        providerName = "Provider",
-        streamTitle = "Source",
-        streamSubtitle = null,
-        initialBingeGroup = null,
-        pauseDescription = null,
-        onBack = {},
-        onOpenInExternalPlayer = null,
-        onOpenExternalUrl = null,
-        modifier = Modifier,
-        logo = null,
-        poster = null,
-        background = null,
-        seasonNumber = null,
-        episodeNumber = null,
-        episodeTitle = null,
-        episodeThumbnail = null,
-        contentType = "movie",
-        videoId = "tt1234567",
-        parentMetaId = "tt1234567",
-        parentMetaType = "movie",
-        providerAddonId = null,
-        torrentInfoHash = null,
-        torrentFileIdx = null,
-        torrentFilename = null,
-        torrentTrackers = emptyList(),
-        initialPositionMs = 0L,
-        initialProgressFraction = null,
-    )
 }
+
+/** Records every seekTo; the rest is a no-op. */
+internal class RecordingController(private val seeks: MutableList<Long>) : PlayerEngineController {
+    override fun play() = Unit
+    override fun pause() = Unit
+    override fun seekTo(positionMs: Long) {
+        seeks += positionMs
+    }
+    override fun seekBy(offsetMs: Long) = Unit
+    override fun retry() = Unit
+    override fun setPlaybackSpeed(speed: Float) = Unit
+    override fun getAudioTracks(): List<AudioTrack> = emptyList()
+    override fun getSubtitleTracks(): List<SubtitleTrack> = emptyList()
+    override fun applyAudioLanguagePreferences(languages: List<String>) = Unit
+    override fun selectAudioTrack(index: Int) = Unit
+    override fun selectSubtitleTrack(index: Int) = Unit
+    override fun setSubtitleUri(url: String) = Unit
+    override fun clearExternalSubtitle() = Unit
+    override fun clearExternalSubtitleAndSelect(trackIndex: Int) = Unit
+}
+
+internal fun testPlayerScreenArgs() = PlayerScreenArgs(
+    profileId = 1,
+    title = "Title",
+    sourceUrl = "https://example.com/video.mp4",
+    sourceAudioUrl = null,
+    sourceHeaders = emptyMap(),
+    sourceResponseHeaders = emptyMap(),
+    streamType = null,
+    providerName = "Provider",
+    streamTitle = "Source",
+    streamSubtitle = null,
+    initialBingeGroup = null,
+    pauseDescription = null,
+    onBack = {},
+    onOpenInExternalPlayer = null,
+    onOpenExternalUrl = null,
+    modifier = Modifier,
+    logo = null,
+    poster = null,
+    background = null,
+    seasonNumber = null,
+    episodeNumber = null,
+    episodeTitle = null,
+    episodeThumbnail = null,
+    contentType = "movie",
+    videoId = "tt1234567",
+    parentMetaId = "tt1234567",
+    parentMetaType = "movie",
+    providerAddonId = null,
+    torrentInfoHash = null,
+    torrentFileIdx = null,
+    torrentFilename = null,
+    torrentTrackers = emptyList(),
+    initialPositionMs = 0L,
+    initialProgressFraction = null,
+)

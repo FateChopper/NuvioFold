@@ -62,7 +62,7 @@ import com.nuvio.app.features.home.components.HomeHeroReservedSpace
 import com.nuvio.app.features.home.components.HomeHeroSection
 import com.nuvio.app.features.home.components.HomeSkeletonHero
 import com.nuvio.app.features.home.components.HomeSkeletonRow
-import com.nuvio.app.features.home.components.HomeTabletopLayout
+import com.nuvio.app.features.home.components.HomePostureLayout
 import com.nuvio.app.features.home.components.HomeContinueWatchingSectionBottomPadding
 import com.nuvio.app.features.home.components.ContinueWatchingLayout
 import com.nuvio.app.features.simkl.SimklSyncRepository
@@ -164,11 +164,14 @@ fun HomeScreen(
         HomeCatalogSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     val homeListState = rememberLazyListState()
+    // Tabletop rows scroll on their own, so folding and unfolding leaves the flat list, hero included, as it was.
+    val tabletopListState = rememberLazyListState()
+    val rowsListState = if (LocalFold.current != null) tabletopListState else homeListState
     val continueWatchingListState = rememberLazyListState()
     val upcomingListState = rememberLazyListState()
-    ScreenActivityEffect(homeListState, continueWatchingListState, upcomingListState) { active ->
+    ScreenActivityEffect(rowsListState, continueWatchingListState, upcomingListState) { active ->
         if (!active) {
-            homeListState.stopScroll(MutatePriority.PreventUserInput)
+            rowsListState.stopScroll(MutatePriority.PreventUserInput)
             continueWatchingListState.stopScroll(MutatePriority.PreventUserInput)
             upcomingListState.stopScroll(MutatePriority.PreventUserInput)
         }
@@ -195,10 +198,10 @@ fun HomeScreen(
     }
     var observedOfflineState by remember { mutableStateOf(false) }
 
-    ScreenActivityEffect(scrollToTopRequests) { active ->
+    ScreenActivityEffect(scrollToTopRequests, rowsListState) { active ->
         if (!active) return@ScreenActivityEffect
         scrollToTopRequests.collect {
-            homeListState.animateScrollToItem(0)
+            rowsListState.animateScrollToItem(0)
         }
     }
 
@@ -1108,8 +1111,7 @@ fun HomeScreen(
             Modifier
         }
 
-        // paneHeight is null for the hero as the list's first item, or its pane's height in tabletop.
-        val homeHero: @Composable (paneHeight: Dp?) -> Unit = { paneHeight ->
+        val homeHero: @Composable (fillPane: Boolean) -> Unit = { fillPane ->
             val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
             Crossfade(
                 targetState = showHeroSkeleton,
@@ -1122,7 +1124,7 @@ fun HomeScreen(
                         modifier = Modifier,
                         viewportHeight = maxHeight,
                         mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                        paneHeight = paneHeight,
+                        fillPane = fillPane,
                     )
 
                     homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
@@ -1130,8 +1132,8 @@ fun HomeScreen(
                         modifier = Modifier,
                         viewportHeight = maxHeight,
                         mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                        paneHeight = paneHeight,
-                        listState = homeListState.takeIf { paneHeight == null },
+                        fillPane = fillPane,
+                        listState = homeListState.takeIf { !fillPane },
                         stretchPx = { heroStretchState.stretchPx },
                         showImdbRating = homeHeroState.showImdbRating,
                         showMdbListRatings = homeHeroState.showMdbListRatings,
@@ -1143,21 +1145,21 @@ fun HomeScreen(
                         modifier = Modifier,
                         viewportHeight = maxHeight,
                         mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                        paneHeight = paneHeight,
+                        fillPane = fillPane,
                     )
                 }
             }
         }
-        val homeRows = @Composable {
+        val homeRows: @Composable (heroSlot: @Composable () -> Unit) -> Unit = { heroSlot ->
             NuvioScreen(
                 modifier = Modifier.fillMaxSize().then(heroStretchModifier),
                 horizontalPadding = 0.dp,
                 topPadding = if (showHeroSlot) 0.dp else null,
-                listState = homeListState,
+                listState = rowsListState,
             ) {
-                if (showHeroSlot && !heroInTopPane) {
+                if (showHeroSlot) {
                     item(key = "home_hero", contentType = "hero") {
-                        homeHero(null)
+                        heroSlot()
                     }
                 }
 
@@ -1336,11 +1338,7 @@ fun HomeScreen(
             }
         }
 
-        if (heroInTopPane) {
-            HomeTabletopLayout(hero = homeHero, rows = homeRows)
-        } else {
-            homeRows()
-        }
+        HomePostureLayout(heroInTopPane = heroInTopPane, hero = homeHero, rows = homeRows)
     }
 }
 

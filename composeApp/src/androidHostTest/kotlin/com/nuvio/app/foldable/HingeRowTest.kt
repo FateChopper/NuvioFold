@@ -28,7 +28,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -61,17 +60,20 @@ class HingeRowTest {
     }
 
     @Test
-    fun `the pitch keeps the card width within 10 percent, or 20 when it must, and widens the gap only as needed`() {
-        assertEquals(RowPitch(cardWidth = 130f, spacing = 10f), hingeAlignedPitch(distance = 275f, baseWidth = 126f, baseSpacing = 10f))
+    fun `the pitch keeps whole-px cards within 10 percent, or 20 when it must, and the gap at least the minimum`() {
+        assertEquals(RowPitch(cardWidth = 138f, spacing = 32f / 1.5f), hingeAlignedPitch(308f, baseWidth = 126f, minSpacing = 20f))
+        assertEquals(
+            RowPitch(cardWidth = 151f, spacing = 24f),
+            hingeAlignedPitch(338f, baseWidth = 126f, minSpacing = 20f),
+            "No ±10 % pitch keeps the gap within 2× the minimum, so ±20 % is used",
+        )
+        assertNull(hingeAlignedPitch(60f, baseWidth = 126f, minSpacing = 20f), "No card fits before the hinge")
+    }
 
-        val stretched = assertNotNull(hingeAlignedPitch(distance = 307.5f, baseWidth = 125.5f, baseSpacing = 10f))
-        assertTrue(stretched.cardWidth <= 125.5f * 1.1f + 0.01f)
-        assertEquals(307.5f, 2 * stretched.cardWidth + 1.5f * stretched.spacing, 0.01f)
-
-        val fallback = assertNotNull(hingeAlignedPitch(distance = 316f, baseWidth = 126f, baseSpacing = 10f))
-        assertEquals(RowPitch(cardWidth = 150.5f, spacing = 10f), fallback, "No ±10 % pitch fits, so ±20 % is used")
-
-        assertNull(hingeAlignedPitch(distance = 60f, baseWidth = 126f, baseSpacing = 10f), "No card fits before the hinge")
+    @Test
+    fun `of the pitches that fit, the larger card wins`() {
+        // Within ±20 %, two cards of 151 (gap 35.3) or three of 101 (gap 20.8) fit; the row takes two.
+        assertEquals(151f, hingeAlignedPitch(355f, baseWidth = 126f, minSpacing = 20f)?.cardWidth)
     }
 
     private fun showRow() {
@@ -95,14 +97,16 @@ class HingeRowTest {
         compose.waitForIdle()
     }
 
+    /** Every card keeps [HingeClearance] clear on each side of the hinge. */
     private fun assertCardsClearOfHinge() {
         val cards = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
         assertTrue(cards.size > 3, "Cards are on screen")
-        val onHinge = cards.filter { it.crossesX(HINGE_X) }
-        assertTrue(onHinge.isEmpty(), "Cards on the hinge: $onHinge")
+        val clearance = HingeClearance.value
+        val tooClose = cards.filter { it.crossesX(HINGE_X - clearance, HINGE_X + clearance) }
+        assertTrue(tooClose.isEmpty(), "Cards within $clearance dp of the hinge: $tooClose")
     }
 
-    private fun Rect.crossesX(x: Float) = left < x && right > x
+    private fun Rect.crossesX(from: Float, to: Float) = left < to && right > from
 
     private companion object {
         const val HINGE_X = 420f

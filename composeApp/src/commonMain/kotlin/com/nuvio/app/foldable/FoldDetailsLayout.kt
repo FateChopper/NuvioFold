@@ -10,6 +10,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +50,9 @@ internal fun detailsSectionsTopGap(screenTopInset: Dp): Dp =
  * they are split at a vertical hinge (or at [fallbackStartWidth]). The hero is given a modifier that makes it at
  * least as tall as its pane. Without a hero, [sections] fill the screen. [onBackdrop] tells both panes whether they
  * draw over artwork.
+ *
+ * The hero and the sections are movable content, so a posture flip moves them between the layouts above instead of
+ * recreating them, and both keep their scroll.
  */
 @Composable
 internal fun FoldDetailsLayout(
@@ -54,17 +61,20 @@ internal fun FoldDetailsLayout(
     fallbackStartWidth: Dp,
     sections: @Composable () -> Unit,
 ) {
+    val currentHero by rememberUpdatedState(hero)
+    val currentSections by rememberUpdatedState(sections)
+    val movableHero = remember { movableContentOf { HeroPane { modifier -> currentHero?.invoke(modifier) } } }
+    val movableSections = remember { movableContentOf { currentSections() } }
     CompositionLocalProvider(LocalOnBackdrop provides onBackdrop) {
         if (hero == null) {
-            sections()
+            movableSections()
         } else {
             val scrim = sectionsScrimColor()
-            val heroPane = @Composable { HeroPane(hero) }
-            val sectionsPane = @Composable { Box(Modifier.fillMaxSize().background(scrim)) { sections() } }
+            val sectionsPane = @Composable { Box(Modifier.fillMaxSize().background(scrim)) { movableSections() } }
             if (LocalFold.current != null) {
-                HingeStack(modifier = Modifier.fillMaxSize(), top = heroPane, bottom = sectionsPane)
+                HingeStack(modifier = Modifier.fillMaxSize(), top = movableHero, bottom = sectionsPane)
             } else {
-                HingeSplit(start = heroPane, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
+                HingeSplit(start = movableHero, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
             }
         }
     }

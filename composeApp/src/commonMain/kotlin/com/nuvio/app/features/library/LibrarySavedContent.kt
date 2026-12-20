@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.foldable.FoldGridState
 import com.nuvio.app.foldable.PosterGridHalfGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
+import com.nuvio.app.foldable.hasVerticalHinge
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -69,15 +71,14 @@ internal fun LibrarySavedControls(
     val sortOptions = availableLibrarySortOptions(sourceMode)
     val allTypesLabel = stringResource(Res.string.library_filter_all_types)
     val allLabel = stringResource(Res.string.library_type_all)
+    // Before a hinge the controls have half the width: wrap whole chips rather than clip one at the hinge.
+    val wrapChips = hasVerticalHinge()
 
     Column(
         modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHalfGap),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        LibraryChipRow(wrap = wrapChips) {
             if (layoutMode == LibraryLayoutMode.VERTICAL) {
                 val selectedSection = verticalProjection.availableSections
                     .firstOrNull { section -> section.type == verticalProjection.selectedSectionKey }
@@ -134,7 +135,7 @@ internal fun LibrarySavedControls(
         }
 
         if (layoutMode == LibraryLayoutMode.VERTICAL) {
-            LibraryFilterRow {
+            LibraryFilterRow(wrap = wrapChips) {
                 if (verticalProjection.availableGenres.isNotEmpty()) {
                     val genreTitle = stringResource(Res.string.library_filter_genre)
                     Box(propagateMinConstraints = true) {
@@ -144,7 +145,7 @@ internal fun LibrarySavedControls(
                             selectedKey = verticalProjection.selectedGenre.orEmpty(),
                             options = libraryFacetOptions(allLabel, verticalProjection.availableGenres),
                             onSelected = { option -> onGenreSelected(option.key.ifBlank { null }) },
-                            fillWidth = true,
+                            fillWidth = !wrapChips,
                         )
                     }
                 }
@@ -157,7 +158,7 @@ internal fun LibrarySavedControls(
                             selectedKey = verticalProjection.selectedYear.orEmpty(),
                             options = libraryFacetOptions(allLabel, verticalProjection.availableYears),
                             onSelected = { option -> onYearSelected(option.key.ifBlank { null }) },
-                            fillWidth = true,
+                            fillWidth = !wrapChips,
                         )
                     }
                 }
@@ -175,7 +176,7 @@ internal fun LibrarySavedControls(
                                 .firstOrNull { it.name == option.key }
                                 ?.let(onWatchedFilterSelected)
                         },
-                        fillWidth = true,
+                        fillWidth = !wrapChips,
                     )
                 }
             }
@@ -270,10 +271,31 @@ private fun libraryFacetOptions(
         options.map { option -> NuvioDropdownOption(key = option.key, label = "${option.key} (${option.count})") }
 
 @Composable
+private fun LibraryChipRow(wrap: Boolean, content: @Composable () -> Unit) {
+    if (wrap) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { content() }
+    } else {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { content() }
+    }
+}
+
+/** Stretches the chips to fill the row when they fit, otherwise scrolls; [wrap] wraps them at natural width. */
+@Composable
 private fun LibraryFilterRow(
+    wrap: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (wrap) {
+        LibraryChipRow(wrap = true, content = content)
+        return
+    }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val viewportWidth = constraints.maxWidth
         Layout(

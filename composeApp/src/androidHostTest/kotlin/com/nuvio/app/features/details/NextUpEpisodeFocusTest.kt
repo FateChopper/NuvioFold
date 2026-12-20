@@ -4,14 +4,19 @@ import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.nuvio.app.ContentPlayAction
@@ -46,6 +51,7 @@ class NextUpEpisodeFocusTest {
     val compose = createComposeRule()
 
     private val tappedTitle = "The Tapped Episode"
+    private var statusBarTop = 0.dp
     private val meta = MetaDetails(
         id = "tt1001672",
         type = "series",
@@ -148,6 +154,22 @@ class NextUpEpisodeFocusTest {
         assertEquals(initialTop, episode.fetchSemanticsNode().boundsInRoot.top, absoluteTolerance = 1f)
     }
 
+    @Test
+    @Config(qualifiers = "en-rUS-w840dp-h900dp-mdpi")
+    fun inTwoPanesTheFocusedEpisodeRestsWhereTheSectionsStart() {
+        MetaScreenSettingsRepository.setEpisodeCardStyle(MetaEpisodeCardStyle.List)
+        val laterEpisodes = (9..24).map { MetaVideo(id = "tt1001672:2:$it", title = "Season 2 Episode $it", season = 2, episode = it) }
+        cacheMeta(meta.copy(videos = meta.videos + laterEpisodes))
+
+        openDetails()
+        awaitMetaScreenEnrichment()
+
+        // Unscrolled, the end pane's first section starts 16 dp below the status bar, level with the back arrow.
+        val sectionsTop = statusBarTop + 16.dp
+        val episodeTop = compose.onNodeWithText(tappedTitle, substring = true).getUnclippedBoundsInRoot().top
+        assertEquals(sectionsTop.value, episodeTop.value, absoluteTolerance = 2f)
+    }
+
     private fun openDetails(card: ContinueWatchingItem = item, useActionSheet: Boolean = false) {
         val selected = mutableStateOf<DetailRoute?>(null)
         val actionItem = mutableStateOf<ContinueWatchingItem?>(null)
@@ -155,6 +177,7 @@ class NextUpEpisodeFocusTest {
             error("Open Details must not start playback")
         }
         compose.setContent {
+            statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val navigator = remember {
                 NuvioNavigator(
                     NavBackStack<NavKey>(TabsRoute),

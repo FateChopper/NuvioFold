@@ -1145,7 +1145,8 @@ fun MetaDetailsScreen(
                     } else {
                         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     }
-                    val detailHeaderInset = screenTopInset + 56.dp
+                    // Beside or under its own hero pane, the list has no floating header to clear.
+                    val detailHeaderInset = if (heroHasOwnPane) detailsSectionsTopGap(screenTopInset) else screenTopInset + 56.dp
                     val episodeFocusScroll = episodeFocus?.let {
                         val detailHeaderInsetPx = with(density) { detailHeaderInset.roundToPx() }
                         rememberEpisodeFocusScroll(listState, it, focusedItemIndex, detailHeaderInsetPx)
