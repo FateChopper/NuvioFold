@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-only
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+from zipfile import ZipFile
+import publish_alpha as release
+
+
+class PreviewTests(TestCase):
+    def test_source_job(self):
+        repo = {"full_name": release.REPO}
+        build = dict(repository=repo, head_repository=repo, path=".github/workflows/android-alpha.yml",
+                     event="push", head_branch="main", status="completed", conclusion="success", head_sha="3"*40)
+        jobs = {"jobs": [{"name": name, "conclusion": "success"} for name in ("build", "verify")]}
+        with patch.dict("os.environ", BUILD_RUN="1234"):
+            with patch.object(release, "api", side_effect=[build, jobs]):
+                self.assertEqual(release.origin(), build["head_sha"])
+            for diff in (dict(event="pull_request"), dict(head_branch="other"), dict(conclusion="failure"),
+                         dict(head_repository={"full_name": "other/repo"}), dict(path="tool.yml")):
+                with patch.object(release, "api", side_effect=[dict(build, **diff), jobs]), self.assertRaises(ValueError):
+                    release.origin()
+            jobs["jobs"].pop()
+            with patch.object(release, "api", side_effect=[build, jobs]), self.assertRaises(ValueError):
+                release.origin()
+
+    def test_draft_inputs(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            with ZipFile(folder / release.APK, "w") as z:
+                z.writestr("lib/arm64-v8a/library.so", b"test")
+            with ZipFile(folder / release.SOURCE, "w") as z:
+                for name in ("androidApp/build.gradle.kts", "MainActivity.kt", "FoldPosture.kt",
+                             "AdaptiveRefresh.kt", "FoldOptions.kt", "FoldEpisodeFinder.kt"):
+                    z.writestr("project/" + name, b"test")
+            checksum = sha256((folder / release.APK).read_bytes()).hexdigest()
+            sidecar = folder / (release.APK + ".sha256")
+            sidecar.write_text(f"{checksum}  {release.APK}\n")
+            signer = sha256(b"test signer").hexdigest()
+            manifest = ("package: name='com.nuviofold.alpha2' versionCode='169' versionName='1.2.0-alpha.2'\n"
+                        "launchable-activity: name='Main' label='Nuvio Fold Alpha 2'")
+            with patch.dict("os.environ", APK_SHA=checksum, CERT_SHA=signer), patch.object(
+                    release, "run", side_effect=["Signer #1 certificate SHA-256 digest: "+signer, manifest] * 2):
+                self.assertEqual(set(release.inspect(folder)), {release.APK, release.SOURCE, sidecar.name})
+                with ZipFile(folder / release.SOURCE, "a") as z:
+                    z.writestr("project/local.properties", b"test")
+                with self.assertRaisesRegex(ValueError, "local files"):
+                    release.inspect(folder)
+                sidecar.write_bytes(b"bad")
+                with self.assertRaisesRegex(ValueError, "Checksum"):
+                    release.inspect(folder)
+
+    def test_reject_existing_tag(self):
+        with patch.object(release, "run", return_value="some tag") as execute, self.assertRaisesRegex(ValueError, "exists"):
+            release.publish("4"*40, Path("."), {})
+        execute.assert_called_once()
