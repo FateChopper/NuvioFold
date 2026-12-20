@@ -114,6 +114,8 @@ footer a{color:#bcdbd4}
 }
 @media(max-width:520px){header{padding:18px 0}.brand{font-size:18px;gap:6px}nav a:first-child{display:none}.row{gap:10px}.switch button{padding:7px 12px}.hero{padding-top:35px}.device-top,.hud{font-size:10px}.phone[data-mode="book"] .panel{font-size:10px}.hud{gap:7px}#result{padding:20px}.stage .fine{font-size:12px}#releases .row{flex-wrap:wrap}footer{gap:8px}.button{padding:13px 17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.stage details.local{font-size:12px;text-align:center}.local summary{color:var(--dim)}.stage .local #privacy{margin:8px auto}.local .preview-actions{justify-content:center;margin-top:10px}.stage #caption{font-size:12px}.stage{gap:16px}
+#releases{padding:0 0 26px}#releases details{max-width:none;border-top:1px solid var(--line);padding:16px 0}#releases summary{font-size:16px;font-weight:580}#releases .row{margin-top:16px}#releases .row h2{font-size:20px}#releases p{max-width:690px}
 </style>
 </head>
 <body>
@@ -124,12 +126,12 @@ footer a{color:#bcdbd4}
 <main id="top">
 <div class="hero">
 <section>
-<p class="kicker">Alpha 1 · Android ARM64</p>
+<p class="kicker">Alpha 1 · Android 7+ · ARM64</p>
 <h1>Nuvio Fold</h1>
-<p class="intro">Nuvio Mobile for foldable phones. Browse your library and add-ons, then fold your phone halfway to place playback controls below the video.</p>
-<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk">Download ARM64 APK ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/alpha-1">Release notes ↗</a></div>
+<p class="intro">Nuvio Mobile for foldable phones. Watch above the hinge and keep your controls within reach below.</p>
+<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk">Download APK · 87 MB ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/alpha-1">Release notes ↗</a></div>
 <input type="file" accept="video/*" id="localVideo" hidden>
-<p class="fine">Look for <strong>Nuvio Fold Lab</strong> after installation.<br>Independent build for Android 7 and later. Keep your current app.</p>
+<p class="fine">Open <strong>Nuvio Fold Lab</strong> after installing.<br>This preview installs alongside your current app.</p>
 </section>
 <div class="stage">
 <div class="frame">
@@ -171,21 +173,24 @@ footer a{color:#bcdbd4}
 </div>
 </div>
 <div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="true" data-mode="open">Open</button><button aria-pressed="false" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
-<div class="preview-actions"><button id="chooseVideo">Try the layout with a local video</button><button id="closeVideo" hidden>Close video</button></div>
-<p class="fine" id="privacy" role="status">This browser demo keeps your video on this device.</p>
+<details class="local"><summary>Try your own video</summary><div class="preview-actions"><button id="chooseVideo">Choose video</button><button id="closeVideo" hidden>Close video</button></div>
+<p class="fine" id="privacy" role="status">This browser demo keeps your video on this device.</p></details>
 <p class="fine" id="caption" aria-live="polite">Layout illustration · Video spans the unfolded display.</p>
 </div>
 </div>
 <section id="releases">
-<div class="alpha"><div><h3>Inside Alpha 1</h3><p>The full Nuvio Mobile client includes account sign-in and the native player. We verified the Welcome Back screen on Android 15. Signing in, syncing your library and using the tabletop player still need testing on a physical phone.</p></div><a href="https://github.com/FateChopper/NuvioFold/blob/main/docs/alpha-1/welcome.png">View Android screenshot ↗</a></div>
+<details><summary>Installation and testing</summary>
+<p>Keep beta.9 installed to preserve your data. Alpha 1 uses a one-time certificate, so it cannot update in place.</p>
+<p>We verified the <a href="docs/alpha-1/welcome.png">sign-in screen</a> on an Android 15 emulator. Live account sign-in, library sync, playback and physical hinge behavior still need testing.</p>
+<p><a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip">Android source ↗</a> &nbsp; · &nbsp; <a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256">SHA-256 checksum ↗</a></p>
+</details>
+<details><summary>Stable and beta updates</summary>
 <div class="row"><h2>Update channels</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="true">Stable</button><button data-channel="beta" aria-pressed="false">Beta</button></div></div>
 <div id="result">
 <div aria-live="polite"><p id="status">Android releases</p><p id="detail">Check GitHub for available ARM64 builds.</p></div>
 <a id="action" class="button secondary" href="https://github.com/FateChopper/NuvioFold/releases">View releases ↗</a>
 </div>
-<details><summary>How do I get updates?</summary>
-<p>Alpha 1 installs separately and uses a one-time signing certificate. It cannot update beta.9 or receive future in-place updates. The Stable and Beta channels here are for future production builds.</p>
-<p>Keep your current app to protect its local data. <a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip">Download Alpha 1 source</a> or <a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256">check the APK checksum</a>.</p>
+<p>Alpha previews stay separate from the stable and beta channels.</p>
 </details>
 </section>
 </main>
