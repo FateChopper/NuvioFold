@@ -11,8 +11,8 @@ import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from release_apk import (DOWNLOAD, LIMIT, REPO, SOURCE, TAG, check_assets, check_notes,
-                         expected_assets, require, run, verify)
+from release_apk import (DOWNLOAD, LAST_PREVIEW_CODE, LIMIT, REPO, SOURCE, TAG, check_assets,
+                         check_notes, expected_assets, require, run, signed_version_code, verify)
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://fatechopper.github.io/NuvioFold/"
@@ -26,6 +26,7 @@ ALPHA2_LABEL = "Nuvio Fold Alpha 2"
 ALPHA2_APK = "2298c28383370b45ffb0ab0bba71cf0fb8dcc9db8cc879d8441df153619d6f4d"
 ALPHA2_SIGNER = "fb88440a19a084be7c5dd54204e476d12df7631baf6ee13d43bb621c3a0de51c"
 ALPHA2_SOURCE = "806bd30d3454e66151037e42fc522a0c10a7f9c10c4b6fbc12a53bbd0064ec5a"
+ALPHA3 = "1.2.0-alpha.3"
 
 
 def check_alpha2_pins():
@@ -137,6 +138,28 @@ def check_preview(apk, tag):
     return apk.stat().st_size, "sha256:" + binary
 
 
+def previous_code(data, tag):
+    """Use the preceding public APK, including prereleases, rather than guessing its code."""
+    if tag == ALPHA3:
+        return LAST_PREVIEW_CODE
+    pages = json.loads(run("gh", "api", "--paginate", "--slurp",
+                           f"repos/{REPO}/releases?per_page=100"))
+    def order(item):
+        return item["published_at"], item["id"]
+    candidates = [r for page in pages for r in page if not r["draft"] and r.get("published_at")
+                  and TAG.fullmatch(r["tag_name"]) and r["tag_name"] not in (ALPHA2, LAB_VERSION)
+                  and order(r) < order(data)]
+    require(candidates, "No prior permanent Nuvio Fold installer to compare")
+    previous = max(candidates, key=order)
+    previous_tag = previous["tag_name"]
+    name, _ = inventory(previous, previous_tag)
+    asset = next(a for a in previous["assets"] if a["name"] == name)
+    with tempfile.TemporaryDirectory() as folder:
+        apk = Path(folder) / name
+        download(asset, apk)
+        return signed_version_code(apk, previous_tag)
+
+
 def check_mobile(data, tag, name, url):
     with tempfile.TemporaryDirectory() as folder:
         for a in data["assets"]:
@@ -145,7 +168,7 @@ def check_mobile(data, tag, name, url):
         if tag in (LAB, ALPHA2):
             size, digest = check_preview(apk, tag)
         else:
-            size, digest = verify(apk, tag, 167)
+            size, digest = verify(apk, tag, previous_code(data, tag))
         expected = expected_assets(apk, size, digest)
         check_assets(data, tag, url, expected, draft=False)
         with ZipFile(apk) as z:

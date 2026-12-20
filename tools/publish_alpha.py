@@ -7,27 +7,34 @@ import os
 from pathlib import Path
 import re
 import sys
+import subprocess
+import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
 from release_apk import (DOWNLOAD, LIMIT, REPO, SOURCE, check_assets, check_notes,
-                         digest, expected_assets, require, run)
+                         digest, expected_assets, require, run, verify, CERT, TAG as VALID_TAG)
+from review_release import previous_code
 
-TAG = '1.2.0-alpha.2'
-TITLE = 'Nuvio Fold · Alpha 2'
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = dict(line.split("=", 1) for line in (ROOT / "android/version.properties").read_text().splitlines())
+TAG, CODE = VERSION["VERSION"], int(VERSION["CODE"])
+require(VALID_TAG.fullmatch(TAG), "Invalid version")
+TITLE = "Nuvio Fold · " + (TAG.split("-", 1)[1].replace(".", " ").title() if "-" in TAG else TAG)
 APK = f'NuvioFold-{TAG}-arm64-v8a.apk'
 URL = f'{DOWNLOAD}/{TAG}/{APK}'
 API = f'repos/{REPO}'
 NOTES = f"""**[Download Android APK · ARM64]({URL})**
 
-Android 7 or newer · Open **Nuvio Fold Alpha 2** after installation.
+Android 7+ · Open **Nuvio Fold** after installation.
 
-- Turn on **Subtitles below the hinge** in **Appearance → Fold & motion** to show supported text subtitles above the tabletop controls.
-- Smooth browsing requests up to 120 Hz. Tabs slide and fade. Move the navigation bar lower when unfolded or switch off blur.
-- Search every season by title, plot or `S2E7`. Filter unwatched episodes or reverse the list.
-- See buffered progress on the legacy timeline.
+- Choose **Subtitles → Below hinge** in tabletop mode. Text centers on the full lower screen after controls dim. Tap to bring controls back.
+- Drag the timeline to see seek distance and chapter timing.
+- Adaptive navigation effects reduce blur when browsing gets choppy.
 
-Keep your existing app. This preview installs separately with a one-time certificate. Android 15 emulator checks cover onboarding. Live sign-in, video playback, hinge placement and sustained frame rates still need hardware testing.
+**One new install** is required if you use Alpha 1, Alpha 2 or beta.9. Keep the old app until you check your data. Future releases use this same app and signing certificate.
+
+Android 15 emulator checks cover installation, replacement and guest navigation. Live account sync, playback and hinge behavior still need device testing.
 """
 
 
@@ -41,11 +48,11 @@ def origin():
     info = api(f'actions/runs/{build}')
     require(info['repository']['full_name'] == info['head_repository']['full_name'] == REPO
             and info['path'] == '.github/workflows/android-alpha.yml'
-            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] == 'main'
+            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-3')
             and info['status'] == 'completed' and info['conclusion'] == 'success',
-            'A successful Android run from this repository on main is required')
+            'A successful Android run from this repository on a release branch is required')
     jobs = api(f'actions/runs/{build}/jobs')['jobs']
-    require({'build', 'verify'} <= {j['name'] for j in jobs if j['conclusion'] == 'success'},
+    require({'build', 'verify', 'request'} <= {j['name'] for j in jobs if j['conclusion'] == 'success'},
             'Missing build or Android emulator check')
     commit = info['head_sha']
     require(re.fullmatch('[0-9a-f]{40}', commit), 'Missing commit ID')
@@ -53,25 +60,47 @@ def origin():
     return commit
 
 
-def inspect(folder):
-    binary, signer = os.environ['APK_SHA'], os.environ['CERT_SHA']
-    for pin in (binary, signer):
-        require(re.fullmatch('[a-f0-9]{64}', pin), 'Supply the SHA-256 values from the build log')
+def version_key(tag):
+    require(VALID_TAG.fullmatch(tag), 'Invalid previous version')
+    core, _, preview = tag.partition('-')
+    channel, _, seq = preview.partition('.')
+    return (*map(int, core.split('.')), {'alpha': 0, 'beta': 1, '': 2}[channel], int(seq or 0))
+
+
+def prior():
+    pages = json.loads(run('gh', 'api', '--paginate', '--slurp', f'{API}/releases?per_page=100'))
+    versions = [version_key(r['tag_name']) for page in pages for r in page
+                if not r['draft'] and VALID_TAG.fullmatch(r['tag_name'])]
+    require(versions and version_key(TAG) > max(versions), 'Tag must advance beyond all public releases')
+    return previous_code({'published_at':'9999-12-31T23:59:59Z','id':0}, TAG)
+
+
+def complete(folder, commit):
+    # Only a public, build-specific signature is stored in this repository.
+    review = json.loads((ROOT/'tools/signed-build.json').read_text())
+    require((review['run'], review['commit'], review['version'], review['code'], review['certificate'])
+            == (int(os.environ['BUILD_RUN']), commit, TAG, CODE, CERT), 'Wrong signing record')
+    unsigned = folder/'arm64.unsigned'
+    for path, field in [(unsigned, 'unsigned_sha256'), (folder/SOURCE, 'source_sha256')]:
+        require(0 < path.stat().st_size <= LIMIT and sha256(path.read_bytes()).hexdigest() == review[field],
+                f'Unexpected input {path.name}')
+    subprocess.run([sys.executable, str(ROOT/'tools/check_updates.py'), str(folder/SOURCE)], check=True)
+    apk = folder/APK
+    with tempfile.TemporaryDirectory() as temp:
+        response = Path(temp)/'signature.b64'
+        response.write_text(review['signature'])
+        subprocess.run(['bash', str(ROOT/'android/offline-sign.sh'), str(unsigned), str(apk), str(response)],
+                       check=True, timeout=120)
+    (folder/(APK+'.sha256')).write_text(f'{sha256(apk.read_bytes()).hexdigest()}  {APK}\n')
+
+
+def inspect(folder, previous):
     apk = folder / APK
-    require(0 < apk.stat().st_size <= LIMIT and sha256(apk.read_bytes()).hexdigest() == binary,
-            'Installer does not match the selected run')
+    size, check = verify(apk, TAG, previous)
+    require(f"versionCode='{CODE}'" in run('aapt', 'dump', 'badging', str(apk)), 'Version code mismatch')
+    binary = check.removeprefix('sha256:')
     require((folder / (APK+'.sha256')).read_bytes() == f'{binary}  {APK}\n'.encode(),
             'Checksum does not match the installer')
-    info = run('apksigner', 'verify', '--verbose', '--print-certs', str(apk))
-    require(re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})', info) == [signer],
-            'Signing identity differs from selected run')
-    manifest = run('aapt', 'dump', 'badging', str(apk))
-    require(f"package: name='com.nuviofold.alpha2' versionCode='169' versionName='{TAG}'" in manifest
-            and "label='Nuvio Fold Alpha 2'" in manifest and 'application-debuggable' not in manifest,
-            'Unexpected app, version or launcher')
-    with ZipFile(apk) as z:
-        require(z.testzip() is None and {n.split('/')[1] for n in z.namelist()
-                if n.startswith('lib/') and n.endswith('.so')} == {'arm64-v8a'}, 'Wrong Android ABI')
     with ZipFile(folder / SOURCE) as z:
         files = set(z.namelist())
         for suffix in ('androidApp/build.gradle.kts', 'MainActivity.kt', 'FoldPosture.kt',
@@ -79,7 +108,7 @@ def inspect(folder):
             require(any(n.endswith('/'+suffix) for n in files), f'Missing source {suffix}')
         require(not any(n.lower().endswith(('.p12', '.keystore', '.jks', '/local.properties'))
                         for n in files), 'Unexpected local files in source archive')
-    expected = expected_assets(apk, apk.stat().st_size, 'sha256:'+binary)
+    expected = expected_assets(apk, size, check)
     check_notes(NOTES, URL)
     require(len(NOTES.split()) <= 140 and len(TITLE) <= 72, 'Notes too long')
     for name, (size, checksum) in expected.items():
@@ -111,7 +140,7 @@ def publish(commit, folder, expected):
     require(not run('git', 'ls-remote', '--tags', f'https://github.com/{REPO}.git',
                     f'refs/tags/{TAG}'), 'Tag already exists')
     run('gh', 'release', 'create', TAG, '--repo', REPO, '--target', commit,
-        '--draft', '--prerelease', '--title', TITLE, '--notes', NOTES,
+        '--draft', *(['--prerelease'] if '-' in TAG else []), '--title', TITLE, '--notes', NOTES,
         *(str(folder / name) for name in expected))
     rid = int(run('gh', 'release', 'view', TAG, '--repo', REPO, '--json', 'databaseId',
                   '--jq', '.databaseId'))
@@ -120,7 +149,7 @@ def publish(commit, folder, expected):
     require(draft['target_commitish'] == commit and draft['name'] == TITLE
             and draft['body'].strip().replace('\r\n','\n') == NOTES.strip(), 'Draft differs from input')
     check_assets(draft, TAG, URL, expected)
-    result = api(endpoint, '--method', 'PATCH', '-F', 'draft=false', '-F', 'prerelease=true')
+    result = api(endpoint, '--method', 'PATCH', '-F', 'draft=false', '-F', 'prerelease='+str('-' in TAG).lower())
     check_assets(result, TAG, URL, expected, draft=False)
     require(api(f'git/ref/tags/{TAG}')['object']['sha'] == commit, 'Unexpected release commit')
     with urlopen(URL, timeout=90) as response:
@@ -133,6 +162,9 @@ if __name__ == '__main__':
     commit = origin()
     if sys.argv[1:] != ['--origin']:
         files = Path('output')
-        expected = inspect(files)
+        release_head = release_commit(commit)
+        previous = prior()
+        complete(files, commit)
+        expected = inspect(files, previous)
         if sys.argv[1:] == ['--publish']:
-            publish(release_commit(commit), files, expected)
+            publish(release_head, files, expected)

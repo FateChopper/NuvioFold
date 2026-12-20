@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # Resolve platform names against the test doubles. Keep every line of controller logic.
-sed '/^import /d' ../android/AdaptiveRefresh.kt > "$work/AdaptiveRefresh.kt"
-kotlinc "$work/AdaptiveRefresh.kt" RefreshTest.kt -include-runtime -d "$work/motion.jar"
-java -jar "$work/motion.jar"
+for name in AdaptiveRefresh FoldEffects; do
+    sed '/^import /d' "../android/$name.kt" > "$work/$name.kt"
+done
+kotlinc "$work"/*.kt ../android/EffectsPolicy.kt RefreshTest.kt EffectsTest.kt -include-runtime -d "$work/motion.jar"
+java -cp "$work/motion.jar" com.nuvio.app.EffectsTestKt
+java -cp "$work/motion.jar" com.nuvio.app.RefreshTestKt

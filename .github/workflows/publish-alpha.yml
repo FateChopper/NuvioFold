@@ -1,17 +1,9 @@
-name: Publish verified Android alpha
+name: Publish verified Nuvio Fold update
 on:
   workflow_dispatch:
     inputs:
       run_id:
         description: Successful Nuvio Mobile Android run ID
-        type: string
-        required: true
-      apk_sha:
-        description: ARM64 APK SHA-256 from that run
-        type: string
-        required: true
-      cert_sha:
-        description: Signing certificate SHA-256 from that run
         type: string
         required: true
       publish:
@@ -20,7 +12,7 @@ on:
         default: false
 permissions:
   contents: read
-concurrency: publish-android-alpha
+concurrency: publish-nuvio-fold
 jobs:
   promote:
     if: github.ref == 'refs/heads/main' && github.repository == 'FateChopper/NuvioFold'
@@ -31,12 +23,14 @@ jobs:
       actions: read
     env:
       BUILD_RUN: ${{ inputs.run_id }}
-      APK_SHA: ${{ inputs.apk_sha }}
-      CERT_SHA: ${{ inputs.cert_sha }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Test release policy
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          node tools/check.cjs
       - name: Check workflow identity and Android test results
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,7 +40,7 @@ jobs:
           name: mobile-client
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
-      - name: Verify installer, source and release attachments
+      - name: Apply offline signature and verify the three attachments
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ inputs.publish }}
@@ -57,3 +51,16 @@ jobs:
           args=()
           if test "$PUBLISH" = true; then args+=(--publish); fi
           python3 tools/publish_alpha.py "${args[@]}"
+      - name: Fetch emulator screenshots from this exact build
+        if: inputs.publish
+        uses: actions/download-artifact@v7
+        with:
+          name: mobile-screen
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: screenshots
+      - name: Archive the clean emulator screens in the public documentation
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/document_screens.py

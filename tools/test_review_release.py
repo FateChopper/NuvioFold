@@ -3,6 +3,7 @@ from hashlib import sha256
 from zipfile import ZipFile
 from pathlib import Path
 import io
+import json
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -126,8 +127,47 @@ class Alpha2Tests(unittest.TestCase):
         with patch.object(review, "download"), patch.object(review, "verify",
                 side_effect=ValueError("Production certificate")) as production:
             with self.assertRaisesRegex(ValueError, "Production certificate"):
-                review.check_mobile(self.data, "1.2.0", self.name, self.url)
+                review.check_mobile(self.data, review.ALPHA3, self.name, self.url)
             production.assert_called_once()
+            self.assertEqual(production.call_args.args[1:], ("1.2.0-alpha.3", 169))
+
+
+class ReleaseHistoryTests(unittest.TestCase):
+    def sample(self, tag, release_id, draft=False):
+        base = f"{review.DOWNLOAD}/{tag}/"
+        apk = f"NuvioFold-{tag}-arm64-v8a.apk"
+        return dict(id=release_id, published_at=f"2026-12-20T00:00:{release_id:02d}Z",
+                    tag_name=tag, draft=draft, prerelease="-" in tag,
+                    body=f"**[Download APK]({base}{apk})**",
+                    assets=[dict(name=name, state="uploaded", digest="sha256:" + "b"*64,
+                                 size=123, browser_download_url=base+name)
+                            for name in (apk, apk+".sha256", review.SOURCE)])
+
+    def test_alpha3_has_known_baseline(self):
+        with patch.object(review, "run") as runner:
+            self.assertEqual(review.previous_code({}, "1.2.0-alpha.3"), 169)
+            runner.assert_not_called()
+
+    def test_previous_signed_release_including_prereleases(self):
+        current = self.sample("1.2.0", 7)
+        previous = self.sample("1.2.0-beta.2", 5)
+        pages = [[self.sample("1.2.1", 8), current, self.sample("1.2.0-beta.3", 6, True)],
+                 [previous, self.sample(review.ALPHA3, 3), self.sample(review.ALPHA2, 2)]]
+        with patch.object(review, "run", return_value=json.dumps(pages)), \
+                patch.object(review, "download") as download, \
+                patch.object(review, "signed_version_code", return_value=174) as signed:
+            self.assertEqual(review.previous_code(current, "1.2.0"), 174)
+            self.assertEqual(download.call_args.args[0], previous["assets"][0])
+            self.assertEqual(signed.call_args.args[1], previous["tag_name"])
+            signed.side_effect = ValueError("Unexpected signing certificate")
+            with self.assertRaisesRegex(ValueError, "certificate"):
+                review.previous_code(current, "1.2.0")
+
+    def test_missing_or_stale_history_cannot_reset_version_counter(self):
+        data = self.sample("1.2.0", 7)
+        with patch.object(review, "run", return_value=json.dumps([[self.sample(review.ALPHA2, 2)]])):
+            with self.assertRaisesRegex(ValueError, "No prior permanent"):
+                review.previous_code(data, data["tag_name"])
 
 
 if __name__ == "__main__":

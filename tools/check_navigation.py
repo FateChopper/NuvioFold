@@ -6,7 +6,7 @@ from time import sleep
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-PACKAGE = 'com.nuviofold.alpha2'
+PACKAGE = 'com.nuviofold.mobile'
 
 
 def adb(*args):
@@ -39,11 +39,32 @@ def capture(label):
     Path('output', label+'.png').write_bytes(adb('exec-out', 'screencap', '-p'))
 
 
+def check_foreground():
+    # Missing accessibility nodes can mean the emulator navigated away or
+    # the app terminated. Do not relaunch a crashed app to get a passing test.
+    windows = adb('shell', 'dumpsys', 'window', 'windows').decode(errors='replace')
+    focus = next((s.strip() for s in windows.splitlines() if 'mCurrentFocus=' in s), 'unknown')
+    print('Focus:', focus[:175], flush=True)
+    crashes = adb('logcat', '-b', 'crash', '-d', '-t', '160').decode(errors='replace')
+    if PACKAGE in crashes:
+        for line in crashes.splitlines():
+            if re.search(r'FATAL EXCEPTION|Caused by: |at com\.nuvio\.app\.|Fatal signal', line):
+                print(line[:220], flush=True)
+        raise RuntimeError('App crash during the guest test')
+    if not adb('shell', 'pidof', PACKAGE).strip():
+        raise RuntimeError('Player process exited during the guest test')
+
+
 def find(pattern, click=False, scroll=False, attempts=5):
     for attempt in range(attempts):
         rows = screen()
         for label, x, y in rows:
             if re.fullmatch(pattern, label, re.I):
+                # UI Automator also reports clipped text at the bottom edge.
+                # A tap there can hit Android Home instead of the Compose button.
+                if scroll and click and y > 1400:
+                    print('Scrolling clear of system navigation:', label, y, flush=True)
+                    break
                 print('Found', label, x, y, flush=True)
                 if click:
                     adb('shell', 'input', 'tap', x, y)
@@ -55,6 +76,7 @@ def find(pattern, click=False, scroll=False, attempts=5):
             adb('shell','input','swipe',420,1120,420,480,450)
         sleep(1.3)
     capture('navigation-check')
+    check_foreground()
     raise ValueError('Missing visible control '+pattern)
 
 
@@ -67,6 +89,8 @@ for step in range(12):
     rows = screen()
     labels = [s for s,x,y in rows]
     print('First launch', [s[:40] for s in labels[:22]], flush=True)
+    if not labels and created:
+        check_foreground()
     if 'Profile' in labels and ('Home' in labels or 'Search' in labels):
         break
     if 'Manage Profiles' in labels and not created and 'FoldTest' not in labels:
@@ -122,6 +146,7 @@ adb('shell','input','tap',*point)
 sleep(1)
 assert subtitle_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
+find('Adaptive navigation effects', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
@@ -145,4 +170,4 @@ find('Profile', click=True)
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, five Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, six Fold options, wide dock and tab navigation passed on Android 15.')

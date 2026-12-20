@@ -1,6 +1,32 @@
 # Developing Nuvio Fold
 
-## Build Alpha 2
+## One Android app
+
+The [Android guide](android/README.md) covers the official **Nuvio Fold** package `com.nuviofold.mobile`. Alpha 3 starts at version `1.2.0-alpha.3`, code 170. Keep this identity for alphas, betas and stable releases. The old standalone previews have different app IDs and signing keys. Users must install Alpha 3 once and check their data before removing an older app.
+
+The [motion checks](https://github.com/FateChopper/NuvioFold/actions/runs/50684303595) include the new navigation effect controller. On supported devices it counts missed frame deadlines while browsing. Two consecutive groups of 60 frames with at least 15 misses each qualify. It waits until fingers are up and input has stopped for 1.4 seconds before changing the bar. Battery saver can select the solid bar immediately. Playback keeps control of its own refresh rate.
+
+## Alpha 3 research priorities
+
+Reviewed on December 20, 2026. These are proposed experiments. The acceptance checks describe what a future build should demonstrate.
+
+| Priority | Evidence and decision | Acceptance check |
+| --- | --- | --- |
+| 1. Subtitle sync and quick toggle | [Mobile #2969](https://github.com/NuvioMedia/NuvioMobile/pull/2969) merged after our base. Port the long press on the track button and the sync panel together. Keep the placement switch separate so turning text off preserves its location. | Restore the same track and delay on both engines. Exercise pause, episode change, unfolding and a tap during fade. No duplicate cues. |
+| 2. Faster collection revisits | [Report #3015](https://github.com/NuvioMedia/NuvioMobile/issues/3015) came from iPad. Our [shared route cleanup](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt#L80) also clears [folder state](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt#L237-L273). Try keeping just one recently opened folder in memory per active profile and invalidate it when sources change. | Count requests on open, back and immediate reopen. Reuse completed pages, retry failed tabs and restore scroll. Verify a profile switch cannot reveal the previous folder. |
+| 3. Local subtitle import | [Request #3057](https://github.com/NuvioMedia/NuvioMobile/issues/3057) describes missing language tracks. Try Android’s [system document picker](https://developer.android.com/training/data-storage/shared/documents-files) and a bounded, session-only SRT or WebVTT import. | Open a user-selected file offline without broad storage permission. Verify timing, malformed files and cleanup on episode changes. |
+| 4. Picture previews while seeking | [Reshaped on Android](https://github.com/DavidVamaiotu/NuvioMobile-Reshaped/blob/c191cdc093eb5433726855138e80d1a1c5595878/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/seekpreview/local/LocalPreviewTrack.kt#L41-L54) reuses keyframes already downloaded during playback. [Enhanced’s initial filmstrip](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/commit/8ac51c4cebf55fdbe76cf0a2098260c5ece397ca) targets iOS. Start with one thumbnail during a drag on Android and keep Alpha 3’s text preview for missing frames. | No extra network requests or decoding during normal playback. Measure frame drops and peak memory with 4K video. Clear frames on source or profile change. |
+| 5. Hide one episode | [Arc 1.2.0-arc.8](https://github.com/ysosrs123/NuvioTV-Fork/releases/tag/1.2.0-arc.8) distinguishes removing a single upcoming episode from hiding a series. Test a reversible, profile-specific action on mobile. | The next episode still appears and watch history stays intact. Verify Undo and episode numbering across seasons. |
+
+Two further ideas from Arc deserve device tests. [Scheduled night audio](https://github.com/ysosrs123/NuvioTV-Fork/releases/tag/1.2.0-arc.6.1) could temporarily apply a per-profile level through [Mobile’s existing night mode](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeNightMode.kt). Check overnight schedules, manual overrides and switching profiles. [Arc’s player fixes](https://github.com/ysosrs123/NuvioTV-Fork/releases/tag/1.2.0-arc.8) also suggest more useful diagnostics when audio continues after a seek but video stalls. First distinguish buffering from a decoder stall on real phones before attempting automatic recovery.
+
+## Alpha 3 verification
+
+The [Android build and test](https://github.com/FateChopper/NuvioFold/actions/runs/50687437407) built ARM64 and x86_64 from the same Android sources. Android 15 replaced a lower-code fixture with the emulator client while retaining its UID and first install time. This tests replacement inside the new package with a test key. The separately signed ARM64 build is checked against the permanent certificate. The x86_64 app passed onboarding, guest profile creation, all six Fold setting checks, subtitle placement changes and wide navigation on Android 15. The public account endpoint responded. No credentials were submitted.
+
+Standalone tests exercised subtitle routing, expansion and wake conditions, nine MPV codec cases and 1,012 pane heights. These are logic checks. Use the [tabletop playback checklist](android/README.md#check-tabletop-playback) to assess real video, the physical hinge and touch behavior. The 120 Hz checks simulate display modes. Actual frame pacing needs hardware measurements.
+
+## Published Alpha 2
 
 Follow the [Android build guide](android/README.md). The [build scripts](android/) apply Fold changes to [Nuvio Mobile at 451f164](https://github.com/NuvioMedia/NuvioMobile/tree/451f164b350b9d0151ae31ec078661b47876b1e6). Keep signing keys and account credentials private.
 
@@ -37,11 +63,13 @@ We compared [Nuvio Mobile forks by stars](https://github.com/NuvioMedia/NuvioMob
 
 ## Tabletop subtitles
 
-In **Appearance → Fold & motion**, enable **Subtitles below the hinge**. Select a text track in the player. Both ExoPlayer and libmpv use the existing subtitle clock. The strip sits below the lower hinge edge and stays visible when controls dim. It reserves a stable height as cues change. The controls scroll on short displays.
+Enable **Subtitles below the hinge** under **Appearance → Fold & motion**, or use the placement tile in the tabletop controls. Select a text track in the player. Both ExoPlayer and libmpv use the existing subtitle clock. The strip sits above the controls until their 700 ms fade completes. Then the lower pane shows centered text at up to 135% of the chosen size. The first tap wakes the controls and restores the strip. A missing cue leaves the pane black. The placement stays compact while scrubbing or with an open panel or locked controls.
+
+Android’s [accessibility timeout](https://developer.android.com/reference/kotlin/androidx/compose/ui/platform/AccessibilityManager) can extend the default five seconds before dimming. Volume and brightness expose [adjustable progress](https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/package-summary) for assistive input.
 
 With less than 190 dp below the hinge, outside tabletop mode or during picture-in-picture, the player uses the video overlay. Bitmap subtitles and native ASS rendering keep their original positioning. The app ships with the switch off.
 
-## Testing on a foldable
+## Alpha 2 baseline and hardware checks
 
 The [automated motion and search checks](https://github.com/FateChopper/NuvioFold/actions/runs/50683099075) exercised 21 controller states, display selection, listener cleanup, repeated touch events and nine episode queries on the JVM. The caption checks cover ExoPlayer cue changes, nine MPV codec cases and 1,012 simulated lower-pane heights. The display tests substitute simulated Android APIs for hardware. Run `bash tools/check_motion.sh` and `python3 android/feature_check.py` with Kotlin and a JDK to repeat them.
 
@@ -74,28 +102,20 @@ Every alpha, beta and stable release needs a signed, installable APK built from 
 3. Start the release notes with a direct Markdown APK link on its own line. Give installation requirements, the changes users will notice and known limitations. Use up to 72 characters for the title and 140 words for the notes.
 4. Check the package, signing certificate, version, ABI and uploaded digest. After publication, download the public APK, verify the checksum again and check the links on the project page and in the README.
 
-### Publish a verified preview
+### Sign and publish
 
-The manual [Android alpha workflow](.github/workflows/publish-alpha.yml) accepts a successful main-branch Android run ID and the ARM64 installer and signer SHA-256 values printed by that build. It verifies both Android jobs and retrieves the original artifact. With the publish option off, it only checks the files. With the option on, the script checks the three draft attachments before making the prerelease public, then downloads and verifies the published installer. It refuses to replace an existing tag.
+Keep an encrypted offline backup of the release keystore and protect its passphrase separately. Losing the key breaks Android update compatibility. Never put private key material, passwords or local settings in Git, build artifacts or issue reports. The repository contains only the public certificate and public APK signature.
 
-The preview script is scoped to Alpha 2. Update its expected version, label, package, code and notes for a future preview. Record verified digests in `tools/review_release.py`, update the public links, and run Release review after Pages has deployed. Keep the signed production path separate.
-
-### Production package checks
-
-The production verifier targets `com.nuviofold.app` and requires its original release certificate. Alpha 1 and Alpha 2 each use a separate one-time certificate. Keep beta.9 installed to preserve its local data. Neither alpha can receive in-place updates.
-
-Use Python 3 with GitHub CLI, `apksigner` and `apkanalyzer` on your path. Substitute the actual tag, APK path and previous production version code in this example.
-
-```sh
-sha256sum NuvioFold-1.2.0-beta.1-arm64-v8a.apk > NuvioFold-1.2.0-beta.1-arm64-v8a.apk.sha256
-python3 tools/release_apk.py 1.2.0-beta.1 NuvioFold-1.2.0-beta.1-arm64-v8a.apk --previous-code 167
-```
-
-The script leaves the release in draft by default. For an approved production release, repeat with `--publish` to publish and verify the public download. If that last check fails, inspect the published release before retrying. Manual GitHub publication bypasses the script.
+1. Increment `CODE` and advance `VERSION` in [version.properties](android/version.properties). Update release notes, the README and the website. Keep the application ID, label, certificate and ABI unchanged.
+2. Inspect the Android changes and run the [Android workflow](.github/workflows/android-alpha.yml). Require successful build, request and emulator jobs for one commit. Verify the source archive and unsigned APK hashes from the build match the request job. The Android SDK constructs the APK v2 signing payload.
+3. On the offline signing machine, use a reviewed copy of [sign_request.py](tools/sign_request.py) with Python and the cryptography package. Pipe just the base64 value of `FOLD_SIGN_REQUEST` on standard input. Supply the path to the owner-only directory containing `fold-release.p12` and `keystore.pass` as the only argument. Check the repository, commit and run first. Never sign requests supplied by a third party.
+4. Record the public signature in `tools/signed-build.json` with the run ID, commit, version, code, certificate SHA-256, unsigned APK SHA-256 and source ZIP SHA-256. Review the changes and merge to main. Any changed app inputs require a fresh build and signature.
+5. Run [Publish verified Nuvio Fold update](.github/workflows/publish-alpha.yml) on main with that build ID. Publication is opt-in. Android apksig checks the public response, and apksigner validates the resulting APK. The workflow rejects a changed identity, mismatched source, reused version, lower version code or incorrect release assets.
+6. After publication run [Release review](.github/workflows/release-review.yml) with the tag. Confirm the public installer, checksum, source and website agree. Keep all previous releases intact.
 
 ## Update channels
 
-Stable accepts tags such as `1.2.0`. Beta also accepts tags such as `1.2.0-beta.1`. Neither channel offers alphas. The Full app checks at startup, skips ignored releases and can stage eligible downloads on unmetered networks. Installation requires user approval. Debug builds do not auto-update. Run `node tools/check.cjs` to test release selection.
+The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs and corresponds to **Previews** on the website. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code. Run `node tools/check.cjs` to exercise the website selector.
 
 ## Experimental player components
 

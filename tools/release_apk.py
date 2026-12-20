@@ -8,13 +8,18 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import ssl
 import subprocess
 import sys
 from urllib.request import urlopen
 from zipfile import ZipFile, BadZipFile
 
 REPO = "FateChopper/NuvioFold"
-CERT = "8384a7d624351c329e3444300f7168c5ca78dbf649fb7e88ff8e38031fb65b99"
+PACKAGE = "com.nuviofold.mobile"
+LABEL = "Nuvio Fold"
+CERT_FILE = Path(__file__).resolve().parents[1] / "android" / "fold-release.pem"
+CERT = sha256(ssl.PEM_cert_to_DER_cert(CERT_FILE.read_text(encoding="ascii"))).hexdigest()
+LAST_PREVIEW_CODE = 169
 NUM = r"(?:0|[1-9][0-9]{0,7})"
 TAG = re.compile(rf"{NUM}\.{NUM}\.{NUM}(?:-(alpha|beta)\.[1-9][0-9]{{0,7}})?")
 LIMIT = 256 * 1024 * 1024
@@ -56,26 +61,41 @@ def check_signer(info):
     require(match and match[1].lower() == CERT, "Unexpected signing certificate")
 
 
-def verify(path, tag, previous):
-    require(TAG.fullmatch(tag), "Expected a version such as 1.2.0-alpha.2, 1.2.0-beta.1 or 1.2.0")
+def signed_version_code(path, tag):
+    """Return the Android code only after verifying the permanent release identity."""
+    require(TAG.fullmatch(tag) and tag not in ("1.2.0-alpha.1", "1.2.0-alpha.2"),
+            "Expected a version such as 1.2.0-alpha.3, 1.2.0-beta.1 or 1.2.0")
     require(path.name == f"NuvioFold-{tag}-arm64-v8a.apk" and path.is_file(),
             "Supply the matching signed ARM64 APK")
-    size = path.stat().st_size
-    require(0 < size <= LIMIT, "Empty or oversized APK")
-    with path.open("rb") as stream:
-        expected = digest(stream, size)
+    require(0 < path.stat().st_size <= LIMIT, "Empty or oversized APK")
     apk = str(path.resolve())
     check_signer(run("apksigner", "verify", "--verbose", "--print-certs", apk))
-
-    def field(name):
-        return run("apkanalyzer", "manifest", name, apk)
-    require(field("application-id") == "com.nuviofold.app", "Wrong package")
-    require(field("version-name") == tag, "Version name differs from tag")
-    require(int(field("version-code")) > max(previous, 167), "Version code must increase")
-    require(field("debuggable").lower() == "false", "Debug build")
+    manifest = run("aapt", "dump", "badging", apk)
+    packages = re.findall(
+        r"^package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", manifest, re.M)
+    require(len(packages) == 1, "Missing or ambiguous Android manifest")
+    package, code, version = packages[0]
+    require(package == PACKAGE, "Wrong package")
+    require(version == tag, "Version name differs from tag")
+    require(int(code) > LAST_PREVIEW_CODE, "Version code must be at least 170")
+    require("application-debuggable" not in manifest, "Debug build")
+    launchers = re.findall(r"^launchable-activity: (.*)$", manifest, re.M)
+    require(launchers and all(re.findall(r"\blabel='([^']*)'", row) == [LABEL] for row in launchers),
+            "Unexpected Nuvio Fold launcher label")
     with ZipFile(apk) as z:
-        require(any(re.fullmatch(r"lib/arm64-v8a/[^/]+\.so", n) for n in z.namelist()),
-                "No ARM64 native libraries")
+        abis = {name.split("/")[1] for name in z.namelist()
+                if name.startswith("lib/") and name.endswith(".so")}
+        require(abis == {"arm64-v8a"}, "No ARM64 libraries or unexpected secondary Android ABI")
+        require(z.testzip() is None, "Damaged Android APK")
+    return int(code)
+
+
+def verify(path, tag, previous):
+    code = signed_version_code(path, tag)
+    require(code > previous, "Version code must increase")
+    size = path.stat().st_size
+    with path.open("rb") as stream:
+        expected = digest(stream, size)
     return size, expected
 
 

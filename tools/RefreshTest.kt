@@ -5,6 +5,7 @@ package com.nuvio.app
 // against these types and advances its clock without needing a specific handset.
 class Display(var mode: Mode, var supportedModes: Array<Mode>, var displayId: Int = 0) {
     var isValid = true
+    val refreshRate: Float get() = mode.refreshRate
     data class Mode(val physicalWidth: Int, val physicalHeight: Int, val refreshRate: Float)
     companion object { const val INVALID_DISPLAY = -1 }
 }
@@ -34,6 +35,7 @@ class Handler(looper: Looper) {
             }
         }
     }
+    fun postDelayed(r: Runnable, delay: Long) = postAtTime(r, SystemClock.tick + delay)
     fun postAtTime(r: Runnable, time: Long) { check(r !in queue); queue[r] = time }
     fun removeCallbacks(r: Runnable) { queue.remove(r) }
 }
@@ -46,10 +48,17 @@ class SharedPreferences {
         fun change(prefs: SharedPreferences, key: String?)
     }
     var boost = true
+    var automatic = false
+    var solid = false
     var listener: OnSharedPreferenceChangeListener? = null
     fun registerOnSharedPreferenceChangeListener(l: OnSharedPreferenceChangeListener) { listener = l }
     fun unregisterOnSharedPreferenceChangeListener(l: OnSharedPreferenceChangeListener) { check(listener === l); listener = null }
-    fun getBoolean(key: String, default: Boolean) = if (key == "boost") boost else default
+    fun getBoolean(key: String, default: Boolean) = when (key) {
+        "boost" -> boost
+        "automatic" -> automatic
+        "solid" -> solid
+        else -> default
+    }
 }
 class Intent
 class IntentFilter(val action: String)
@@ -68,7 +77,29 @@ object ContextCompat {
         a.receiver = r
     }
 }
+object FoldOptions { var reduced = false }
+object Build { object VERSION { var SDK_INT = 35 } }
+class FrameMetrics(private val ns: Long, private val budget: Long, private val first: Boolean = false) {
+    companion object { const val DEADLINE = 1; const val FIRST_DRAW_FRAME = 2; const val TOTAL_DURATION = 3 }
+    fun getMetric(which: Int) = when (which) {
+        DEADLINE -> budget
+        FIRST_DRAW_FRAME -> if (first) 1L else 0L
+        TOTAL_DURATION -> ns
+        else -> -1L
+    }
+}
 class Window {
+    var isHardwareAccelerated = true
+    fun interface OnFrameMetricsAvailableListener {
+        fun frame(window: Window, metrics: FrameMetrics, dropped: Int)
+    }
+    var observer: OnFrameMetricsAvailableListener? = null
+    fun addOnFrameMetricsAvailableListener(listener: OnFrameMetricsAvailableListener, handler: Handler) {
+        check(observer == null); observer = listener
+    }
+    fun removeOnFrameMetricsAvailableListener(listener: OnFrameMetricsAvailableListener) {
+        check(observer === listener); observer = null
+    }
     class Attributes(var preferredDisplayModeId: Int = 0, var preferredRefreshRate: Float = 0f)
     var writes = 0
     var attributes = Attributes()
@@ -91,6 +122,7 @@ class Activity : Context() {
 }
 
 fun main() {
+    testEffectsLifecycle()
     fun mode(hz: Float, w: Int = 1080) = Display.Mode(w, 2400, hz)
     fun best(vararg hz: Int) = browsingRate(1080, 2400, hz.map { mode(it.toFloat()) }.toTypedArray())
     check(best() == 0f && best(60) == 0f && best(48,60,144) == 0f)
@@ -147,4 +179,47 @@ fun main() {
     manager.pause(); manager.pause(); expect(30)
     check(Handler.queue.isEmpty() && a.receiver == null && a.prefs.listener == null && a.screens.listener == null)
     println("Refresh controller passed $checks state checks plus mode selection, lifecycle cleanup and touch coalescing")
+}
+
+private fun testEffectsLifecycle() {
+    val device = Activity()
+    val screen = Display.Mode(1080, 2400, 120f)
+    device.window.display = Display(screen, arrayOf(screen))
+    device.prefs.automatic = true
+    device.prefs.boost = false
+    val refresh = AdaptiveRefresh(device)
+    refresh.resume()
+    refresh.touch(true)
+    val observer = checkNotNull(device.window.observer)
+    repeat(120) {
+        Handler.advance(9)
+        observer.frame(device.window, FrameMetrics(11_000_000, 8_333_333), 0)
+    }
+    Handler.advance(1600)
+    check(!FoldOptions.reduced)
+    refresh.touch(false)
+    Handler.advance(1400)
+    check(FoldOptions.reduced && device.window.observer == null)
+    refresh.pause()
+    Handler.advance(60_001)
+    refresh.resume()
+    check(!FoldOptions.reduced && device.window.observer != null)
+    refresh.startPlayer()
+    check(device.window.observer == null)
+    refresh.finishPlayer()
+    check(device.window.observer != null)
+    device.power.isPowerSaveMode = true
+    device.receiver!!.onReceive(device, Intent())
+    check(FoldOptions.reduced && device.window.observer == null)
+    device.prefs.automatic = false
+    device.prefs.listener!!.change(device.prefs,"automatic")
+    check(!FoldOptions.reduced && device.window.observer == null)
+    device.power.isPowerSaveMode = false
+    device.prefs.automatic = true
+    device.prefs.solid = true
+    device.prefs.listener!!.change(device.prefs,"solid")
+    check(device.window.observer == null)
+    refresh.pause()
+    check(Handler.queue.isEmpty())
+    println("Effect lifecycle, gesture, pause, player and preference checks passed.")
 }

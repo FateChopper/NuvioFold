@@ -4,13 +4,19 @@ on:
     inputs:
       android_run:
         type: string
-        description: Successful main Android run to retest in local guest mode
+        description: Nuvio Fold Android run with a successful APK build
         required: false
   push:
     paths:
       - '.github/workflows/android-checks.yml'
       - 'tools/RefreshTest.kt'
+      - 'tools/EffectsTest.kt'
+      - 'android/FoldEffects.kt'
+      - 'android/EffectsPolicy.kt'
       - 'tools/check_motion.sh'
+      - 'tools/test_signing.sh'
+      - 'android/OfflineSigner.java'
+      - 'android/offline-sign.sh'
       - 'android/AdaptiveRefresh.kt'
       - 'android/research-feature.patch'
       - 'android/feature_check.py'
@@ -24,12 +30,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check external signing and reject a wrong signature
+        run: bash tools/test_signing.sh
       - name: Exercise adaptive display modes and release conditions
         run: bash tools/check_motion.sh
       - name: Exercise episode queries and filters
         run: python3 android/feature_check.py
   navigation:
-    if: github.event_name == 'workflow_dispatch' && inputs.android_run != '' && github.repository == 'FateChopper/NuvioFold' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.android_run != '' && github.repository == 'FateChopper/NuvioFold' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-3')
     permissions:
       contents: read
       actions: read
@@ -40,10 +48,27 @@ jobs:
         with:
           persist-credentials: false
       - name: Require an Android build and successful onboarding test
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN: ${{ inputs.android_run }}
         run: python3 tools/publish_alpha.py --origin
+      - name: Verify the development build belongs to this branch
+        if: github.ref == 'refs/heads/alpha-3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.android_run }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[1-9][0-9]{0,15}$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN"
+          gh api "$endpoint" | jq -e '
+            .repository.full_name == "FateChopper/NuvioFold" and
+            .head_repository.full_name == .repository.full_name and
+            .head_branch == "alpha-3" and .event == "push" and
+            .path == ".github/workflows/android-alpha.yml" and
+            .status == "completed"'
+          gh api "$endpoint/jobs" | jq -e 'any(.jobs[]; .name == "build" and .conclusion == "success")'
       - uses: actions/download-artifact@v7
         with:
           name: mobile-client
