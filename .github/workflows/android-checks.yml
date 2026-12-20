@@ -52,7 +52,22 @@ jobs:
       - name: Extend onboarding with a guest session in the same emulator
         run: |
           grep -q 'Verified Nuvio onboarding' android/verify-nuvio.sh
-          sed -i '/Verified Nuvio onboarding/a\    python3 tools/check_navigation.py' android/verify-nuvio.sh
+          sed -i '
+            /android_cmd logcat -c/a\
+          android_cmd shell settings put system screen_off_timeout 1800000\
+          android_cmd shell input keyevent KEYCODE_WAKEUP\
+          android_cmd shell wm dismiss-keyguard
+            /for i in $(seq 1 14); do/a\
+          if test "$i" = 4; then\
+            android_cmd shell dumpsys window | grep -E "mCurrentFocus=|mFocusedApp=" || true\
+            android_cmd shell input keyevent KEYCODE_WAKEUP\
+            android_cmd shell wm dismiss-keyguard\
+            android_cmd shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component"\
+          fi
+            /Verified Nuvio onboarding/a\
+              python3 tools/check_navigation.py
+          ' android/verify-nuvio.sh
+          bash -n android/verify-nuvio.sh
       - name: Install on Android 15 and assert Nuvio onboarding
         run: |
           export ANDROID_USER_HOME="$HOME/.android"
