@@ -6,13 +6,19 @@ An independent foldable player project based on [Nuvio Mobile](https://github.co
 
 ## Alpha 1
 
-Open a video on your device, then switch layouts while it plays. Open uses the full display. Tabletop moves playback controls below the video. Book puts them on the right. The player uses a single browser video element across all three layouts. Your video stays on your device. The page fetches public release metadata from GitHub.
+**[Download Alpha 1 for Android](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Alpha-1.apk)** · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Alpha-1.apk.sha256) · [Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Android-Alpha-1-source.zip) · [Web player](https://fatechopper.github.io/NuvioFold/)
 
-This release includes the browser player and Android source patches. It has no APK, account sync or live sign-in. Keep any existing installation. The Android work starts from the public upstream base and does not restore all earlier Fold features.
+Open a local video and switch between Open, Tabletop and Book. The Android player supports seeking, ten-second skips and speed controls. It uses the system file picker and requests no network or storage permissions.
+
+This standalone preview runs on Android 7 or later. It installs alongside beta.9 as `com.nuviofold.lab.alpha1`. Keep your existing installation. Alpha 1 has a separate, one-time signing certificate and no in-app updates, streaming, account sign-in or library sync. The production updater and its signing checks are unchanged.
+
+The signed APK passed signature verification and an Android 15 emulator launch check. Playback on physical foldables still needs testing. The original Alpha 1 tag contains the web preview. Download the Android source archive above for the exact native build files.
+
+See the [native build guide](ANDROID-ALPHA.md) to build this preview. The Android recovery and production release notes below apply to the separate Nuvio Mobile fork.
 
 ## Release checklist
 
-Every new alpha, beta and stable release must include a signed, installable Android APK as a direct GitHub release asset. Keep the release in draft until the matching APK is ready. Source ZIPs and browser previews may accompany it. Alpha 1 predates this rule.
+Every new alpha, beta and stable release must include a signed, installable Android APK as a direct GitHub release asset. Keep the release in draft until the matching APK is ready. Source ZIPs and browser previews may accompany it. Alpha 1 has a standalone installer with its own package ID. The following production checks apply to builds of the original app.
 
 1. Test the exact build on Android. Check that it installs, opens and plays a video. For updates, test installation over the previous version.
 2. Create a GitHub draft. Use the version name as the tag and mark alphas and betas as prereleases. Attach `NuvioFold-<tag>-arm64-v8a.apk` directly alongside the corresponding source.
@@ -38,7 +44,7 @@ git apply ../NuvioFold/NuvioFold-lab.patch ../NuvioFold/NuvioFold-updater.patch
 ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.app.versionName=1.2.0-alpha.1
 ```
 
-Use upstream Android build prerequisites and [client settings](https://github.com/NuvioMedia/self-host/blob/main/docs/client-configuration.md#mobile). Never commit local settings or signing keys. The patches apply to the listed upstream files. Android compilation, sign-in, installation and device playback still need testing.
+Use upstream Android build prerequisites and [client settings](https://github.com/NuvioMedia/self-host/blob/main/docs/client-configuration.md#mobile). Never commit local settings or signing keys. The patches apply to the listed upstream files. The full Nuvio Mobile recovery build still needs compilation, sign-in and playback testing.
 
 ### Updates
 
