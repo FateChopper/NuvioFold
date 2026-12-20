@@ -16,6 +16,7 @@ if source.count(imports) != 1 or source.count(anchor) != 1 or 'CaptionPlacementT
 source = source.replace(imports, imports + '''
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.clearAndSetSemantics''')
 source = source.replace(anchor, '''            if (com.nuvio.app.FoldOptions.available) {
                 CaptionPlacementTile(captionLayout) { enabled ->
@@ -58,4 +59,25 @@ private fun CaptionPlacementTile(belowHinge: Boolean, onChange: (Boolean) -> Uni
     }
 }
 '''
+# Let assistive input adjust both levels via the same platform controllers.
+def change(old, new, count=1):
+    global source
+    if source.count(old) != count:
+        raise ValueError(f'Unexpected tabletop level controls near {old[:50]}')
+    source = source.replace(old, new)
+
+change('                LevelTile(\n', '                LevelTile(\n                    onInteraction = onInteraction,\n', 2)
+change('    write: (Float) -> Float?,', '''    write: (Float) -> Float?,
+    onInteraction: () -> Unit,''')
+anchor = '                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)'
+change(anchor, anchor + '''
+                if (level != null) {
+                    setProgress { value ->
+                        if (!value.isFinite()) return@setProgress false
+                        val applied = write(value.coerceIn(0f, 1f)) ?: return@setProgress false
+                        level = applied
+                        onInteraction()
+                        true
+                    }
+                }''')
 controls.write_text(source)

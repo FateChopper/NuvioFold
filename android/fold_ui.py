@@ -54,7 +54,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = "Subtitles below the hinge",
-                        description = "In tabletop mode, show text subtitles above the lower controls. Image and native ASS subtitles stay on the video.",
+                        description = "Text subtitles fill the lower screen when controls dim. Tap to bring controls back. Image and native ASS subtitles stay on the video.",
                         checked = FoldOptions.subtitles,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("subtitles", it) },
