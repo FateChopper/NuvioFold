@@ -32,7 +32,7 @@ class PreviewTests(TestCase):
                 z.writestr("lib/arm64-v8a/library.so", b"test")
             with ZipFile(folder / release.SOURCE, "w") as z:
                 for name in ("androidApp/build.gradle.kts", "MainActivity.kt", "FoldPosture.kt",
-                             "AdaptiveRefresh.kt", "FoldOptions.kt", "FoldEpisodeFinder.kt"):
+                             "AdaptiveRefresh.kt", "FoldOptions.kt", "FoldEpisodeFinder.kt", "TabletopSubtitles.kt"):
                     z.writestr("project/" + name, b"test")
             checksum = sha256((folder / release.APK).read_bytes()).hexdigest()
             sidecar = folder / (release.APK + ".sha256")
@@ -55,3 +55,15 @@ class PreviewTests(TestCase):
         with patch.object(release, "run", return_value="some tag") as execute, self.assertRaisesRegex(ValueError, "exists"):
             release.publish("4"*40, Path("."), {})
         execute.assert_called_once()
+
+    def test_accept_only_identical_build_inputs(self):
+        head = "7"*40
+        def tree(sha):
+            return {"truncated": False, "tree": [
+                dict(path="android/build-nuvio.sh", mode="100644", type="blob", sha=sha)]}
+        tip = {"object": {"sha": head}}
+        with patch.dict("os.environ", GITHUB_SHA=head):
+            with patch.object(release, "api", side_effect=[tip, tree("a"), tree("a")]):
+                self.assertEqual(release.release_commit("1"*40), head)
+            with patch.object(release, "api", side_effect=[tip, tree("a"), tree("b")]), self.assertRaisesRegex(ValueError, "source changed"):
+                release.release_commit("1"*40)

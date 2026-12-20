@@ -22,12 +22,12 @@ NOTES = f"""**[Download Android APK · ARM64]({URL})**
 
 Android 7 or newer · Open **Nuvio Fold Alpha 2** after installation.
 
-- Switch tabs with a short slide and fade. Smooth browsing requests up to 120 Hz on compatible displays.
-- Move the navigation bar to the bottom when unfolded or turn off blur under **Settings → Appearance → Fold & motion**.
-- Find an episode across seasons by title, plot or `S2E7`. Filter unwatched episodes or reverse the list.
-- See how far video has buffered on the legacy timeline.
+- Turn on **Subtitles below the hinge** in **Appearance → Fold & motion** to show supported text subtitles above the tabletop controls.
+- Smooth browsing requests up to 120 Hz. Tabs slide and fade. Move the navigation bar lower when unfolded or switch off blur.
+- Search every season by title, plot or `S2E7`. Filter unwatched episodes or reverse the list.
+- See buffered progress on the legacy timeline.
 
-This preview installs separately with a one-time certificate. Keep your existing app and data. We verified onboarding on an Android 15 emulator. Live sign-in, playback, hinge behavior and sustained frame rate still need hardware testing.
+Keep your existing app. This preview installs separately with a one-time certificate. Android 15 emulator checks cover onboarding. Live sign-in, video playback, hinge placement and sustained frame rates still need hardware testing.
 """
 
 
@@ -75,7 +75,7 @@ def inspect(folder):
     with ZipFile(folder / SOURCE) as z:
         files = set(z.namelist())
         for suffix in ('androidApp/build.gradle.kts', 'MainActivity.kt', 'FoldPosture.kt',
-                       'AdaptiveRefresh.kt', 'FoldOptions.kt', 'FoldEpisodeFinder.kt'):
+                       'AdaptiveRefresh.kt', 'FoldOptions.kt', 'FoldEpisodeFinder.kt', 'TabletopSubtitles.kt'):
             require(any(n.endswith('/'+suffix) for n in files), f'Missing source {suffix}')
         require(not any(n.lower().endswith(('.p12', '.keystore', '.jks', '/local.properties'))
                         for n in files), 'Unexpected local files in source archive')
@@ -85,6 +85,25 @@ def inspect(folder):
     for name, (size, checksum) in expected.items():
         print(name, size, checksum, flush=True)
     return expected
+
+
+def release_commit(build):
+    # GitHub's workflow token can tag the tip of main. Verify the exact Android
+    # inputs against the tested tree before including newer tests and docs.
+    head = os.environ["GITHUB_SHA"]
+    require(re.fullmatch("[0-9a-f]{40}", head)
+            and api("git/ref/heads/main")["object"]["sha"] == head, "Run at the tip of main")
+    def inputs(commit):
+        tree = api(f"git/trees/{commit}?recursive=1")
+        require(not tree["truncated"], "Incomplete build manifest")
+        return {e["path"]: (e["mode"], e["sha"]) for e in tree["tree"]
+                if e["type"] == "blob" and (e["path"] == ".github/workflows/android-alpha.yml"
+                or (e["path"].startswith("android/") and e["path"] != "android/README.md"))}
+    files = inputs(build)
+    require("android/build-nuvio.sh" in files and files == inputs(head),
+            "Android source changed since the verified run")
+    print("Verified all Android inputs at release commit", head, flush=True)
+    return head
 
 
 def publish(commit, folder, expected):
@@ -116,4 +135,4 @@ if __name__ == '__main__':
         files = Path('output')
         expected = inspect(files)
         if sys.argv[1:] == ['--publish']:
-            publish(commit, files, expected)
+            publish(release_commit(commit), files, expected)

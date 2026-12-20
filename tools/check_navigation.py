@@ -93,8 +93,35 @@ find('Appearance', click=True, scroll=True)
 find('Smooth browsing', scroll=True)
 find('Animate tab changes', scroll=True)
 find('Bottom navigation on wide screens', scroll=True)
+find('Subtitles below the hinge', scroll=True)
 find('Solid navigation bar', scroll=True)
+# Associate the switch with its row on this portrait emulator, then tap
+# the same label the user sees. Check both transitions and restore default.
+def subtitle_switch():
+    x, y = find('Subtitles below the hinge')
+    root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/fold.xml'))
+    options = []
+    for node in root.iter('node'):
+        if node.get('checkable') != 'true' or node.get('package') != PACKAGE:
+            continue
+        l,t,r,b = map(int, re.findall(r'-?\d+',node.get('bounds')))
+        cy = (t+b)//2
+        if abs(cy-y) < 145:
+            options.append((abs(cy-y),node.get('checked')))
+    assert options, 'Subtitle switch is missing'
+    return (x,y), min(options)[1]
+
+point, initial = subtitle_switch()
+assert initial == 'false', 'Subtitles below the hinge must default to off'
+adb('shell','input','tap',*point)
+sleep(1)
+point, changed = subtitle_switch()
+assert changed == 'true', 'Subtitle switch did not enable'
 capture('phone-settings')
+adb('shell','input','tap',*point)
+sleep(1)
+assert subtitle_switch()[1] == 'false', 'Subtitle switch did not turn off'
+print('Subtitles below the hinge toggled off, on and off.', flush=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
@@ -118,4 +145,4 @@ find('Profile', click=True)
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, four Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, five Fold options, wide dock and tab navigation passed on Android 15.')
