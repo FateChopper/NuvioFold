@@ -1,17 +1,11 @@
 name: Nuvio Mobile Android
 on:
   workflow_dispatch:
-    inputs:
-      retest_alpha:
-        type: boolean
-        description: Verify and attach the original signed Alpha 1 artifact
-        default: false
   push:
     branches: [main]
-    paths: ['build-nuvio.sh', 'prepare-nuvio.py', 'FoldPosture.kt', 'NuvioFold-lab.patch', 'NuvioFold-updater.patch', 'nuvio-public.properties']
+    paths: ['android/*.sh', 'android/*.py', 'android/*.kt', 'android/*.patch', 'android/*.properties']
 permissions:
   contents: read
-  actions: read
 concurrency: nuvio-mobile-lab
 jobs:
   build:
@@ -20,19 +14,17 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
-        if: ${{ !inputs.retest_alpha }}
         with:
           persist-credentials: false
       - name: Fetch the pinned public Nuvio Mobile source
-        if: ${{ !inputs.retest_alpha }}
         run: |
+          cd android
           git init -q mobile
           git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
           git -C mobile fetch --no-recurse-submodules --depth=1 origin 451f164b350b9d0151ae31ec078661b47876b1e6
           git -C mobile checkout --detach FETCH_HEAD
           git -C mobile lfs pull
       - name: Prepare Android toolchain
-        if: ${{ !inputs.retest_alpha }}
         run: |
           df -h .
           ls "$ANDROID_HOME/platforms"
@@ -41,27 +33,15 @@ jobs:
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
       - uses: gradle/actions/setup-gradle@v4
-        if: ${{ !inputs.retest_alpha }}
       - name: Build signed Nuvio Mobile with Fold support
-        if: ${{ !inputs.retest_alpha }}
-        run: bash build-nuvio.sh
-      - name: Retrieve the signed Alpha 1 build
-        if: inputs.retest_alpha
-        uses: actions/download-artifact@v7
-        with:
-          name: mobile-client
-          github-token: ${{ github.token }}
-          run-id: 50669154213
-      - name: Check the original ARM64 digest
-        if: inputs.retest_alpha
-        run: echo 'c25447a58bca476b25cbf7d5af79932991894f5113d9b7c2398f075c9129c5bd  output/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk' | sha256sum -c -
+        run: bash android/build-nuvio.sh
       - uses: actions/upload-artifact@v6
         with:
           name: mobile-client
           compression-level: 0
           path: |
-            output/
-            test/
+            android/output/
+            android/test/
           if-no-files-found: error
           retention-days: 3
   verify:
@@ -81,9 +61,9 @@ jobs:
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           if test -r /dev/kvm && test -w /dev/kvm; then
-            bash verify-nuvio.sh
+            bash android/verify-nuvio.sh
           else
-            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash verify-nuvio.sh
+            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash android/verify-nuvio.sh
           fi
       - uses: actions/upload-artifact@v6
         if: success() || failure()
@@ -91,32 +71,3 @@ jobs:
           name: mobile-screen
           path: output/*.png
           retention-days: 3
-  attach:
-    if: inputs.retest_alpha
-    needs: verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: mobile-client
-      - uses: actions/download-artifact@v7
-        with:
-          name: mobile-screen
-          path: output
-      - name: Attach the verified application and its exact source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          cd output
-          file=NuvioFold-1.2.0-alpha.1-arm64-v8a.apk
-          sha256sum -c "$file.sha256"
-          test -s NuvioFold-Android.png
-          gh release view alpha-1 -R FateChopper/NuvioFold --json isPrerelease,assets | jq -e '.isPrerelease and ([.assets[].name | select(startswith("NuvioFold-1.2.0-alpha.1-"))] | length == 0)'
-          gh release upload alpha-1 -R FateChopper/NuvioFold NuvioFold-Mobile-source.zip NuvioFold-changes.patch NuvioFold-Android.png "$file.sha256" "$file"
-          mkdir verify && cd verify
-          curl -fsSL --retry 4 --retry-all-errors -o "$file" "https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/$file"
-          sha256sum -c "../$file.sha256"
