@@ -5,7 +5,7 @@
  
      defaultConfig {
 -        applicationId = "com.nuvio.app"
-+        applicationId = "com.nuviofold.lab"
++        applicationId = "com.nuviofold.mobile"
          minSdk = libs.versions.android.minSdk.get().toInt()
          targetSdk = libs.versions.android.targetSdk.get().toInt()
          versionCode = releaseAppVersionCode
@@ -14,17 +14,17 @@
  androidComponents {
      onVariants(selector().withBuildType("debug")) { variant ->
 -        variant.applicationId.set("com.nuviodebug.com")
-+        variant.applicationId.set("com.nuviofold.lab.debug")
++        variant.applicationId.set("com.nuviofold.mobile.debug")
      }
      onVariants(selector().withBuildType("benchmark")) { variant ->
 -        variant.applicationId.set("com.nuviodebug.com")
-+        variant.applicationId.set("com.nuviofold.lab.debug")
++        variant.applicationId.set("com.nuviofold.mobile.debug")
      }
      onVariants { variant ->
          val buildType = variant.buildType.orEmpty()
          if (buildType.startsWith("nonMinified") || buildType.startsWith("benchmark") && buildType != "benchmark") {
 -            variant.applicationId.set("com.nuviodebug.com")
-+            variant.applicationId.set("com.nuviofold.lab.debug")
++            variant.applicationId.set("com.nuviofold.mobile.debug")
              variant.signingConfig.setConfig(android.signingConfigs.getByName("debug"))
          }
      }
@@ -35,7 +35,7 @@
          android:icon="@mipmap/ic_launcher"
          android:largeHeap="true"
 -        android:label="@string/app_name"
-+        android:label="@string/fold_lab_name"
++        android:label="@string/fold_app_name"
          android:usesCleartextTraffic="true"
          android:networkSecurityConfig="@xml/network_security_config"
          android:roundIcon="@mipmap/ic_launcher_round"
@@ -44,7 +44,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash">
              <intent-filter>
@@ -53,7 +53,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_arctic_blue"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.ArcticBlue">
              <intent-filter>
@@ -62,7 +62,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_emerald"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.Emerald">
              <intent-filter>
@@ -71,7 +71,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_rose_gold"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.RoseGold">
              <intent-filter>
@@ -80,7 +80,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_copper"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.Copper">
              <intent-filter>
@@ -89,7 +89,7 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_graphite"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.Graphite">
              <intent-filter>
@@ -98,13 +98,13 @@
              android:exported="true"
              android:icon="@mipmap/ic_launcher_gold"
 -            android:label="@string/app_name"
-+            android:label="@string/fold_lab_name"
++            android:label="@string/fold_app_name"
              android:supportsPictureInPicture="true"
              android:theme="@style/Theme.Nuvio.Splash.Gold">
              <intent-filter>
 --- /dev/null
-+++ b/androidApp/src/main/res/values/fold_lab_name.xml
++++ b/androidApp/src/main/res/values/fold_app_name.xml
 @@ -0,0 +1,3 @@
 +<resources>
-+    <string name="fold_lab_name" translatable="false">Nuvio Fold Lab</string>
++    <string name="fold_app_name" translatable="false">Nuvio Fold</string>
 +</resources>

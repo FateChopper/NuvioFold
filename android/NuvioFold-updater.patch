@@ -1,17 +1,21 @@
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/FoldUpdateFeed.kt
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,62 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +package com.nuvio.app.features.updater
 +
++import kotlinx.serialization.SerializationException
 +import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.decodeFromJsonElement
 +
 +internal object FoldUpdateFeed {
 +    const val API = "https://api.github.com/repos/FateChopper/NuvioFold/"
 +    const val LIMIT = 256L * 1024 * 1024
 +    private const val RELEASES = "https://github.com/FateChopper/NuvioFold/releases"
 +    private const val N = "(?:0|[1-9][0-9]{0,7})"
-+    private val version = Regex("$N\\.$N\\.$N(?:-beta\\.[1-9][0-9]{0,7})?")
++    private val version = Regex("$N\\.$N\\.$N(?:-(?:alpha|beta)\\.[1-9][0-9]{0,7})?")
 +    private val json = Json { ignoreUnknownKeys = true }
 +
 +    // The Android Full initializer installs this check. Other targets never prefetch.
@@ -25,13 +29,24 @@
 +
 +    fun select(body: String, channel: UpdateChannel, abis: List<String>): AppUpdate? {
 +        if ("arm64-v8a" !in abis) return null
-+        val rows = when (channel) {
-+            UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(body))
-+            UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(body)
++        // An incomplete release must not hide an older, usable APK.
++        val items = when (val payload = json.parseToJsonElement(body)) {
++            is JsonArray -> payload
++            is JsonObject -> listOf(payload)
++            else -> return null
 +        }
++        val rows = items.mapNotNull { item ->
++            try {
++                json.decodeFromJsonElement<GitHubReleaseDto>(item)
++            } catch (_: SerializationException) {
++                null
++            }
++        }
++        // The existing prerelease channel includes alphas, betas, and final releases.
++        // ReleaseSelector compares numeric identifiers, independent of upload order.
 +        return ReleaseSelector.eligibleReleases(rows, channel).firstNotNullOfOrNull { release ->
 +            val tag = release.tagName ?: return@firstNotNullOfOrNull null
-+            if (release.prerelease != tag.contains("-beta.")) return@firstNotNullOfOrNull null
++            if (release.prerelease != VersionUtils.isPrerelease(tag)) return@firstNotNullOfOrNull null
 +            val apk = release.assets.singleOrNull {
 +                it.state == "uploaded" && (it.size ?: 0L) in 1L..LIMIT &&
 +                    accepts(tag, it.name, it.browserDownloadUrl)
@@ -50,13 +65,15 @@
 +}
 --- /dev/null
 +++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/FoldUpdateFeedTest.kt
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,72 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +package com.nuvio.app.features.updater
 +
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertNull
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
 +
 +class FoldUpdateFeedTest {
 +    private val arm = listOf("arm64-v8a")
@@ -67,13 +84,48 @@
 +            "assets":[{"state":"uploaded","size":1234,"name":"$name","browser_download_url":"$url"}]}"""
 +    }
 +
++    @Test fun prereleaseDefaultsAndVersionOrder() {
++        val versions = listOf(
++            "1.2.0-alpha.2", "1.2.0-alpha.9", "1.2.0-alpha.10", "1.2.0-beta.1",
++            "1.2.0-beta.10", "1.2.0", "1.2.1-alpha.1", "1.10.0",
++        )
++        for ((older, newer) in versions.zipWithNext()) {
++            assertTrue(VersionUtils.isRemoteNewer(newer, older))
++            assertFalse(VersionUtils.isRemoteNewer(older, newer))
++            assertFalse(VersionUtils.isRemoteNewer(older, older))
++        }
++        assertEquals(UpdateChannel.BETA, UpdateChannel.defaultForVersion("1.2.0-alpha.3"))
++        assertEquals(UpdateChannel.STABLE, UpdateChannel.defaultForVersion("1.2.0"))
++    }
++
 +    @Test fun channelAndVersion() {
++        val alpha = row("1.2.0-alpha.10")
 +        val beta = row("1.1.0-beta.10")
++        val stable = row("1.1.0")
++        val rows = """[$stable,${row("1.2.0-alpha.9")},$beta,$alpha]"""
++        assertEquals("1.2.0-alpha.10", FoldUpdateFeed.select(rows, UpdateChannel.BETA, arm)?.tag)
++        assertEquals("1.1.0", FoldUpdateFeed.select(rows, UpdateChannel.STABLE, arm)?.tag)
++        assertNull(FoldUpdateFeed.select(alpha, UpdateChannel.STABLE, arm))
 +        assertNull(FoldUpdateFeed.select(beta, UpdateChannel.STABLE, arm))
-+        val list = """[${row("1.1.0-beta.9")},$beta,${row("1.2.0-alpha.1")}]"""
-+        assertEquals("1.1.0-beta.10", FoldUpdateFeed.select(list, UpdateChannel.BETA, arm)?.tag)
-+        assertEquals("1.1.0", FoldUpdateFeed.select(row("1.1.0"), UpdateChannel.STABLE, arm)?.tag)
 +        assertNull(FoldUpdateFeed.select("[]", UpdateChannel.BETA, arm))
++    }
++
++    @Test fun skipInvalidAndIncompletePreviews() {
++        val good = row("1.2.0-alpha.10")
++        val invalid = listOf(
++            good.replace("prerelease\":true", "prerelease\":false"),
++            good.replace("draft\":false", "draft\":true"),
++            good.replace("uploaded", "new"),
++            good.replace(".apk\"", ".apk?download=1\""),
++            row("1.2.0-alpha.0"), row("1.2.0-alpha.01"), row("1.2.0-alpha.1.1"),
++            row("1.2.0-rc.1"), row("1.2.0-BETA.1"), row("1.2.0-alpha.3+local"),
++            """{"tag_name":"3.0.0","assets":[{"name":"incomplete.apk"}]}""",
++        )
++        val fallback = row("1.2.0-alpha.9")
++        for (bad in invalid) {
++            assertNull(FoldUpdateFeed.select(bad, UpdateChannel.BETA, arm))
++            assertEquals("1.2.0-alpha.9", FoldUpdateFeed.select("[$bad,$fallback]", UpdateChannel.BETA, arm)?.tag)
++        }
 +    }
 +
 +    @Test fun rejectIncompatibleOrIncompleteAssets() {
@@ -104,8 +156,8 @@
 +
 +@Suppress("DEPRECATION")
 +internal object FoldInstallGuard {
-+    private const val PACKAGE = "com.nuviofold.app"
-+    private const val CERT = "8384a7d624351c329e3444300f7168c5ca78dbf649fb7e88ff8e38031fb65b99"
++    private const val PACKAGE = "com.nuviofold.mobile"
++    private const val CERT = "65e979169e9a6d64379266b73f30324066d112dd3ad6a6800f36d8dfe61bcacb"
 +
 +    fun unmetered(context: Context): Boolean = try {
 +        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -140,7 +192,15 @@
 +}
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt
-@@ -27,6 +27,7 @@
+@@ -5,7 +5,6 @@
+ import kotlinx.coroutines.ensureActive
+ import kotlinx.serialization.SerialName
+ import kotlinx.serialization.Serializable
+-import kotlinx.serialization.json.Json
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.updates_github_api_error
+ import org.jetbrains.compose.resources.getString
+@@ -27,23 +26,19 @@
      @SerialName("browser_download_url") val browserDownloadUrl: String,
      val size: Long? = null,
      @SerialName("content_type") val contentType: String? = null,
@@ -148,7 +208,13 @@
  )
  
  internal class NoChannelReleaseException : IllegalStateException()
-@@ -40,10 +41,10 @@
+ 
+ internal object AppUpdaterRepository {
+-    private val json = Json {
+-        ignoreUnknownKeys = true
+-        isLenient = true
+-    }
+-
      suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
          val response = httpRequestRaw(
              method = "GET",
@@ -161,15 +227,159 @@
              ),
              body = "",
          )
-@@ -52,7 +53,7 @@
-         if (response.status !in 200..299) {
-             error(getString(Res.string.updates_github_api_error, response.status))
-         }
--        selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
-+        FoldUpdateFeed.select(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
+@@ -56,50 +51,14 @@
              ?: throw NoChannelReleaseException()
      }
  
++    // GitHub's "latest" can be manually picked and may have no matching APK.
+     internal fun releasePath(channel: UpdateChannel): String = when (channel) {
+-        UpdateChannel.STABLE -> "releases/latest"
+-        UpdateChannel.BETA -> "releases?per_page=100"
++        UpdateChannel.STABLE, UpdateChannel.BETA -> "releases?per_page=100"
+     }
+ 
+     internal fun selectUpdate(
+         responseBody: String,
+         channel: UpdateChannel,
+         supportedAbis: List<String>,
+-    ): AppUpdate? {
+-        val releases = when (channel) {
+-            UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
+-            UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
+-        }
+-        return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
+-            val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
+-            val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }
+-                ?: release.name.orEmpty()
+-            AppUpdate(
+-                tag = tag,
+-                title = release.name?.takeIf { it.isNotBlank() } ?: tag,
+-                notes = release.body.orEmpty(),
+-                releaseUrl = release.htmlUrl,
+-                assetName = asset.name,
+-                assetUrl = asset.browserDownloadUrl,
+-                assetSizeBytes = asset.size,
+-            )
+-        }
+-    }
+-
+-    private fun chooseBestApkAsset(
+-        assets: List<GitHubAssetDto>,
+-        supportedAbis: List<String>,
+-    ): GitHubAssetDto? {
+-        val apkAssets = assets.filter { asset ->
+-            asset.name.endsWith(".apk", ignoreCase = true) ||
+-                asset.contentType == "application/vnd.android.package-archive"
+-        }
+-        for (abi in supportedAbis) {
+-            apkAssets.firstOrNull { it.name.contains(abi, ignoreCase = true) }?.let { return it }
+-        }
+-        return apkAssets.firstOrNull { asset ->
+-            val name = asset.name.lowercase()
+-            name.contains("universal") || name.contains("all")
+-        } ?: apkAssets.firstOrNull()
+-    }
++    ): AppUpdate? = FoldUpdateFeed.select(responseBody, channel, supportedAbis)
+ }
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/AppUpdaterRepositoryTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/updater/AppUpdaterRepositoryTest.kt
+@@ -5,70 +5,56 @@
+ import kotlin.test.assertNull
+ 
+ class AppUpdaterRepositoryTest {
++    private fun row(tag: String, branch: String = "main", title: String = tag): String {
++        val name = "NuvioFold-$tag-arm64-v8a.apk"
++        val url = "https://github.com/FateChopper/NuvioFold/releases/download/$tag/$name"
++        return """{"tag_name":"$tag","target_commitish":"$branch","name":"$title",
++            "prerelease":${tag.contains('-')},"assets":[{"name":"$name","state":"uploaded",
++            "size":1234,"browser_download_url":"$url"}]}"""
++    }
++
+     @Test
+-    fun channelsUseTheSameReleaseEndpointsAsTv() {
+-        assertEquals("releases/latest", AppUpdaterRepository.releasePath(UpdateChannel.STABLE))
++    fun bothChannelsUseAVersionSortedReleaseList() {
++        assertEquals("releases?per_page=100", AppUpdaterRepository.releasePath(UpdateChannel.STABLE))
+         assertEquals("releases?per_page=100", AppUpdaterRepository.releasePath(UpdateChannel.BETA))
++        val broken = row("1.11.0").replace("uploaded", "new")
++        val body = """[${row("1.9.1")},$broken,${row("1.10.0")}]"""
++        assertEquals("1.10.0", select(body, UpdateChannel.STABLE)?.tag)
+     }
+ 
+     @Test
+     fun stableAcceptsReleasesFromAnyBranch() {
+         listOf("main", "master", "cmp-rewrite", "1234567").forEach { branch ->
+-            val response = """{
+-                "tag_name": "v1.1.0", "target_commitish": "$branch",
+-                "assets": [{"name": "app.apk", "browser_download_url": "https://example.com/app.apk"}]
+-            }"""
+-            assertEquals("v1.1.0", select(response, UpdateChannel.STABLE)?.tag)
++            assertEquals("1.1.0", select(row("1.1.0", branch), UpdateChannel.STABLE)?.tag)
+         }
+     }
+ 
+     @Test
+     fun stableRejectsLegacyBetaNamesEvenIfGithubMarksThemStable() {
+-        val response = """{
+-            "tag_name": "1.1.0", "name": "Beta 1.1.0 Hotfix",
+-            "assets": [{"name": "app.apk", "browser_download_url": "https://example.com/app.apk"}]
+-        }"""
++        val response = row("1.1.0", title = "Beta 1.1.0 Hotfix")
+         assertNull(select(response, UpdateChannel.STABLE))
+     }
+ 
+     @Test
+     fun betaSkipsReleasesWithoutAnApkAndSortsByVersion() {
+-        val response = """[
+-            {"tag_name": "1.1.0-beta.9", "assets": [
+-                {"name": "app.apk", "browser_download_url": "https://example.com/beta9.apk"}]},
+-            {"tag_name": "1.2.0", "assets": [
+-                {"name": "app.ipa", "browser_download_url": "https://example.com/app.ipa"}]},
+-            {"tag_name": "1.1.0-beta.10", "assets": [
+-                {"name": "app.apk", "browser_download_url": "https://example.com/beta10.apk"}]}
+-        ]"""
+-        assertEquals("1.1.0-beta.10", select(response, UpdateChannel.BETA)?.tag)
++        val broken = row("1.2.0").replace(".apk", ".ipa")
++        val body = """[${row("1.1.0-beta.9")},$broken,${row("1.1.0-beta.10")}]"""
++        assertEquals("1.1.0-beta.10", select(body, UpdateChannel.BETA)?.tag)
+     }
+ 
+     @Test
+     fun betaReceivesFinalPromotion() {
+-        val response = """[
+-            {"tag_name": "1.1.0-beta.10", "prerelease": true, "assets": [
+-                {"name": "app.apk", "browser_download_url": "https://example.com/beta.apk"}]},
+-            {"tag_name": "1.1.0", "assets": [
+-                {"name": "app.apk", "browser_download_url": "https://example.com/stable.apk"}]}
+-        ]"""
+-        assertEquals("1.1.0", select(response, UpdateChannel.BETA)?.tag)
++        val body = """[${row("1.1.0-beta.10")},${row("1.1.0")}]"""
++        assertEquals("1.1.0", select(body, UpdateChannel.BETA)?.tag)
+     }
+ 
+     @Test
+-    fun apkSelectionPreservesDeviceAbiPreference() {
+-        val response = """{
+-            "tag_name": "1.1.0", "assets": [
+-                {"name": "app-universal.apk", "browser_download_url": "https://example.com/universal.apk"},
+-                {"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/arm64.apk"},
+-                {"name": "app-x86_64.apk", "browser_download_url": "https://example.com/x86.apk"}
+-            ]
+-        }"""
+-        assertEquals("app-arm64-v8a.apk", select(response, UpdateChannel.STABLE)?.assetName)
+-        assertEquals(
+-            "app-universal.apk",
+-            AppUpdaterRepository.selectUpdate(response, UpdateChannel.STABLE, listOf("armeabi-v7a"))?.assetName,
+-        )
++    fun apkMustMatchTheFoldRepositoryAndSupportedAbi() {
++        val body = row("1.1.0")
++        assertEquals("NuvioFold-1.1.0-arm64-v8a.apk", select(body, UpdateChannel.STABLE)?.assetName)
++        assertNull(AppUpdaterRepository.selectUpdate(body, UpdateChannel.STABLE, listOf("armeabi-v7a")))
++        assertNull(select(body.replace("FateChopper", "another-owner"), UpdateChannel.STABLE))
++        assertNull(select(body.replace("arm64-v8a", "universal"), UpdateChannel.STABLE))
+     }
+ 
+     private fun select(response: String, channel: UpdateChannel): AppUpdate? =
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt
 @@ -132,6 +132,12 @@

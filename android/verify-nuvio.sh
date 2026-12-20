@@ -42,7 +42,8 @@ for n in $(seq 1 110); do
   sleep 2
 done
 android_cmd shell getprop sys.boot_completed | grep 1
-pkg=com.nuviofold.alpha3
+pkg=com.nuviofold.mobile
+source "$(dirname "$0")/version.properties"
 android_cmd shell input keyevent 82
 android_cmd shell wm size 720x1500
 android_cmd shell wm density 300
@@ -50,7 +51,30 @@ android_cmd shell settings put global window_animation_scale 0
 android_cmd shell settings put global transition_animation_scale 0
 android_cmd shell settings put global animator_duration_scale 0
 android_cmd shell wm dismiss-keyguard || true
-timeout 75s adb install test/smoke.apk
+# Both APKs use the same disposable test key. Check Android's package record
+# before launching the real app, so a fresh install cannot pass as an upgrade.
+function installed_identity() {
+  local expected=$1 details installed_uid first_install version
+  details=$(android_cmd shell dumpsys package "$pkg" | tr -d '\r') || return 1
+  version=$(sed -nE 's/^[[:space:]]*versionCode=([0-9]+)([[:space:]].*)?$/\1/p' <<< "$details")
+  first_install=$(sed -nE 's/^[[:space:]]*firstInstallTime=(.+)$/\1/p' <<< "$details")
+  installed_uid=$(android_cmd shell cmd package list packages -U --user 0 "$pkg" | tr -d '\r' |
+    awk -v target="package:$pkg" '$1 == target && $2 ~ /^uid:[0-9]+$/ {print substr($2,5)}') || return 1
+  if [[ "$version" != "$expected" || ! "$installed_uid" =~ ^[0-9]+$ ||
+        ! "$first_install" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]][0-9]{2}:[0-9]{2}:[0-9]{2} ]]; then
+    echo "Could not verify $pkg versionCode=$expected, UID and firstInstallTime" >&2
+    return 1
+  fi
+  printf '%s %s\n' "$installed_uid" "$first_install"
+}
+timeout 75s adb install test/prior.apk
+before=$(installed_identity "$((CODE-1))")
+# Package manager timestamps can be reported at one-second resolution.
+sleep 2
+timeout 75s adb install -r test/smoke.apk
+after=$(installed_identity "$CODE")
+[[ "$before" = "$after" ]] || { echo 'Update changed the package UID or firstInstallTime.' >&2; exit 1; }
+echo "Verified $pkg update from versionCode $((CODE-1)) to $CODE with retained UID and firstInstallTime."
 component=$(android_cmd shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" | tr -d '\r' | tail -1)
 echo "Launcher: $component"
 [[ "$component" = "$pkg"/com.nuvio.app.launcher.* ]]
@@ -93,9 +117,9 @@ fi
   fi
   android_cmd shell uiautomator dump /sdcard/nuvio.xml >/dev/null 2>&1 || continue
   android_cmd exec-out cat /sdcard/nuvio.xml > "$RUNNER_TEMP/nu.xml"
-  if python3 - "$RUNNER_TEMP/nu.xml" <<'PY'
+  if python3 - "$RUNNER_TEMP/nu.xml" "$pkg" <<'PY'
 import re,sys,xml.etree.ElementTree as et
-words = [node.get(attr,'')[:120] for node in et.parse(sys.argv[1]).iter() if node.get('package')=='com.nuviofold.alpha3' for attr in ('text','content-desc') if node.get(attr)]
+words = [node.get(attr,'')[:120] for node in et.parse(sys.argv[1]).iter() if node.get('package')==sys.argv[2] for attr in ('text','content-desc') if node.get(attr)]
 print('Android UI:',words[:18])
 if not re.search(r'sign in|welcome|start watching|get started|account|log in|language|continue|custom server|sign up|use as guest|email', ' '.join(words),re.I): sys.exit(1)
 PY
@@ -104,7 +128,7 @@ PY
     android_cmd shell pidof "$pkg"
     android_cmd exec-out screencap -p > output/NuvioFold-Android.png
     test -s output/NuvioFold-Android.png
-    echo 'Verified Nuvio onboarding in the Android 15 Alpha 3 build.'
+    echo 'Verified Nuvio onboarding in the Android 15 Nuvio Fold build.'
     exit 0
   fi
 done
