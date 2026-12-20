@@ -1,6 +1,6 @@
-# Building Nuvio Fold Alpha 3
+# Building Nuvio Fold
 
-This development branch adds a tabletop subtitle switch, a seek preview with chapter timing, and adaptive navigation effects. Alpha 2 remains the public release.
+Every release starting with Alpha 3 uses `com.nuviofold.mobile`, the launcher name **Nuvio Fold** and the certificate in [fold-release.pem](fold-release.pem). Keep the private signing identity outside this repository.
 
 Use the [Nuvio Mobile Android workflow](../.github/workflows/android-alpha.yml) as the reference. The Full distribution ships with Nuvio's account, catalog, add-on, library and player screens. The Fold integration is maintained as patches to a fixed Nuvio Mobile revision.
 
@@ -9,7 +9,7 @@ Use the [Nuvio Mobile Android workflow](../.github/workflows/android-alpha.yml) 
 Use Linux, JDK 21, Git LFS, Python 3, OpenSSL, zip tools and the Android SDK. Install the Kotlin CLI to run the standalone motion and search checks. Set `ANDROID_HOME` and install the Android 37.1 platform and Android build tools. Work in a fresh checkout.
 
 ```sh
-git clone --branch alpha-3 https://github.com/FateChopper/NuvioFold.git
+git clone https://github.com/FateChopper/NuvioFold.git
 cd NuvioFold/android
 git init -q mobile
 git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
@@ -19,9 +19,11 @@ git -C mobile lfs pull
 bash build-nuvio.sh
 ```
 
-The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project and uses a temporary signing identity by default. Never commit a keystore, account credentials or local settings.
+The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project. Never commit a keystore, account credentials or local settings.
 
-The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive and a patch to `output/`. The x86_64 emulator copy is in `test/`. Rebuilding produces a different signing certificate. Alpha 3 uses `com.nuviofold.alpha3` and installs beside Alpha 2, Alpha 1 and beta.9. To test a new signing identity for the same package, use a fresh emulator. Keep existing installs with local data intact.
+The script writes an aligned unsigned ARM64 package, the source archive and a patch to `output/`. The two files under `test/` use a disposable emulator-only key. A manifest fixture at the preceding version code lets Android verify replacement with the x86_64 client. Keep these test files off release pages.
+
+For local development, use your own signing identity and an isolated emulator. Only the retained release key can sign official Nuvio Fold updates. See the [release procedure](../DEVELOPMENT.md#sign-and-publish) for offline signing and verification.
 
 ## Check tabletop playback
 
@@ -32,7 +34,7 @@ The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive a
 
 ## Verification
 
-The script checks the Android package, version, signing validity, native libraries, Nuvio configuration, activity, Fold integration and release feed. GitHub Actions installs the x86_64 variant on Android 15 and checks for Nuvio onboarding. It requests the public authentication settings from Nuvio without providing an email or password. The server check tests reachability only. Test live account sync, playback, folding, unfolding and rotation on hardware before promoting an alpha to production. Verify the public APK against its SHA-256 file.
+The workflow checks the Android package, label, version, native libraries, client configuration and release feed. It installs the test fixture on Android 15, replaces it with the x86_64 build, compares install time and UID, and checks onboarding and guest navigation. The publication step verifies the final ARM64 signature separately. It requests the public authentication settings from Nuvio without providing an email or password. The server check tests reachability only. Test live account sync, playback, folding, unfolding and rotation on hardware before promoting an alpha to production. Verify the public APK against its SHA-256 file.
 
 
 ## Motion and navigation
