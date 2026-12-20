@@ -73,6 +73,7 @@ internal fun LibrarySavedControls(
     val allLabel = stringResource(Res.string.library_type_all)
     // Before a hinge the controls have half the width: wrap whole chips rather than clip one at the hinge.
     val wrapChips = hasVerticalHinge()
+    val fillChips = !wrapChips
 
     Column(
         modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHalfGap),
@@ -145,7 +146,7 @@ internal fun LibrarySavedControls(
                             selectedKey = verticalProjection.selectedGenre.orEmpty(),
                             options = libraryFacetOptions(allLabel, verticalProjection.availableGenres),
                             onSelected = { option -> onGenreSelected(option.key.ifBlank { null }) },
-                            fillWidth = !wrapChips,
+                            fillWidth = fillChips,
                         )
                     }
                 }
@@ -158,7 +159,7 @@ internal fun LibrarySavedControls(
                             selectedKey = verticalProjection.selectedYear.orEmpty(),
                             options = libraryFacetOptions(allLabel, verticalProjection.availableYears),
                             onSelected = { option -> onYearSelected(option.key.ifBlank { null }) },
-                            fillWidth = !wrapChips,
+                            fillWidth = fillChips,
                         )
                     }
                 }
@@ -176,7 +177,7 @@ internal fun LibrarySavedControls(
                                 .firstOrNull { it.name == option.key }
                                 ?.let(onWatchedFilterSelected)
                         },
-                        fillWidth = !wrapChips,
+                        fillWidth = fillChips,
                     )
                 }
             }

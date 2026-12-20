@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,16 +29,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.auth.isAnonymous
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.auth.CustomServerConnectionFlow
+import com.nuvio.app.features.auth.ServerConnectionController
+import com.nuvio.app.foldable.supportsAccountSignIn
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.compose_settings_page_account
+import nuvio.composeapp.generated.resources.fold_account_connect_own_server
+import nuvio.composeapp.generated.resources.fold_account_guest_card
 import nuvio.composeapp.generated.resources.auth_account_deletion_failed
 import nuvio.composeapp.generated.resources.settings_account_delete_account
 import nuvio.composeapp.generated.resources.settings_account_delete_account_description
@@ -72,6 +81,10 @@ private fun AccountSettingsBody(
     var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
     val deleteAccountFallbackMessage = stringResource(Res.string.auth_account_deletion_failed)
     val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated
+    val serverConnectionState by ServerConnectionController.state.collectAsStateWithLifecycle()
+    val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
+    val guestWithoutServer = authState.isAnonymous && !activeServer.supportsAccountSignIn()
+    var showServerSheet by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NuvioSurfaceCard {
@@ -94,6 +107,14 @@ private fun AccountSettingsBody(
                         },
                         valueColor = MaterialTheme.colorScheme.primary,
                     )
+                    if (guestWithoutServer) {
+                        GuestWithoutServerNote(
+                            onConnectServer = {
+                                ServerConnectionController.resetDiscovery()
+                                showServerSheet = true
+                            },
+                        )
+                    }
                     state.email?.takeUnless { state.isAnonymous }?.let { email ->
                         Spacer(modifier = Modifier.height(8.dp))
                         AccountInfoRow(
@@ -127,6 +148,15 @@ private fun AccountSettingsBody(
             )
         }
     }
+
+    CustomServerConnectionFlow(
+        state = serverConnectionState,
+        sheetVisible = showServerSheet,
+        onDismiss = {
+            showServerSheet = false
+            ServerConnectionController.resetDiscovery()
+        },
+    )
 
     NuvioStatusModal(
         title = stringResource(Res.string.settings_account_sign_out_confirm_title),
@@ -171,6 +201,35 @@ private fun AccountSettingsBody(
             }
         },
     )
+}
+
+/** Guest mode in a build without an account server: where the data lives, and a way to a self-hosted server. */
+@Composable
+private fun GuestWithoutServerNote(onConnectServer: () -> Unit) {
+    val tokens = MaterialTheme.nuvio
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+        text = stringResource(Res.string.fold_account_guest_card),
+        style = MaterialTheme.typography.bodyMedium,
+        color = tokens.colors.textMuted,
+    )
+    if (AppFeaturePolicy.customServerConnectionsEnabled) {
+        Spacer(modifier = Modifier.height(14.dp))
+        OutlinedButton(
+            onClick = onConnectServer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(NuvioTokens.Space.s48),
+            shape = tokens.shapes.button,
+            border = BorderStroke(1.dp, tokens.colors.borderDefault),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.colors.textPrimary),
+        ) {
+            Text(
+                text = stringResource(Res.string.fold_account_connect_own_server),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+    }
 }
 
 @Composable

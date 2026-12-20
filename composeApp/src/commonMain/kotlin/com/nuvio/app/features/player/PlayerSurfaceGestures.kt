@@ -119,6 +119,7 @@ internal fun Modifier.playerSurfaceDragGestures(
             var verticalGestureActivationDy = 0f
             val horizontalSeekBaselineMs = currentPositionMsState.value
             var horizontalSeekPreviewMs = horizontalSeekBaselineMs
+            var shownPreviewSecond = -1L
 
             while (true) {
                 val event = awaitPointerEvent()
@@ -195,10 +196,11 @@ internal fun Modifier.playerSurfaceDragGestures(
                                 unclampedPreviewMs.coerceIn(0L, durationMs)
                             }
                             ?: unclampedPreviewMs.coerceAtLeast(0L)
-                        showHorizontalSeekPreviewState.value(
-                            horizontalSeekPreviewMs,
-                            horizontalSeekBaselineMs,
-                        )
+                        // The preview shows whole seconds: only update it when the second changes.
+                        if (horizontalSeekPreviewMs / 1000L != shownPreviewSecond) {
+                            shownPreviewSecond = horizontalSeekPreviewMs / 1000L
+                            showHorizontalSeekPreviewState.value(horizontalSeekPreviewMs, horizontalSeekBaselineMs)
+                        }
                     }
 
                     PlayerGestureMode.Brightness -> {

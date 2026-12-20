@@ -89,6 +89,9 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.action_collapse
 import nuvio.composeapp.generated.resources.action_expand
+import nuvio.composeapp.generated.resources.fold_integration_simkl_unavailable
+import nuvio.composeapp.generated.resources.fold_integration_trakt_unavailable
+import nuvio.composeapp.generated.resources.fold_integration_unavailable_short
 import nuvio.composeapp.generated.resources.settings_simkl_authorization_expired
 import nuvio.composeapp.generated.resources.settings_simkl_authorization_revoked
 import nuvio.composeapp.generated.resources.settings_simkl_connect
@@ -99,7 +102,6 @@ import nuvio.composeapp.generated.resources.settings_simkl_disconnect
 import nuvio.composeapp.generated.resources.settings_simkl_disconnect_description
 import nuvio.composeapp.generated.resources.settings_simkl_finish_sign_in
 import nuvio.composeapp.generated.resources.settings_simkl_invalid_callback
-import nuvio.composeapp.generated.resources.settings_simkl_missing_credentials
 import nuvio.composeapp.generated.resources.settings_simkl_open_login
 import nuvio.composeapp.generated.resources.settings_simkl_sign_in_description
 import nuvio.composeapp.generated.resources.settings_simkl_sign_in_failed
@@ -118,7 +120,6 @@ import nuvio.composeapp.generated.resources.settings_trakt_disconnect
 import nuvio.composeapp.generated.resources.settings_trakt_disconnect_description
 import nuvio.composeapp.generated.resources.settings_trakt_failed_open_browser
 import nuvio.composeapp.generated.resources.settings_trakt_finish_sign_in
-import nuvio.composeapp.generated.resources.settings_trakt_missing_credentials
 import nuvio.composeapp.generated.resources.settings_trakt_open_login
 import nuvio.composeapp.generated.resources.settings_trakt_save_actions_description
 import nuvio.composeapp.generated.resources.settings_trakt_sign_in_description
@@ -257,7 +258,7 @@ private fun TraktProviderCard(
         connectLabel = stringResource(Res.string.settings_trakt_connect),
         openLoginLabel = stringResource(Res.string.settings_trakt_open_login),
         disconnectLabel = stringResource(Res.string.settings_trakt_disconnect),
-        missingCredentialsMessage = stringResource(Res.string.settings_trakt_missing_credentials),
+        missingCredentialsMessage = stringResource(Res.string.fold_integration_trakt_unavailable),
         syncLabel = stringResource(Res.string.settings_trakt_sync_now),
         isSyncing = isSyncing,
         statusMessage = uiState.statusMessage.takeUnless {
@@ -304,7 +305,7 @@ private fun SimklProviderCard(
         syncLabel = stringResource(Res.string.settings_simkl_sync_now),
         infoLabel = stringResource(Res.string.settings_simkl_sync_info_action),
         isSyncing = isSyncing,
-        missingCredentialsMessage = stringResource(Res.string.settings_simkl_missing_credentials),
+        missingCredentialsMessage = stringResource(Res.string.fold_integration_simkl_unavailable),
         errorMessage = simklErrorMessage(uiState.error) ?: syncErrorMessage,
         websiteLabel = stringResource(Res.string.settings_simkl_visit),
         websiteUrl = SIMKL_WEBSITE_URL,
@@ -370,7 +371,11 @@ internal fun TrackingProviderCard(
     val connectionLabel = when (mode) {
         TrackingConnectionCardMode.CONNECTED -> connectedLabel
         TrackingConnectionCardMode.AWAITING_APPROVAL -> finishSignInLabel
-        TrackingConnectionCardMode.DISCONNECTED -> stringResource(Res.string.settings_tracking_not_connected)
+        TrackingConnectionCardMode.DISCONNECTED -> if (credentialsConfigured) {
+            stringResource(Res.string.settings_tracking_not_connected)
+        } else {
+            stringResource(Res.string.fold_integration_unavailable_short)
+        }
     }
 
     fun openUrl(url: String?) {
@@ -520,17 +525,15 @@ internal fun TrackingProviderCard(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.82f),
                             )
-                            TrackingBrandPrimaryButton(
-                                label = connectLabel,
-                                loading = isLoading,
-                                enabled = credentialsConfigured && !isLoading,
-                                onClick = { actionScope.launch { openUrl(onConnectRequested()) } },
-                            )
-                            if (!credentialsConfigured) {
-                                TrackingBrandMessage(
-                                    text = missingCredentialsMessage,
-                                    isError = true,
+                            if (credentialsConfigured) {
+                                TrackingBrandPrimaryButton(
+                                    label = connectLabel,
+                                    loading = isLoading,
+                                    enabled = !isLoading,
+                                    onClick = { actionScope.launch { openUrl(onConnectRequested()) } },
                                 )
+                            } else {
+                                TrackingBrandMessage(text = missingCredentialsMessage, isError = false)
                             }
                         }
                     }

@@ -9,6 +9,7 @@ import com.nuvio.app.core.sync.AppVisibility
 import com.nuvio.app.core.sync.SyncClientIdentity
 import com.nuvio.app.features.profiles.AvatarRepository
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.foldable.supportsAccountSignIn
 import io.github.jan.supabase.realtime.Presence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -552,7 +553,8 @@ object PartyRepository {
     }
 
     private suspend fun refreshEnabled() {
-        if (!ServerConfigurationRepository.active.value.capabilities.watchParty) return
+        val server = ServerConfigurationRepository.active.value
+        if (!server.capabilities.watchParty || !server.supportsAccountSignIn()) return
         val enabled = runRemote { PartyApi.enabled() } ?: return
         _enabled.value = enabled
         if (!enabled) finish(PartyEvent.Ended)

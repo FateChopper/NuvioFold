@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,7 +23,6 @@ import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A 480 × 270 dp player surface (1x density, so px = dp), one minute into a ten-minute title. */
@@ -81,7 +81,7 @@ class PlayerGestureTogglesTest {
         context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE).edit().clear().commit()
         PlayerSettingsStorage.initialize(context)
         PlayerSettingsRepository.clearLocalState()
-        val toggles = PlayerGestureToggles(brightness = false, doubleTapSeek = false, holdToSpeed = false)
+        val toggles = PlayerGestureToggles(brightness = false, doubleTapSeek = false)
 
         PlayerSettingsRepository.setGestureToggles(toggles)
         PlayerSettingsRepository.setPrecisionSeekStepSeconds(15)
@@ -91,16 +91,44 @@ class PlayerGestureTogglesTest {
         val reloaded = PlayerSettingsRepository.uiState.value
         assertEquals(toggles, reloaded.gestureToggles)
         assertEquals(15, reloaded.precisionSeekStepSeconds)
-        assertFalse(reloaded.holdToSpeedEnabled, "The hold switch is the hold-to-speed setting")
     }
 
-    private fun showSurface(toggles: PlayerGestureToggles, precisionSeekStepSeconds: Int = 10) {
+    @Test
+    fun `with the master switch off a long press still holds to speed`() {
+        showSurface(PlayerGestureToggles(), touchGesturesEnabled = false)
+        compose.onNodeWithTag(SURFACE).performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000L)
+
+        compose.runOnIdle { assertTrue(runtime.isHoldToSpeedGestureActive) }
+    }
+
+    @Test
+    fun `toggles stored with a hold-to-speed key still load`() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE).edit().clear().commit()
+        PlayerSettingsStorage.initialize(context)
+        PlayerSettingsStorage.saveGestureToggles(
+            """{"horizontalSeek":true,"brightness":false,"volume":true,"doubleTapSeek":true,"holdToSpeed":false}""",
+        )
+        PlayerSettingsRepository.clearLocalState()
+        PlayerSettingsRepository.ensureLoaded()
+
+        assertEquals(PlayerGestureToggles(brightness = false), PlayerSettingsRepository.uiState.value.gestureToggles)
+    }
+
+    private fun showSurface(
+        toggles: PlayerGestureToggles,
+        precisionSeekStepSeconds: Int = DefaultPrecisionSeekStepSeconds,
+        touchGesturesEnabled: Boolean = true,
+    ) {
         runtime.playerSettingsUiState = PlayerSettingsUiState(
+            touchGesturesEnabled = touchGesturesEnabled,
             gestureToggles = toggles,
             precisionSeekStepSeconds = precisionSeekStepSeconds,
         )
         runtime.layoutSize = IntSize(WIDTH, HEIGHT)
         compose.setContent {
+            runtime.hapticFeedback = LocalHapticFeedback.current
             val callbacks = runtime.rememberSurfaceGestureCallbacks()
             Box(
                 Modifier.size(WIDTH.dp, HEIGHT.dp)

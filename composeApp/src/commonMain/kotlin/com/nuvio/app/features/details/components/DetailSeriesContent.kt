@@ -17,6 +17,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -174,6 +178,8 @@ fun DetailSeriesContent(
         ?.takeIf { it in groupedEpisodes }
         ?: seasons.first()
     var selectedSeasonOverride by rememberSaveable(meta.id) { mutableStateOf<Int?>(null) }
+    var episodeOrder by rememberSaveable(meta.id) { mutableStateOf(EpisodeOrder.Default) }
+    var episodeJump by remember(meta.id) { mutableStateOf<EpisodeJump?>(null) }
     val currentSeason = selectedSeasonOverride
         ?.takeIf { it in groupedEpisodes }
         ?: defaultSeason
@@ -221,7 +227,25 @@ fun DetailSeriesContent(
                             },
                         )
                     }
-                    val seasonEpisodes = groupedEpisodes.getValue(seasonForContent)
+                    val seasonEpisodes = remember(
+                        groupedEpisodes, seasonForContent, episodeOrder, progressByVideoId, watchedKeys,
+                    ) {
+                        groupedEpisodes.getValue(seasonForContent).inOrder(episodeOrder) {
+                            it.isWatched(meta.type, meta.id, progressByVideoId, watchedKeys)
+                        }
+                    }
+                    val jump = episodeJump?.takeIf { it.episode in seasonEpisodes }
+                    if (seasonEpisodes.size > 1) {
+                        EpisodeNavigatorBar(
+                            order = episodeOrder,
+                            onOrderChange = { episodeOrder = it },
+                            onJump = { input ->
+                                val target = seasonEpisodes.numbered(input)
+                                target?.let { episodeJump = EpisodeJump(it) }
+                                target != null
+                            },
+                        )
+                    }
                     if (episodeCardStyle == MetaEpisodeCardStyle.Horizontal) {
                         EpisodeHorizontalRow(
                             episodes = seasonEpisodes,
@@ -237,6 +261,7 @@ fun DetailSeriesContent(
                             rewatchedEpisodes = rewatchedEpisodes,
                             blurUnwatchedEpisodes = blurUnwatchedEpisodes,
                             focusedEpisode = focusedEpisode?.takeIf { seasonForContent == focusedSeason },
+                            jump = jump,
                             preferredEpisodeNumber = preferredEpisodeNumberForSeason(
                                 displayedSeasonNumber = seasonForContent,
                                 preferredSeasonNumber = preferredSeasonNumber,
@@ -246,6 +271,8 @@ fun DetailSeriesContent(
                             onEpisodeLongPress = onEpisodeLongPress,
                         )
                     } else {
+                        val jumpTarget = remember { BringIntoViewRequester() }
+                        LaunchedEffect(jump) { if (jump != null) jumpTarget.bringIntoView() }
                         Column(
                             verticalArrangement = Arrangement.spacedBy(sizing.cardGap),
                         ) {
@@ -273,6 +300,11 @@ fun DetailSeriesContent(
                                     blurUnwatchedEpisodes = blurUnwatchedEpisodes,
                                     isEpisodic = meta.type.isEpisodicType(),
                                     sizing = sizing,
+                                    modifier = if (episode == jump?.episode) {
+                                        Modifier.bringIntoViewRequester(jumpTarget)
+                                    } else {
+                                        Modifier
+                                    },
                                     onClick = { onEpisodeClick?.invoke(episode) },
                                     onLongPress = { onEpisodeLongPress?.invoke(episode) },
                                 )
@@ -726,6 +758,7 @@ private fun EpisodeHorizontalRow(
     rewatchedEpisodes: Set<Pair<Int, Int>> = emptySet(),
     preferredEpisodeNumber: Int? = null,
     focusedEpisode: MetaVideo?,
+    jump: EpisodeJump?,
     onEpisodeClick: ((MetaVideo) -> Unit)?,
     onEpisodeLongPress: ((MetaVideo) -> Unit)?,
 ) {
@@ -747,6 +780,14 @@ private fun EpisodeHorizontalRow(
                 hasPositioned = true
             }
         }
+    }
+
+    val jumpFocus = remember { FocusRequester() }
+    LaunchedEffect(jump) {
+        val index = jump?.let { episodes.indexOf(it.episode) } ?: -1
+        if (index < 0) return@LaunchedEffect
+        listState.animateScrollToItem(index)
+        jumpFocus.requestFocus()
     }
 
     LazyRow(
@@ -787,6 +828,7 @@ private fun EpisodeHorizontalRow(
                 blurUnwatchedEpisodes = blurUnwatchedEpisodes,
                 isEpisodic = metaType.isEpisodicType(),
                 metrics = rowMetrics,
+                modifier = if (episode == jump?.episode) Modifier.focusRequester(jumpFocus) else Modifier,
                 onClick = { onEpisodeClick?.invoke(episode) },
                 onLongPress = { onEpisodeLongPress?.invoke(episode) },
             )
@@ -807,6 +849,7 @@ private fun EpisodeHorizontalCard(
     rewatchedEpisodes: Set<Pair<Int, Int>> = emptySet(),
     isEpisodic: Boolean,
     metrics: EpisodeHorizontalCardMetrics,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
 ) {
@@ -828,7 +871,7 @@ private fun EpisodeHorizontalCard(
         metrics.contentBottomPadding
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .width(metrics.cardWidth)
             .height(metrics.cardHeight)
             .clip(cardShape)

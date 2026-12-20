@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_account_unavailable_error">This build has no Nuvio account server. Connect your own server to sign in.</string>
+    <string name="fold_integration_unavailable_short">Not available in this build</string>
+    <string name="fold_integration_trakt_unavailable">Not available in this build (needs a Trakt app key).</string>
+    <string name="fold_integration_simkl_unavailable">Not available in this build (needs a Simkl app key).</string>
+    <string name="fold_integration_mdblist_unavailable">Account sign-in is not available in this build. Ratings still work with your own MDBList API key.</string>
+    <string name="fold_integration_mdblist_key_required">Enter your MDBList API key to fetch ratings.</string>
+    <string name="fold_integration_tmdb_add_key">Add your own TMDB API key to turn on metadata enrichment</string>
+</resources>

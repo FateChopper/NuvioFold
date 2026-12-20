@@ -3,6 +3,7 @@ package com.nuvio.app.features.watched
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.auth.isAnonymous
 import com.nuvio.app.core.media.isEpisodicType
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.addons.ADDON_LIBRARY_RESOURCE
@@ -1337,7 +1338,7 @@ object WatchedRepository {
         if (items.isEmpty()) return WatchedPushOutcome(nuvioSyncSucceeded = true)
         var nuvioSyncSucceeded = false
         val succeededTrackerProviderIds = linkedSetOf<TrackingProviderId>()
-        if (source.providerId == null) {
+        if (source.providerId == null && !AuthRepository.state.value.isAnonymous) {
             try {
                 syncAdapter.push(profileId = profileId, items = items)
                 nuvioSyncSucceeded = true
@@ -1374,7 +1375,7 @@ object WatchedRepository {
         val (serverItems, items) = items.partition(ServerWatched::isServerItem)
         ServerWatched.apply(serverItems, played = false)
         if (items.isEmpty()) return
-        if (source.providerId == null) {
+        if (source.providerId == null && !AuthRepository.state.value.isAnonymous) {
             try {
                 syncAdapter.delete(profileId = profileId, items = items)
             } catch (error: CancellationException) {

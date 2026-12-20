@@ -100,7 +100,7 @@ class PlayerGestureOverlayTest {
         }
 
         val target = compose.onNodeWithText("01:05").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val delta = compose.onNodeWithText("+5s").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val delta = compose.onNodeWithText("+0:05").assertIsDisplayed().getUnclippedBoundsInRoot()
         val surface = compose.onNodeWithTag("surface").getUnclippedBoundsInRoot()
         assertTrue(target.right <= delta.left, "the target time comes before the offset")
         assertTrue(delta.bottom < surface.top + (surface.bottom - surface.top) / 3, "the preview sits at the top")
@@ -119,7 +119,7 @@ class PlayerGestureOverlayTest {
         }
 
         compose.onNodeWithText("00:00").assertIsDisplayed()
-        compose.onNodeWithText("-10s").assertIsDisplayed()
+        compose.onNodeWithText("\u22120:10").assertIsDisplayed()
     }
 
     @Test
@@ -133,7 +133,39 @@ class PlayerGestureOverlayTest {
         }
 
         compose.onNodeWithText("1:00:10").assertIsDisplayed()
-        compose.onNodeWithText("+10s").assertIsDisplayed()
+        compose.onNodeWithText("+0:10").assertIsDisplayed()
+    }
+
+    @Test
+    fun anEightySecondSwipeShowsMinutesAndSeconds() {
+        runtime.playbackSnapshot = runtime.playbackSnapshot.copy(positionMs = 3_600_000L, durationMs = 7_200_000L)
+        setPlayerContent()
+        compose.onNodeWithTag("surface").performTouchInput {
+            down(Offset(width * 0.1f, centerY))
+            moveBy(Offset(width * 2f / 3f, 0f))
+        }
+
+        compose.onNodeWithText("1:01:20").assertIsDisplayed()
+        compose.onNodeWithText("+1:20").assertIsDisplayed()
+    }
+
+    @Test
+    fun aThirtyFiveSecondSwipeBackShowsATrueMinus() {
+        setPlayerContent()
+        compose.onNodeWithTag("surface").performTouchInput {
+            down(Offset(width * 0.9f, centerY))
+            moveBy(Offset(-width * 35f / 60f, 0f))
+        }
+
+        compose.onNodeWithText("00:25").assertIsDisplayed()
+        compose.onNodeWithText("\u22120:35").assertIsDisplayed()
+    }
+
+    @Test
+    fun seekDeltasFormatMinutesAndHours() {
+        assertEquals("+1:20", formatSeekDelta(80))
+        assertEquals("\u22120:35", formatSeekDelta(-35))
+        assertEquals("+1:02:05", formatSeekDelta(3725))
     }
 
     @Test
@@ -160,7 +192,7 @@ class PlayerGestureOverlayTest {
         }
 
         compose.onNodeWithText("00:50").assertIsDisplayed()
-        compose.onNodeWithText("-10s").assertIsDisplayed()
+        compose.onNodeWithText("\u22120:10").assertIsDisplayed()
     }
 
     @Test
@@ -172,12 +204,12 @@ class PlayerGestureOverlayTest {
             moveBy(Offset(width / 4f, 0f))
         }
         compose.onNodeWithText("01:15").assertIsDisplayed()
-        compose.onNodeWithText("+15s").assertIsDisplayed()
+        compose.onNodeWithText("+0:15").assertIsDisplayed()
 
         surface.performTouchInput { moveBy(Offset(-width / 3f, 0f)) }
         compose.onNodeWithText("00:55").assertIsDisplayed()
-        compose.onNodeWithText("-5s").assertIsDisplayed()
-        compose.onNodeWithText("+15s").assertDoesNotExist()
+        compose.onNodeWithText("\u22120:05").assertIsDisplayed()
+        compose.onNodeWithText("+0:15").assertDoesNotExist()
     }
 
     @Test
@@ -188,7 +220,7 @@ class PlayerGestureOverlayTest {
             down(center)
             moveBy(Offset(width / 12f, 0f))
         }
-        compose.onNodeWithText("+5s").assertIsDisplayed()
+        compose.onNodeWithText("+0:05").assertIsDisplayed()
 
         surface.performTouchInput { up() }
 
@@ -196,7 +228,7 @@ class PlayerGestureOverlayTest {
             assertEquals(listOf(65_000L), seeks)
             assertNull(runtime.liveGestureFeedback)
         }
-        compose.onNodeWithText("+5s").assertDoesNotExist()
+        compose.onNodeWithText("+0:05").assertDoesNotExist()
         compose.onNodeWithText("01:05").assertDoesNotExist()
     }
 
@@ -210,7 +242,7 @@ class PlayerGestureOverlayTest {
         }
 
         compose.onNodeWithText("01:05").assertIsDisplayed()
-        compose.onNodeWithText("+5s").assertIsDisplayed()
+        compose.onNodeWithText("+0:05").assertIsDisplayed()
     }
 
     @Test

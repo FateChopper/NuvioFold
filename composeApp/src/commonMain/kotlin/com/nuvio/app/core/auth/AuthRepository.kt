@@ -1,8 +1,10 @@
 package com.nuvio.app.core.auth
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.storage.LocalAccountDataCleaner
+import com.nuvio.app.foldable.supportsAccountSignIn
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -54,6 +56,10 @@ object AuthRepository {
                 email = null,
                 isAnonymous = true,
             )
+        }
+        if (!accountServerAvailable()) {
+            if (savedAnonId == null) _state.value = AuthState.Unauthenticated
+            return
         }
 
         sessionStatusJob = scope.launch {
@@ -125,7 +131,7 @@ object AuthRepository {
         )
     }
 
-    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> = runCatching {
+    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> = accountServerUnavailable() ?: runCatching {
         _error.value = null
         SupabaseProvider.client.auth.signUpWith(Email) {
             this.email = email
@@ -138,7 +144,7 @@ object AuthRepository {
             ?: getString(Res.string.auth_sign_up_failed)
     }
 
-    suspend fun signInWithEmail(email: String, password: String): Result<Unit> = runCatching {
+    suspend fun signInWithEmail(email: String, password: String): Result<Unit> = accountServerUnavailable() ?: runCatching {
         _error.value = null
         SupabaseProvider.client.auth.signInWith(Email) {
             this.email = email
@@ -197,7 +203,11 @@ object AuthRepository {
         val anonymousClear = runCatching { AuthStorage.clearAnonymousUserId() }
         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, false)
         validatedRemoteUserId = null
-        val sessionClear = runCatching { SupabaseProvider.client.auth.clearSession() }
+        val sessionClear = if (accountServerAvailable()) {
+            runCatching { SupabaseProvider.client.auth.clearSession() }
+        } else {
+            Result.success(Unit)
+        }
         _state.value = AuthState.Unauthenticated
         val failure = anonymousClear.exceptionOrNull() ?: sessionClear.exceptionOrNull()
         val cancellation = sessionClear.exceptionOrNull() as? CancellationException
@@ -277,6 +287,16 @@ object AuthRepository {
 
     fun clearError() {
         _error.value = null
+    }
+
+    private fun accountServerAvailable(): Boolean = ServerConfigurationRepository.active.value.supportsAccountSignIn()
+
+    /** A failure, also shown as the error, when no account server can take an email sign-in; null otherwise. */
+    private suspend fun accountServerUnavailable(): Result<Unit>? {
+        if (accountServerAvailable()) return null
+        val message = getString(Res.string.fold_account_unavailable_error)
+        _error.value = message
+        return Result.failure(IllegalStateException(message))
     }
 
     private fun Throwable.safeAuthErrorDescription(): String? =

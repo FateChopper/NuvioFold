@@ -362,7 +362,7 @@ object ProfileRepository {
     }
 
     suspend fun verifyPin(profileIndex: Int, pin: String): PinVerifyResult {
-        if (AuthRepository.state.value !is AuthState.Authenticated) {
+        if (AuthRepository.state.value !is AuthState.Authenticated || AuthRepository.state.value.isAnonymous) {
             return verifyPinLocally(profileIndex, pin)
         }
 

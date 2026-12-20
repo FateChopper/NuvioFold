@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -24,12 +25,13 @@ import com.nuvio.app.AppEnvironment
 import com.nuvio.app.LaunchScreen
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.library.LibraryLayoutMode
 import com.nuvio.app.features.player.BookPostureSplit
 import com.nuvio.app.features.player.EpisodeStreamsPanelState
 import com.nuvio.app.features.player.PlayerEpisodesPanelBody
-import com.nuvio.app.features.player.PlayerMovieInfo
+import com.nuvio.app.features.player.PlayerMovieDetails
 import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
@@ -82,6 +84,22 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun details() = app(screen = "details", route = DetailRoute(type = "series", id = SERIES_ID))
 
+    /** fx-s1's episode navigator after "Jump to episode" → 9 → Go. */
+    @Test
+    fun detailsEpisodeNavigator() {
+        assumeTrue("$device is not a page-shot window", device in PAGE_WINDOWS)
+        onDevice {
+            showApp(route = DetailRoute(type = "series", id = SERIES_ID))
+            scrollTo(hasContentDescription(JUMP_TO_EPISODE))
+            tap(JUMP_TO_EPISODE)
+            advance(500)
+            compose.onNode(hasSetTextAction()).performTextInput(JUMP_TARGET)
+            tap(GO_TO_EPISODE)
+            advance(1_000)
+            capture("details-episode-navigator")
+        }
+    }
+
     @Test
     fun search() = app(screen = "search", tab = "Search")
 
@@ -99,13 +117,26 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     /** Settings → Playback → Player interface, scrolled to the per-gesture switches under "Touch gestures". */
     @Test
     fun settingsPlayback() = onDevice {
-        showApp(tab = "Profile")
-        if (!hasText(PLAYBACK_PAGE)) tapText(MEDIA_CATEGORY) // wide windows group the pages by category
-        tapText(PLAYBACK_PAGE)
+        openSettingsPage(MEDIA_CATEGORY, PLAYBACK_PAGE)
         tapText(PLAYER_INTERFACE_PAGE)
         scrollTo(HOLD_SPEED_SETTING)
         capture("settings-playback")
     }
+
+    /** Settings → Account for a guest: data stays on this device, and no sign-in that can only fail. */
+    @Test
+    fun settingsAccountGuest() = settingsPage("settings-account-guest", YOU_CATEGORY, ACCOUNT_PAGE, guest = true)
+
+    /** Settings → Tracking: Trakt and Simkl explain why they cannot connect in this build. */
+    @Test
+    fun settingsTracking() = settingsPage("settings-tracking", SERVICES_CATEGORY, TRACKING_PAGE) {
+        tapText(TRAKT_UNAVAILABLE) // the first card's subtitle expands it
+        capture("settings-tracking-trakt")
+    }
+
+    /** Settings → Integrations: TMDB and MDBList without built-in keys. */
+    @Test
+    fun settingsIntegrations() = settingsPage("settings-integrations", SERVICES_CATEGORY, INTEGRATIONS_PAGE)
 
     /**
      * Types a query with the device flat, then bends the hinge mid-typing. Logs whether the field keeps focus and
@@ -189,8 +220,34 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         capture(screen)
     }
 
+    /** A settings page on the windows the account and integration shots cover. */
+    private fun settingsPage(
+        screen: String,
+        category: String,
+        page: String,
+        guest: Boolean = false,
+        then: FoldWindow.() -> Unit = {},
+    ) {
+        assumeTrue("$device is not a page-shot window", device in PAGE_WINDOWS)
+        val shoot = {
+            onDevice {
+                openSettingsPage(category, page)
+                capture(screen)
+                then()
+            }
+        }
+        if (guest) asGuest(shoot) else shoot()
+    }
+
+    /** Opens Settings at [page]; wide windows list the pages under their [category] first. */
+    private fun FoldWindow.openSettingsPage(category: String, page: String) {
+        showApp(tab = "Profile")
+        if (!hasText(page)) tapText(category)
+        tapText(page)
+    }
+
     private fun player(screen: String, window: DeviceWindow, movie: Boolean = false) = onDevice(window) {
-        show { AppEnvironment { if (movie) MoviePlayer(fixtures.movieInfo(MOVIE_ID)) else SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
+        show { AppEnvironment { if (movie) MoviePlayer(fixtures.details(MOVIE_ID)) else SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
         advance(1_000)
         capture(screen)
     }
@@ -203,6 +260,17 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val MEDIA_CATEGORY = "Media"
         private const val PLAYBACK_PAGE = "Playback"
         private const val PLAYER_INTERFACE_PAGE = "Player interface"
+        private const val JUMP_TO_EPISODE = "Jump to episode"
+        private const val GO_TO_EPISODE = "Go to episode"
+        private const val JUMP_TARGET = "9"
+        private const val YOU_CATEGORY = "You"
+        private const val ACCOUNT_PAGE = "Account"
+        private const val SERVICES_CATEGORY = "Services"
+        private const val TRACKING_PAGE = "Tracking"
+        private const val TRAKT_UNAVAILABLE = "Not available in this build"
+        private const val INTEGRATIONS_PAGE = "Integrations"
+        /** Windows for the single-page shots: the inner screen flat and in book posture, and the cover screen. */
+        private val PAGE_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerBook, FoldDevice.FoldCover)
         private const val HOLD_SPEED_SETTING = "Hold Speed" // the last row of the gesture group
         private const val TRANSITION_MIDPOINT_MS = 150L
         private val BENDABLE = setOf(Posture.Book, Posture.Tabletop)
@@ -280,16 +348,15 @@ private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
     },
 )
 
+/** "Hinge of Dawn" with its details loaded, as the book-posture side pane shows it. */
 @Composable
-private fun MoviePlayer(info: FixtureAddon.MovieInfo) = PlayerFrame(
-    title = info.title,
+private fun MoviePlayer(meta: MetaDetails) = PlayerFrame(
+    title = meta.name,
     streamTitle = "Hinge.of.Dawn.2024.2160p.WEB-DL",
     episode = null,
     sidePanel = {
-        PlayerMovieInfo(
-            title = info.title,
-            facts = info.facts,
-            synopsis = info.synopsis,
+        PlayerMovieDetails(
+            meta = meta,
             modifier = Modifier.fillMaxSize().background(MaterialTheme.nuvio.colors.surfaceElevated),
         )
     },

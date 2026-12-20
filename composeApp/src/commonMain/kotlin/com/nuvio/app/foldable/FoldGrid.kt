@@ -31,8 +31,8 @@ fun foldGridColumns(
     maxColumns: Int = 8,
 ): Int = (width / targetItemWidth).toInt().coerceIn(minColumns, maxColumns)
 
-/** Half the poster grid's 12 dp gap: a chip row above the grid that ends this far before the hinge lines up with it. */
-val PosterGridHalfGap = 6.dp
+/** How far poster grid cells stay clear of a hinge. A chip row above that ends this far before it lines up. */
+val PosterGridHalfGap = HingeClearance
 
 /** Target cell width on each side of a hinge. Smaller than [foldGridColumns]' default, as each side is narrower. */
 private val HingeSideItemWidth = 150.dp
@@ -94,7 +94,7 @@ fun rememberFoldGridState(width: Dp): FoldGridState {
 /**
  * A grid row of [columns] cells, [spacing] apart. [content] emits one child per column, each with the cell
  * modifier it is given. When a vertical hinge crosses the row and [columns] is [FoldGridState.columns], each side
- * of the hinge gets its own count of equal cells that fill it from the row's edge to half a [spacing] before the
+ * of the hinge gets its own count of equal cells that fill it from the row's edge to [HingeClearance] before the
  * hinge, so no cell straddles the crease and no side is left with an empty strip. Otherwise the cells are equal.
  */
 @Composable
@@ -121,14 +121,15 @@ fun FoldGridRow(
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val gap = spacing.roundToPx()
+        val clearance = HingeClearance.roundToPx()
         val hinge = with(state) { hingeIn(width) }
         val sides = hinge?.let { hingeColumns(width, it) }?.takeIf { it.total == columns }
         // Physical columns, left to right: x and width of each cell. Rounding slack goes next to the hinge.
         val cells = if (hinge == null || sides == null) {
             equalCells(start = 0, end = width, count = columns, gap = gap)
         } else {
-            equalCells(start = 0, end = hinge.first - gap / 2, count = sides.before, gap = gap) +
-                equalCells(start = hinge.end + gap / 2, end = width, count = sides.after, gap = gap, alignEnd = true)
+            equalCells(start = 0, end = hinge.first - clearance, count = sides.before, gap = gap) +
+                equalCells(start = hinge.end + clearance, end = width, count = sides.after, gap = gap, alignEnd = true)
         }
         val placeables = measurables.take(columns).mapIndexed { index, measurable ->
             // Columns count from the physical left, so in RTL the first item takes the right-most column.

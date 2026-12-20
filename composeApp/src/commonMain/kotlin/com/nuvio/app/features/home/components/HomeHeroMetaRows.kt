@@ -13,9 +13,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,8 @@ internal fun HomeHeroMetaRows(
         else -> item.type.replaceFirstChar(Char::uppercase)
     }
     val genre = item.genres.firstOrNull()?.takeIf { it.isNotBlank() }
+    // Where the row is too short for the genre (a pane beside the hinge), the type label goes first.
+    var showTypeLabel by remember(item.id) { mutableStateOf(true) }
     val runtime = formatRuntimeForDisplay(item.runtime)?.takeIf { it.isNotBlank() }
     val release = item.releaseInfo?.takeIf { it.isNotBlank() }?.let(::formatReleaseDateForDisplay)
     val status = item.status?.trim()?.takeIf { it.isNotBlank() }
@@ -78,10 +85,14 @@ internal fun HomeHeroMetaRows(
             horizontalArrangement = rowArrangement,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HeroMetaText(text = typeLabel)
+            if (showTypeLabel || genre == null) HeroMetaText(text = typeLabel)
             genre?.let {
-                HeroMetaDot()
-                HeroMetaText(text = it, modifier = Modifier.weight(1f, fill = false))
+                if (showTypeLabel) HeroMetaDot()
+                HeroMetaText(
+                    text = it,
+                    modifier = Modifier.weight(1f, fill = false),
+                    onTextLayout = { layout -> if (layout.hasVisualOverflow) showTypeLabel = false },
+                )
             }
             runtime?.let {
                 HeroMetaDot()
@@ -150,10 +161,12 @@ private fun HeroImdbRating(rating: String) {
 private fun HeroMetaText(
     text: String,
     modifier: Modifier = Modifier,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     Text(
         text = text,
         modifier = modifier,
+        onTextLayout = onTextLayout,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onBackground,
         fontWeight = FontWeight.SemiBold,

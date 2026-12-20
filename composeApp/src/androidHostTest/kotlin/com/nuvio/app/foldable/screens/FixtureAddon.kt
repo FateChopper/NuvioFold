@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.library.LibraryItem
 import okhttp3.mockwebserver.Dispatcher
@@ -53,10 +54,21 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
         )
     }
 
-    /** What the player's movie panel shows for title [id]. */
-    fun movieInfo(id: String): MovieInfo = title(id).let { MovieInfo(it.name, "${it.year} · ${it.runtime}", it.description) }
-
-    class MovieInfo(val title: String, val facts: String, val synopsis: String)
+    /** Title [id]'s details as the player holds them once loaded, with artwork served by this addon. */
+    fun details(id: String): MetaDetails = title(id).let {
+        MetaDetails(
+            id = it.id,
+            type = it.type,
+            name = it.name,
+            poster = url("/art/poster/${it.id}.png"),
+            background = url("/art/backdrop/${it.id}.png"),
+            description = it.description,
+            releaseInfo = it.year.toString(),
+            imdbRating = it.rating,
+            runtime = it.runtime,
+            genres = it.genres,
+        )
+    }
 
     /** The episodes of series [id], as the player receives them. */
     fun episodes(id: String): List<MetaVideo> = title(id).episodes()
