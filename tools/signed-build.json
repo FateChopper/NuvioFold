@@ -1,0 +1,10 @@
+{
+  "run": 50687437407,
+  "commit": "602a0251195b0fcaee96cf94fe489f0c10440a8e",
+  "version": "1.2.0-alpha.3",
+  "code": 170,
+  "certificate": "65e979169e9a6d64379266b73f30324066d112dd3ad6a6800f36d8dfe61bcacb",
+  "unsigned_sha256": "b97d93590be21842a5bc50a8d7e353a4cbc40957142e8530c1109012c4cf2195",
+  "source_sha256": "735942f7945043da67cb80b24fddba2186fea0c1635826563bb339b8175c175b",
+  "signature": "s/sdj7Keyc6X6g0/IRENqBOzMVN7sZVIkuaquYmd/7Y/imQUOhoIuZ3aHSuMKqThCDoteIf4iBQjEoYqxyfLgdg+i/csUU1ek4Cix2bOklqxvTCE8mzDctGv9JsBenrCoi3i91UfGEHciBs/lkElf9vzvfT3hwU50ALdJAKuDAyWtGxN8eZ35rcAyrCq0bmRP7+f8SQ7gurzfniiMnY7QcgoWF6v0OheM7yfwwVPCIcPiU8OxxcM65l6WcIYVSYxnq+93v3bsjuusThq9yrRsaIaIq1PPSEsBD6jNJDvZ5KCm3S7CAvUeKJYJXL25yp7G1iDm0go8Z0CLa6x5XWWku25IMEr4EfybiUjShFOhRSzlSroE/96W0H76QLkXCEWi8DcgXj9svDejz8NcnWhBezy/VGNYQj/3WYr2A96ljlMiGRze5QElOJoyYBJ/HIp/NxZ3TFp3vqRup7HDxNDCM6sPYBAsgQk5D6pJOCLRV5iu77ipwg4/bu+ShowvNL9"
+}
