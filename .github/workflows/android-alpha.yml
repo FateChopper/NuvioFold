@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Compile, sign and verify Alpha 1
@@ -27,9 +27,10 @@ jobs:
           if test -r /dev/kvm && test -w /dev/kvm; then
             bash test-alpha.sh
           else
-            sudo -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash test-alpha.sh
+            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash test-alpha.sh
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
+        if: success() || failure()
         with:
           name: signed-alpha-1
           path: dist/
@@ -42,7 +43,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: signed-alpha-1
       - name: Attach signed installer and source to the existing preview
