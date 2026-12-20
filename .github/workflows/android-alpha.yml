@@ -24,10 +24,13 @@ jobs:
           git archive --format=zip --prefix=NuvioFold-Android-Alpha-1/ --output=dist/NuvioFold-Android-Alpha-1-source.zip HEAD AndroidManifest.xml MainActivity.java PlayerActivity.java fold_mark.xml build-alpha.sh test-alpha.sh ANDROID-ALPHA.md LICENSE .github/workflows/android-alpha.yml
       - name: Install and launch on Android 15
         run: |
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           if test -r /dev/kvm && test -w /dev/kvm; then
             bash test-alpha.sh
           else
-            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash test-alpha.sh
+            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash test-alpha.sh
           fi
       - uses: actions/upload-artifact@v6
         if: success() || failure()
