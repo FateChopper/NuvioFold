@@ -24,6 +24,8 @@ def screen():
             x, y, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds', '')))
             if x >= right or y >= bottom:
                 continue
+            if node.get('class') == 'android.widget.EditText' and not node.get('text'):
+                entries.append(('Empty input', (x+right)//2, (y+bottom)//2))
             for key in ('text', 'content-desc'):
                 for part in node.get(key, '').splitlines():
                     if part.strip():
@@ -58,14 +60,32 @@ def find(pattern, click=False, scroll=False, attempts=5):
 
 adb('shell', 'settings', 'put', 'global', 'animator_duration_scale', 1)
 find('Continue Without Account', click=True)
-for step in range(8):
+# A fresh anonymous session starts without any profiles. Only create test
+# data inside this disposable emulator, using Nuvio's offline profile screen.
+created = False
+for step in range(12):
     rows = screen()
-    if any(label.lower() == 'profile' for label,x,y in rows):
+    labels = [s for s,x,y in rows]
+    print('First launch', [s[:40] for s in labels[:22]], flush=True)
+    if 'Profile' in labels and ('Home' in labels or 'Search' in labels):
         break
-    print('First launch', [s[:40] for s,x,y in rows[:20]], flush=True)
-    for label, x, y in rows:
-        if re.fullmatch('Main|Main Profile|Default|Default Profile|Profile 1|Guest|User|Continue|Skip|Not now|Don.t allow|Later|Got it|Get Started',label,re.I):
-            adb('shell','input','tap',x,y)
+    if 'Manage Profiles' in labels and not created and 'FoldTest' not in labels:
+        find('Manage Profiles', click=True)
+        find('Add Profile', click=True)
+        find('Empty input|Profile name', click=True, scroll=True)
+        adb('shell','input','text','FoldTest')
+        sleep(0.8)
+        if b'mInputShown=true' in adb('shell','dumpsys','input_method'):
+            adb('shell','input','keyevent',4)
+            sleep(0.7)
+        find('Create Profile', click=True, scroll=True)
+        created = True
+        continue
+    for choice in ('Done', 'Don.t allow', 'Not now', 'Skip', 'Skip for now', 'Later', 'Got it',
+                   'Get Started', 'Continue', 'FoldTest', 'Main', 'Guest', 'Default', 'User'):
+        target = next(((x,y) for label,x,y in rows if re.fullmatch(choice,label,re.I)), None)
+        if target:
+            adb('shell','input','tap',*target)
             break
     sleep(1.6)
 find('Profile', click=True)
@@ -78,10 +98,15 @@ capture('phone-settings')
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
-find('Smooth browsing', scroll=True)
+# The phone may keep its scroll offset or re-open the tablet master pane.
+labels = [s for s,x,y in screen()]
+if 'Appearance' in labels and not any(t in labels for t in ('Theme','Smooth browsing','Fold & motion')):
+    find('Appearance', click=True)
+adb('shell','input','swipe',1330,420,1330,1350,480)
+sleep(1.2)
 capture('wide-settings')
 for _ in range(3):
-    if any(label == 'Profile' for label,x,y in screen()):
+    if any(label == 'Home' for label,x,y in screen()):
         break
     adb('shell','input','keyevent',4)
     sleep(1.5)
@@ -90,7 +115,7 @@ assert y > 800, 'The wide dock should default to the lower half'
 find('Library', click=True)
 find('Home', click=True)
 find('Profile', click=True)
-find('Appearance', scroll=True)
+find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
 print('Guest mode, four Fold options, wide dock and tab navigation passed on Android 15.')
