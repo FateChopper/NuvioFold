@@ -84,6 +84,7 @@ def complete(folder, commit):
     for path, field in [(unsigned, 'unsigned_sha256'), (folder/SOURCE, 'source_sha256')]:
         require(0 < path.stat().st_size <= LIMIT and sha256(path.read_bytes()).hexdigest() == review[field],
                 f'Unexpected input {path.name}')
+    subprocess.run([sys.executable, str(ROOT/'tools/check_updates.py'), str(folder/SOURCE)], check=True)
     apk = folder/APK
     with tempfile.TemporaryDirectory() as temp:
         response = Path(temp)/'signature.b64'
