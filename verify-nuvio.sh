@@ -19,7 +19,9 @@ pkg=com.nuviofold.lab
 adb shell input keyevent 82
 adb shell wm dismiss-keyguard || true
 adb install test/smoke.apk
-adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg"
+component=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" | tr -d '\r' | tail -1)
+echo "Launcher: $component"
+[[ "$component" = "$pkg"/com.nuvio.app.launcher.* ]]
 # Test reachability without submitting an account or logging server contents.
 publishable=$(sed -n 's/^NUVIO_SUPABASE_ANON_KEY=//p' nuvio-public.properties)
 status=$(curl -sS --max-time 15 -H "apikey: $publishable" -o "$RUNNER_TEMP/settings.json" -w '%{http_code}' https://api.nuvio.tv/auth/v1/settings || true)
@@ -33,7 +35,12 @@ PY
 fi
 unset publishable
 adb logcat -c
-adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg"
+sleep 3
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component" || echo "Checking activity state after start returned $?"
+sleep 3
+if ! adb shell pidof "$pkg" && ! adb logcat -d -b crash | grep -q "$pkg"; then
+  adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
+fi
 for i in $(seq 1 14); do
   sleep 4
   if ! adb shell pidof "$pkg"; then
@@ -58,7 +65,7 @@ PY
   fi
 done
 adb exec-out screencap -p > output/diagnostic.png || true
-adb logcat -b crash -d -t 90 | cut -c 1-320
+adb logcat -b crash -d -t 120 | cut -c 1-320 || true
 adb logcat -d | grep -E 'AndroidRuntime|ActivityTaskManager.*nuvio|FATAL EXCEPTION|Fatal signal|ExceptionInInitializer|UnsatisfiedLinkError' | tail -90 | cut -c 1-320 || true
 adb shell dumpsys activity activities | grep -m2 'ResumedActivity' || true
 exit 1
