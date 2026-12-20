@@ -20,7 +20,9 @@ git add -- androidApp composeApp iosApp/Configuration/Version.xcconfig
 git diff --cached --binary HEAD > ../output/NuvioFold-changes.patch
 git archive --format=zip --prefix=NuvioFold-Mobile/ -o ../output/NuvioFold-Mobile-source.zip "$(git write-tree)"
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp"; rm -f local.properties' EXIT
+# Nuvio's GenerateRuntimeConfigs task requires this input even with env-only settings.
+: > local.properties
 source ../version.properties
 bash gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full \
   "-Pnuvio.app.versionName=$VERSION" -PreleaseMinifyEnabled=false \
@@ -30,7 +32,9 @@ tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep 
 for abi in arm64-v8a x86_64; do
     file=$(find androidApp/build/outputs/apk/full/release -name "*$abi*.apk" -print -quit)
     test -s "$file"
-    "$tools/zipalign" -c 4 "$file"
+    "$tools/zipalign" -f -P 16 4 "$file" "$tmp/$abi.apk"
+    file="$tmp/$abi.apk"
+    "$tools/zipalign" -c -P 16 4 "$file"
     "$tools/aapt" dump badging "$file" > "$tmp/app"
     grep -F "package: name='com.nuviofold.mobile' versionCode='$CODE' versionName='$VERSION'" "$tmp/app"
     grep -F 'launchable-activity:' "$tmp/app" | grep -F "label='Nuvio Fold'"

@@ -3,6 +3,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tools="$ANDROID_HOME/build-tools/36.0.0"
+if [[ ! -f "$tools/lib/apksigner.jar" ]]; then
+    tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+fi
 jar="$tools/lib/apksigner.jar"
 test -s "$jar"
 dir=$(mktemp -d)
