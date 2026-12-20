@@ -1,15 +1,23 @@
 # Nuvio Fold
 
-An independent fork of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile) for foldable phones. Tabletop mode puts video above the hinge and playback controls below it.
+An independent [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile) fork for foldable phones. Watch above the hinge with playback controls below it.
 
-**[Download Android APK · Alpha 1 · 87 MB](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk)**
+**[Download Android APK · Alpha 2 · 87 MB](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk)**
 
-Android 7 or newer · ARM64 · Version `1.2.0-alpha.1`
+Android 7+ · ARM64 · `1.2.0-alpha.2` · [Release notes](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.2) · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-1.2.0-alpha.2-arm64-v8a.apk.sha256)
 
-Open **Nuvio Fold Lab** after installing. Keep your existing app and data. This alpha installs separately and uses a one-time signing key, so future builds cannot update it in place.
+Open **Nuvio Fold Alpha 2** after installation. Keep your existing app and data. Alpha 2 installs separately with a one-time signing certificate and cannot receive in-place upgrades.
 
-We verified the sign-in screen on an Android 15 emulator. Account sign-in, sync, playback and hinge detection still need testing on a physical foldable.
+To try the app locally, tap **Continue Without Account**. If the profile list is empty, choose **Manage Profiles → Add Profile**, enter a name and tap **Create Profile**.
 
-[Release notes](https://github.com/FateChopper/NuvioFold/releases/tag/alpha-1) · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256) · [Android source](https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip)
+## Try Alpha 2
 
-[Project page](https://fatechopper.github.io/NuvioFold/) · [Development](DEVELOPMENT.md) · [GPL-3.0](LICENSE)
+- **Subtitles below the hinge** puts text subtitles above the lower controls in tabletop mode. Enable it in **Appearance → Fold & motion**. Unfold to move them back onto the video. Image-based subtitles and native ASS stay on the video.
+- **Smooth browsing** requests up to 120 Hz on supported screens. Tabs slide and fade into view. Playback, battery saver and idle time release the refresh request.
+- **Fold & motion** in Appearance lets you move the navigation bar to the bottom on wide screens, disable blur or turn off tab animations.
+- **Episode finder** searches across seasons. Tap the magnifier beside the season heading and try a title, a plot detail or `S2E7`. Filter unwatched episodes or reverse the results.
+- **Buffered progress** shows how much video is ready ahead of your playhead in the legacy player.
+
+We [tested guest setup, the Fold settings and wide-screen navigation](https://github.com/FateChopper/NuvioFold/actions/runs/50683099075) on an Android 15 emulator. Live sign-in, sync, playback, hinge detection and sustained frame rate still need testing on hardware.
+
+[Project page](https://fatechopper.github.io/NuvioFold/) · [Android source](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.2/NuvioFold-Mobile-source.zip) · [Research and development](DEVELOPMENT.md) · [GPL-3.0](LICENSE)
