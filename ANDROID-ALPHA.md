@@ -1,13 +1,30 @@
-# Nuvio Fold Alpha 1 for Android
+# Building the Android client
 
-This standalone native edition of the Alpha 1 local player runs on Android 7 or later. It has a separate package name, `com.nuviofold.lab.alpha1`, so it can coexist with Nuvio Fold beta.9. Its Android version name is `1.2.0-alpha.1`.
+Use the [Nuvio Mobile Android workflow](.github/workflows/android-alpha.yml) as the reference. The Full distribution ships with Nuvio's account, catalog, add-on, library and player screens. The Fold integration is maintained as patches to a fixed Nuvio Mobile revision.
 
-Choose Open, Tabletop or Book, then tap **Open a video**. Android grants access to the selected file. The app requests no network or library permissions. You can switch layouts during playback, seek, skip ten seconds and change speed. Supported files depend on the device's media codecs.
+## Build locally
 
-This isolated preview does not include Nuvio sign-in, streaming, library sync or in-app updates. It uses a one-time test certificate and is outside the production update channels. Keep your existing installation. Rebuilding this preview creates a different certificate.
+Use Linux, JDK 21, Git LFS, Python 3, OpenSSL, zip tools and the Android SDK. Set `ANDROID_HOME` and install the Android 37.1 platform and Android build tools. Work in a fresh checkout.
 
-## Build from source
+```sh
+git clone https://github.com/FateChopper/NuvioFold.git
+cd NuvioFold
+git init -q mobile
+git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
+git -C mobile fetch --no-recurse-submodules --depth=1 origin 451f164b350b9d0151ae31ec078661b47876b1e6
+git -C mobile checkout --detach FETCH_HEAD
+git -C mobile lfs pull
+bash build-nuvio.sh
+```
 
-Use a Linux host with JDK 17 or newer, Android SDK Platform 35, current Android Build Tools, zip, unzip and OpenSSL. Set ANDROID_HOME to the SDK directory and run `bash build-alpha.sh`. The script builds the two Java activities, links the manifest and icon, signs the preview in a temporary directory, and verifies the resulting APK. It writes the installer and SHA-256 checksum to `dist/`.
+The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project and uses a temporary signing identity by default. Never commit a keystore, account credentials or local settings.
 
-The build script generates a temporary signing identity only for this standalone preview. The production package, signer checks and release rules are unchanged. The source in this directory is GPL-3.0. See the repository LICENSE.
+The script writes a signed ARM64 APK, its SHA-256 checksum, the source archive and a patch to `output/`. The x86_64 emulator copy is in `test/`. Rebuilding produces a different signing certificate. Use a separate test device or emulator if an earlier lab build is installed. Beta.9 and the lab have different package names.
+
+## Verification
+
+The script checks the Android package, version, signing validity, native libraries, Nuvio configuration, activity, Fold integration and release feed. GitHub Actions installs the x86_64 variant on Android 15 and checks for Nuvio onboarding. It requests the public authentication settings from Nuvio without providing an email or password. The server check tests reachability only. Test live account sync, playback, folding, unfolding and rotation on hardware before promoting an alpha. Verify the public APK against its SHA-256 file.
+
+## Archived local player
+
+The root `build-alpha.sh`, Java activities and standalone manifest belong to the original local-file experiment. Use `build-nuvio.sh` for Nuvio Fold.

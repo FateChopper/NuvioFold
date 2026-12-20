@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#091114">
-<title>Nuvio Fold — A player for foldable Android phones</title>
-<meta name="description" content="Explore Nuvio Fold's player layouts and find stable and beta Android releases. An independent fork of Nuvio Mobile.">
+<title>Nuvio Fold — Nuvio Mobile for foldable Android phones</title>
+<meta name="description" content="Download the independent Nuvio Mobile fork for Android foldables. Explore the tabletop player and view the source on GitHub.">
 <style>
 :root{color-scheme:dark;--bg:#091114;--line:#273639;--mint:#9ff2d9;--dim:#a8b9bd;--fg:#f3f8f7}
 *{box-sizing:border-box}
@@ -56,6 +56,11 @@ h1{font-size:clamp(62px,7.4vw,107px);line-height:.99;font-weight:660;letter-spac
 .alpha h3{font-size:20px;margin:0 0 6px;letter-spacing:-.035em}.alpha p{font-size:14px;color:#bad5d0;max-width:650px}.alpha a{font-weight:620;font-size:15px}
 .hero .fine{margin-top:15px}
 .stage{display:grid;place-items:center;gap:20px;min-width:0}
+.preview-actions{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mint)}
+#chooseVideo:hover{text-decoration:underline}
+.stage #privacy{min-height:0;font-size:12px}
+.stage #caption{min-height:0;grid-row:3}
+.hero .actions a.button{font-size:15px;font-weight:680}
 .frame{position:relative;width:100%;display:grid;place-items:center;perspective:1250px}
 .phone{position:relative;isolation:isolate;width:85%;max-width:465px;aspect-ratio:1.21;background:#10191c;border:6px solid #050809;box-shadow:0 0 0 1px #6e8184,0 0 0 3px #344245,0 30px 55px #0007;border-radius:7%/8.4%;overflow:hidden;display:grid;align-items:center;transition:transform .48s}
 .phone:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 46%,#0a171923 49.5%,#ffffff19 50.2%,transparent 53%);z-index:4}
@@ -119,12 +124,12 @@ footer a{color:#bcdbd4}
 <main id="top">
 <div class="hero">
 <section>
-<p class="kicker">Alpha 1 · Android + Web</p>
+<p class="kicker">Alpha 1 · Android ARM64</p>
 <h1>Nuvio Fold</h1>
-<p class="intro">Watch on the cover screen, open up for a wider view, or set your phone down and use the lower half for controls.</p>
-<div class="actions"><button class="button" id="chooseVideo">Open a video <span aria-hidden="true">▸</span></button><a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Alpha-1.apk">Download APK ↓</a></div>
+<p class="intro">Nuvio Mobile for foldable phones. Browse your library and add-ons, then fold your phone halfway to place playback controls below the video.</p>
+<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk">Download ARM64 APK ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/alpha-1">Release notes ↗</a></div>
 <input type="file" accept="video/*" id="localVideo" hidden>
-<p class="fine" id="privacy" role="status">Choose a video from this device. It stays in your browser.</p>
+<p class="fine">Look for <strong>Nuvio Fold Lab</strong> after installation.<br>Independent build for Android 7 and later. Keep your current app.</p>
 </section>
 <div class="stage">
 <div class="frame">
@@ -166,20 +171,21 @@ footer a{color:#bcdbd4}
 </div>
 </div>
 <div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="true" data-mode="open">Open</button><button aria-pressed="false" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
-<button id="closeVideo" hidden>Close video</button>
-<p class="fine" id="caption" aria-live="polite">Layout preview · Video spans the unfolded display.</p>
+<div class="preview-actions"><button id="chooseVideo">Try the layout with a local video</button><button id="closeVideo" hidden>Close video</button></div>
+<p class="fine" id="privacy" role="status">This browser demo keeps your video on this device.</p>
+<p class="fine" id="caption" aria-live="polite">Layout illustration · Video spans the unfolded display.</p>
 </div>
 </div>
 <section id="releases">
-<div class="alpha"><div><h3>Alpha 1 · Standalone Android player</h3><p>Android 7+ · Local video only. Installs alongside beta.9. This preview has no account sync or automatic updates. <a href="https://github.com/FateChopper/NuvioFold/releases/tag/alpha-1">Release notes ↗</a></p></div><a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Alpha-1.apk">Download Alpha 1 APK ↓</a></div>
+<div class="alpha"><div><h3>Inside Alpha 1</h3><p>The full Nuvio Mobile client includes account sign-in and the native player. We verified the Welcome Back screen on Android 15. Signing in, syncing your library and using the tabletop player still need testing on a physical phone.</p></div><a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Android.png">View Android screenshot ↗</a></div>
 <div class="row"><h2>Update channels</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="true">Stable</button><button data-channel="beta" aria-pressed="false">Beta</button></div></div>
 <div id="result">
 <div aria-live="polite"><p id="status">Android releases</p><p id="detail">Check GitHub for available ARM64 builds.</p></div>
 <a id="action" class="button secondary" href="https://github.com/FateChopper/NuvioFold/releases">View releases ↗</a>
 </div>
 <details><summary>How do I get updates?</summary>
-<p>Alpha 1 is a separate preview. The Stable and Beta channels are for future production builds. Builds with the Fold update feed check GitHub on launch. Choose Stable for finished releases or Beta for early builds. Review the release notes and confirm installation in Android.</p>
-<p>If you already have a build with a different signature, Android will block the update. Keep the existing app installed to protect its local data.</p>
+<p>Alpha 1 installs separately and uses a one-time signing certificate. It cannot update beta.9 or receive future in-place updates. The Stable and Beta channels here are for future production builds.</p>
+<p>Keep your current app to protect its local data. <a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-Mobile-source.zip">Download Alpha 1 source</a> or <a href="https://github.com/FateChopper/NuvioFold/releases/download/alpha-1/NuvioFold-1.2.0-alpha.1-arm64-v8a.apk.sha256">check the APK checksum</a>.</p>
 </details>
 </section>
 </main>
@@ -195,7 +201,7 @@ for(let i=0;i<460;i++){
  r.setAttribute("d","M"+x+" "+(277+170*y)+"h"+((8+rand()*55)*(.5+y)));
  r.setAttribute("stroke",light?"#ffcf89":i%2?"#9bc9be":"#17313c");r.setAttribute("opacity",.08+rand()*(light?.75:.37));r.setAttribute("stroke-width",.55+y*1.8);el("ripples").append(r)
 }
-const captions={open:'Video spans the unfolded display.',table:'Video above the hinge, controls below.',book:'Watch on one side and browse episodes on the other.'};
+const captions={open:'Video spans the unfolded display.',table:'Video above the hinge, controls below.',book:'Book mode concept with controls on the right.'};
 function select(btn){for(const sibling of btn.parentElement.children)sibling.setAttribute('aria-pressed',sibling===btn?'true':'false')}
 for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>{select(btn);const key=btn.dataset.mode;document.querySelector('.phone').dataset.mode=key;layout()};
 const phone=document.querySelector('.phone'),movie=el('movie'),picker=el('localVideo');
@@ -204,7 +210,7 @@ function layout(){
  const mode=phone.dataset.mode,opened=!!objectUrl;
  movie.controls=opened&&mode==='open';
  el('remote').hidden=!opened||mode==='open';
- el('caption').textContent=opened?({open:'Video across the full display.',table:'Playback controls below the hinge.',book:'Playback controls on the right.'})[mode]:'Layout preview · '+captions[mode];
+ el('caption').textContent=opened?({open:'Video across the full display.',table:'Playback controls below the hinge.',book:'Playback controls on the right.'})[mode]:'Layout illustration · '+captions[mode];
 }
 function clock(t){const n=Math.floor(Number.isFinite(t)?t:0);return (n>=3600?Math.floor(n/3600)+':':'')+String(Math.floor(n/60)%60).padStart(n>=3600?2:1,'0')+':'+String(n%60).padStart(2,'0')}
 function sync(){
@@ -218,7 +224,7 @@ function closeVideo(){
  movie.pause();movie.removeAttribute('src');movie.load();
  if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
  movie.hidden=true;el('closeVideo').hidden=true;phone.classList.remove('playing');
- el('privacy').textContent='Choose a video from this device. It stays in your browser.';layout()
+ el('privacy').textContent='This browser demo keeps your video on this device.';layout()
 }
 el('chooseVideo').onclick=()=>picker.click();
 picker.onchange=()=>{
