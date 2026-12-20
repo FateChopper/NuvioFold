@@ -62,7 +62,7 @@ def find(pattern, click=False, scroll=False, attempts=5):
             if re.fullmatch(pattern, label, re.I):
                 # UI Automator also reports clipped text at the bottom edge.
                 # A tap there can hit Android Home instead of the Compose button.
-                if scroll and click and y > 1370:
+                if scroll and click and y > 1400:
                     print('Scrolling clear of system navigation:', label, y, flush=True)
                     break
                 print('Found', label, x, y, flush=True)
@@ -122,7 +122,7 @@ find('Solid navigation bar', scroll=True)
 # Associate the switch with its row on this portrait emulator, then tap
 # the same label the user sees. Check both transitions and restore default.
 def subtitle_switch():
-    x, y = find('Subtitles below the hinge', scroll=True)
+    x, y = find('Subtitles below the hinge')
     root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/fold.xml'))
     options = []
     for node in root.iter('node'):
