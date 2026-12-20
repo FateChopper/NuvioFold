@@ -13,7 +13,7 @@ class PreviewTests(TestCase):
         repo = {"full_name": release.REPO}
         build = dict(repository=repo, head_repository=repo, path=".github/workflows/android-alpha.yml",
                      event="push", head_branch="main", status="completed", conclusion="success", head_sha="3"*40)
-        jobs = {"jobs": [{"name": name, "conclusion": "success"} for name in ("build", "verify")]}
+        jobs = {"jobs": [{"name": name, "conclusion": "success"} for name in ("build", "verify", "request")]}
         with patch.dict("os.environ", BUILD_RUN="1234"):
             with patch.object(release, "api", side_effect=[build, jobs]):
                 self.assertEqual(release.origin(), build["head_sha"])
@@ -37,19 +37,26 @@ class PreviewTests(TestCase):
             checksum = sha256((folder / release.APK).read_bytes()).hexdigest()
             sidecar = folder / (release.APK + ".sha256")
             sidecar.write_text(f"{checksum}  {release.APK}\n")
-            signer = sha256(b"test signer").hexdigest()
-            manifest = ("package: name='com.nuviofold.alpha2' versionCode='169' versionName='1.2.0-alpha.2'\n"
-                        "launchable-activity: name='Main' label='Nuvio Fold Alpha 2'")
-            with patch.dict("os.environ", APK_SHA=checksum, CERT_SHA=signer), patch.object(
-                    release, "run", side_effect=["Signer #1 certificate SHA-256 digest: "+signer, manifest] * 2):
-                self.assertEqual(set(release.inspect(folder)), {release.APK, release.SOURCE, sidecar.name})
+            validated = ((folder / release.APK).stat().st_size, 'sha256:' + checksum)
+            with patch.object(release, 'verify', return_value=validated) as check, patch.object(
+                    release, 'run', return_value=f"package: versionCode='{release.CODE}'"):
+                self.assertEqual(set(release.inspect(folder, 169)), {release.APK, release.SOURCE, sidecar.name})
+                check.assert_called_once_with(folder / release.APK, release.TAG, 169)
                 with ZipFile(folder / release.SOURCE, "a") as z:
                     z.writestr("project/local.properties", b"test")
                 with self.assertRaisesRegex(ValueError, "local files"):
-                    release.inspect(folder)
+                    release.inspect(folder, 169)
                 sidecar.write_bytes(b"bad")
                 with self.assertRaisesRegex(ValueError, "Checksum"):
-                    release.inspect(folder)
+                    release.inspect(folder, 169)
+
+    def test_version_progression(self):
+        tags = ["1.2.0-alpha.2", "1.2.0-alpha.9", "1.2.0-alpha.10", "1.2.0-beta.1", "1.2.0", "1.2.1-alpha.1"]
+        self.assertEqual(tags, sorted(reversed(tags), key=release.version_key))
+        for latest in (release.TAG, '3.0.0'):
+            with patch.object(release, 'run', return_value='[[{"draft": false,"tag_name":"'+latest+'"}]]'):
+                with self.assertRaisesRegex(ValueError, 'advance'):
+                    release.prior()
 
     def test_reject_existing_tag(self):
         with patch.object(release, "run", return_value="some tag") as execute, self.assertRaisesRegex(ValueError, "exists"):

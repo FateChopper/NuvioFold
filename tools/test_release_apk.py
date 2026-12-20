@@ -16,7 +16,7 @@ class ReleaseTest(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
-        self.tag = "1.2.0-alpha.2"
+        self.tag = "1.2.0-alpha.3"
         self.apk = Path(work.name) / f"NuvioFold-{self.tag}-arm64-v8a.apk"
         self.source = self.apk.with_name("NuvioFold-Mobile-source.zip")
         with ZipFile(self.apk, "w") as archive:
@@ -32,8 +32,9 @@ class ReleaseTest(unittest.TestCase):
             self.asset(self.apk.name + ".sha256", checksum),
             self.asset(self.source.name, self.source.read_bytes()),
         ])
-        self.fields = {"application-id": "com.nuviofold.app", "version-code": "169",
-                       "version-name": self.tag, "debuggable": "false"}
+        self.fields = {"application-id": "com.nuviofold.mobile", "version-code": "170",
+                       "version-name": self.tag, "debuggable": "false", "label": "Nuvio Fold"}
+        self.extra_activity = ""
         self.signer = f"Number of signers: 1\nV2 Signer: certificate SHA-256 digest: {app.CERT}"
         self.commands = []
         self.server = io.BytesIO(binary)
@@ -56,8 +57,14 @@ class ReleaseTest(unittest.TestCase):
         self.commands.append(cmd)
         if cmd[0] == "apksigner":
             return self.signer
-        if cmd[0] == "apkanalyzer":
-            return self.fields[cmd[2]]
+        if cmd[0] == "aapt":
+            self.assertEqual(cmd[1:3], ("dump", "badging"))
+            f = self.fields
+            return (f"package: name='{f['application-id']}' versionCode='{f['version-code']}' "
+                    f"versionName='{f['version-name']}' platformBuildVersionName='17'\n"
+                    f"launchable-activity: name='Main'  label='{f['label']}' icon='res/icon.xml'\n"
+                    + self.extra_activity
+                    + ("application-debuggable\n" if f["debuggable"] == "true" else ""))
         self.assertEqual(cmd[0], "gh")
         if cmd[1] == "release":
             return "14"
@@ -66,15 +73,15 @@ class ReleaseTest(unittest.TestCase):
 
     def reject_draft(self):
         with self.assertRaises((ValueError, BadZipFile)):
-            app.release(self.apk, self.tag, 168, publish=True)
+            app.release(self.apk, self.tag, 169, publish=True)
         self.assertFalse(any("PATCH" in cmd for cmd in self.commands))
         self.download.assert_not_called()
 
     def test_draft_by_default_and_explicit_publish(self):
-        app.release(self.apk, self.tag, 168)
+        app.release(self.apk, self.tag, 169)
         self.assertFalse(any("PATCH" in cmd for cmd in self.commands))
         self.download.assert_not_called()
-        app.release(self.apk, self.tag, 168, publish=True)
+        app.release(self.apk, self.tag, 169, publish=True)
         self.assertEqual(sum("PATCH" in cmd for cmd in self.commands), 1)
         self.download.assert_called_once_with(self.url, timeout=60)
 
@@ -143,9 +150,35 @@ class ReleaseTest(unittest.TestCase):
 
     def test_reject_lab_debug_old_or_incorrect_version(self):
         for field, value in (("application-id", "com.nuviofold.lab"), ("debuggable", "true"),
-                             ("version-code", "168"), ("version-name", "1.2.0")):
+                             ("application-id", "com.nuviofold.alpha2"),
+                             ("application-id", "com.nuviofold.app"),
+                             ("application-id", "com.nuviofold.alpha3"),
+                             ("label", "Nuvio Fold Alpha 3"), ("label", "Nuvio Fold Lab"),
+                             ("version-code", "169"), ("version-name", "1.2.0")):
             with self.subTest(field=field), patch.dict(self.fields, {field: value}):
                 self.reject_draft()
+
+    def test_every_launcher_uses_permanent_label(self):
+        self.extra_activity = "launchable-activity: name='Other' label='Nuvio Fold'\n"
+        app.verify(self.apk, self.tag, 169)
+        for text in ("label='Other'", "icon='missing-label'"):
+            self.extra_activity = f"launchable-activity: name='Other' {text}\n"
+            self.reject_draft()
+
+    def test_permanent_code_floor_and_strict_increase(self):
+        with patch.dict(self.fields, {"version-code": "169"}):
+            with self.assertRaisesRegex(ValueError, "at least 170"):
+                app.verify(self.apk, self.tag, 1)
+        for previous in (170, 171):
+            with self.assertRaisesRegex(ValueError, "increase"):
+                app.verify(self.apk, self.tag, previous)
+        with patch.dict(self.fields, {"version-code": "171"}):
+            app.verify(self.apk, self.tag, 170)
+
+    def test_release_identity_is_fixed(self):
+        self.assertEqual(app.CERT, "65e979169e9a6d64379266b73f30324066d112dd3ad6a6800f36d8dfe61bcacb")
+        self.assertEqual(app.PACKAGE, "com.nuviofold.mobile")
+        self.assertEqual(app.LABEL, "Nuvio Fold")
 
     def test_local_name_abi_and_size(self):
         with self.assertRaises(ValueError):
