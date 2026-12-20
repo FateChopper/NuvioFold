@@ -15,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.network.NetworkCondition
@@ -27,23 +29,17 @@ import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.foldable.FoldGridState
+import com.nuvio.app.foldable.HingeSpan
+import com.nuvio.app.foldable.end
+import com.nuvio.app.foldable.rememberHingeSpan
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal fun LazyListScope.discoverContent(
+internal fun LazyListScope.discoverHeader(
     state: DiscoverUiState,
-    isSourceLoading: Boolean,
-    columns: Int,
-    gridState: FoldGridState,
-    networkCondition: NetworkCondition,
     onTypeSelected: (String) -> Unit,
     onCatalogSelected: (String) -> Unit,
     onGenreSelected: (String?) -> Unit,
-    onRetry: (() -> Unit)? = null,
-    watchedKeys: Set<String> = emptySet(),
-    fullyWatchedSeriesKeys: Set<String> = emptySet(),
-    onPosterClick: ((MetaPreview) -> Unit)? = null,
-    onPosterLongClick: ((MetaPreview) -> Unit)? = null,
 ) {
     item {
         DiscoverSectionHeader(modifier = Modifier.padding(horizontal = 16.dp))
@@ -74,7 +70,20 @@ internal fun LazyListScope.discoverContent(
             )
         }
     }
+}
 
+internal fun LazyListScope.discoverGrid(
+    state: DiscoverUiState,
+    isSourceLoading: Boolean,
+    columns: Int,
+    gridState: FoldGridState,
+    networkCondition: NetworkCondition,
+    onRetry: (() -> Unit)? = null,
+    watchedKeys: Set<String> = emptySet(),
+    fullyWatchedSeriesKeys: Set<String> = emptySet(),
+    onPosterClick: ((MetaPreview) -> Unit)? = null,
+    onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+) {
     when {
         (state.isLoading || isSourceLoading) && state.items.isEmpty() -> {
             items(2) {
@@ -141,8 +150,12 @@ private fun DiscoverFilterRow(
     onGenreSelected: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val hinge = rememberHingeSpan()
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
+        modifier = modifier
+            .then(hinge.modifier)
+            .endBeforeHinge(hinge)
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         NuvioDropdownChip(
@@ -180,6 +193,19 @@ private fun DiscoverFilterRow(
             },
         )
     }
+}
+
+/** Ends a scrolling row half a grid gap before a vertical hinge on its start side, so no chip rests on the crease. */
+private fun Modifier.endBeforeHinge(hinge: HingeSpan): Modifier = layout { measurable, constraints ->
+    val span = with(hinge) { verticalIn(constraints.maxWidth) }
+    if (span == null) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    val startSide = if (layoutDirection == LayoutDirection.Ltr) span.first else constraints.maxWidth - span.end
+    val visibleWidth = (startSide - 6.dp.roundToPx()).coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = visibleWidth))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
 @Composable

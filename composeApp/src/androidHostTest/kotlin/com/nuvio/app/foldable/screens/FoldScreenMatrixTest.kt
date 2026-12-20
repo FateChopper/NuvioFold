@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -19,7 +21,16 @@ import com.nuvio.app.App
 import com.nuvio.app.AppEnvironment
 import com.nuvio.app.LaunchScreen
 import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.library.LibraryDisplaySettingsRepository
+import com.nuvio.app.features.library.LibraryLayoutMode
+import com.nuvio.app.features.library.LibraryRepository
+import com.nuvio.app.features.player.BookPostureSplit
+import com.nuvio.app.features.player.EpisodeStreamsPanelState
+import com.nuvio.app.features.player.PlayerEpisodesPanelBody
+import com.nuvio.app.features.player.PlayerMovieInfo
 import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
@@ -72,13 +83,18 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun home() = app(screen = "home")
 
     @Test
-    fun details() = app(screen = "details", route = DetailRoute(type = "series", id = "fx-s1"))
+    fun details() = app(screen = "details", route = DetailRoute(type = "series", id = SERIES_ID))
 
     @Test
     fun search() = app(screen = "search", tab = "Search")
 
+    /** Saved titles in the default layout: a row per list. */
     @Test
-    fun library() = app(screen = "library", tab = "Library")
+    fun library() = savedLibrary(screen = "library", layout = LibraryLayoutMode.HORIZONTAL)
+
+    /** Saved titles in the grid layout, which FoldGrid splits at the hinge. */
+    @Test
+    fun libraryGrid() = savedLibrary(screen = "library-grid", layout = LibraryLayoutMode.VERTICAL)
 
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
@@ -90,8 +106,16 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun settingsClassicNav() = classicNav(screen = "settings-classic", tab = "Profile")
 
+    /** A series episode; in book posture the episode list fills the side pane. */
     @Test
     fun player() = player(screen = "player", window = device.playerWindow)
+
+    /** A movie in book posture, where the side pane shows what it is about. Other postures match [player]. */
+    @Test
+    fun playerMovie() {
+        assumeTrue("$device is not in book posture", device.posture == Posture.Book)
+        player(screen = "player-movie", window = device.playerWindow, movie = true)
+    }
 
     /** Split-screen leaves a portrait window portrait (no landscape lock), so narrow controls still need checking. */
     @Test
@@ -126,6 +150,19 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         }
     }
 
+    /** Opens the Library tab with [FixtureAddon.libraryItems] saved in [layout]; saves and layout are undone afterwards. */
+    private fun savedLibrary(screen: String, layout: LibraryLayoutMode) {
+        val saved = fixtures.libraryItems()
+        saved.forEach(LibraryRepository::save)
+        LibraryDisplaySettingsRepository.setLayoutMode(layout)
+        try {
+            app(screen = screen, tab = "Library")
+        } finally {
+            LibraryDisplaySettingsRepository.setLayoutMode(LibraryLayoutMode.HORIZONTAL)
+            saved.forEach { LibraryRepository.remove(it.id) }
+        }
+    }
+
     /**
      * Narrow windows are skipped: the classic bottom bar aborts the test JVM under Robolectric native graphics
      * (JniConstants "Class not found: java/nio/...Buffer"), and it is upstream code that the rail does not change.
@@ -135,8 +172,8 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         app(screen = screen, tab = tab, navBarStyle = NavBarStyle.CLASSIC)
     }
 
-    private fun player(screen: String, window: DeviceWindow) = onDevice(window) {
-        show { AppEnvironment { PlayerFrame() } }
+    private fun player(screen: String, window: DeviceWindow, movie: Boolean = false) = onDevice(window) {
+        show { AppEnvironment { if (movie) MoviePlayer(fixtures.movieInfo(MOVIE_ID)) else SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
         advance(1_000)
         capture(screen)
     }
@@ -183,25 +220,74 @@ private fun LaunchIntro() = LaunchScreen(
     profiles = {},
 )
 
+private const val SERIES_ID = "fx-s1"
+private const val MOVIE_ID = "fx-m1"
+
+/** Episode 3 of "The Tabletop Society", with the season's episodes in the book-posture side pane. */
+@Composable
+private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
+    title = "The Tabletop Society",
+    streamTitle = "The.Tabletop.Society.S01E03.2160p.WEB-DL",
+    episode = 3,
+    sidePanel = {
+        PlayerEpisodesPanelBody(
+            episodes = episodes,
+            parentMetaType = "series",
+            parentMetaId = SERIES_ID,
+            currentSeason = 1,
+            currentEpisode = 3,
+            progressByVideoId = emptyMap(),
+            watchedKeys = emptySet(),
+            blurUnwatchedEpisodes = false,
+            episodeStreamsState = EpisodeStreamsPanelState(),
+            onSeasonSelected = {},
+            onEpisodeSelected = {},
+            onEpisodeStreamFilterSelected = {},
+            onEpisodeStreamSelected = { _, _ -> },
+            onBackToEpisodes = {},
+            onReloadEpisodeStreams = {},
+            onDismiss = null,
+            modifier = Modifier.background(MaterialTheme.nuvio.colors.surfaceElevated),
+        )
+    },
+)
+
+@Composable
+private fun MoviePlayer(info: FixtureAddon.MovieInfo) = PlayerFrame(
+    title = info.title,
+    streamTitle = "Hinge.of.Dawn.2024.2160p.WEB-DL",
+    episode = null,
+    sidePanel = {
+        PlayerMovieInfo(
+            title = info.title,
+            facts = info.facts,
+            synopsis = info.synopsis,
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.nuvio.colors.surfaceElevated),
+        )
+    },
+)
+
 /**
- * The player's video/controls split as PlayerScreenRuntimeUi lays it out, with a placeholder frame instead of a
- * decoder: video above the hinge and fold controls below it when tabletop, full-screen overlay otherwise.
+ * The player as PlayerScreenRuntimeUi lays it out, with a placeholder frame instead of a decoder: video above the
+ * hinge and fold controls below it when tabletop, video and controls beside [sidePanel] in book posture, a
+ * full-screen overlay otherwise.
  */
 @Composable
-private fun PlayerFrame() {
+private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sidePanel: @Composable () -> Unit) {
     val fold = LocalFold.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    val split = remember { BookPostureSplit() }
+    BoxWithConstraints(Modifier.fillMaxSize().then(split.playerModifier).background(Color.Black)) {
         Box(
             (if (fold != null) Modifier.fillMaxWidth().height(fold.top) else Modifier.fillMaxSize())
                 .background(Brush.linearGradient(listOf(Color(0xFF34506B), Color(0xFF11161C)))),
         )
         PlayerControlsShell(
-            title = "The Tabletop Society",
-            streamTitle = "The.Tabletop.Society.S01E03.2160p.WEB-DL",
+            title = title,
+            streamTitle = streamTitle,
             providerName = "Fold Fixtures",
-            seasonNumber = 1,
-            episodeNumber = 3,
-            episodeTitle = "Chapter 3",
+            seasonNumber = episode?.let { 1 },
+            episodeNumber = episode,
+            episodeTitle = episode?.let { "Chapter $it" },
             playbackSnapshot = PlayerPlaybackSnapshot(
                 isLoading = false,
                 isPlaying = true,
@@ -231,4 +317,5 @@ private fun PlayerFrame() {
             modifier = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize(),
         )
     }
+    split.SidePane(sidePanel)
 }

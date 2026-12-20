@@ -141,6 +141,8 @@ fun DetailMetaInfo(
                             text = validImdbRating,
                             style = imdbTextStyle,
                             color = ImdbYellow,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }

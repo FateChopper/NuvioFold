@@ -90,50 +90,93 @@ fun PlayerEpisodesPanel(
         onDismiss = onDismiss,
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
+        PlayerEpisodesPanelBody(
+            episodes = episodes,
+            parentMetaType = parentMetaType,
+            parentMetaId = parentMetaId,
+            currentSeason = currentSeason,
+            currentEpisode = currentEpisode,
+            progressByVideoId = progressByVideoId,
+            watchedKeys = watchedKeys,
+            blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+            episodeStreamsState = episodeStreamsState,
+            onSeasonSelected = onSeasonSelected,
+            onEpisodeSelected = onEpisodeSelected,
+            onEpisodeStreamFilterSelected = onEpisodeStreamFilterSelected,
+            onEpisodeStreamSelected = onEpisodeStreamSelected,
+            onBackToEpisodes = onBackToEpisodes,
+            onReloadEpisodeStreams = onReloadEpisodeStreams,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+/** The episodes panel's content: the season/episode list, or the streams of the picked episode. */
+@Composable
+internal fun PlayerEpisodesPanelBody(
+    episodes: List<MetaVideo>,
+    parentMetaType: String,
+    parentMetaId: String,
+    currentSeason: Int?,
+    currentEpisode: Int?,
+    progressByVideoId: Map<String, WatchProgressEntry>,
+    watchedKeys: Set<String>,
+    blurUnwatchedEpisodes: Boolean,
+    episodeStreamsState: EpisodeStreamsPanelState,
+    onSeasonSelected: (Int) -> Unit,
+    onEpisodeSelected: (MetaVideo) -> Unit,
+    onEpisodeStreamFilterSelected: (String?) -> Unit,
+    onEpisodeStreamSelected: (StreamItem, MetaVideo) -> Unit,
+    onBackToEpisodes: () -> Unit,
+    onReloadEpisodeStreams: () -> Unit,
+    onDismiss: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+    ) {
+        PlayerPanelHeader(
+            title = if (episodeStreamsState.showStreams) {
+                stringResource(Res.string.compose_player_panel_streams)
+            } else {
+                stringResource(Res.string.compose_player_panel_episodes)
+            },
         ) {
-            PlayerPanelHeader(
-                title = if (episodeStreamsState.showStreams) {
-                    stringResource(Res.string.compose_player_panel_streams)
-                } else {
-                    stringResource(Res.string.compose_player_panel_episodes)
-                },
-            ) {
+            if (onDismiss != null) {
                 PlayerDialogButton(
                     label = stringResource(Res.string.action_close),
                     onClick = onDismiss,
                 )
             }
+        }
 
-            Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
 
-            if (episodeStreamsState.showStreams) {
-                EpisodeStreamsPanelContent(
-                    state = episodeStreamsState,
-                    onFilterSelected = onEpisodeStreamFilterSelected,
-                    onStreamSelected = onEpisodeStreamSelected,
-                    onBack = onBackToEpisodes,
-                    onReload = onReloadEpisodeStreams,
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                EpisodesListPanelContent(
-                    episodes = episodes,
-                    parentMetaType = parentMetaType,
-                    parentMetaId = parentMetaId,
-                    currentSeason = currentSeason,
-                    currentEpisode = currentEpisode,
-                    progressByVideoId = progressByVideoId,
-                    watchedKeys = watchedKeys,
-                    blurUnwatchedEpisodes = blurUnwatchedEpisodes,
-                    onSeasonSelected = onSeasonSelected,
-                    onEpisodeSelected = onEpisodeSelected,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        if (episodeStreamsState.showStreams) {
+            EpisodeStreamsPanelContent(
+                state = episodeStreamsState,
+                onFilterSelected = onEpisodeStreamFilterSelected,
+                onStreamSelected = onEpisodeStreamSelected,
+                onBack = onBackToEpisodes,
+                onReload = onReloadEpisodeStreams,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            EpisodesListPanelContent(
+                episodes = episodes,
+                parentMetaType = parentMetaType,
+                parentMetaId = parentMetaId,
+                currentSeason = currentSeason,
+                currentEpisode = currentEpisode,
+                progressByVideoId = progressByVideoId,
+                watchedKeys = watchedKeys,
+                blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                onSeasonSelected = onSeasonSelected,
+                onEpisodeSelected = onEpisodeSelected,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

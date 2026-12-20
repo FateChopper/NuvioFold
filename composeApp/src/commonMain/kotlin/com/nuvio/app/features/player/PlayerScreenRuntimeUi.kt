@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.party.PartyRepository
@@ -153,9 +154,11 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
 
     BindAutoSyncRuntimeEffects() // AutoSync hook
 
+    val bookPostureSplit = remember { BookPostureSplit() }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(bookPostureSplit.playerModifier)
             .padding(end = partyPanelInset)
             .clipToBounds()
             .onSizeChanged { layoutSize = it }
@@ -345,6 +348,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             )
         }
     }
+    bookPostureSplit.SidePane { BookPostureSidePanel() }
     Box(modifier = panelModifier) {
         RenderParty(
             runtime = runtime,
@@ -815,42 +819,11 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
         episodeStreamsPanelState = episodeStreamsPanelState,
         episodeStreamsRepoState = episodeStreamsRepoState,
-        onEpisodeSelectedForDownload = { episode ->
-            selectDownloadedEpisodeForPlayback(
-                parentMetaId = parentMetaId,
-                episode = episode,
-                onDownloadedEpisodeSelected = { item, video -> switchToDownloadedEpisode(item, video) },
-            )
-        },
-        onEpisodeStreamsRequested = { episode ->
-            PlayerStreamsRepository.loadEpisodeStreams(
-                type = contentType ?: parentMetaType,
-                parentMetaId = parentMetaId,
-                videoId = episode.id,
-                season = episode.season,
-                episode = episode.episode,
-            )
-            episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = episode)
-        },
+        onEpisodeSelected = ::selectPanelEpisode,
         onEpisodeStreamFilterSelected = PlayerStreamsRepository::selectEpisodeStreamsFilter,
         onEpisodeStreamSelected = { stream, episode -> switchToEpisodeStream(stream, episode) },
-        onBackToEpisodes = {
-            episodeStreamsPanelState = EpisodeStreamsPanelState()
-            PlayerStreamsRepository.clearEpisodeStreams()
-        },
-        onReloadEpisodeStreams = {
-            val episode = episodeStreamsPanelState.selectedEpisode
-            if (episode != null) {
-                PlayerStreamsRepository.loadEpisodeStreams(
-                    type = contentType ?: parentMetaType,
-                    parentMetaId = parentMetaId,
-                    videoId = episode.id,
-                    season = episode.season,
-                    episode = episode.episode,
-                    forceRefresh = true,
-                )
-            }
-        },
+        onBackToEpisodes = ::backToPanelEpisodes,
+        onReloadEpisodeStreams = ::reloadPanelEpisodeStreams,
         onEpisodesPanelDismissed = {
             showEpisodesPanel = false
             episodeStreamsPanelState = EpisodeStreamsPanelState()
@@ -904,4 +877,36 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
             onDismiss = { showSwitchEngineConfirm = false },
         )
     }
+}
+
+/** Plays a downloaded copy of [episode] if there is one, otherwise lists its streams in the episodes panel. */
+internal fun PlayerScreenRuntime.selectPanelEpisode(episode: MetaVideo) {
+    val playedDownload = selectDownloadedEpisodeForPlayback(
+        parentMetaId = parentMetaId,
+        episode = episode,
+        onDownloadedEpisodeSelected = { item, video -> switchToDownloadedEpisode(item, video) },
+    )
+    if (playedDownload) return
+    loadPanelEpisodeStreams(episode, forceRefresh = false)
+    episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = episode)
+}
+
+internal fun PlayerScreenRuntime.backToPanelEpisodes() {
+    episodeStreamsPanelState = EpisodeStreamsPanelState()
+    PlayerStreamsRepository.clearEpisodeStreams()
+}
+
+internal fun PlayerScreenRuntime.reloadPanelEpisodeStreams() {
+    episodeStreamsPanelState.selectedEpisode?.let { loadPanelEpisodeStreams(it, forceRefresh = true) }
+}
+
+private fun PlayerScreenRuntime.loadPanelEpisodeStreams(episode: MetaVideo, forceRefresh: Boolean) {
+    PlayerStreamsRepository.loadEpisodeStreams(
+        type = contentType ?: parentMetaType,
+        parentMetaId = parentMetaId,
+        videoId = episode.id,
+        season = episode.season,
+        episode = episode.episode,
+        forceRefresh = forceRefresh,
+    )
 }

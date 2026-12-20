@@ -83,8 +83,7 @@ internal fun PlayerScreenModalHosts(
     blurUnwatchedEpisodes: Boolean,
     episodeStreamsPanelState: EpisodeStreamsPanelState,
     episodeStreamsRepoState: StreamsUiState,
-    onEpisodeSelectedForDownload: (MetaVideo) -> Boolean,
-    onEpisodeStreamsRequested: (MetaVideo) -> Unit,
+    onEpisodeSelected: (MetaVideo) -> Unit,
     onEpisodeStreamFilterSelected: (String?) -> Unit,
     onEpisodeStreamSelected: (StreamItem, MetaVideo) -> Unit,
     onBackToEpisodes: () -> Unit,
@@ -210,11 +209,7 @@ internal fun PlayerScreenModalHosts(
                 streamsUiState = episodeStreamsRepoState,
             ),
             onSeasonSelected = { },
-            onEpisodeSelected = { episode ->
-                if (!onEpisodeSelectedForDownload(episode)) {
-                    onEpisodeStreamsRequested(episode)
-                }
-            },
+            onEpisodeSelected = onEpisodeSelected,
             onEpisodeStreamFilterSelected = onEpisodeStreamFilterSelected,
             onEpisodeStreamSelected = onEpisodeStreamSelected,
             onBackToEpisodes = onBackToEpisodes,

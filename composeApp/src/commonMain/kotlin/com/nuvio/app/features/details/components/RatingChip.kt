@@ -142,6 +142,7 @@ fun RatingChip(
                 fontWeight = if (value != null) FontWeight.Bold else null,
                 color = if (value != null) MaterialTheme.colorScheme.onBackground else contentColor,
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }

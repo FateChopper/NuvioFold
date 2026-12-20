@@ -3,6 +3,7 @@ package com.nuvio.app.foldable
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** An 840 × 900 dp window at 1x density; a 20 px window-testing hinge spans x = 410–430 dp. */
 @RunWith(RobolectricTestRunner::class)
@@ -58,11 +60,59 @@ class FoldDetailsLayoutTest {
         assertEquals(900.dp, sections.bottom, "A hero taller than the window scrolls in its own pane")
     }
 
+    @Test
+    fun `an expanded window without a hinge gives the hero its own pane`() {
+        showAsScreen()
+
+        assertEquals(378.dp, compose.onNodeWithTag(SECTIONS).getUnclippedBoundsInRoot().left)
+    }
+
+    @Test
+    @Config(qualifiers = "w673dp-h841dp-mdpi")
+    fun `a medium window without a hinge keeps one column`() {
+        showAsScreen()
+
+        compose.onNodeWithTag(HERO).assertDoesNotExist()
+        assertEquals(0.dp, compose.onNodeWithTag(SECTIONS).getUnclippedBoundsInRoot().left)
+    }
+
+    @Test
+    @Config(qualifiers = "w673dp-h841dp-mdpi")
+    fun `a medium window split by a hinge gives the hero its own pane`() {
+        showAsScreen()
+        val feature = FoldingFeature(compose.activity, size = 20, state = State.FLAT, orientation = Orientation.VERTICAL)
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        compose.waitForIdle()
+
+        val hero = compose.onNodeWithTag(HERO).getUnclippedBoundsInRoot()
+        val sections = compose.onNodeWithTag(SECTIONS).getUnclippedBoundsInRoot()
+        assertTrue(hero.right < sections.left, "The hinge separates the panes")
+    }
+
     private fun show(hero: (@Composable () -> Unit)?) {
         compose.setContent {
             ProvideFoldPosture {
                 FoldDetailsLayout(onBackdrop = false, hero = hero, fallbackStartWidth = 378.dp) {
                     Box(Modifier.fillMaxSize().testTag(SECTIONS))
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** Picks the hero's pane the way MetaDetailsScreen does. */
+    private fun showAsScreen() {
+        compose.setContent {
+            ProvideFoldPosture {
+                BoxWithConstraints {
+                    val hero: @Composable () -> Unit = { Box(Modifier.fillMaxSize().testTag(HERO)) }
+                    FoldDetailsLayout(
+                        onBackdrop = false,
+                        hero = hero.takeIf { detailsHeroHasOwnPane(maxWidth) },
+                        fallbackStartWidth = maxWidth * DetailsHeroPaneFraction,
+                    ) {
+                        Box(Modifier.fillMaxSize().testTag(SECTIONS))
+                    }
                 }
             }
         }

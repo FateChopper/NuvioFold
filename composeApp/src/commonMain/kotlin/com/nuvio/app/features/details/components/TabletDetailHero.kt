@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -424,9 +425,10 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
         letterSpacing = NuvioTokens.LetterSpacing.none,
     )
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s16),
+        verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         metaItems.forEach { item ->
             Text(
@@ -447,6 +449,8 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
                     text = validImdbRating,
                     style = itemStyle,
                     color = ImdbYellow,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
