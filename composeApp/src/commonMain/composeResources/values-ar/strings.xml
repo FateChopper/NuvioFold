@@ -2481,6 +2481,7 @@
     <string name="compose_settings_page_layout">التخطيط</string>
     <string name="compose_settings_root_layout_description">الصفحة الرئيسية والبطاقات والتفاصيل ومصادر البث والتنقل</string>
     <string name="compose_settings_root_about_description">معلومات التطبيق والتحديثات والإقرارات</string>
+    <string name="compose_settings_root_about_description_no_updates">معلومات التطبيق والإقرارات</string>
     <string name="settings_playback_page_player">المشغل</string>
     <string name="settings_playback_page_player_description">المشغل الافتراضي ومحرك التشغيل</string>
     <string name="settings_playback_page_stream_selection">اختيار مصدر البث</string>

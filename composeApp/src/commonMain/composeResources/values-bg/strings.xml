@@ -545,6 +545,7 @@
     <string name="compose_settings_page_layout">Оформление</string>
     <string name="compose_settings_root_layout_description">Начален екран, плакати, подробности, източници и навигация</string>
     <string name="compose_settings_root_about_description">Относно приложението, актуализации и благодарности </string>
+    <string name="compose_settings_root_about_description_no_updates">Относно приложението и благодарности</string>
     <string name="settings_playback_page_player">Плейър</string>
     <string name="settings_playback_page_player_description">Плейър и система за възпроизвеждане по подразбиране</string>
     <string name="settings_playback_page_stream_selection">Избор на източник</string>

@@ -29,6 +29,7 @@ import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.TabsRoute
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,10 +82,13 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun settings() = app(screen = "settings", tab = "Profile")
 
     @Test
-    fun player() = onDevice {
-        show { AppEnvironment { PlayerFrame() } }
-        advance(1_000)
-        capture("player")
+    fun player() = player(screen = "player", window = device.playerWindow)
+
+    /** Split-screen leaves a portrait window portrait (no landscape lock), so narrow controls still need checking. */
+    @Test
+    fun playerSplitScreen() {
+        assumeTrue("the player is not rotated on $device", device.playerWindow != device.window)
+        player(screen = "player-split", window = device.window)
     }
 
     /** Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any. */
@@ -100,7 +104,14 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         capture(screen)
     }
 
-    private fun onDevice(block: FoldWindow.() -> Unit) = FoldWindow(compose, publisher, device).use(block)
+    private fun player(screen: String, window: DeviceWindow) = onDevice(window) {
+        show { AppEnvironment { PlayerFrame() } }
+        advance(1_000)
+        capture(screen)
+    }
+
+    private fun onDevice(window: DeviceWindow = device.window, block: FoldWindow.() -> Unit) =
+        FoldWindow(compose, publisher, device, window).use(block)
 
     companion object {
         private const val APP_SETTLE_MS = 4_000L

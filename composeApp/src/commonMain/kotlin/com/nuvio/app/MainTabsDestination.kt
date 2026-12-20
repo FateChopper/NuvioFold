@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
 import com.nuvio.app.core.ui.LocalNuvioNavBarScrollState
+import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.NuvioNavBarScrollState
 import com.nuvio.app.core.ui.NuvioClassicNavigationBar
 import com.nuvio.app.core.ui.FloatingNavigationBar
@@ -35,6 +36,11 @@ import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.ThemeSettingsRepository
+import com.nuvio.app.foldable.FoldNavigationRail
+import com.nuvio.app.foldable.FoldWidthClass
+import com.nuvio.app.foldable.LocalFoldNavigationRailShown
+import com.nuvio.app.foldable.foldNavigationRailPadding
+import com.nuvio.app.foldable.of
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import nuvio.composeapp.generated.resources.Res
@@ -67,13 +73,16 @@ internal fun MainTabsDestination(
     PlatformBackHandler(enabled = rootRouteActive, onBack = onBack)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isTabletLayout = useTabletFloatingTabBar || maxWidth >= 768.dp
+        val isTabletLayout = useTabletFloatingTabBar || FoldWidthClass.of(maxWidth) != FoldWidthClass.Compact
         val tabActions = remember(actions, isTabletLayout) { actions(isTabletLayout) }
         val useNativeBottomTabs = if (useNativeNavigation) {
             useNativeTabBar
         } else {
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
         }
+        val showRail = isTabletLayout && !useTabletFloatingTabBar && !useNativeBottomTabs
+        val railPadding = if (showRail) foldNavigationRailPadding() else null
+        val drawsUnderRail = selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
         val tabsRouteActive = rootRouteActive
         val navBarScrollState = rememberNuvioNavBarScrollState()
         val navBarHazeState = rememberHazeState()
@@ -161,6 +170,8 @@ internal fun MainTabsDestination(
                 CompositionLocalProvider(
                     LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp,
                     LocalNuvioNavBarScrollState provides navBarScrollState,
+                    LocalFoldNavigationRailShown provides showRail,
+                    LocalVerticalBarPadding provides (railPadding?.takeIf { drawsUnderRail } ?: LocalVerticalBarPadding.current),
                 ) {
                     AppTabHost(
                         selectedTab = selectedTab,
@@ -171,11 +182,20 @@ internal fun MainTabsDestination(
                             .fillMaxSize()
                             .then(if (isTabletLayout || navBarStyleSetting != NavBarStyle.CLASSIC) Modifier.hazeSource(state = navBarHazeState) else Modifier)
                             .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            .then(if (railPadding != null && !drawsUnderRail) Modifier.padding(railPadding) else Modifier),
                     )
                 }
 
-                if (isTabletLayout && !useNativeBottomTabs) {
+                if (showRail) {
+                    FoldNavigationRail(
+                        items = floatingNavigationItems,
+                        classic = navBarStyleSetting == NavBarStyle.CLASSIC,
+                        glowEnabled = navBarGlowEnabled,
+                        hazeState = navBarHazeState,
+                        modifier = Modifier.align(Alignment.TopStart),
+                    )
+                } else if (isTabletLayout && !useNativeBottomTabs) {
                     val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
                     FloatingNavigationBar(
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 416.dp),

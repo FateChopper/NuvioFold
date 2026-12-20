@@ -2624,6 +2624,7 @@
     <string name="settings_group_watch">Mídia</string>
     <string name="subtitle_font_import_hint">Escolha um arquivo .ttf ou .otf de até 10 MB. Fontes importadas ficam neste aparelho.</string>
     <string name="compose_settings_root_about_description">Informações do app, atualizações e créditos</string>
+    <string name="compose_settings_root_about_description_no_updates">Informações do app e créditos</string>
     <string name="subtitle_customize_ass">Personalizar estilo ASS/SSA</string>
     <string name="subtitle_shadow_size">Tamanho da sombra</string>
     <string name="settings_playback_page_skip_description">Pular aberturas, recapitulações e créditos</string>

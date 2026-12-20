@@ -126,8 +126,24 @@ class AppUpdaterControllerTest {
         assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
     }
 
-    private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
-        AppUpdaterController(scope, preferences, fetch, isEnabled = true)
+    @Test
+    fun disabledUpdaterNeverFetches() {
+        val context = RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
+        var fetches = 0
+        val controller = controller(isEnabled = false) {
+            fetches++
+            Result.success(update("999.0.0"))
+        }
+
+        controller.ensureAutoCheckStarted()
+
+        assertEquals(0, fetches)
+        assertFalse(controller.uiState.value.isChecking)
+    }
+
+    private fun controller(isEnabled: Boolean = true, fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
+        AppUpdaterController(scope, preferences, fetch, isEnabled)
 
     private fun update(tag: String) = AppUpdate(
         tag = tag,

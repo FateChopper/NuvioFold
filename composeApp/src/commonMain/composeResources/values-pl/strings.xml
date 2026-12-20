@@ -2537,6 +2537,7 @@
     <string name="compose_settings_page_layout">Układ</string>
     <string name="compose_settings_root_layout_description">Ekran główny, karty, szczegóły, strumienie i nawigacja</string>
     <string name="compose_settings_root_about_description">Informacje o aplikacji, aktualizacje i podziękowania</string>
+    <string name="compose_settings_root_about_description_no_updates">Informacje o aplikacji i podziękowania</string>
     <string name="settings_playback_page_player">Odtwarzacz</string>
     <string name="settings_playback_page_player_description">Domyślny odtwarzacz i silnik odtwarzania</string>
     <string name="settings_playback_page_stream_selection">Wybór strumienia</string>

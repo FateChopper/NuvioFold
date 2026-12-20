@@ -300,6 +300,7 @@
     <string name="compose_settings_page_tracking">Παρακολούθηση</string>
     <string name="compose_settings_root_about_section">ΣΧΕΤΙΚΑ</string>
     <string name="compose_settings_root_about_description">Πληροφορίες εφαρμογής, ενημερώσεις και αναγνωρίσεις</string>
+    <string name="compose_settings_root_about_description_no_updates">Πληροφορίες εφαρμογής και αναγνωρίσεις</string>
     <string name="compose_settings_root_account_description">Κατάσταση λογαριασμού και συγχρονισμού</string>
     <string name="compose_settings_root_account_section">ΛΟΓΑΡΙΑΣΜΟΣ</string>
     <string name="compose_settings_root_appearance_description">Αρχική, ροές, συλλογές και σελίδες λεπτομερειών</string>

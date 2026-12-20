@@ -2621,6 +2621,7 @@
     <string name="compose_settings_page_layout">Bố cục</string>
     <string name="compose_settings_root_layout_description">Trang chủ, thẻ, thông tin chi tiết, luồng phát và điều hướng</string>
     <string name="compose_settings_root_about_description">Thông tin ứng dụng, cập nhật và ghi nhận đóng góp</string>
+    <string name="compose_settings_root_about_description_no_updates">Thông tin ứng dụng và ghi nhận đóng góp</string>
     <string name="settings_playback_page_player">Trình phát</string>
     <string name="settings_playback_page_player_description">Trình phát mặc định và lõi trình phát</string>
     <string name="settings_playback_page_stream_selection">Lựa chọn luồng</string>

@@ -2581,6 +2581,7 @@
     <string name="compose_settings_page_layout">版面配置</string>
     <string name="compose_settings_root_layout_description">首頁、卡片、詳細資料、串流與導覽</string>
     <string name="compose_settings_root_about_description">應用程式資訊、更新與致謝</string>
+    <string name="compose_settings_root_about_description_no_updates">應用程式資訊與致謝</string>
     <string name="settings_playback_page_player">播放器</string>
     <string name="settings_playback_page_player_description">預設播放器與播放引擎</string>
     <string name="settings_playback_page_stream_selection">串流選擇</string>

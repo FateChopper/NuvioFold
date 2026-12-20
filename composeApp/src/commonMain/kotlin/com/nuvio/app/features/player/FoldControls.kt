@@ -3,10 +3,10 @@ package com.nuvio.app.features.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -95,6 +94,8 @@ private val TileBorder = Color.White.copy(alpha = 0.06f)
 private val TileGap = 10.dp
 private val RowHeight = 60.dp
 private val SideTileWidth = 56.dp
+private val ActionTileMinWidth = 84.dp
+private val ActionTileHeight = 68.dp
 private const val DimmedAlpha = 0.02f
 
 @Composable
@@ -250,13 +251,14 @@ internal fun FoldControls(
                     modifier = Modifier.size(NuvioTokens.Icon.xl),
                 )
             }
+            val palette = MaterialTheme.themePalette
             Tile(
                 onClick = interact(onTogglePlayback),
                 modifier = Modifier.weight(1.4f).fillMaxHeight(),
-                accentFill = MaterialTheme.themePalette.accentBrush(),
+                background = palette.accentBrush(),
             ) {
                 if (playbackSnapshot.isLoading) {
-                    NuvioLoadingIndicator(color = Color.White, modifier = Modifier.size(NuvioTokens.Icon.xxl))
+                    NuvioLoadingIndicator(color = palette.onSecondary, modifier = Modifier.size(NuvioTokens.Icon.xxl))
                 } else {
                     Icon(
                         painter = appIconPainter(
@@ -265,7 +267,7 @@ internal fun FoldControls(
                         contentDescription = stringResource(
                             if (playbackSnapshot.isPlaying) Res.string.compose_action_pause else Res.string.detail_btn_play,
                         ),
-                        tint = Color.White,
+                        tint = palette.onSecondary,
                         modifier = Modifier.size(NuvioTokens.Icon.xxl),
                     )
                 }
@@ -310,13 +312,9 @@ internal fun FoldControls(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(TileGap),
-        ) {
-            actions.forEach { action ->
-                ActionTile(action = action, onClick = interact(action.onClick))
-            }
+        ActionTileGrid(actions = actions) { action ->
+            onInteraction()
+            action.onClick()
         }
     }
 }
@@ -326,14 +324,12 @@ private fun Tile(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     background: Brush = SolidColor(TileColor),
-    accentFill: Brush? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
             .clip(TileShape)
             .background(background)
-            .then(if (accentFill != null) Modifier.background(accentFill, alpha = 0.5f) else Modifier)
             .border(NuvioTokens.Border.thin, TileBorder, TileShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
@@ -405,9 +401,35 @@ private fun NowPlayingTile(
     }
 }
 
+/** Equal-width tiles in as few rows as fit, balanced so a short last row sits centred under the others. */
 @Composable
-private fun ActionTile(action: PlayerControlAction, onClick: () -> Unit) {
-    Tile(onClick = onClick, modifier = Modifier.width(92.dp).height(76.dp)) {
+private fun ActionTileGrid(actions: List<PlayerControlAction>, onClick: (PlayerControlAction) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = actionGridColumns(actions.size, maxWidth)
+        val tileWidth = (maxWidth - TileGap * (columns - 1)) / columns
+        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            actions.chunked(columns).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TileGap, Alignment.CenterHorizontally),
+                ) {
+                    row.forEach { action -> ActionTile(action, onClick = { onClick(action) }, Modifier.width(tileWidth)) }
+                }
+            }
+        }
+    }
+}
+
+internal fun actionGridColumns(count: Int, width: Dp): Int {
+    if (count <= 1) return 1
+    val perRow = ((width + TileGap) / (ActionTileMinWidth + TileGap)).toInt().coerceIn(1, count)
+    val rows = (count + perRow - 1) / perRow
+    return (count + rows - 1) / rows
+}
+
+@Composable
+private fun ActionTile(action: PlayerControlAction, onClick: () -> Unit, modifier: Modifier) {
+    Tile(onClick = onClick, modifier = modifier.height(ActionTileHeight)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (action.painter != null) {
                 Icon(action.painter, null, tint = Color.White, modifier = Modifier.size(NuvioTokens.Icon.md))
@@ -416,11 +438,11 @@ private fun ActionTile(action: PlayerControlAction, onClick: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = action.description,
+                text = action.label,
                 style = MaterialTheme.nuvioTypeScale.labelSm.copy(fontSize = 11.sp, lineHeight = 13.sp),
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 6.dp),
             )

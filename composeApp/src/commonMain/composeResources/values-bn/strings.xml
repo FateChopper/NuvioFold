@@ -2477,6 +2477,7 @@
     <string name="compose_settings_page_layout">লেআউট</string>
     <string name="compose_settings_root_layout_description">হোম, কার্ড, বিস্তারিত, স্ট্রিম এবং নেভিগেশন</string>
     <string name="compose_settings_root_about_description">অ্যাপ তথ্য, আপডেট এবং স্বীকৃতি</string>
+    <string name="compose_settings_root_about_description_no_updates">অ্যাপ তথ্য এবং স্বীকৃতি</string>
     <string name="settings_playback_page_player">প্লেয়ার</string>
     <string name="settings_playback_page_player_description">ডিফল্ট প্লেয়ার এবং প্লেব্যাক ইঞ্জিন</string>
     <string name="settings_playback_page_stream_selection">স্ট্রিম নির্বাচন</string>

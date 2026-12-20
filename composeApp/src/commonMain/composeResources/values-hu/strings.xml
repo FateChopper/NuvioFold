@@ -2621,6 +2621,7 @@
     <string name="compose_settings_page_layout">Elrendezés</string>
     <string name="compose_settings_root_layout_description">Kezdőlap, kártyák, adatlap, streamek és navigáció</string>
     <string name="compose_settings_root_about_description">Alkalmazásinformációk, frissítések és köszönetnyilvánítások</string>
+    <string name="compose_settings_root_about_description_no_updates">Alkalmazásinformációk és köszönetnyilvánítások</string>
     <string name="settings_playback_page_player">Lejátszó</string>
     <string name="settings_playback_page_player_description">Alapértelmezett lejátszó és lejátszómotor</string>
     <string name="settings_playback_page_stream_selection">Stream-választás</string>

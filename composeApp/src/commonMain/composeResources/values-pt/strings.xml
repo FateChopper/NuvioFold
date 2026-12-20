@@ -2550,6 +2550,7 @@
     <string name="compose_settings_page_layout">Layout</string>
     <string name="compose_settings_root_layout_description">Início, cartões, detalhes, fontes e navegação</string>
     <string name="compose_settings_root_about_description">Informações da aplicação, atualizações e agradecimentos</string>
+    <string name="compose_settings_root_about_description_no_updates">Informações da aplicação e agradecimentos</string>
     <string name="settings_playback_page_player">Leitor</string>
     <string name="settings_playback_page_player_description">Leitor predefinido e motor de reprodução</string>
     <string name="settings_playback_page_stream_selection">Seleção de fontes</string>

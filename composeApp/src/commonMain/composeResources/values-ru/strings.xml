@@ -2573,6 +2573,7 @@
     <string name="compose_settings_page_layout">Макет</string>
     <string name="compose_settings_root_layout_description">Главная, карточки, описание, потоки и навигация</string>
     <string name="compose_settings_root_about_description">О приложении, обновления и благодарности</string>
+    <string name="compose_settings_root_about_description_no_updates">О приложении и благодарности</string>
     <string name="settings_playback_page_player">Плеер</string>
     <string name="settings_playback_page_player_description">Плеер по умолчанию и движок воспроизведения</string>
     <string name="settings_playback_page_stream_selection">Выбор потока</string>

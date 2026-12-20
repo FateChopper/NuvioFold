@@ -2538,6 +2538,7 @@
     <string name="compose_settings_page_layout">Макет</string>
     <string name="compose_settings_root_layout_description">Головна, картки, опис, потоки та навігація</string>
     <string name="compose_settings_root_about_description">Інформація про додаток, оновлення та подяки</string>
+    <string name="compose_settings_root_about_description_no_updates">Інформація про додаток та подяки</string>
     <string name="settings_playback_page_player">Плеєр</string>
     <string name="settings_playback_page_player_description">Стандартний плеєр і рушій відтворення</string>
     <string name="settings_playback_page_stream_selection">Вибір потоку</string>

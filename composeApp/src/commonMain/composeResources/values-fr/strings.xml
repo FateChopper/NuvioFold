@@ -2621,6 +2621,7 @@
     <string name="compose_settings_page_layout">Disposition</string>
     <string name="compose_settings_root_layout_description">Accueil, cartes, détails, flux et navigation</string>
     <string name="compose_settings_root_about_description">Infos sur l’application, mises à jour et remerciements</string>
+    <string name="compose_settings_root_about_description_no_updates">Infos sur l’application et remerciements</string>
     <string name="settings_playback_page_player">Lecteur</string>
     <string name="settings_playback_page_player_description">Lecteur par défaut et moteur de lecture</string>
     <string name="settings_playback_page_stream_selection">Sélection du flux</string>

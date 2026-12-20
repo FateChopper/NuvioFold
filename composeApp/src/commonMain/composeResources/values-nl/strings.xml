@@ -2511,6 +2511,7 @@
     <string name="compose_settings_page_layout">Indeling</string>
     <string name="compose_settings_root_layout_description">Home, kaarten, detailpagina’s, streams en navigatie</string>
     <string name="compose_settings_root_about_description">App-informatie, updates en dankbetuigingen</string>
+    <string name="compose_settings_root_about_description_no_updates">App-informatie en dankbetuigingen</string>
     <string name="settings_playback_page_player">Speler</string>
     <string name="settings_playback_page_player_description">Standaardspeler en afspeelengine</string>
     <string name="settings_playback_page_stream_selection">Streamselectie</string>

@@ -16,7 +16,7 @@ private fun isEndedSeriesStatus(status: String?): Boolean {
 }
 
 /**
- * Compact release line under the details hero: movies → year only; TV → "2025 -" or "2021 - 2028".
+ * Compact release line under the details hero: movies → year only; TV → "2025–" or "2021–2028".
  */
 fun formatMetaReleaseLineForDetails(meta: MetaDetails): String? {
     val raw = meta.releaseInfo?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -28,8 +28,8 @@ fun formatMetaReleaseLineForDetails(meta: MetaDetails): String? {
     return when {
         isEndedSeriesStatus(meta.status) && endYear != null ->
             if (endYear == startYear) startYear.toString()
-            else "$startYear - $endYear"
+            else "$startYear–$endYear"
         isEndedSeriesStatus(meta.status) -> startYear.toString()
-        else -> "$startYear -"
+        else -> "$startYear–"
     }
 }
