@@ -15,6 +15,8 @@ internal object FoldOptions {
         private set
     var bottom by mutableStateOf(false)
         private set
+    var subtitles by mutableStateOf(false)
+        private set
     var solid by mutableStateOf(false)
         private set
     private var persist: (String, Boolean) -> Unit = { _, _ -> }
@@ -24,6 +26,7 @@ internal object FoldOptions {
         boost = read("boost", true)
         motion = read("motion", true)
         bottom = read("bottom", true)
+        subtitles = read("subtitles", false)
         solid = read("solid", false)
         available = true
     }
@@ -33,6 +36,7 @@ internal object FoldOptions {
             "boost" -> boost = value
             "motion" -> motion = value
             "bottom" -> bottom = value
+            "subtitles" -> subtitles = value
             "solid" -> solid = value
             else -> return
         }

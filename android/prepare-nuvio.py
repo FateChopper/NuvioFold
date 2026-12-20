@@ -34,5 +34,5 @@ edit('androidApp/build.gradle.kts','include("armeabi-v7a", "arm64-v8a", "x86", "
 
 edit('androidApp/build.gradle.kts','applicationId = "com.nuviofold.lab"', 'applicationId = "com.nuviofold.alpha2"')
 edit('androidApp/src/main/res/values/fold_lab_name.xml','Nuvio Fold Lab','Nuvio Fold Alpha 2')
-for step in ('motion_integration.py', 'fold_ui.py'):
+for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py'):
     run([sys.executable,str(here/step),str(root)],cwd=root,check=True)

@@ -67,6 +67,9 @@ PY
 fi
 unset publishable
 android_cmd logcat -c
+android_cmd shell settings put system screen_off_timeout 1800000
+android_cmd shell input keyevent KEYCODE_WAKEUP
+android_cmd shell wm dismiss-keyguard
 sleep 3
 android_cmd shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component" || echo "Checking activity state after start returned $?"
 sleep 3
@@ -76,6 +79,12 @@ if ! android_cmd shell pidof "$pkg" && ! android_cmd logcat -d -b crash | grep -
   android_cmd shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 || true
 fi
 for i in $(seq 1 14); do
+if test "$i" = 4; then
+  android_cmd shell dumpsys window | grep -E "mCurrentFocus=|mFocusedApp=" || true
+  android_cmd shell input keyevent KEYCODE_WAKEUP
+  android_cmd shell wm dismiss-keyguard
+  android_cmd shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component"
+fi
   sleep 4
   kill -0 "$emupid" || exit 72
   if ! android_cmd shell pidof "$pkg"; then

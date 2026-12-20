@@ -52,7 +52,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert any(n.startswith('lib/'+sys.argv[2]+'/') for n in z.namelist())
     markers=[os.environ[k].encode() for k in ('NUVIO_SUPABASE_URL','NUVIO_SUPABASE_ANON_KEY')]
     markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/FoldPostureKt;',
-                b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;']
+                b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;',b'TabletopSubtitlesKt;']
     for n in z.namelist():
         if n.startswith('classes') and n.endswith('.dex'):
             buf=z.read(n)
