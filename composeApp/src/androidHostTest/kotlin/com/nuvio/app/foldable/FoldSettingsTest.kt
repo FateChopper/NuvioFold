@@ -1,0 +1,59 @@
+package com.nuvio.app.foldable
+
+import android.app.Application
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.App
+import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
+import com.nuvio.app.foldable.screens.DeviceWindow
+import com.nuvio.app.foldable.screens.FoldDevice
+import com.nuvio.app.foldable.screens.FoldWindow
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import kotlin.math.abs
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [32], application = Application::class)
+class FoldSettingsTest {
+    @get:Rule
+    val publisher = WindowLayoutInfoPublisherRule()
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    /**
+     * A Z Fold inner screen in portrait split view: the rail leaves Settings only 585 dp, still a compact width.
+     * FoldCover is used only for its Posture.None, since a split-view window reports no folding feature.
+     */
+    @Test
+    fun settingsBesideTheRailUsesTwoPanesWithAlignedTitles() =
+        FoldWindow(compose, publisher, FoldDevice.FoldCover, DeviceWindow(673, 841, hinge = null)).use {
+            AndroidAppUpdaterPlatform.initialize(RuntimeEnvironment.getApplication())
+            it.show { App(bypassAppGate = true) }
+            it.advance(SETTLE_MS)
+            it.tap(PROFILE)
+            it.advance(SETTLE_MS)
+
+            val sidebarTitle = compose.onNodeWithText(SETTINGS).getBoundsInRoot()
+            val looks = compose.onAllNodesWithText(LOOK)
+            val paneTitle = List(looks.fetchSemanticsNodes().size) { index -> looks[index].getBoundsInRoot() }
+                .maxBy { bounds -> bounds.left }
+            assertTrue(paneTitle.left >= sidebarTitle.right, "Pane title must sit right of the sidebar")
+            assertTrue(abs((paneTitle.top - sidebarTitle.top).value) <= 2f, "Titles must share a top edge")
+        }
+
+    private companion object {
+        const val PROFILE = "Profile"
+        const val SETTINGS = "Settings"
+        const val LOOK = "Look"
+        const val SETTLE_MS = 2_000L
+    }
+}

@@ -24,6 +24,8 @@ import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerResizeMode
+import com.nuvio.app.features.settings.NavBarStyle
+import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.DetailRoute
@@ -81,6 +83,13 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
 
+    /** The classic (opaque) navigation style on windows that show the rail. */
+    @Test
+    fun homeClassicNav() = classicNav(screen = "home-classic")
+
+    @Test
+    fun settingsClassicNav() = classicNav(screen = "settings-classic", tab = "Profile")
+
     @Test
     fun player() = player(screen = "player", window = device.playerWindow)
 
@@ -91,17 +100,39 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         player(screen = "player-split", window = device.window)
     }
 
-    /** Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any. */
-    private fun app(screen: String, route: AppRoute = TabsRoute, tab: String? = null) = onDevice {
+    /**
+     * Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any.
+     * Repositories outlive a test, so the default [navBarStyle] is put back afterwards.
+     */
+    private fun app(
+        screen: String,
+        route: AppRoute = TabsRoute,
+        tab: String? = null,
+        navBarStyle: NavBarStyle = NavBarStyle.ADAPTIVE,
+    ) = onDevice {
         initializeAppPlatforms()
         installFixtureAddon()
-        show { App(initialRoute = route, bypassAppGate = true) }
-        advance(APP_SETTLE_MS)
-        tab?.let {
-            tap(it)
-            advance(TAB_SETTLE_MS)
+        ThemeSettingsRepository.setNavBarStyle(navBarStyle)
+        try {
+            show { App(initialRoute = route, bypassAppGate = true) }
+            advance(APP_SETTLE_MS)
+            tab?.let {
+                tap(it)
+                advance(TAB_SETTLE_MS)
+            }
+            capture(screen)
+        } finally {
+            ThemeSettingsRepository.setNavBarStyle(NavBarStyle.ADAPTIVE)
         }
-        capture(screen)
+    }
+
+    /**
+     * Narrow windows are skipped: the classic bottom bar aborts the test JVM under Robolectric native graphics
+     * (JniConstants "Class not found: java/nio/...Buffer"), and it is upstream code that the rail does not change.
+     */
+    private fun classicNav(screen: String, tab: String? = null) {
+        assumeTrue("$device shows the bottom bar, not the rail", device.widthDp >= RAIL_MIN_WIDTH_DP)
+        app(screen = screen, tab = tab, navBarStyle = NavBarStyle.CLASSIC)
     }
 
     private fun player(screen: String, window: DeviceWindow) = onDevice(window) {
@@ -116,6 +147,7 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     companion object {
         private const val APP_SETTLE_MS = 4_000L
         private const val TAB_SETTLE_MS = 2_000L
+        private const val RAIL_MIN_WIDTH_DP = 600
 
         @JvmStatic
         @Parameters(name = "{0}")

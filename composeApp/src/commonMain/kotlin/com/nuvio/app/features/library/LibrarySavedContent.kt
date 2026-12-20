@@ -27,6 +27,7 @@ import com.nuvio.app.core.ui.NuvioDropdownOption
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
+import com.nuvio.app.foldable.FoldGridState
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -183,6 +184,7 @@ internal fun LibrarySavedControls(
 internal fun LazyListScope.libraryVerticalContent(
     projection: LibraryVerticalProjection,
     columns: Int,
+    gridState: FoldGridState,
     watchedKeys: Set<String>,
     fullyWatchedSeriesKeys: Set<String>,
     posterPattern: String,
@@ -207,6 +209,7 @@ internal fun LazyListScope.libraryVerticalContent(
             PosterGridRow(
                 items = resolvedItems,
                 columns = columns,
+                gridState = gridState,
                 modifier = libraryContentTransitionModifier()
                     .padding(horizontal = 16.dp),
                 watchedKeys = watchedKeys,
@@ -224,13 +227,14 @@ internal fun LazyListScope.libraryVerticalContent(
     }
 }
 
-internal fun LazyListScope.libraryVerticalSkeletonItems(columns: Int) {
+internal fun LazyListScope.libraryVerticalSkeletonItems(columns: Int, gridState: FoldGridState) {
     items(
         count = 2,
         key = { index -> "library-vertical-skeleton:$index" },
     ) {
         PosterGridSkeletonRow(
             columns = columns,
+            gridState = gridState,
             modifier = libraryContentTransitionModifier()
                 .padding(horizontal = 16.dp),
         )

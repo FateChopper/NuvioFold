@@ -93,6 +93,8 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.rememberFoldGridState
 import com.nuvio.app.core.poster.CustomPosterScreen
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.withCustomPosterUrl
@@ -314,7 +316,9 @@ fun LibraryScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val gridColumns = remember(maxWidth) { posterGridColumnCountForWidth(maxWidth) }
+        val splitByHinge = hasVerticalHinge()
+        val gridColumns = remember(maxWidth, splitByHinge) { posterGridColumnCountForWidth(maxWidth, splitByHinge) }
+        val gridState = rememberFoldGridState()
 
         NuvioScreen(
             modifier = Modifier.fillMaxSize(),
@@ -457,7 +461,7 @@ fun LibraryScreen(
                 when {
                     !uiState.isLoaded || (uiState.isLoading && uiState.sections.isEmpty()) -> {
                         if (displaySettings.layoutMode == LibraryLayoutMode.VERTICAL) {
-                            libraryVerticalSkeletonItems(gridColumns)
+                            libraryVerticalSkeletonItems(gridColumns, gridState)
                         } else {
                             items(3) {
                                 HomeSkeletonRow(
@@ -548,6 +552,7 @@ fun LibraryScreen(
                             LibraryLayoutMode.VERTICAL -> libraryVerticalContent(
                                 projection = verticalProjection,
                                 columns = gridColumns,
+                                gridState = gridState,
                                 watchedKeys = watchedUiState.watchedKeys,
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 posterPattern = effectivePosterPattern,

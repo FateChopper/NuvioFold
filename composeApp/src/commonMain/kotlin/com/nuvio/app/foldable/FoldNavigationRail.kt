@@ -44,9 +44,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -107,6 +104,7 @@ internal fun FoldNavigationRail(
     Box(
         modifier = modifier
             .fillMaxHeight()
+            .then(if (classic) Modifier.background(MaterialTheme.nuvio.colors.background) else Modifier)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
             .width(RailWidth),
     ) {
@@ -192,12 +190,7 @@ private fun RailItem(item: FloatingNavigationItem) {
         modifier = Modifier
             .size(CapsuleWidth, ItemHeight)
             .selectable(selected = item.selected, role = Role.Tab, onClick = item.onClick)
-            .clearAndSetSemantics {
-                role = Role.Tab
-                selected = item.selected
-                contentDescription = item.label
-                onClick { item.onClick(); true }
-            },
+            .clearAndSetSemantics { contentDescription = item.label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

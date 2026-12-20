@@ -96,6 +96,7 @@
     <string name="compose_settings_page_layout">அமைப்பு</string>
     <string name="compose_settings_root_layout_description">முகப்பு, அட்டைகள், விவரங்கள், ஸ்ட்ரீம்கள் மற்றும் வழிசெலுத்தல்</string>
     <string name="compose_settings_root_about_description">பயன்பாட்டுத் தகவல், புதுப்பிப்புகள் மற்றும் நன்றியுரைகள்</string>
+    <string name="compose_settings_root_about_description_no_updates">பயன்பாட்டுத் தகவல் மற்றும் நன்றியுரைகள்</string>
     <string name="settings_playback_page_player">பிளேயர்</string>
     <string name="settings_playback_page_player_description">இயல்புநிலை பிளேயர் மற்றும் பிளேபேக் இயந்திரம்</string>
     <string name="settings_playback_page_stream_selection">ஸ்ட்ரீம் தேர்வு</string>

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -91,7 +92,6 @@ import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import com.nuvio.app.core.ui.ArtworkBackdrop
-import com.nuvio.app.core.ui.LocalOnBackdrop
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.verticalBarWidth
@@ -102,11 +102,14 @@ import com.nuvio.app.core.ui.PosterZoomAnchorHolder
 import com.nuvio.app.core.ui.PosterZoomOverlayAction
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.TrackingListPickerDialog
+import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.rememberArtworkBackdrop
 import com.nuvio.app.core.ui.rememberHeroStretchState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import com.nuvio.app.foldable.DetailsHeroPaneFraction
+import com.nuvio.app.foldable.FoldDetailsLayout
 import com.nuvio.app.features.details.components.DetailActions
 import com.nuvio.app.features.details.components.CommentDetailSheet
 import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
@@ -1090,6 +1093,8 @@ fun MetaDetailsScreen(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val colorScheme = MaterialTheme.colorScheme
                     val useTabletLayout = minOf(maxWidth, maxHeight) >= 600.dp
+                    // On tablets the hero stays in its own pane, so it never collapses into the floating header.
+                    val heroCollapsed = if (useTabletLayout) HeroNeverCollapsed else isHeroCollapsed
                     val sectionSettings = if (useTabletLayout) {
                         metaScreenSettingsUiState.copy(
                             items = metaScreenSettingsUiState.items.filterNot { it.key in tabletHeroSectionKeys },
@@ -1205,7 +1210,7 @@ fun MetaDetailsScreen(
                         heroTrailerSourceUrl != null &&
                             selectedTrailer == null &&
                             !isLeavingDetails &&
-                            !isHeroCollapsed.value
+                            !heroCollapsed.value
                     }
                     val onBackdropLoaded: (Painter, ImageBitmap?) -> Unit = { painter, imageBitmap ->
                         dominantBackdropPainter = painter
@@ -1224,6 +1229,47 @@ fun MetaDetailsScreen(
                         metaScreenSettingsUiState.items.any { it.key == key && it.enabled }
                     }
 
+                    val heroPaneFallbackWidth = maxWidth * DetailsHeroPaneFraction
+                    val tabletHero: (@Composable () -> Unit)? = if (useTabletLayout) {
+                        {
+                            TabletDetailHero(
+                                meta = meta,
+                                showOverview = isSectionEnabled(MetaScreenSectionKey.OVERVIEW),
+                                showOverallRatings = metaScreenSettingsUiState.showOverallRatings,
+                                isMdbListActive = mdbListSettings.isActive,
+                                ratingOrder = mdbListSettings.ratingOrder,
+                                horizontalPadding = contentHorizontalPadding,
+                                heroTrailerSourceUrl = heroTrailerSourceUrl,
+                                heroTrailerReady = heroTrailerReady,
+                                heroTrailerMuted = heroTrailerMuted,
+                                onHeroTrailerMuteToggle = HeroTrailerAudioState::toggleMuted,
+                                modifier = Modifier.heightIn(min = screenHeight),
+                                actions = if (isSectionEnabled(MetaScreenSectionKey.ACTIONS)) {
+                                    {
+                                        DetailActions(
+                                            playLabel = playButtonLabel,
+                                            playEnabled = isPrimaryPlayEnabled,
+                                            isSaved = isSaved,
+                                            isWatched = isWatched,
+                                            isTablet = true,
+                                            shuffleEnabled = shuffleSettings.enabled,
+                                            onPlayClick = onPrimaryPlayClick,
+                                            onPlayLongClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
+                                            onShuffleClick = onShuffleClick,
+                                            onWatchedClick = toggleWatched,
+                                            onSaveClick = toggleSaved,
+                                            onSaveLongClick = openLibraryListPicker,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    } else {
+                        null
+                    }
+
                     Box(modifier = Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().detailsContentReveal(metaScreenSettingsUiState.posterTransitionEnabled)) {
                             if (useTabletLayout) {
@@ -1231,8 +1277,6 @@ fun MetaDetailsScreen(
                                     meta = meta,
                                     cinematic = cinematicBackground,
                                     backdropImage = cinematicBackdrop,
-                                    scrollOffsetPx = detailScrollOffsetPx,
-                                    heroHeightPx = { heroHeightPx.intValue },
                                     heroTrailerSourceUrl = heroTrailerSourceUrl,
                                     heroTrailerSourceAudioUrl = heroTrailerSourceAudioUrl,
                                     heroTrailerReady = heroTrailerReady,
@@ -1256,7 +1300,11 @@ fun MetaDetailsScreen(
                                     )
                                 }
                             }
-                            CompositionLocalProvider(LocalOnBackdrop provides backgroundMode.usesBackdropBackground) {
+                            FoldDetailsLayout(
+                                onBackdrop = backgroundMode.usesBackdropBackground,
+                                hero = tabletHero,
+                                fallbackStartWidth = heroPaneFallbackWidth,
+                            ) {
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier
@@ -1267,39 +1315,8 @@ fun MetaDetailsScreen(
                                 ) {
                                     item(key = "detail-hero") {
                                         if (useTabletLayout) {
-                                            TabletDetailHero(
-                                                meta = meta,
-                                                showOverview = isSectionEnabled(MetaScreenSectionKey.OVERVIEW),
-                                                showOverallRatings = metaScreenSettingsUiState.showOverallRatings,
-                                                isMdbListActive = mdbListSettings.isActive,
-                                                ratingOrder = mdbListSettings.ratingOrder,
-                                                horizontalPadding = contentHorizontalPadding,
-                                                heroTrailerSourceUrl = heroTrailerSourceUrl,
-                                                heroTrailerReady = heroTrailerReady,
-                                                heroTrailerMuted = heroTrailerMuted,
-                                                onHeroTrailerMuteToggle = HeroTrailerAudioState::toggleMuted,
-                                                onHeightChanged = { heroHeightPx.intValue = it },
-                                                actions = if (isSectionEnabled(MetaScreenSectionKey.ACTIONS)) {
-                                                    {
-                                                        DetailActions(
-                                                            playLabel = playButtonLabel,
-                                                            playEnabled = isPrimaryPlayEnabled,
-                                                            isSaved = isSaved,
-                                                            isWatched = isWatched,
-                                                            isTablet = true,
-                                                            shuffleEnabled = shuffleSettings.enabled,
-                                                            onPlayClick = onPrimaryPlayClick,
-                                                            onPlayLongClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
-                                                            onShuffleClick = onShuffleClick,
-                                                            onWatchedClick = toggleWatched,
-                                                            onSaveClick = toggleSaved,
-                                                            onSaveLongClick = openLibraryListPicker,
-                                                        )
-                                                    }
-                                                } else {
-                                                    null
-                                                },
-                                            )
+                                            // The hero sits in the start pane; this item keeps the indices the episode focus counts on.
+                                            Spacer(modifier = Modifier.height(screenTopInset + NuvioTokens.Space.s16))
                                         } else {
                                             DetailHero(
                                                 meta = meta,
@@ -1450,7 +1467,7 @@ fun MetaDetailsScreen(
                         DetailHeaderOverlay(
                             meta = meta,
                             isSaved = isSaved,
-                            isHeroCollapsed = isHeroCollapsed,
+                            isHeroCollapsed = heroCollapsed,
                             backgroundColor = dominantBackdropColor.takeIf { dominantColorEnabled },
                             headerBackground = if (cinematicBackground) {
                                 {
@@ -2681,6 +2698,10 @@ private fun TabbedSectionGroup(
             content(activeKey)
         }
     }
+}
+
+private val HeroNeverCollapsed: State<Boolean> = object : State<Boolean> {
+    override val value = false
 }
 
 private val tabletHeroSectionKeys = setOf(

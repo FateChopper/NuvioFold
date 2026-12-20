@@ -393,7 +393,7 @@ fun SettingsScreen(
 
         if (isSelectedTab || page == SettingsPage.Root) {
             pageStateHolder.SaveableStateProvider("content") {
-                if (FoldWidthClass.of(maxWidth) != FoldWidthClass.Compact) {
+                if (LocalFoldNavigationRailShown.current || FoldWidthClass.of(maxWidth) != FoldWidthClass.Compact) {
                     TabletSettingsScreen(
                         page = page,
                         scrollToTopRequests = scrollToTopRequests,
@@ -956,9 +956,9 @@ private fun TabletSettingsScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
                             .padding(bottom = 20.dp),
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
