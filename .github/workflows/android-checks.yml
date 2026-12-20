@@ -4,7 +4,7 @@ on:
     inputs:
       android_run:
         type: string
-        description: Android run from this branch with a successful APK build
+        description: Nuvio Fold Android run with a successful APK build
         required: false
   push:
     paths:
@@ -14,6 +14,9 @@ on:
       - 'android/FoldEffects.kt'
       - 'android/EffectsPolicy.kt'
       - 'tools/check_motion.sh'
+      - 'tools/test_signing.sh'
+      - 'android/OfflineSigner.java'
+      - 'android/offline-sign.sh'
       - 'android/AdaptiveRefresh.kt'
       - 'android/research-feature.patch'
       - 'android/feature_check.py'
@@ -27,6 +30,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check external signing and reject a wrong signature
+        run: bash tools/test_signing.sh
       - name: Exercise adaptive display modes and release conditions
         run: bash tools/check_motion.sh
       - name: Exercise episode queries and filters
