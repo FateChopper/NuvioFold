@@ -1,0 +1,25 @@
+name: Motion and episode tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-checks.yml'
+      - 'tools/RefreshTest.kt'
+      - 'tools/check_motion.sh'
+      - 'android/AdaptiveRefresh.kt'
+      - 'android/research-feature.patch'
+      - 'android/feature_check.py'
+permissions:
+  contents: read
+jobs:
+  kotlin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exercise adaptive display modes and release conditions
+        run: bash tools/check_motion.sh
+      - name: Exercise episode queries and filters
+        run: python3 android/feature_check.py

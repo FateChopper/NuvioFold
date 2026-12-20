@@ -1,0 +1,59 @@
+name: Publish verified Android alpha
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Nuvio Mobile Android run ID
+        type: string
+        required: true
+      apk_sha:
+        description: ARM64 APK SHA-256 from that run
+        type: string
+        required: true
+      cert_sha:
+        description: Signing certificate SHA-256 from that run
+        type: string
+        required: true
+      publish:
+        description: Publish after verifying the signed build and all three draft files
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: publish-android-alpha
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main' && github.repository == 'FateChopper/NuvioFold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      BUILD_RUN: ${{ inputs.run_id }}
+      APK_SHA: ${{ inputs.apk_sha }}
+      CERT_SHA: ${{ inputs.cert_sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check workflow identity and Android test results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/publish_alpha.py --origin
+      - uses: actions/download-artifact@v7
+        with:
+          name: mobile-client
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify installer, source and release attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          export PATH="$tools:$PATH"
+          args=()
+          if test "$PUBLISH" = true; then args+=(--publish); fi
+          python3 tools/publish_alpha.py "${args[@]}"
