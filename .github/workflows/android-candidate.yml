@@ -2,7 +2,7 @@ name: Verify signed Android candidate
 on:
   push:
     branches: [alpha-5]
-    paths: ['tools/signed-build.json', '.github/workflows/android-candidate.yml']
+    paths: ['tools/signed-build.json']
 permissions:
   actions: read
   contents: read
