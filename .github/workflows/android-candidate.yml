@@ -49,22 +49,47 @@ jobs:
           complete(folder, origin())
           inspect(folder, prior())
           PY
+      - name: Preserve the tested inputs for later offline promotion
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-android-inputs
+          path: |
+            output/arm64.unsigned
+            output/NuvioFold-Mobile-source.zip
+            tools/signed-build.json
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
       - name: Store standalone APK for testing without tagging a release
         uses: actions/upload-artifact@v7
         with:
           path: output/NuvioFold-*-arm64-v8a.apk
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
       - uses: actions/upload-artifact@v7
         with:
           path: output/NuvioFold-Mobile-source.zip
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
       - uses: actions/upload-artifact@v7
         with:
           path: output/*.apk.sha256
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
+      - name: Fetch the emulator checks for the exact tested build
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          name: mobile-screen
+          path: screens
+      - name: Preserve the emulator screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-screen
+          path: screens/*.png
+          if-no-files-found: error
+          retention-days: 90
