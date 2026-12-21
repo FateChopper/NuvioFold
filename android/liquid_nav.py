@@ -372,7 +372,7 @@ nav = once(nav, 'import com.nuvio.app.core.ui.jelly.jellyPillPath',
 nav = once(nav, '    val motion = remember(items.size, isRtl) { JellyMotion(visualSelectedIndex, items.size) }',
            '''    // Compose handles the system duration scale for standard transitions.
     // The custom spring uses frame timestamps, so opt it out explicitly too.
-    val animated = FoldOptions.motion && (android.os.Build.VERSION.SDK_INT < 26 ||
+    val animated = FoldOptions.animateTabs && (android.os.Build.VERSION.SDK_INT < 26 ||
         android.animation.ValueAnimator.areAnimatorsEnabled())
     val motion = remember(items.size, isRtl, animated) {
         JellyMotion(visualSelectedIndex, items.size, animated)
@@ -402,5 +402,51 @@ nav = once(nav, 'jellyPillPath(motion.frame, items.size)',
 nav = once(nav, '                                            accentColor.copy(alpha = accentColor.alpha * glowStrength),',
            '''                                            lens,
                                             glowStrength,''')
+# A single, unmasked row for the low-cost mode. Keep the same input and
+# accessibility targets as the glass dock, including visual RTL indices.
+nav = once(nav, '    val solid = FoldOptions.useSolidBar', '''    val simple = FoldOptions.simpleDock
+    val solid = FoldOptions.opaqueDock''')
+nav = once(nav, 'targetValue = scrollState?.labelVisibility ?: 1f,',
+           'targetValue = if (simple) 1f else scrollState?.labelVisibility ?: 1f,')
+nav = once(nav, '    val currentItems by rememberUpdatedState(items)', '''    // onSizeChanged may not fire when a policy change replaces the spring.
+    val measured = remember { intArrayOf(0, 0) }
+    val currentItems by rememberUpdatedState(items)''')
+nav = once(nav, '    LaunchedEffect(motion, visualSelectedIndex) {', '''    LaunchedEffect(motion, density, items.size) {
+        if (measured[0] > 0) motion.resize(measured[0] / density.density, measured[1] / density.density, items.size)
+    }
+    LaunchedEffect(motion, visualSelectedIndex) {''')
+nav = once(nav, '                    motion.resize(it.width', '''                    measured[0] = it.width
+                    measured[1] = it.height
+                    motion.resize(it.width''')
+anchor = '            Box(\n                modifier = Modifier\n                    .matchParentSize()\n                    .graphicsLayer {'
+nav = once(nav, anchor, '''            if (simple) {
+                val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+                val highlight = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                val mark = MaterialTheme.colorScheme.primary
+                Box(Modifier.matchParentSize()
+                    .background(surface, RoundedCornerShape(50))
+                    .drawWithContent {
+                        if (selectedIndex >= 0) {
+                            val gap = 4.dp.toPx()
+                            val cell = (size.width - gap * 2).coerceAtLeast(0f) / items.size
+                            val height = (size.height - gap * 2).coerceAtLeast(0f)
+                            val x = gap + cell * motion.frame.position
+                            drawRoundRect(highlight, androidx.compose.ui.geometry.Offset(x, gap),
+                                androidx.compose.ui.geometry.Size(cell, height),
+                                androidx.compose.ui.geometry.CornerRadius(height / 2f))
+                            val width = minOf(16.dp.toPx(), cell / 2f)
+                            drawRoundRect(mark, androidx.compose.ui.geometry.Offset(x + (cell - width) / 2f, gap),
+                                androidx.compose.ui.geometry.Size(width, 2.dp.toPx()),
+                                androidx.compose.ui.geometry.CornerRadius(1.dp.toPx()))
+                        }
+                        drawContent()
+                    }) {
+                    JellyTabRow(
+                        items, labelHeight, labelFraction, motion, active = false,
+                        iconSize = iconSize, compactSize = compactSize, modifier = Modifier.matchParentSize(),
+                    )
+                    JellyTabTargets(items, labelHeight, labelFraction, motion, compactSize, Modifier.matchParentSize())
+                }
+            } else ''' + anchor.lstrip())
 for path, source in ((shader, shader_src), (surface, surface_src), (pill, pill_src), (spring, motion), (dock, nav)):
     path.write_text(source)

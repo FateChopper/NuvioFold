@@ -34,7 +34,7 @@ fun main() {
         return GitHubReleaseDto(tagName = tag, prerelease = "-" in tag,
             assets = listOf(GitHubAssetDto(file, url, size=9216L, state="uploaded")))
     }
-    val tags = listOf("1.2.0-alpha.3", "1.2.0-alpha.4", "1.2.0-alpha.10", "1.2.0-beta.1", "1.2.0", "1.2.1-alpha.1")
+    val tags = listOf("1.2.0-alpha.3", "1.2.0-alpha.4", "1.2.0-alpha.5", "1.2.0-alpha.10", "1.2.0-beta.1", "1.2.0", "1.2.1-alpha.1")
     for ((a, b) in tags.zipWithNext()) {
         check(VersionUtils.isRemoteNewer(b, a))
         check(!VersionUtils.isRemoteNewer(a, b) && !VersionUtils.isRemoteNewer(b, b))
