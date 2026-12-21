@@ -18,7 +18,14 @@ def harness(load):
         source = load(file)
         anchor = "snapshotFlow {\n                val layoutInfo = " + state + ".layoutInfo"
         parts.append(between(source, anchor, "\n            }\n            .filter").split(".layoutInfo\n", 1)[1])
-    return """
+    panel = load("player/FoldControls.kt")
+    moments = between(panel, "private data class FoldMoments(", "@Composable")
+    assert "duration > 0L && !partyActive" in panel
+    assert "remember(title, seasonNumber, episodeNumber, episodeTitle)" in panel
+    grid = load("home/components/PosterGrid.kt")
+    actual = between(grid, "internal fun foldPosterColumns(", "@Composable")
+    roomy = between(grid, "return if (com.nuvio.app.FoldOptions.roomy)", "\n}").replace("com.nuvio.app.FoldOptions.roomy", "enabled")
+    return moments + actual + "private fun columns(normal: Int, enabled: Boolean): Int { " + roomy + " }\n" + """
 private enum class Kind { Movie, Show, Music }
 private data class FileEntry(val name: String)
 private data class Entry(val stableKey: String, val name: String, val type: Kind,
@@ -38,6 +45,27 @@ private fun applyFilters(uiState: State, selectedProviderId: String?, selectedTy
     return filteredItems to selectedItem
 }
 fun main() {
+    val initial = FoldMoments()
+    check(initial.save(1000L, 0L) === initial)
+    val saved = initial.save(9000L, 20000L).save(1000L, 20000L)
+    check(saved.save(1999L, 20000L) === saved)
+    val full = saved.save(2000L, 20000L).save(999999L, 20000L)
+    check(full.marks == listOf(1000L, 2000L, 9000L, 19999L))
+    check(full.save(12000L, 20000L) === full)
+    check(full.remove(9000L).save(-5L,20000L).marks == listOf(0L,1000L,2000L,19999L))
+    for (duration in listOf(1L, 999L, 5000L, 3600000L, Long.MAX_VALUE))
+        for (position in listOf(-1L, 0L, 1L, duration/2, duration))
+            for (delta in listOf(Long.MIN_VALUE, -5000L, 0L, 30000L, Long.MAX_VALUE))
+                check(saved.target(position, delta, duration) in 0L until duration)
+    check(saved.target(20000L, -5000L, 50000L) == 15000L)
+    check(saved.target(20000L, 30000L, 40000L) == 39999L)
+    for (width in 240..2200 step 8) for (font in listOf(1f,1.5f,2f)) for (hidden in listOf(true,false)) {
+        val normal = foldPosterColumns(width.toFloat(),120,font,!hidden)
+        check(columns(normal,false)==normal)
+        check(columns(normal,true) in 1..normal)
+        if (normal>1) check(columns(normal,true)<normal)
+    }
+    println("Passed moment ordering, limits, removal, 125 seek bounds and 1476 poster layouts")
     val entries = List(2000) { n ->
         Entry("$n", "Title $n", if (n % 2 == 0) Kind.Movie else Kind.Show,
               if (n % 3 == 0) "A" else "B", listOf(FileEntry("clip-$n.mkv")))
