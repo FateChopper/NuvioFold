@@ -137,12 +137,32 @@ def panel_press(prefix):
 
 adb('shell','input','tap',w//2,h*3//4)
 sleep(.65)
+panel_press('Pause')
+def paused_time():
+    for _ in range(4):
+        labels=ui()
+        stamps=[s for s in labels if re.fullmatch(r'\d+:\d\d',s)]
+        if 'Play' in labels and stamps:
+            mins,secs=map(int, stamps[0].split(':'))
+            return mins*60+secs
+        sleep(.6)
+    raise AssertionError("Expected paused player with elapsed time")
+saved=paused_time()
 panel_press('Open moments')
 panel_press('Save moment')
 frame('moments')
+panel_press('Replay five seconds')
+assert abs(paused_time()-(saved-5))<=1
+panel_press('Skip thirty seconds')
+after=paused_time()
+assert abs(after-(saved+25))<=1, (saved,after)
 panel_press('Play from moment')
+assert abs(paused_time()-saved)<=1
 panel_press('Return to previous position')
+assert abs(paused_time()-after)<=1
 panel_press('Edit moments')
 panel_press('Remove moment')
+assert 'Moments   0/4' in ui()
 panel_press('Back to controls')
-print('Verified open, save, recall, return, remove and close on the real player.')
+assert 'Open moments' in ui()
+print('Verified exact replay, skip, save, recall, return, remove and close on the real player.')
