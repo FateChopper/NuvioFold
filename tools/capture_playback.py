@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Capture unaltered Android frames. Assert advancing video and moving subtitles."""
 import io
+import re
 from pathlib import Path
 from subprocess import check_output
 from time import sleep
@@ -26,12 +27,21 @@ def frame(name):
           'panel illumination',round(ImageStat.Stat(panel).mean[0],2))
     return im, upper
 
-def ui():
+def ui(settle=False):
     try:
         adb('shell','uiautomator','dump','/sdcard/player.xml')
         root=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
         labels=[n.get(k) for n in root.iter() for k in ('text','content-desc') if n.get(k)]
         print('Visible player labels', [s[:62] for s in labels][:26])
+        # A fresh emulator can still be handling the initial display resize.
+        # Only dismiss the Android launcher dialog on this disposable test device.
+        if settle and any("Quickstep isn" in label for label in labels):
+            for n in root.iter():
+                if n.get("text") == "Close app" and n.get("package") == "android":
+                    x,y,r,b=map(int,re.findall(r"\d+",n.get("bounds")))
+                    adb("shell","input","tap",(x+r)//2,(y+b)//2)
+                    sleep(4)
+                    return ui()
         return labels
     except Exception as exc:
         print('Accessibility tree unavailable', type(exc).__name__)
@@ -39,10 +49,11 @@ def ui():
 
 # The very first launch may include shader and decoder initialization.
 sleep(10)
+ui(settle=True)
 early,_ = frame('initial')
 sleep(6)
+labels=ui(settle=True)
 before,scene1 = frame('before-wake')
-labels=ui()
 assert adb('shell','pidof','com.nuviofold.mobile').strip()
 w,h=before.size
 adb('shell','input','tap',w//2,h*3//4)

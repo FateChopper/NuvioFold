@@ -26,7 +26,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends python3-pil
           bash tools/preview_runner.sh
-          sed -i 's/FOLD_TEST_GPU=swiftshader bash/FOLD_TEST_GPU=off bash/' android/preview-run.sh
       - name: Record real player UI at a simulated horizontal hinge
         run: |
           export ANDROID_USER_HOME="$HOME/.android"
@@ -44,3 +43,38 @@ jobs:
           path: output/*.png
           retention-days: 3
           if-no-files-found: error
+  frames:
+    needs: playback
+    if: always() && github.repository == 'FateChopper/NuvioFold'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: playback-screens
+          github-token: ${{ github.token }}
+          path: screenshots
+      - name: Check and read original PNG frames without updating any Git ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, struct, subprocess
+          from pathlib import Path
+          for name in ('controls','captions','second-wake','after-dim'):
+              data = Path('screenshots',name+'.png').read_bytes()
+              assert data[:8] == b'\x89PNG\r\n\x1a\n'
+              assert struct.unpack('>II',data[16:24]) == (1280,1304)
+              assert len(data)<4000000
+              print('PNG', name,len(data),hashlib.sha256(data).hexdigest())
+              for i in range(0,len(data),420000):
+                  block = data[i:i+420000]
+                  request = dict(encoding='base64',content=base64.b64encode(block).decode())
+                  response = subprocess.check_output(['gh','api','repos/FateChopper/NuvioFold/git/blobs','--method','POST','--input','-'],input=json.dumps(request).encode())
+                  sha = json.loads(response)['sha']
+                  assert sha == hashlib.sha1(b'blob %d\0' % len(block)+block).hexdigest()
+                  print('FRAME',name,i,sha)
+          PY
