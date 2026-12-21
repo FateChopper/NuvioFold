@@ -220,11 +220,24 @@ m,s=map(int,stamp.split(':'))
 elapsed=monotonic()-started
 position=m*60+s
 assert mark-1<=position<=mark+elapsed+1 and position<forward-5, (mark,stamp,forward,elapsed)
-# Keep the controls awake without toggling playback while reading the tree.
-wake_panel()
-sleep(1.1)
-adb('shell','input','tap',*transport)
-sleep(.55)
+# A faded control consumes the first touch as a wake gesture. Recheck
+# actual playback state before retrying so we never resume a paused film.
+sleep(1.12)
+for _ in range(3):
+    wake_panel()
+    sleep(.3)
+    adb('shell','input','tap',*transport)
+    sleep(.75)
+    state=ui()
+    if 'Play' in state:
+        break
+    if 'Pause' not in state:
+        wake_panel()
+        sleep(.5)
+        state=ui()
+        if 'Play' in state:
+            break
+        assert 'Pause' in state, state
 stopped=paused_time()
 elapsed=monotonic()-started
 assert position<stopped<=mark+elapsed+2 and stopped<forward, (mark,position,stopped,elapsed)
