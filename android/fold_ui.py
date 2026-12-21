@@ -30,7 +30,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
                         title = "Smooth browsing",
-                        description = "Request up to 120 Hz for scrolling, navigation and animations. Respects your screen and battery settings.",
+                        description = "Use up to 120 Hz while browsing when your display and battery settings allow.",
                         checked = FoldOptions.boost,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("boost", it) },
@@ -51,15 +51,37 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("bottom", it) },
                     )
-                    SettingsGroupDivider(isTablet = isTablet)
+                }
+            }
+            SettingsSection(title = "Tabletop subtitles", isTablet = isTablet) {
+                SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
                         title = "Subtitles below the hinge",
-                        description = "Text subtitles fill the lower screen when controls dim. Tap to bring controls back. Image and native ASS subtitles stay on the video.",
+                        description = "Move text to the lower screen when controls fade. Image and native ASS subtitles stay on the video.",
                         checked = FoldOptions.subtitles,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("subtitles", it) },
                     )
                     SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Larger tabletop subtitles",
+                        description = "Enlarge text by up to a third. Long lines shrink to fit.",
+                        checked = FoldOptions.largeCaptions,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("largeCaptions", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Lower tabletop subtitles",
+                        description = "Place text closer to the bottom instead of the center.",
+                        checked = FoldOptions.lowCaptions,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("lowCaptions", it) },
+                    )
+                }
+            }
+            SettingsSection(title = "Glass & contrast", isTablet = isTablet) {
+                SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
                         title = "Solid navigation bar",
                         description = "Use opaque navigation and player controls without refraction.",
@@ -73,7 +95,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                         description = when {
                             FoldOptions.solid -> "Turn off the solid bar to use glass."
                             FoldOptions.reduced -> "Glass is paused to keep scrolling smooth."
-                            else -> "Bend light at the edges and keep the center clear. Turn off for the magnifying lens. Requires Android 13 or later."
+                            else -> "On Android 13+, bend light at the edges. Turn off to magnify the center."
                         },
                         checked = FoldOptions.clearRim,
                         enabled = !FoldOptions.solid,
@@ -84,27 +106,11 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsSwitchRow(
                         title = "Adaptive navigation effects",
                         description = if (FoldOptions.solid) "The solid bar is always on."
-                            else "Pause blur and glow in battery saver or after repeated stutters. Keeps your tab layout.",
+                            else "Pause blur and glow in battery saver or when scrolling stutters.",
                         checked = FoldOptions.automatic,
                         enabled = !FoldOptions.solid,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("automatic", it) },
-                    )
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsSwitchRow(
-                        title = "Larger tabletop subtitles",
-                        description = "Make text one third larger when the controls fade below the hinge. Long captions shrink to fit.",
-                        checked = FoldOptions.largeCaptions,
-                        isTablet = isTablet,
-                        onCheckedChange = { FoldOptions.change("largeCaptions", it) },
-                    )
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsSwitchRow(
-                        title = "Lower tabletop subtitles",
-                        description = "Move text lower in the bottom pane when the controls fade. Turn off to center it.",
-                        checked = FoldOptions.lowCaptions,
-                        isTablet = isTablet,
-                        onCheckedChange = { FoldOptions.change("lowCaptions", it) },
                     )
                 }
             }
@@ -133,7 +139,8 @@ edit(nav,'                            GlassBarSurface(hazeState, Modifier.matchP
                             } else {
                                 GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)
                             }''')
-edit(nav,'tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)','tween(210, easing = NuvioTokens.Motion.standard)')
+edit(nav,'tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.motion) 180 else 0, easing = NuvioTokens.Motion.standard)')
+edit(nav,'tween(420, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.motion) 240 else 0, easing = NuvioTokens.Motion.standard)')
 host=common/'RootTabHost.kt'
 edit(host,'package com.nuvio.app','''package com.nuvio.app
 
@@ -152,7 +159,7 @@ edit(host,'        SideEffect { visitedTabs += selectedTab }','''        val pre
         val arrival = remember(selectedTab) { Animatable(if (animate && hostActive) 0f else 1f) }
         LaunchedEffect(arrival, animate, hostActive) {
             if (!hostActive || !animate) arrival.snapTo(1f)
-            else if (arrival.value < 1f) arrival.animateTo(1f, tween(206, easing = FastOutSlowInEasing))
+            else if (arrival.value < 1f) arrival.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
         }
         SideEffect {
             visitedTabs += selectedTab
@@ -164,7 +171,7 @@ edit(host,'                            stateHolder = tabStateHolder,','''       
                                     val remaining = 1f - arrival.value
                                     // Keep the opaque pane on a translation-only layer.
                                     // A fractional alpha forces a full-screen offscreen pass.
-                                    translationX = sign * direction * 18.dp.toPx() * remaining
+                                    translationX = sign * direction * 12.dp.toPx() * remaining
                                 }
                             } else Modifier.graphicsLayer(),''')
 edit(host,'    stateHolder: SaveableStateHolder,','    stateHolder: SaveableStateHolder,\n    enterLayer: Modifier,')

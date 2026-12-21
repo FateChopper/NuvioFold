@@ -60,7 +60,7 @@ WIDE = """                Column(verticalArrangement = Arrangement.spacedBy(5.dp
                             text = resume.label(),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = layout.progressLabelSize,
+                                fontSize = if (layout.progressLabelSize.value < 12f) 12.sp else layout.progressLabelSize,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
@@ -72,7 +72,7 @@ WIDE = """                Column(verticalArrangement = Arrangement.spacedBy(5.dp
                                 text = "${continueWatchingProgressPercent(resume.fraction)}%",
                                 modifier = Modifier.padding(start = 6.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = layout.progressLabelSize,
+                                fontSize = if (layout.progressLabelSize.value < 12f) 12.sp else layout.progressLabelSize,
                                 maxLines = 1,
                             )
                         }
@@ -92,15 +92,15 @@ POSTER = """                Column(
                         .fillMaxWidth()
                         .padding(6.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xDC10131A))
-                        .padding(horizontal = 7.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                        .background(Color(0xED0F1219))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (item.seasonNumber != null && item.episodeNumber != null) {
                         Text(
                             text = localizedContinueWatchingMetaLine(item),
                             color = Color.White.copy(alpha = 0.80f),
-                            fontSize = layout.posterBadgeTextSize,
+                            fontSize = if (layout.posterBadgeTextSize.value < 12f) 12.sp else layout.posterBadgeTextSize,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -110,7 +110,7 @@ POSTER = """                Column(
                         text = resume.label(),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = layout.progressLabelSize,
+                        fontSize = if (layout.progressLabelSize.value < 12f) 12.sp else layout.progressLabelSize,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

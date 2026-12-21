@@ -151,7 +151,6 @@ find('Smooth browsing', scroll=True)
 find('Animate tab changes', scroll=True)
 find('Bottom navigation on wide screens', scroll=True)
 find('Subtitles below the hinge', scroll=True)
-find('Solid navigation bar', scroll=True)
 # Associate the switch with its row on this portrait emulator, then tap
 # the same label the user sees. Check both transitions and restore default.
 def setting_switch(title='Subtitles below the hinge'):
@@ -183,6 +182,9 @@ adb('shell','input','tap',*point)
 sleep(1)
 assert setting_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
+find('Larger tabletop subtitles', scroll=True)
+find('Lower tabletop subtitles', scroll=True)
+find('Solid navigation bar', scroll=True)
 for step, expected in enumerate(('true', 'false', 'true')):
     point, state = setting_switch('Clear rim')
     assert state == expected, ('Clear rim', state, expected)
@@ -192,8 +194,6 @@ for step, expected in enumerate(('true', 'false', 'true')):
     sleep(1)
 print('Clear rim default, lens selection and restore passed.', flush=True)
 find('Adaptive navigation effects', scroll=True)
-find('Larger tabletop subtitles', scroll=True)
-find('Lower tabletop subtitles', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
