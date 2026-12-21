@@ -166,3 +166,31 @@ assert 'Moments   0/4' in ui()
 panel_press('Back to controls')
 assert 'Open moments' in ui()
 print('Verified exact replay, skip, save, recall, return, remove and close on the real player.')
+
+# Recheck recall with the decoder running. Use the same button bounds after
+# wake rather than waiting for a screenshot between a UI dump and its tap.
+panel_press('Open moments')
+panel_press('Save moment')
+panel_press('Skip thirty seconds')
+forward=paused_time()
+assert forward > after + 10, (after,forward)
+labels=ui()
+nodes=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+def point_for(name):
+    node=next(n for n in nodes.iter('node') if n.get('content-desc','').startswith(name))
+    l,t,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
+    assert 0<=l<r<=w and h//2<=t<b<=h
+    return ((l+r)//2,(t+b)//2)
+scene=point_for('Play from moment')
+play=next(n for n in nodes.iter('node') if n.get('content-desc')=='Play')
+l,t,r,b=map(int,re.findall(r'-?\d+',play.get('bounds')))
+adb('shell','input','tap',(l+r)//2,(t+b)//2)
+sleep(1.2)
+adb('shell','input','tap',*scene)
+sleep(.8)
+labels=ui()
+assert 'Pause' in labels, labels
+stamp=next(s for s in labels if re.fullmatch(r'\d+:\d\d',s))
+m,s=map(int,stamp.split(':'))
+assert after-1<=m*60+s<forward-5, (after,stamp,forward)
+print('Verified moving-clock recall',forward,'to',stamp,'with playback still running')

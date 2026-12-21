@@ -26,7 +26,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends python3-pil
           bash tools/preview_runner.sh
           bash -n android/preview-run.sh
-      - name: Check exact paused positions before and after recall
+      - name: Verify paused and moving scene recall on the same APK
         run: |
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
