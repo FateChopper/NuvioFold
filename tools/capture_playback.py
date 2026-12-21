@@ -220,28 +220,24 @@ m,s=map(int,stamp.split(':'))
 elapsed=monotonic()-started
 position=m*60+s
 assert mark-1<=position<=mark+elapsed+1 and position<forward-5, (mark,stamp,forward,elapsed)
-# A faded control consumes the first touch as a wake gesture. Recheck
-# actual playback state before retrying so we never resume a paused film.
-sleep(1.12)
-for _ in range(3):
-    wake_panel()
-    sleep(.3)
-    adb('shell','input','tap',*transport)
-    sleep(.75)
-    state=ui()
-    if 'Play' in state:
+# Use the current Return bounds, since the row rearranges after a jump.
+# Leave playback running throughout. The first tap can wake a faded panel.
+nodes=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+back=point_for('Return to previous position')
+for attempt in range(3):
+    adb('shell','input','tap',*back)
+    jumped=monotonic()
+    sleep(1.1)
+    labels=ui()
+    if 'Pause' in labels and 'Return to previous position' not in labels:
         break
-    if 'Pause' not in state:
+    if 'Pause' not in labels:
         wake_panel()
         sleep(.5)
-        state=ui()
-        if 'Play' in state:
-            break
-        assert 'Pause' in state, state
-stopped=paused_time()
-elapsed=monotonic()-started
-assert position<stopped<=mark+elapsed+2 and stopped<forward, (mark,position,stopped,elapsed)
-panel_press('Return to previous position')
-restored=paused_time()
-assert forward-1<=restored<=forward+6, (forward,restored)
-print('Verified moving recall and return',forward,'to',stamp,'advanced to',stopped,'returned to',restored)
+assert 'Pause' in labels and 'Return to previous position' not in labels, labels
+restored_stamp=next(s for s in labels if re.fullmatch(r'\d+:\d\d',s))
+m,s=map(int,restored_stamp.split(':'))
+restored=m*60+s
+assert forward-1<=restored<=forward+monotonic()-jumped+5, (forward,restored)
+assert restored>position+10, (position,restored)
+print('Verified moving recall and return',forward,'to',stamp,'returned to',restored)
