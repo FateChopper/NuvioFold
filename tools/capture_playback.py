@@ -4,7 +4,7 @@ import io
 import re
 from pathlib import Path
 from subprocess import check_output
-from time import sleep
+from time import monotonic, sleep
 from xml.etree import ElementTree
 from PIL import Image, ImageChops, ImageStat
 
@@ -56,14 +56,20 @@ labels=ui(settle=True)
 before,scene1 = frame('before-wake')
 assert adb('shell','pidof','com.nuviofold.mobile').strip()
 w,h=before.size
-adb('shell','input','tap',w//2,h*3//4)
+
+def wake_panel():
+    # The center of the lower panel is the actual play/pause target when
+    # controls are already visible. Tap inside the empty 16 dp side gutter.
+    adb('shell','input','tap',8,h*3//4)
+
+wake_panel()
 sleep(1.0)
 controls,scene2=frame('controls')
 ui()
 sleep(7)
 dim,scene3=frame('captions')
 ui()
-adb('shell','input','tap',w//2,h*3//4)
+wake_panel()
 sleep(1.2)
 second,scene4=frame('second-wake')
 sleep(8)
@@ -93,7 +99,7 @@ def switches():
                 out[key]=((l+r)//2,(t+b)//2)
     return out
 
-adb('shell','input','tap',w//2,h*3//4)
+wake_panel()
 sleep(1)
 ui()
 buttons=switches()
@@ -115,7 +121,7 @@ assert enlarged>regular, 'Expanded caption was not enlarged'
 print('Verified both reading controls during local playback.')
 
 # Exercise the real panel after the legacy reading checks. Wake through the
-# top edge of the lower pane so a retry cannot inadvertently seek.
+# side gutter of the lower pane so a retry cannot inadvertently seek.
 def panel_press(prefix):
     for _ in range(5):
         labels=ui()
@@ -131,11 +137,12 @@ def panel_press(prefix):
                     sleep(.55)
                     print('Pressed',label)
                     return
-        adb('shell','input','tap',w//2,h*3//4)
+        if labels and not any(name in labels for name in ('Play', 'Pause', 'Playback position')):
+            wake_panel()
         sleep(.4)
     raise AssertionError('Missing moment control '+prefix)
 
-adb('shell','input','tap',w//2,h*3//4)
+wake_panel()
 sleep(.65)
 panel_press('Pause')
 def paused_time():
@@ -147,8 +154,22 @@ def paused_time():
             return mins*60+secs
         sleep(.6)
     raise AssertionError("Expected paused player with elapsed time")
-saved=paused_time()
+def reserve_headroom(limit):
+    # The bundled test movie ends at 144 s. Use real controls with the clock
+    # paused so slow runners cannot drift into the end-of-stream overlay.
+    current=paused_time()
+    for _ in range(12):
+        if current<=limit:
+            break
+        panel_press('Replay five seconds')
+        new=paused_time()
+        assert abs(new-(current-5))<=1, (current,new)
+        current=new
+    assert 5<=current<=limit, ('Insufficient clip headroom',current,limit)
+    return current
+
 panel_press('Open moments')
+saved=reserve_headroom(108)
 panel_press('Save moment')
 frame('moments')
 panel_press('Replay five seconds')
@@ -167,30 +188,47 @@ panel_press('Back to controls')
 assert 'Open moments' in ui()
 print('Verified exact replay, skip, save, recall, return, remove and close on the real player.')
 
-# Recheck recall with the decoder running. Use the same button bounds after
-# wake rather than waiting for a screenshot between a UI dump and its tap.
+# Capture bounds while paused. Avoid screenshots or tree dumps between
+# starting playback and tapping the mark, since the controls can fade.
 panel_press('Open moments')
+mark=reserve_headroom(85)
 panel_press('Save moment')
 panel_press('Skip thirty seconds')
 forward=paused_time()
-assert forward > after + 10, (after,forward)
+assert abs(forward-(mark+30))<=1, (mark,forward)
 labels=ui()
+assert 'Play' in labels, labels
 nodes=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
 def point_for(name):
-    node=next(n for n in nodes.iter('node') if n.get('content-desc','').startswith(name))
+    node=next(n for n in nodes.iter('node') if n.get('package')=='com.nuviofold.mobile'
+              and n.get('content-desc','')==name)
     l,t,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
     assert 0<=l<r<=w and h//2<=t<b<=h
     return ((l+r)//2,(t+b)//2)
-scene=point_for('Play from moment')
-play=next(n for n in nodes.iter('node') if n.get('content-desc')=='Play')
-l,t,r,b=map(int,re.findall(r'-?\d+',play.get('bounds')))
-adb('shell','input','tap',(l+r)//2,(t+b)//2)
+
+scene=point_for(next(s for s in labels if s.startswith('Play from moment ')))
+transport=point_for('Play')
+adb('shell','input','tap',*transport)
 sleep(1.2)
+started=monotonic()
 adb('shell','input','tap',*scene)
-sleep(.8)
+sleep(1.2)
 labels=ui()
-assert 'Pause' in labels, labels
+assert 'Pause' in labels and 'Return to previous position' in labels, labels
 stamp=next(s for s in labels if re.fullmatch(r'\d+:\d\d',s))
 m,s=map(int,stamp.split(':'))
-assert after-1<=m*60+s<forward-5, (after,stamp,forward)
-print('Verified moving-clock recall',forward,'to',stamp,'with playback still running')
+elapsed=monotonic()-started
+position=m*60+s
+assert mark-1<=position<=mark+elapsed+1 and position<forward-5, (mark,stamp,forward,elapsed)
+# Keep the controls awake without toggling playback while reading the tree.
+wake_panel()
+sleep(1.1)
+adb('shell','input','tap',*transport)
+sleep(.55)
+stopped=paused_time()
+elapsed=monotonic()-started
+assert position<stopped<=mark+elapsed+2 and stopped<forward, (mark,position,stopped,elapsed)
+panel_press('Return to previous position')
+restored=paused_time()
+assert forward-1<=restored<=forward+6, (forward,restored)
+print('Verified moving recall and return',forward,'to',stamp,'advanced to',stopped,'returned to',restored)

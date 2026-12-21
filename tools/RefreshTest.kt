@@ -5,6 +5,12 @@ package com.nuvio.app
 // against these types and advances its clock without needing a specific handset.
 class Display(var mode: Mode, var supportedModes: Array<Mode>, var displayId: Int = 0) {
     var isValid = true
+    var arr = false
+    var supportedRefreshRates = floatArrayOf()
+    fun hasArrSupport(): Boolean {
+        check(Build.VERSION.SDK_INT >= 36)
+        return arr
+    }
     val refreshRate: Float get() = mode.refreshRate
     data class Mode(val physicalWidth: Int, val physicalHeight: Int, val refreshRate: Float)
     companion object { const val INVALID_DISPLAY = -1 }
@@ -147,12 +153,17 @@ class Activity : Context() {
 fun main() {
     testEffectsLifecycle()
     testActiveMotion()
+    testFoldTransitions()
     fun mode(hz: Float, w: Int = 1080) = Display.Mode(w, 2400, hz)
     fun best(vararg hz: Int) = browsingRate(1080, 2400, hz.map { mode(it.toFloat()) }.toTypedArray())
     check(best() == 0f && best(60) == 0f && best(48,60,144) == 0f)
     check(best(60,90) == 90f && best(120,90,144) == 120f)
     check(browsingRate(1080,2400,arrayOf(mode(120f,1440), mode(90f))) == 90f)
     check(browsingRate(1080,2400,arrayOf(mode(119.88f))) == 119.88f)
+    val rates = floatArrayOf(Float.NaN, 60f, 90f, 120f, 144f)
+    check(browsingRate(1080,2400,arrayOf(mode(144f)),rates) == 120f)
+    check(browsingRate(1080,2400,arrayOf(mode(60f),mode(144f,1440)),rates) == 0f)
+    check(browsingRate(1080,2400,arrayOf(mode(144f)),floatArrayOf(90f)) == 90f)
     val a = Activity()
     val view = a.window
     val screen = Display(mode(60f), arrayOf(mode(60f),mode(120f)))
@@ -221,7 +232,7 @@ private fun testActiveMotion() {
     repeat(6) { frame(500) }
     repeat(4) { tree.draw() }
     check(w.writes == 2 && Handler.queue.isEmpty())
-    frame(16); frame(16)
+    frame(16)
     check(w.writes == 2 && Handler.queue.size == 1)
     Handler.advance(0)
     check(w.writes == 3 && w.attributes.preferredRefreshRate == 120f)
@@ -266,6 +277,75 @@ private fun testActiveMotion() {
     Build.VERSION.SDK_INT = 35
     check(tree.listener == null && Handler.queue.isEmpty())
     println("Long flings, automatic transitions, quiet frames, actuator cleanup and video control votes passed.")
+}
+
+private fun testFoldTransitions() {
+    val device = Activity()
+    val window = device.window
+    val tree = window.viewTreeObserver
+    val outer = Display.Mode(1080, 2400, 60f)
+    val inner = Display.Mode(1840, 2208, 120f)
+    val refresh = AdaptiveRefresh(device)
+    window.display = Display(outer, arrayOf(outer))
+    refresh.resume()
+    check(window.writes == 0)
+    window.display = Display(inner, arrayOf(inner), 1)
+    refresh.onDisplayChanged(1)
+    check(window.attributes.preferredRefreshRate == 120f && window.writes == 1)
+    // Repeated notifications about the same display cannot hold it awake.
+    Handler.advance(250)
+    refresh.onDisplayChanged(1)
+    Handler.advance(70)
+    check(window.writes == 2 && Handler.queue.isEmpty())
+    fun draw(ms: Long) { Handler.advance(ms); tree.draw() }
+    draw(100); draw(0)
+    check(Handler.queue.isEmpty())
+    draw(8)
+    check(window.writes == 2 && Handler.queue.size == 1)
+    Handler.advance(0)
+    check(window.attributes.preferredRefreshRate == 120f)
+    // A system animation change does not need to wait for focus to change.
+    ValueAnimator.enabled = false
+    repeat(48) { draw(8); refresh.interaction() }
+    check(window.attributes.preferredRefreshRate == 0f && Handler.queue.isEmpty())
+    ValueAnimator.enabled = true
+    draw(100); draw(33)
+    check(Handler.queue.isEmpty())
+    draw(33)
+    check(Handler.queue.size == 1)
+    Handler.advance(0)
+    check(window.attributes.preferredRefreshRate == 120f)
+    refresh.interaction()
+    Handler.advance(300)
+    window.display = Display(outer, arrayOf(outer, outer.copy(refreshRate = 90f)))
+    refresh.onDisplayChanged(0)
+    Handler.advance(1099)
+    check(window.attributes.preferredRefreshRate == 90f)
+    Handler.advance(1)
+    check(window.attributes.preferredRefreshRate == 0f)
+    window.display = null
+    refresh.onDisplayRemoved(0)
+    device.power.isPowerSaveMode = true
+    device.receiver!!.onReceive(device, Intent())
+    window.display = Display(inner, arrayOf(inner), 1)
+    refresh.onDisplayAdded(1)
+    check(window.attributes.preferredRefreshRate == 0f)
+    refresh.pause()
+    Build.VERSION.SDK_INT = 36
+    device.power.isPowerSaveMode = false
+    val fast = inner.copy(refreshRate = 144f)
+    val adaptive = Display(fast, arrayOf(fast))
+    adaptive.supportedRefreshRates = floatArrayOf(60f, 120f, 144f)
+    window.display = adaptive
+    refresh.resume()
+    check(window.attributes.preferredRefreshRate == 0f)
+    adaptive.arr = true
+    refresh.onDisplayChanged(0)
+    check(window.attributes.preferredRefreshRate == 120f)
+    refresh.pause()
+    Build.VERSION.SDK_INT = 35
+    check(Handler.queue.isEmpty() && tree.listener == null)
+    println("Cold motion, fold handoff, deadline preservation and live reduced motion checks passed.")
 }
 
 private fun testEffectsLifecycle() {

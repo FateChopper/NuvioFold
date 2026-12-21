@@ -43,3 +43,5 @@ for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py', 'scrub_
 # Apply shared component changes after the Fold-specific transformations.
 run(["git","apply","--whitespace=error",str(here/"app-polish.patch")],cwd=root,check=True)
 run(["git","apply","--whitespace=error",str(here/"moments.patch")],cwd=root,check=True)
+for step in ('hero_refine.py', 'shelf_refine.py', 'discover_refine.py', 'player_refine.py'):
+    run([sys.executable, str(here / step), str(root)], cwd=root, check=True)

@@ -20,12 +20,21 @@ import androidx.core.content.ContextCompat
 
 // Only request refresh rates supported at the current pixel dimensions. Do not
 // request a resolution change or set a minimum rate that could interfere with video.
-internal fun browsingRate(width: Int, height: Int, modes: Array<Display.Mode>): Float {
+internal fun browsingRate(
+    width: Int, height: Int, modes: Array<Display.Mode>, renderRates: FloatArray? = null,
+): Float {
     var candidate = 0f
+    var ceiling = 0f
     for (mode in modes) {
         if (mode.physicalWidth != width || mode.physicalHeight != height) continue
         val rate = mode.refreshRate
+        if (rate.isFinite() && rate > ceiling) ceiling = rate
         if (rate > 60.5f && rate <= 120.1f && rate > candidate) candidate = rate
+    }
+    // Android 16 ARR panels may offer 120 Hz without a discrete 120 Hz mode.
+    // Never infer that rate from a higher mode or a different resolution.
+    if (renderRates != null) for (rate in renderRates) {
+        if (rate > 60.5f && rate <= 120.1f && rate <= ceiling && rate > candidate) candidate = rate
     }
     return candidate
 }
@@ -57,17 +66,20 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     }
 
     // Observe real traversals. Never schedule frames or start a polling loop.
-    // Three adjacent draws catch automatic transitions and long flings without
-    // treating a clock tick, single image load or our own window write as motion.
+    // A pair at 48 Hz or faster catches short automatic transitions one frame
+    // earlier. Require three draws at lower cadences to ignore isolated work.
     private val motion = ViewTreeObserver.OnPreDrawListener {
         val now = SystemClock.uptimeMillis()
-        if (lastDraw < 0L || now - lastDraw > FRAME_GAP_MS) streak = 0
+        val gap = now - lastDraw
+        if (lastDraw < 0L || gap > FRAME_GAP_MS) streak = 0
         if (lastDraw != now && streak < 3) streak++
         lastDraw = now
-        if (streak == 3) {
+        if (streak == 3 || (streak == 2 && gap in 1L..FAST_PAIR_MS)) {
             if (requested > 0f) {
-                expires = maxOf(expires, now + TAIL_MS)
-            } else if (!queued) {
+                // Animator duration scale can change while the window stays
+                // focused. Let the existing expiry drop the vote in that case.
+                if (allowsMotion()) expires = maxOf(expires, now + TAIL_MS)
+            } else if (!queued && allowsMotion()) {
                 // Do not mutate window layout parameters during traversal.
                 queued = true
                 handler.post(animate)
@@ -99,7 +111,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         displays.registerDisplayListener(this, handler)
-        refreshDisplay()
+        refreshDisplay(primeTransition = false)
         updateSettings()
     }
 
@@ -158,7 +170,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
 
     fun focusChanged(focused: Boolean) {
         if (focused && resumed) {
-            refreshDisplay()
+            refreshDisplay(primeTransition = false)
             updateSettings()
         } else {
             if (activity.isInPictureInPictureMode) FoldOptions.animationRate = 0f
@@ -178,7 +190,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
             FoldOptions.animationRate = 0f
             focusChanged(false)
         } else if (resumed) {
-            refreshDisplay()
+            refreshDisplay(primeTransition = false)
             updateSettings()
         }
     }
@@ -201,13 +213,13 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     }
 
     private fun request(duration: Long) {
-        if (!resumed || !enabled || saving || players != 0 || rate == 0f) return
+        if (players != 0 || !allowsMotion()) return
         val now = SystemClock.uptimeMillis()
         if (requested > 0f) {
             expires = maxOf(expires, now + duration)
             return
         }
-        if (!activity.hasWindowFocus() || !allowsMotion()) return
+        if (!activity.hasWindowFocus()) return
         val window = activity.window
         val attrs = window.attributes
         if (attrs.preferredDisplayModeId != 0 || attrs.preferredRefreshRate != 0f) return
@@ -231,22 +243,29 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
         requested = 0f
     }
 
-    fun refreshDisplay() {
+    fun refreshDisplay(primeTransition: Boolean = true) {
         if (!resumed) return
         val display = activity.window.decorView.display?.takeIf { it.isValid }
         effects.rate(display?.refreshRate ?: 60f)
         val current = display?.mode
         val next = if (display != null && current != null) {
-            browsingRate(current.physicalWidth, current.physicalHeight, display.supportedModes)
+            val renderRates = if (Build.VERSION.SDK_INT >= 36 && display.hasArrSupport()) {
+                display.supportedRefreshRates
+            } else null
+            browsingRate(current.physicalWidth, current.physicalHeight, display.supportedModes, renderRates)
         } else 0f
         val nextId = display?.displayId ?: Display.INVALID_DISPLAY
         if (next == rate && nextId == displayId) return
-        val active = requested != 0f
+        // On fold/unfold the display can temporarily detach or expose only
+        // 60 Hz. Prime the replacement screen before its first transition,
+        // even when there was no active vote left on the previous display.
+        val remaining = if (requested > 0f) expires - SystemClock.uptimeMillis() else 0L
+        val prime = requested != 0f || nextId != displayId || rate == 0f
         clearHint()
         rate = next
         displayId = nextId
         syncMotion()
-        if (active) interaction()
+        if (primeTransition && prime && next > 0f) request(maxOf(TAIL_MS, remaining))
     }
 
     override fun onDisplayAdded(id: Int) = refreshDisplay()
@@ -255,6 +274,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
 
     private companion object {
         const val IDLE_MS = 1400L
+        const val FAST_PAIR_MS = 21L
         const val FRAME_GAP_MS = 42L
         const val TAIL_MS = 320L
     }
