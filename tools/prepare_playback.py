@@ -21,6 +21,15 @@ code = code.replace('        var loadingAnimation = false', '''        // Test b
         val artFile = java.io.File(filesDir, "lake.png")
         if (fixture != null) {
             FoldOptions.change("stillHome", true)
+            if (fixture.startsWith("search")) {
+                val primary = fixture == "searchA"
+                com.nuvio.app.features.profiles.ProfileRepository.selectProfile(if (primary) 1 else 2)
+                com.nuvio.app.features.search.SearchHistoryRepository.apply {
+                    onProfileChanged()
+                    for (i in 1..8) recordSearch("Trail $i")
+                    recordSearch(if (primary) "Moonrise" else "Moonlight")
+                }
+            }
             assets.open("lake.png").use { input -> artFile.outputStream().use { input.copyTo(it) } }
         }
         val lakeDemo = intent?.getBooleanExtra("tabletopDemo", false) == true
@@ -57,7 +66,8 @@ code = code.replace('                App()\n','''                if (fixture != 
                             com.nuvio.app.features.player.PlayerScreen(
                                 profileId = 1,
                                 title = "Moonrise",
-                                sourceUrl = android.net.Uri.fromFile(sample).toString(),
+                                sourceUrl = if (intent?.getBooleanExtra("rangeFixture", false) == true)
+                                    "http://127.0.0.1:19861/moonrise.mkv" else android.net.Uri.fromFile(sample).toString(),
                                 providerName = "Local",
                                 streamTitle = "Moonrise",
                                 streamSubtitle = null,

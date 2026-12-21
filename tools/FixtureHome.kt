@@ -35,6 +35,7 @@ internal fun FixtureHome(mode: String, art: String) {
         if (mode == "rtl") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             when (mode) {
+                "searchA", "searchB" -> com.nuvio.app.features.search.SearchScreen(searchFocusRequestCount = 1)
                 "hero" -> HomeHeroSection(items = titles,
                     onItemActions = { android.util.Log.i("FoldProof", "Menu " + it.id) },
                     onItemClick = { android.util.Log.i("FoldProof", "Details " + it.id) })

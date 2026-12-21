@@ -118,7 +118,7 @@ WIDE = """                Column(verticalArrangement = Arrangement.spacedBy(5.dp
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (resume.minutesLeft != null && resume.minutesLeft > 0L && !largeText && !isCompact) {
+                        if (resume.minutesLeft != null && resume.minutesLeft > 0L && !largeText && (clock != null || !isCompact)) {
                             Text(
                                 text = clock ?: "${continueWatchingProgressPercent(resume.fraction)}%",
                                 modifier = Modifier.padding(start = 6.dp),
