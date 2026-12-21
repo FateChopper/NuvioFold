@@ -38,5 +38,7 @@ assert f'private const val CERT = "{cert}"' in guard
 assert 'private const val PACKAGE = "com.nuviofold.mobile"' in guard
 assert 'applicationId = "com.nuviofold.mobile"' in (root/'androidApp/build.gradle.kts').read_text()
 assert 'current.signer() == CERT && incoming.signer() == CERT' in guard
-for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py', 'scrub_preview.py', 'tabletop_quick.py'):
+for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py', 'scrub_preview.py', 'tabletop_quick.py', 'liquid_nav.py', 'liquid_controls.py', 'browse_performance.py', 'fold_browse.py', 'compact_popups.py', 'shelf_motion.py', 'caption_options.py', 'resume_cards.py', 'player_polish.py'):
     run([sys.executable,str(here/step),str(root)],cwd=root,check=True)
+# Apply shared component changes after the Fold-specific transformations.
+run(["git","apply","--whitespace=error",str(here/"app-polish.patch")],cwd=root,check=True)

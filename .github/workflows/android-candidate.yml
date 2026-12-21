@@ -1,0 +1,96 @@
+name: Verify signed Android candidate
+on:
+  push:
+    branches: [alpha-4]
+    paths: ['tools/signed-build.json', '.github/workflows/android-candidate.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify-package:
+    if: github.repository == 'FateChopper/NuvioFold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Match the device-tested Android inputs
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export BUILD_RUN=$(jq -er '.run | numbers' tools/signed-build.json)
+          python3 tools/publish_alpha.py --origin
+          commit=$(jq -er '.commit' tools/signed-build.json)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$commit" HEAD
+          git diff --exit-code "$commit" HEAD -- android/ .github/workflows/android-alpha.yml
+          echo "run=$BUILD_RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          name: mobile-client
+      - name: Verify offline signature, install identity, previous code and update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ steps.source.outputs.run }}
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          export PATH="$tools:$PATH"
+          python3 tools/check_browsing.py output/NuvioFold-Mobile-source.zip
+          PYTHONPATH=tools python3 - <<'PY'
+          from pathlib import Path
+          from publish_alpha import complete, inspect, origin, prior
+          folder = Path('output')
+          complete(folder, origin())
+          inspect(folder, prior())
+          PY
+      - name: Preserve the tested inputs for later offline promotion
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-android-inputs
+          path: |
+            output/arm64.unsigned
+            output/NuvioFold-Mobile-source.zip
+            tools/signed-build.json
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - name: Store standalone APK for testing without tagging a release
+        uses: actions/upload-artifact@v7
+        with:
+          path: output/NuvioFold-*-arm64-v8a.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v7
+        with:
+          path: output/NuvioFold-Mobile-source.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v7
+        with:
+          path: output/*.apk.sha256
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+      - name: Fetch the emulator checks for the exact tested build
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          name: mobile-screen
+          path: screens
+      - name: Preserve the emulator screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-screen
+          path: screens/*.png
+          if-no-files-found: error
+          retention-days: 90

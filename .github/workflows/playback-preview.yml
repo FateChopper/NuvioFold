@@ -1,0 +1,83 @@
+name: Tabletop playback preview
+on:
+  push:
+    branches: [alpha-4]
+    paths: ['.github/workflows/playback-preview.yml', 'tools/prepare_playback.py', 'tools/build_preview.sh', 'android/player_polish.py', 'android/tabletop_quick.py', 'android/caption_options.py', 'android/AndroidPlayerLens.kt']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    if: github.repository == 'FateChopper/NuvioFold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned public Nuvio Mobile source
+        run: |
+          cd android
+          git init -q mobile
+          git -C mobile remote add origin https://github.com/NuvioMedia/NuvioMobile.git
+          git -C mobile fetch --no-recurse-submodules --depth=1 origin 451f164b350b9d0151ae31ec078661b47876b1e6
+          git -C mobile checkout --detach FETCH_HEAD
+          git -C mobile lfs pull
+      - name: Prepare Android toolchain
+        run: |
+          df -h .
+          ls "$ANDROID_HOME/platforms"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0' > /tmp/prep.log || { tail -c 1400 /tmp/prep.log; exit 1; }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install media encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy
+          /usr/bin/python3 -c "from PIL import Image; import numpy"
+      - name: Assemble disposable x86 emulator build
+        run: |
+          export PATH="$JAVA_HOME/bin:/usr/bin:$PATH"
+          bash tools/build_preview.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: emulator-only
+          compression-level: 0
+          retention-days: 1
+          path: android/test/*.apk
+          if-no-files-found: error
+  playback:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: emulator-only
+          path: test
+      - name: Prepare clean Android emulator and image checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends python3-pil
+          bash tools/preview_runner.sh
+      - name: Record real player UI at a simulated horizontal hinge
+        run: |
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          if test -r /dev/kvm && test -w /dev/kvm; then
+            bash android/preview-run.sh
+          else
+            sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash android/preview-run.sh
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: playback-screens
+          path: output/*.png
+          retention-days: 3
+          if-no-files-found: error

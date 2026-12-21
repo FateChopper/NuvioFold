@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.nuvio.app
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -8,11 +9,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Display
+import android.view.ViewTreeObserver
 import androidx.core.content.ContextCompat
 
 // Only request refresh rates supported at the current pixel dimensions. Do not
@@ -42,6 +45,36 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     private var displayId = Display.INVALID_DISPLAY
     private var requested = 0f
     private var expires = 0L
+    private var drawing: ViewTreeObserver? = null
+    private var lastDraw = -1L
+    private var streak = 0
+    private var queued = false
+    private val animate = Runnable {
+        queued = false
+        if (drawing != null && SystemClock.uptimeMillis() - lastDraw <= TAIL_MS) {
+            request(TAIL_MS)
+        }
+    }
+
+    // Observe real traversals. Never schedule frames or start a polling loop.
+    // Three adjacent draws catch automatic transitions and long flings without
+    // treating a clock tick, single image load or our own window write as motion.
+    private val motion = ViewTreeObserver.OnPreDrawListener {
+        val now = SystemClock.uptimeMillis()
+        if (lastDraw < 0L || now - lastDraw > FRAME_GAP_MS) streak = 0
+        if (lastDraw != now && streak < 3) streak++
+        lastDraw = now
+        if (streak == 3) {
+            if (requested > 0f) {
+                expires = maxOf(expires, now + TAIL_MS)
+            } else if (!queued) {
+                // Do not mutate window layout parameters during traversal.
+                queued = true
+                handler.post(animate)
+            }
+        }
+        true
+    }
     private val expire = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() >= expires) clearHint()
@@ -73,6 +106,8 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     fun pause() {
         if (!resumed) return
         resumed = false
+        FoldOptions.animationRate = 0f
+        stopMotion()
         effects.pause()
         clearHint()
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
@@ -85,15 +120,49 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
         saving = power.isPowerSaveMode
         effects.configure(resumed && players == 0,
             prefs.getBoolean("automatic", true) && !prefs.getBoolean("solid", false), saving)
-        if (!enabled || saving) clearHint()
+        syncMotion()
         interaction()
+    }
+
+    private fun allowsMotion() = resumed && enabled && !saving && rate > 0f &&
+        !activity.isInPictureInPictureMode &&
+        (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
+
+    private fun syncMotion() {
+        val allowed = allowsMotion()
+        // The player can own a separate focused dialog. Its modifier checks the
+        // dialog's own window focus and never requests a rate for the video.
+        FoldOptions.animationRate = if (allowed && players > 0) rate else 0f
+        if (!allowed || players != 0 || !activity.hasWindowFocus()) {
+            stopMotion()
+            clearHint()
+            return
+        }
+        val observer = activity.window.decorView.viewTreeObserver
+        if (drawing === observer && observer.isAlive) return
+        stopMotion()
+        if (observer.isAlive) {
+            observer.addOnPreDrawListener(motion)
+            drawing = observer
+        }
+    }
+
+    private fun stopMotion() {
+        drawing?.takeIf { it.isAlive }?.removeOnPreDrawListener(motion)
+        drawing = null
+        if (queued) handler.removeCallbacks(animate)
+        queued = false
+        lastDraw = -1L
+        streak = 0
     }
 
     fun focusChanged(focused: Boolean) {
         if (focused && resumed) {
             refreshDisplay()
-            interaction()
+            updateSettings()
         } else {
+            if (activity.isInPictureInPictureMode) FoldOptions.animationRate = 0f
+            stopMotion()
             effects.stop()
             clearHint()
         }
@@ -102,7 +171,16 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
     fun startPlayer() {
         players++
         updateSettings()
-        clearHint()
+    }
+
+    fun pictureInPictureChanged(entered: Boolean) {
+        if (entered) {
+            FoldOptions.animationRate = 0f
+            focusChanged(false)
+        } else if (resumed) {
+            refreshDisplay()
+            updateSettings()
+        }
     }
 
     fun finishPlayer() {
@@ -119,18 +197,22 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
 
     fun interaction() {
         if (resumed && players == 0) effects.interaction()
+        request(IDLE_MS)
+    }
+
+    private fun request(duration: Long) {
         if (!resumed || !enabled || saving || players != 0 || rate == 0f) return
         val now = SystemClock.uptimeMillis()
         if (requested > 0f) {
-            expires = now + IDLE_MS
+            expires = maxOf(expires, now + duration)
             return
         }
-        if (!activity.hasWindowFocus() || activity.isInPictureInPictureMode) return
+        if (!activity.hasWindowFocus() || !allowsMotion()) return
         val window = activity.window
         val attrs = window.attributes
         if (attrs.preferredDisplayModeId != 0 || attrs.preferredRefreshRate != 0f) return
         requested = rate
-        expires = now + IDLE_MS
+        expires = now + duration
         attrs.preferredRefreshRate = requested
         window.attributes = attrs
         handler.postAtTime(expire, expires)
@@ -163,6 +245,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
         clearHint()
         rate = next
         displayId = nextId
+        syncMotion()
         if (active) interaction()
     }
 
@@ -172,5 +255,7 @@ internal class AdaptiveRefresh(private val activity: Activity) : DisplayManager.
 
     private companion object {
         const val IDLE_MS = 1400L
+        const val FRAME_GAP_MS = 42L
+        const val TAIL_MS = 320L
     }
 }

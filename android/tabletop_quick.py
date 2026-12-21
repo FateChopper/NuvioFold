@@ -23,9 +23,77 @@ source = source.replace(anchor, '''            if (com.nuvio.app.FoldOptions.ava
                     onInteraction()
                     com.nuvio.app.FoldOptions.change("subtitles", enabled)
                 }
+                if (captionLayout) {
+                    CaptionReadingTile(true, FoldOptions.largeCaptions) { enabled ->
+                        onInteraction()
+                        FoldOptions.change("largeCaptions", enabled)
+                    }
+                    CaptionReadingTile(false, FoldOptions.lowCaptions) { enabled ->
+                        onInteraction()
+                        FoldOptions.change("lowCaptions", enabled)
+                    }
+                }
             }
 ''' + anchor)
 source += '''
+// Use actual controls so touch, keyboard and accessibility share the same settings.
+@Composable
+private fun CaptionReadingTile(sizeOption: Boolean, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val label = if (sizeOption) "Larger tabletop subtitles" else "Lower tabletop subtitles"
+    val name = if (sizeOption) "Text size" else "Position"
+    val value = if (sizeOption) {
+        if (checked) "Large" else "Standard"
+    } else if (checked) "Lower" else "Center"
+    Tile(
+        onClick = null,
+        modifier = Modifier.width(88.dp).height(76.dp)
+            .clip(TileShape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = label },
+        accentFill = if (checked) MaterialTheme.themePalette.accentBrush() else null,
+    ) {
+        Column(
+            modifier = Modifier.clearAndSetSemantics { },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val glyph = Modifier.size(NuvioTokens.Icon.md)
+            if (sizeOption) {
+                Box(glyph, contentAlignment = Alignment.Center) {
+                    Text("Aa", color = Color.White, maxLines = 1,
+                        style = MaterialTheme.nuvioTypeScale.labelSm.copy(
+                            fontSize = if (checked) 17.sp else 14.sp,
+                            lineHeight = 19.sp, fontWeight = FontWeight.SemiBold))
+                }
+            } else {
+                Box(glyph.drawBehind {
+                    val w = size.width
+                    val h = size.height
+                    val where = if (checked) 0.72f else 0.5f
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.83f),
+                        topLeft = Offset(w * 0.07f, h * 0.12f),
+                        size = androidx.compose.ui.geometry.Size(w * 0.86f, h * 0.76f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.14f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.45.dp.toPx()),
+                    )
+                    drawLine(Color.White, Offset(w * 0.28f, where * h),
+                        Offset(w * 0.72f, where * h), strokeWidth = 2.dp.toPx(),
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                })
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "$name\\n$value",
+                style = MaterialTheme.nuvioTypeScale.labelSm.copy(fontSize = 11.sp, lineHeight = 13.sp),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun CaptionPlacementTile(belowHinge: Boolean, onChange: (Boolean) -> Unit) {
     Tile(

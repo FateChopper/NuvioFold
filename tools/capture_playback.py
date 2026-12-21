@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Capture unaltered Android frames. Assert advancing video and moving subtitles."""
+import io
+import re
+from pathlib import Path
+from subprocess import check_output
+from time import sleep
+from xml.etree import ElementTree
+from PIL import Image, ImageChops, ImageStat
+
+def adb(*args):
+    return check_output(['adb', *map(str, args)], timeout=48 if "screencap" in args else 14)
+
+def frame(name):
+    print('Reading', name)
+    png = adb('exec-out','screencap','-p')
+    im = Image.open(io.BytesIO(png)).convert('RGB')
+    Path(f'output/{name}.png').write_bytes(png)
+    w,h = im.size
+    lum = im.convert('L')
+    def white(a,b):
+        return sum(lum.crop((0, int(h*a), w, int(h*b))).histogram()[190:])
+    upper = im.crop((w//9,h//12,w-w//9, h*4//9))
+    panel = lum.crop((0,h//2,w,h))
+    print(name, w,h, 'video',round(ImageStat.Stat(upper).stddev[0],1),
+          'bright pixels at band and center',white(.506,.627),white(.69,.81),
+          'panel illumination',round(ImageStat.Stat(panel).mean[0],2))
+    return im, upper
+
+def ui(settle=False):
+    try:
+        adb('shell','uiautomator','dump','/sdcard/player.xml')
+        root=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+        labels=[n.get(k) for n in root.iter() for k in ('text','content-desc') if n.get(k)]
+        print('Visible player labels', [s[:62] for s in labels][:26])
+        # A fresh emulator can still be handling the initial display resize.
+        # Only dismiss the Android launcher dialog on this disposable test device.
+        if settle and any("Quickstep isn" in label for label in labels):
+            for n in root.iter():
+                if n.get("text") == "Close app" and n.get("package") == "android":
+                    x,y,r,b=map(int,re.findall(r"\d+",n.get("bounds")))
+                    adb("shell","input","tap",(x+r)//2,(y+b)//2)
+                    sleep(4)
+                    return ui()
+        return labels
+    except Exception as exc:
+        print('Accessibility tree unavailable', type(exc).__name__)
+        return []
+
+# The very first launch may include shader and decoder initialization.
+sleep(10)
+ui(settle=True)
+early,_ = frame('initial')
+sleep(6)
+labels=ui(settle=True)
+before,scene1 = frame('before-wake')
+assert adb('shell','pidof','com.nuviofold.mobile').strip()
+w,h=before.size
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1.0)
+controls,scene2=frame('controls')
+ui()
+sleep(7)
+dim,scene3=frame('captions')
+ui()
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1.2)
+second,scene4=frame('second-wake')
+sleep(8)
+last,scene5=frame('after-dim')
+assert all(s.size==scene1.size for s in (scene2,scene3,scene4,scene5))
+motion=[sum(ImageStat.Stat(ImageChops.difference(a,b)).mean) for a,b in ((scene1,scene2),(scene2,scene3),(scene4,scene5))]
+print('Playback frame deltas',motion)
+assert min(motion)>0.05 and ImageStat.Stat(scene3).stddev[0]>15
+def bright(im,start,end):
+    return sum(im.convert('L').crop((0,int(start*h),w,int(end*h))).histogram()[190:])
+assert bright(controls,.505,.627)>350, 'No subtitle above controls'
+assert bright(controls,.65,.98)>800, 'Controls did not wake'
+assert bright(dim,.69,.81)>600 and bright(dim,.50,.65)<100, 'Captions did not expand'
+assert bright(last,.69,.81)>600 and bright(last,.82,.97)<100, 'The lower panel did not clear'
+print('Verified decoded frames, subtitle band, wake, fade and full-pane text.')
+
+# Exercise both real controls in the open tabletop panel. Use the accessibility
+# coordinates in the current layout rather than hardcoding a player tap.
+def switches():
+    xml=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+    out={}
+    for node in xml.iter('node'):
+        key=node.get('content-desc','').strip()
+        if key in ('Larger tabletop subtitles','Lower tabletop subtitles'):
+            l,t,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
+            if 0 <= l < r <= w and h//2 <= t < b <= h:
+                out[key]=((l+r)//2,(t+b)//2)
+    return out
+
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1)
+ui()
+buttons=switches()
+assert len(buttons)==2, "Missing reading controls"
+for key in ('Larger tabletop subtitles','Lower tabletop subtitles'):
+    adb('shell','input','tap',*buttons[key])
+    sleep(.45)
+sleep(8)
+large,_=frame('large')
+assert bright(large,.815,.932)>900 and bright(large,.66,.788)<100, 'Lower caption position failed'
+def text_height(im):
+    box=im.convert('L').crop((0,int(.64*h),w,int(.95*h))).point(lambda v: 255 if v>=190 else 0).getbbox()
+    assert box is not None
+    return box[3]-box[1]
+regular=max(text_height(dim),text_height(last))
+enlarged=text_height(large)
+print('Caption ink height in pixels',regular,enlarged)
+assert enlarged>regular, 'Expanded caption was not enlarged'
+print('Verified both reading controls during local playback.')

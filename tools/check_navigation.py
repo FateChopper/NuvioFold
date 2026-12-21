@@ -39,6 +39,39 @@ def capture(label):
     Path('output', label+'.png').write_bytes(adb('exec-out', 'screencap', '-p'))
 
 
+def frame_summary(label, mode, previous=None):
+    # Android 15 dumps process counters *before* resetting them. Require a
+    # new collection window before attributing the second sample to the tabs.
+    try:
+        data = adb('shell', 'dumpsys', 'gfxinfo', PACKAGE, mode).decode(errors='replace')
+        report = '\n'.join(line.strip() for line in data.splitlines())
+        start = re.search(r'^Stats since: (\d+)ns', report, re.M)
+        metrics = re.findall(
+            r'^(?:Total frames rendered|Janky frames|(?:50|90|95|99)th percentile): [0-9.%() ms]+$',
+            report, re.M)
+        if not start or not metrics or not metrics[0].startswith('Total frames rendered: '):
+            print(label, 'frame summary unavailable', flush=True)
+            return None
+        if previous is not None and start[1] == previous:
+            print(label, 'frame counter reset could not be verified', flush=True)
+            return None
+        print(label, ' | '.join(metrics[:6]), flush=True)
+        return start[1]
+    except (OSError, subprocess.SubprocessError) as error:
+        print(label, 'frame summary unavailable', type(error).__name__, flush=True)
+        return None
+
+
+def display_snapshot():
+    try:
+        report = adb('shell', 'dumpsys', 'display').decode(errors='replace')
+        rate = re.search(r'DisplayInfo\{[^\n]*?displayId 0,[^\n]*?renderFrameRate ([\d.]+)', report)
+        print('Emulator display 0 snapshot after navigation (Hz, not app FPS):',
+              rate[1] if rate else 'unavailable', flush=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        print('Display snapshot unavailable', type(error).__name__, flush=True)
+
+
 def check_foreground():
     # Missing accessibility nodes can mean the emulator navigated away or
     # the app terminated. Do not relaunch a crashed app to get a passing test.
@@ -118,11 +151,14 @@ find('Smooth browsing', scroll=True)
 find('Animate tab changes', scroll=True)
 find('Bottom navigation on wide screens', scroll=True)
 find('Subtitles below the hinge', scroll=True)
-find('Solid navigation bar', scroll=True)
 # Associate the switch with its row on this portrait emulator, then tap
 # the same label the user sees. Check both transitions and restore default.
-def subtitle_switch():
-    x, y = find('Subtitles below the hinge')
+def setting_switch(title='Subtitles below the hinge'):
+    x, y = find(title, scroll=True)
+    if y > 1230:
+        adb('shell','input','swipe',420,1060,420,704,370)
+        sleep(1)
+        x, y = find(title)
     root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/fold.xml'))
     options = []
     for node in root.iter('node'):
@@ -132,20 +168,31 @@ def subtitle_switch():
         cy = (t+b)//2
         if abs(cy-y) < 145:
             options.append((abs(cy-y),node.get('checked')))
-    assert options, 'Subtitle switch is missing'
+    assert options, title + ' switch is missing'
     return (x,y), min(options)[1]
 
-point, initial = subtitle_switch()
+point, initial = setting_switch()
 assert initial == 'false', 'Subtitles below the hinge must default to off'
 adb('shell','input','tap',*point)
 sleep(1)
-point, changed = subtitle_switch()
+point, changed = setting_switch()
 assert changed == 'true', 'Subtitle switch did not enable'
 capture('phone-settings')
 adb('shell','input','tap',*point)
 sleep(1)
-assert subtitle_switch()[1] == 'false', 'Subtitle switch did not turn off'
+assert setting_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
+find('Larger tabletop subtitles', scroll=True)
+find('Lower tabletop subtitles', scroll=True)
+find('Solid navigation bar', scroll=True)
+for step, expected in enumerate(('true', 'false', 'true')):
+    point, state = setting_switch('Clear rim')
+    assert state == expected, ('Clear rim', state, expected)
+    if step == 2:
+        break
+    adb('shell','input','tap',*point)
+    sleep(1)
+print('Clear rim default, lens selection and restore passed.', flush=True)
 find('Adaptive navigation effects', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
@@ -164,10 +211,20 @@ for _ in range(3):
     sleep(1.5)
 x, y = find('Profile')
 assert y > 800, 'The wide dock should default to the lower half'
+print('Emulator frame diagnostics only. Physical-device performance is unverified.', flush=True)
+baseline = frame_summary('Startup, onboarding and settings:', 'reset')
 find('Library', click=True)
 find('Home', click=True)
 find('Profile', click=True)
+if baseline is not None:
+    frame_summary('Wide tab switches (Library, Home, Profile):', 'framestats', baseline)
+else:
+    print('Wide tab metrics skipped because startup counters could not be isolated.', flush=True)
+display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, six Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, nine Fold options, wide dock and tab navigation passed on Android 15.')
+shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
+assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
+assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'

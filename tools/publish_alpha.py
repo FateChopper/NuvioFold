@@ -28,13 +28,12 @@ NOTES = f"""**[Download Android APK · ARM64]({URL})**
 
 Android 7+ · Open **Nuvio Fold** after installation.
 
-- Choose **Subtitles → Below hinge** in tabletop mode. Text centers on the full lower screen after controls dim. Tap to bring controls back.
-- Drag the timeline to see seek distance and chapter timing.
-- Adaptive navigation effects reduce blur when browsing gets choppy.
+- Choose **Placement → Below hinge** to read subtitles in the lower pane. Adjust text size and position without leaving playback.
+- Poster grids adapt to your screen. Longer titles wrap, recent searches are easier to read and library filters have larger touch targets.
+- Home pauses banner changes while scrolling. Search and Catalog send fewer scroll updates. Series pages reuse sorted seasons.
+- Try **Appearance → Glass & contrast** for a refracting rim on Android 13+ or a solid bar. Smooth browsing requests up to 120 Hz on compatible screens. Video keeps its own timing.
 
-**One new install** is required if you use Alpha 1, Alpha 2 or beta.9. Keep the old app until you check your data. Future releases use this same app and signing certificate.
-
-Android 15 emulator checks cover installation, replacement and guest navigation. Live account sync, playback and hinge behavior still need device testing.
+Install over Alpha 3 to keep your data. Older previews require a separate install. Tab switching stuttered in the emulator. Physical foldable performance and account sync remain unverified.
 """
 
 
@@ -48,7 +47,7 @@ def origin():
     info = api(f'actions/runs/{build}')
     require(info['repository']['full_name'] == info['head_repository']['full_name'] == REPO
             and info['path'] == '.github/workflows/android-alpha.yml'
-            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-3')
+            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-4')
             and info['status'] == 'completed' and info['conclusion'] == 'success',
             'A successful Android run from this repository on a release branch is required')
     jobs = api(f'actions/runs/{build}/jobs')['jobs']

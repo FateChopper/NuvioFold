@@ -1,0 +1,310 @@
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
+@@ -11,6 +11,7 @@
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.height
++import androidx.compose.ui.draw.clip
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.lazy.items
+@@ -175,12 +176,11 @@
+     ScreenActivityEffect(listState, query, discoverUiState.canLoadMore, discoverUiState.isLoading) { screenActive ->
+         if (!screenActive || query.isNotBlank()) return@ScreenActivityEffect
+ 
+-        snapshotFlow { listState.layoutInfo }
+-            .map { layoutInfo ->
++        snapshotFlow {
++                val layoutInfo = listState.layoutInfo
+                 val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                 lastVisible >= layoutInfo.totalItemsCount - 4
+             }
+-            .distinctUntilChanged()
+             .filter { it && discoverUiState.canLoadMore && !discoverUiState.isLoading }
+             .collect {
+                 SearchRepository.loadMoreDiscover()
+@@ -500,13 +500,11 @@
+     Row(
+         modifier = modifier
+             .fillMaxWidth()
+-            .clickable(onClick = onSearchPress)
+-            .padding(vertical = 2.dp)
+-            .background(
+-                color = MaterialTheme.colorScheme.background,
+-                shape = RoundedCornerShape(16.dp),
+-            )
+-            .padding(start = 2.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
++            .padding(vertical = 3.dp)
++            .clip(RoundedCornerShape(16.dp))
++            .background(MaterialTheme.colorScheme.surfaceContainerLow)
++            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSearchPress)
++            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+         horizontalArrangement = Arrangement.spacedBy(8.dp),
+         verticalAlignment = Alignment.CenterVertically,
+     ) {
+@@ -514,8 +512,8 @@
+             text = query,
+             modifier = Modifier.weight(1f),
+             style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+-            color = MaterialTheme.colorScheme.onBackground,
+-            maxLines = 1,
++            color = MaterialTheme.colorScheme.onSurface,
++            maxLines = 2,
+             overflow = TextOverflow.Ellipsis,
+         )
+         IconButton(onClick = onRemovePress) {
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/catalog/CatalogScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/catalog/CatalogScreen.kt
+@@ -126,12 +126,11 @@
+     }
+ 
+     LaunchedEffect(gridState, uiState.canLoadMore, uiState.isLoading) {
+-        snapshotFlow { gridState.layoutInfo }
+-            .map { layoutInfo ->
++        snapshotFlow {
++                val layoutInfo = gridState.layoutInfo
+                 val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                 lastVisible >= layoutInfo.totalItemsCount - 6
+             }
+-            .distinctUntilChanged()
+             .filter { it && uiState.canLoadMore && !uiState.isLoading }
+             .collect {
+                 CatalogRepository.loadMore()
+@@ -271,7 +270,7 @@
+         NuvioBackButton(
+             onClick = onBack,
+             modifier = Modifier
+-                .size(40.dp),
++                .size(48.dp),
+             containerColor = MaterialTheme.colorScheme.surface,
+             contentColor = MaterialTheme.colorScheme.onSurface,
+             iconSize = 24.dp,
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/MetaDetailsScreen.kt
+@@ -691,10 +691,12 @@
+                     val action = seriesAction ?: return@remember null
+                     seriesActionVideo?.id?.takeIf { it.isNotBlank() } ?: action.videoId
+                 }
+-                val hasEpisodes = meta.videos.any { it.season != null || it.episode != null }
++                val hasEpisodes = remember(meta.videos) {
++                    meta.videos.any { it.season != null || it.episode != null }
++                }
+                 val focusedEpisode = remember(meta.videos, episodeFocus) {
+                     episodeFocus?.let { focus ->
+-                        val episodes = meta.videos.filter { it.season != null || it.episode != null }
++                        val episodes = meta.videos.asSequence().filter { it.season != null || it.episode != null }
+                         episodes.firstOrNull { focus.videoId.isNotBlank() && it.id == focus.videoId }
+                             ?: focus.episodeNumber?.let { number ->
+                                 episodes.firstOrNull {
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailSeriesContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailSeriesContent.kt
+@@ -141,12 +141,12 @@
+         return
+     }
+ 
+-    val groupedEpisodes = remember(meta.videos) {
++    val groupedEpisodes = remember(meta.videos, meta.type) {
+         log.d { "videos count=${meta.videos.size}, type=${meta.type}" }
+-        val withSeasonOrEp = meta.videos.filter { it.season != null || it.episode != null }
+-        log.d { "videos with season/episode=${withSeasonOrEp.size}" }
+-        if (meta.videos.isNotEmpty() && withSeasonOrEp.isEmpty()) {
+-            log.w { "All videos lack season/episode fields! First: ${meta.videos.first()}" }
++        val numberedCount = meta.videos.count { it.season != null || it.episode != null }
++        log.d { "videos with season/episode=$numberedCount" }
++        if (meta.videos.isNotEmpty() && numberedCount == 0) {
++            log.w { "All videos lack season/episode fields" }
+         }
+         meta.groupedEpisodesForDisplay()
+     }
+@@ -168,7 +168,7 @@
+         return
+     }
+ 
+-    val seasons = groupedEpisodes.keys.sortedBy(::seasonSortKey)
++    val seasons = remember(groupedEpisodes) { groupedEpisodes.keys.sortedBy(::seasonSortKey) }
+     val focusedSeason = focusedEpisode?.let { normalizeSeasonNumber(it.season) }
+     val defaultSeason = (focusedSeason ?: preferredSeasonNumber)
+         ?.takeIf { it in groupedEpisodes }
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryScreen.kt
+@@ -16,6 +16,8 @@
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyListScope
+@@ -607,15 +609,15 @@
+         }
+ 
+         else -> {
+-            val providerItems = uiState.items
+-                .filter { item -> selectedProviderId == null || item.providerId == selectedProviderId }
++            val providerItems = if (selectedProviderId == null) uiState.items else
++                uiState.items.filter { item -> item.providerId == selectedProviderId }
+             val availableTypes = providerItems
+                 .map { item -> item.type }
+                 .distinct()
+                 .sortedBy { type -> type.ordinal }
+             val effectiveSelectedType = selectedType?.takeIf { type -> type in availableTypes }
+-            val typeFilteredItems = providerItems
+-                .filter { item -> effectiveSelectedType == null || item.type == effectiveSelectedType }
++            val typeFilteredItems = if (effectiveSelectedType == null) providerItems else
++                providerItems.filter { item -> item.type == effectiveSelectedType }
+             // Local filter over the already-loaded library. Matches the item name or any of its
+             // file names, since the useful identifier is often in the filename, not the title.
+             val trimmedQuery = searchQuery.trim()
+@@ -628,7 +630,7 @@
+                         item.files.any { file -> file.name.contains(trimmedQuery, ignoreCase = true) }
+                 }
+             }
+-            val selectedItem = filteredItems.firstOrNull { it.stableKey == selectedCloudItemKey }
++            val selectedItem = selectedCloudItemKey?.let { key -> filteredItems.firstOrNull { it.stableKey == key } }
+ 
+             if (selectedItem != null) {
+                 item {
+@@ -894,18 +896,19 @@
+     val colorScheme = MaterialTheme.colorScheme
+     Surface(
+         modifier = Modifier
+-            .clip(RoundedCornerShape(18.dp))
+-            .clickable(onClick = onClick),
+-        shape = RoundedCornerShape(18.dp),
++            .clip(RoundedCornerShape(24.dp))
++            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
++            .heightIn(min = 48.dp),
++        shape = RoundedCornerShape(24.dp),
+         color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
+         border = if (selected) BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.45f)) else null,
+     ) {
+         Text(
+             text = label,
+             modifier = Modifier
+-                .padding(horizontal = 14.dp, vertical = 8.dp)
++                .padding(horizontal = 16.dp, vertical = 14.dp)
+                 .shimmer(loading),
+-            style = MaterialTheme.typography.labelMedium,
++            style = MaterialTheme.typography.labelLarge,
+             color = when {
+                 error -> colorScheme.error
+                 selected -> colorScheme.onPrimaryContainer
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
+@@ -168,7 +168,7 @@
+     val posterCardStyle = rememberPosterCardStyleUiState()
+     val tokens = MaterialTheme.nuvio
+     val cardWidth = shape.cardWidth(basePosterWidthDp = posterCardStyle.widthDp)
+-    val cardShape = RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp)
++    val cardShape = remember(posterCardStyle.cornerRadiusDp) { RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp) }
+     val catalogLogoOverlaySize = catalogLogoOverlaySize(
+         basePosterWidthDp = posterCardStyle.widthDp,
+         shape = shape,
+@@ -197,7 +197,7 @@
+                 ),
+             contentAlignment = Alignment.Center,
+         ) {
+-            if (imageUrl != null) {
++            if (!imageUrl.isNullOrBlank()) {
+                 AsyncImage(
+                     model = foldShelfImage(imageUrl, fallbackImageUrl),
+                     contentDescription = title,
+@@ -225,8 +225,8 @@
+                             val gradient = Brush.verticalGradient(
+                                 colorStops = arrayOf(
+                                     0.0f to Color.Transparent,
+-                                    0.58f to Color.Transparent,
+-                                    1.0f to Color.Black.copy(alpha = 0.75f)
++                                    0.46f to Color.Transparent,
++                                    1.0f to Color.Black.copy(alpha = 0.90f)
+                                 )
+                             )
+                             onDrawBehind { drawRect(gradient) }
+@@ -251,7 +251,7 @@
+                         Text(
+                             text = bottomLeftText.orEmpty(),
+                             style = MaterialTheme.typography.labelMedium,
+-                            color = tokens.colors.textPrimary,
++                            color = Color.White,
+                             maxLines = 1,
+                             overflow = TextOverflow.Ellipsis,
+                             modifier = Modifier.widthIn(max = catalogLogoOverlaySize.textMaxWidth),
+@@ -265,24 +265,20 @@
+         if (shouldShowTitleBelow) {
+             Text(
+                 text = title,
+-                style = MaterialTheme.typography.bodyMedium,
++                style = MaterialTheme.typography.titleSmall,
+                 color = tokens.colors.textPrimary,
+-                maxLines = 1,
++                maxLines = 2,
+                 overflow = TextOverflow.Ellipsis,
+             )
+             if (!detailLine.isNullOrBlank()) {
+                 Text(
+                     text = detailLine,
+-                    style = MaterialTheme.typography.labelSmall,
+-                    color = tokens.colors.textMuted,
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                     maxLines = 1,
+                     overflow = TextOverflow.Ellipsis,
+                 )
+-            } else {
+-                Box(modifier = Modifier.height(NuvioTokens.Space.none))
+-            }
+-        } else {
+-            Box(modifier = Modifier.height(NuvioTokens.Space.none))
++            }
+         }
+     }
+ }
+@@ -340,18 +336,17 @@
+ 
+     Box(
+         modifier = modifier
+-            .size(actionSize)
+-            .background(
+-                color = tokens.colors.surface,
+-                shape = RoundedCornerShape(NuvioTokens.Radius.xl),
+-            )
+-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
++            .size(48.dp)
++            .clip(RoundedCornerShape(24.dp))
++            .then(if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier)
++            .padding((48.dp - actionSize) / 2)
++            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)),
+         contentAlignment = Alignment.Center,
+     ) {
+         Icon(
+             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+             contentDescription = viewAllText,
+-            tint = tokens.colors.textMuted,
++            tint = MaterialTheme.colorScheme.onSurface,
+             modifier = Modifier.size(iconSize),
+         )
+     }
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
+@@ -19,6 +19,7 @@
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.navigationBarsPadding
+@@ -259,8 +260,10 @@
+                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                         shape = RoundedCornerShape(24.dp),
+                     )
+-                    .clickable(enabled = interactionEnabled) { isEditMode = !isEditMode }
+-                    .padding(horizontal = 24.dp, vertical = 10.dp),
++                    .clickable(enabled = interactionEnabled, role = androidx.compose.ui.semantics.Role.Button) { isEditMode = !isEditMode }
++                    .heightIn(min = 48.dp)
++                    .padding(horizontal = 24.dp, vertical = 12.dp),
++                contentAlignment = Alignment.Center,
+             ) {
+                 Text(
+                     text = if (isEditMode) {

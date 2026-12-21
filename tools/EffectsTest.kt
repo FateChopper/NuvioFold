@@ -32,5 +32,20 @@ fun main() {
     check(p.pending)
     p.clear()
     check(!p.pending && !p.canApply(now+5000,now,false))
+    fun stalled(n: Int) = repeat(n) {
+        now += 65L
+        p.sample(now, 65_000_000L, 16_666_667L)
+    }
+    stalled(7)
+    check(!p.pending)
+    now += 800L
+    stalled(7)
+    check(!p.pending)
+    frames(1, 0)
+    stalled(7)
+    check(!p.pending)
+    stalled(1)
+    check(p.pending && !p.canApply(now+1700,now,true))
+    check(!p.canApply(now+1000,now,false) && p.canApply(now+1400,now,false))
     println("Adaptive navigation checks passed for 60 and 120 Hz, slow frames, gaps, idle time and reset.")
 }

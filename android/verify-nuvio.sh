@@ -7,9 +7,9 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDR
 # Fall back only if the emulator itself exits. Application failures still fail this test.
 if [[ -z "${FOLD_TEST_GPU:-}" ]]; then
   code=0
-  FOLD_TEST_GPU=swiftshader bash "$0" || code=$?
+  FOLD_TEST_GPU=off bash "$0" || code=$?
   if [[ "$code" = 72 ]]; then
-    echo 'Emulator disconnected. Retrying with guest graphics.'
+    echo 'Emulator disconnected. Retrying on a fresh guest.'
     FOLD_TEST_GPU=off bash "$0"
     exit $?
   fi
@@ -32,6 +32,8 @@ function stop_android_test() {
   fi
   timeout 5s adb emu kill >/dev/null 2>&1 || true
   kill "$emupid" >/dev/null 2>&1 || true
+  sleep 1
+  kill -KILL "$emupid" 2>/dev/null || true
   wait "$emupid" || true
   exit "$result"
 }
@@ -117,6 +119,25 @@ fi
   fi
   android_cmd shell uiautomator dump /sdcard/nuvio.xml >/dev/null 2>&1 || continue
   android_cmd exec-out cat /sdcard/nuvio.xml > "$RUNNER_TEMP/nu.xml"
+  # After resizing a fresh AVD, Quickstep can time out over onboarding.
+  # Only dismiss that specific Android system dialog. An app ANR still fails.
+  if grep -q "Quickstep isn" "$RUNNER_TEMP/nu.xml" &&
+     android_cmd shell dumpsys window windows | grep -E 'mCurrentFocus=.*Application Not Responding: com.android.launcher3' >/dev/null; then
+    xy=$(python3 - "$RUNNER_TEMP/nu.xml" <<'PYLAUNCHER'
+import re,sys,xml.etree.ElementTree as et
+for node in et.parse(sys.argv[1]).iter("node"):
+    if node.get("text")=="Close app" and node.get("package")=="android":
+        x,y,r,b = map(int,re.findall(r"\d+",node.get("bounds")))
+        print((x+r)//2,(y+b)//2)
+        break
+PYLAUNCHER
+    )
+    if [[ "$xy" =~ ^[0-9]+[[:space:]][0-9]+$ ]]; then
+      echo "Dismissing the AVD launcher timeout."
+      android_cmd shell input tap ${xy% *} ${xy#* }
+      continue
+    fi
+  fi
   if python3 - "$RUNNER_TEMP/nu.xml" "$pkg" <<'PY'
 import re,sys,xml.etree.ElementTree as et
 words = [node.get(attr,'')[:120] for node in et.parse(sys.argv[1]).iter() if node.get('package')==sys.argv[2] for attr in ('text','content-desc') if node.get(attr)]
