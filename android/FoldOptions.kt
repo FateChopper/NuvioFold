@@ -23,6 +23,10 @@ internal object FoldOptions {
         private set
     var reduced by mutableStateOf(false)
     val useSolidBar: Boolean get() = solid || (automatic && reduced)
+    var largeCaptions by mutableStateOf(false)
+        private set
+    var lowCaptions by mutableStateOf(false)
+        private set
     var clearRim by mutableStateOf(true)
         private set
     var solid by mutableStateOf(false)
@@ -36,6 +40,8 @@ internal object FoldOptions {
         bottom = read("bottom", true)
         subtitles = read("subtitles", false)
         automatic = read("automatic", true)
+        largeCaptions = read("largeCaptions", false)
+        lowCaptions = read("lowCaptions", false)
         clearRim = read("clearRim", true)
         solid = read("solid", false)
         available = true
@@ -48,6 +54,8 @@ internal object FoldOptions {
             "bottom" -> bottom = value
             "subtitles" -> subtitles = value
             "automatic" -> automatic = value
+            "largeCaptions" -> largeCaptions = value
+            "lowCaptions" -> lowCaptions = value
             "clearRim" -> clearRim = value
             "solid" -> solid = value
             else -> return

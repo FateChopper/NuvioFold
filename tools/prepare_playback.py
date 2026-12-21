@@ -25,6 +25,7 @@ code = code.replace('        var loadingAnimation = false', '''        // Test b
                 sample.outputStream().use { output -> input.copyTo(output) }
             }
             check(FoldOptions.clearRim)
+            check(!FoldOptions.largeCaptions && !FoldOptions.lowCaptions)
             FoldOptions.change("subtitles", true)
             com.nuvio.app.features.player.PlayerSettingsRepository.apply {
                 ensureLoaded()

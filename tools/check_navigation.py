@@ -192,6 +192,8 @@ for step, expected in enumerate(('true', 'false', 'true')):
     sleep(1)
 print('Clear rim default, lens selection and restore passed.', flush=True)
 find('Adaptive navigation effects', scroll=True)
+find('Larger tabletop subtitles', scroll=True)
+find('Lower tabletop subtitles', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
@@ -222,7 +224,7 @@ display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, seven Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, nine Fold options, wide dock and tab navigation passed on Android 15.')
 shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
 assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
 assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'

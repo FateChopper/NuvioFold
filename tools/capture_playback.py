@@ -79,3 +79,37 @@ assert bright(controls,.65,.98)>800, 'Controls did not wake'
 assert bright(dim,.69,.81)>600 and bright(dim,.50,.65)<100, 'Captions did not expand'
 assert bright(last,.69,.81)>600 and bright(last,.82,.97)<100, 'The lower panel did not clear'
 print('Verified decoded frames, subtitle band, wake, fade and full-pane text.')
+
+# Exercise both real controls in the open tabletop panel. Use the accessibility
+# coordinates in the current layout rather than hardcoding a player tap.
+def switches():
+    xml=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+    out={}
+    for node in xml.iter('node'):
+        key=node.get('content-desc','').strip()
+        if key in ('Larger tabletop subtitles','Lower tabletop subtitles'):
+            l,t,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
+            if 0 <= l < r <= w and h//2 <= t < b <= h:
+                out[key]=((l+r)//2,(t+b)//2)
+    return out
+
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1)
+ui()
+buttons=switches()
+assert len(buttons)==2, "Missing reading controls"
+for key in ('Larger tabletop subtitles','Lower tabletop subtitles'):
+    adb('shell','input','tap',*buttons[key])
+    sleep(.45)
+sleep(8)
+large,_=frame('large')
+assert bright(large,.815,.932)>900 and bright(large,.66,.788)<100, 'Lower caption position failed'
+def text_height(im):
+    box=im.convert('L').crop((0,int(.64*h),w,int(.95*h))).point(lambda v: 255 if v>=190 else 0).getbbox()
+    assert box is not None
+    return box[3]-box[1]
+regular=max(text_height(dim),text_height(last))
+enlarged=text_height(large)
+print('Caption ink height in pixels',regular,enlarged)
+assert enlarged>regular, 'Expanded caption was not enlarged'
+print('Verified both reading controls during local playback.')

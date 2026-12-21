@@ -90,6 +90,22 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("automatic", it) },
                     )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Larger tabletop subtitles",
+                        description = "Make text one third larger when the controls fade below the hinge. Long captions shrink to fit.",
+                        checked = FoldOptions.largeCaptions,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("largeCaptions", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Lower tabletop subtitles",
+                        description = "Move text lower in the bottom pane when the controls fade. Turn off to center it.",
+                        checked = FoldOptions.lowCaptions,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("lowCaptions", it) },
+                    )
                 }
             }
         }
