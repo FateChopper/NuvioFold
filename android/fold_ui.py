@@ -61,6 +61,33 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     )
                 }
             }
+            SettingsSection(title = "Browsing", isTablet = isTablet) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsSwitchRow(
+                        title = "Pause featured rotation",
+                        description = "Keep the Home banner still until you swipe.",
+                        checked = FoldOptions.stillHome,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("stillHome", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Roomier posters",
+                        description = "Show fewer, larger covers in Search, Library and Catalog.",
+                        checked = FoldOptions.roomy,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("roomy", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = "Keep tab labels visible",
+                        description = "Keep the floating bar steady as you scroll.",
+                        checked = FoldOptions.fixedLabels,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("fixedLabels", it) },
+                    )
+                }
+            }
             SettingsSection(title = "Tabletop subtitles", isTablet = isTablet) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(

@@ -407,7 +407,7 @@ nav = once(nav, '                                            accentColor.copy(al
 nav = once(nav, '    val solid = FoldOptions.useSolidBar', '''    val simple = FoldOptions.simpleDock
     val solid = FoldOptions.opaqueDock''')
 nav = once(nav, 'targetValue = scrollState?.labelVisibility ?: 1f,',
-           'targetValue = if (simple) 1f else scrollState?.labelVisibility ?: 1f,')
+           'targetValue = if (simple || FoldOptions.fixedLabels) 1f else scrollState?.labelVisibility ?: 1f,')
 nav = once(nav, '    val currentItems by rememberUpdatedState(items)', '''    // onSizeChanged may not fire when a policy change replaces the spring.
     val measured = remember { intArrayOf(0, 0) }
     val currentItems by rememberUpdatedState(items)''')

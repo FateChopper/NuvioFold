@@ -1,0 +1,220 @@
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
+@@ -432,28 +432,115 @@
+             }
+         }
+ 
++        val duration = playbackSnapshot.durationMs
++        val ready = duration > 0L && !partyActive
++        var opened by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(false) }
++        var moments by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(FoldMoments()) }
++        var editing by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(false) }
++        val toolsOpen = opened && ready
++        val position = displayedPositionMs.coerceIn(0L, duration.coerceAtLeast(0L))
++        fun jump(to: Long) {
++            onInteraction()
++            moments = moments.copy(previous = position)
++            onScrubFinished(moments.target(to, 0L, duration))
++        }
++        val normalScroll = rememberScrollState()
++        val momentScroll = rememberScrollState()
++        if (toolsOpen) {
++            val speed = playbackSnapshot.playbackSpeed.takeIf { it.isFinite() && it > 0f } ?: 1f
++            val left = ((duration - position) / speed.toDouble()).toLong()
++            Row(
++                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
++                horizontalArrangement = Arrangement.SpaceBetween,
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Text(if (editing) "Tap a time to remove it" else "Moments   ${moments.marks.size}/4",
++                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
++                    color = Color(0xFFA5EFE0), maxLines = 2, overflow = TextOverflow.Ellipsis)
++                Text("${formatPlaybackTime(left)} left", style = MaterialTheme.typography.labelMedium,
++                    color = Color.White, maxLines = 1)
++            }
++        }
+         Row(
+-            modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()),
++            modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally),
+             horizontalArrangement = Arrangement.spacedBy(TileGap),
+         ) {
+-            if (com.nuvio.app.FoldOptions.available) {
+-                CaptionPlacementTile(captionLayout) { enabled ->
++            if (toolsOpen) {
++                MomentButton("Back", "←", "Back to controls", primary = true) {
+                     onInteraction()
+-                    com.nuvio.app.FoldOptions.change("subtitles", enabled)
+-                }
+-                if (captionLayout) {
+-                    CaptionReadingTile(true, FoldOptions.largeCaptions) { enabled ->
+-                        onInteraction()
+-                        FoldOptions.change("largeCaptions", enabled)
++                    editing = false
++                    opened = false
++                }
++            }
++            Row(
++                modifier = Modifier.weight(1f, fill = false).horizontalScroll(if (toolsOpen) momentScroll else normalScroll),
++                horizontalArrangement = Arrangement.spacedBy(TileGap),
++            ) {
++                if (toolsOpen) {
++                    val full = moments.marks.size >= 4
++                    val near = moments.marks.any { kotlin.math.abs(it - position) < 1000L }
++                    if (!editing) {
++                        MomentButton("Save", when { full -> "Full"; near -> "Saved"; else -> formatPlaybackTime(position) },
++                            if (full) "Four moments saved" else if (near) "Moment saved" else "Save moment",
++                            enabled = !full && !near) {
++                            onInteraction()
++                            moments = moments.save(position, duration)
++                        }
+                     }
+-                    CaptionReadingTile(false, FoldOptions.lowCaptions) { enabled ->
+-                        onInteraction()
+-                        FoldOptions.change("lowCaptions", enabled)
++                    moments.marks.forEachIndexed { index, mark ->
++                        val time = formatPlaybackTime(mark)
++                        MomentButton(if (editing) "Remove" else "Scene ${index + 1}", time,
++                            if (editing) "Remove moment $time" else "Play from moment $time") {
++                            if (editing) {
++                                onInteraction()
++                                moments = moments.remove(mark)
++                                if (moments.marks.isEmpty()) editing = false
++                            } else jump(mark)
++                        }
+                     }
+-                }
+-            }
+-            actions.forEach { action ->
+-                ActionTile(action = action, onClick = interact(action.onClick))
++                    if (!editing) {
++                        moments.previous?.let { previous ->
++                            MomentButton("Return", formatPlaybackTime(previous), "Return to previous position") {
++                                jump(previous)
++                            }
++                        }
++                        MomentButton("Replay", "5 sec", "Replay five seconds") { jump(moments.target(position, -5000, duration)) }
++                        MomentButton("Skip", "30 sec", "Skip thirty seconds") { jump(moments.target(position, 30000, duration)) }
++                    }
++                    if (moments.marks.isNotEmpty()) {
++                        MomentButton(if (editing) "Finish" else "Edit", if (editing) "Done" else "Moments",
++                            if (editing) "Finish editing" else "Edit moments") {
++                            onInteraction()
++                            editing = !editing
++                        }
++                    }
++                } else {
++                    if (ready) {
++                        MomentButton("Moments", "Open", "Open moments") {
++                            onInteraction()
++                            opened = true
++                        }
++                    }
++                    if (com.nuvio.app.FoldOptions.available) {
++                        CaptionPlacementTile(captionLayout) { enabled ->
++                            onInteraction()
++                            com.nuvio.app.FoldOptions.change("subtitles", enabled)
++                        }
++                        if (captionLayout) {
++                            CaptionReadingTile(true, FoldOptions.largeCaptions) { enabled ->
++                                onInteraction()
++                                FoldOptions.change("largeCaptions", enabled)
++                            }
++                            CaptionReadingTile(false, FoldOptions.lowCaptions) { enabled ->
++                                onInteraction()
++                                FoldOptions.change("lowCaptions", enabled)
++                            }
++                        }
++                    }
++                    actions.forEach { action ->
++                        ActionTile(action = action, onClick = interact(action.onClick))
++                    }
++                }
+             }
+         }
+     }
+@@ -854,3 +941,51 @@
+         }
+     }
+ }
++
++// Session-only. No title, viewing history or positions are written to disk.
++private data class FoldMoments(
++    val marks: List<Long> = emptyList(),
++    val previous: Long? = null,
++) {
++    fun save(position: Long, duration: Long): FoldMoments {
++        if (duration <= 0L || marks.size >= 4) return this
++        val at = position.coerceIn(0L, duration - 1)
++        if (marks.any { kotlin.math.abs(it - at) < 1000L }) return this
++        return copy(marks = (marks + at).sorted())
++    }
++    fun remove(mark: Long) = copy(marks = marks - mark)
++    fun target(position: Long, delta: Long, duration: Long): Long {
++        if (duration <= 0) return 0L
++        val origin = position.coerceIn(0L, duration - 1)
++        return origin + delta.coerceIn(-origin, duration - 1 - origin)
++    }
++}
++
++@Composable
++private fun MomentButton(
++    name: String, detail: String, description: String,
++    primary: Boolean = false, enabled: Boolean = true, action: () -> Unit,
++) {
++    val ink = when {
++        !enabled -> Color(0xFFB4BCCD)
++        primary -> Color(0xFF081C1C)
++        else -> Color.White
++    }
++    val fill = when {
++        !enabled -> Color(0xFF1B2027)
++        primary -> Color(0xFFA5EFE0)
++        else -> Color(0xFF203039)
++    }
++    Box(
++        (if (primary) Modifier.width(84.dp).height(80.dp) else Modifier.actionBounds()).clip(RoundedCornerShape(20.dp)).background(fill)
++            .clickable(enabled = enabled, role = Role.Button, onClick = action)
++            .semantics { contentDescription = description },
++        contentAlignment = Alignment.Center,
++    ) {
++        Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
++            Text(name, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
++            Text(detail, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
++                color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
++        }
++    }
++}
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt
+@@ -150,8 +150,9 @@
+             listState == null || (listState.firstVisibleItemIndex == 0 && !listState.isScrollInProgress)
+         }
+     }
+-    ScreenActivityEffect(autoScrollPage, items.size, atTop) { active ->
+-        if (!active || !atTop || items.size <= 1) return@ScreenActivityEffect
++    val rotate = atTop && !com.nuvio.app.FoldOptions.stillHome
++    ScreenActivityEffect(autoScrollPage, items.size, rotate) { active ->
++        if (!active || !rotate || items.size <= 1) return@ScreenActivityEffect
+         delay(HERO_AUTO_SCROLL_INTERVAL_MS)
+         while (pagerState.isScrollInProgress) {
+             delay(100L)
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/PosterGrid.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/PosterGrid.kt
+@@ -54,12 +54,11 @@
+ internal fun foldPosterGridColumns(
+     width: Dp,
+     style: com.nuvio.app.core.ui.PosterCardStyleUiState = rememberPosterCardStyleUiState(),
+-): Int = foldPosterColumns(
+-    width.value,
+-    style.widthDp,
+-    androidx.compose.ui.platform.LocalDensity.current.fontScale,
+-    !style.hideLabelsEnabled,
+-)
++): Int {
++    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
++    val normal = foldPosterColumns(width.value, style.widthDp, scale, !style.hideLabelsEnabled)
++    return if (com.nuvio.app.FoldOptions.roomy) (normal * 3 / 4).coerceAtLeast(1) else normal
++}
+ 
+ @Composable
+ internal fun PosterGridRow(

@@ -11,6 +11,12 @@ internal object FoldOptions {
     var animationRate by mutableStateOf(0f)
     var available by mutableStateOf(false)
         private set
+    var stillHome by mutableStateOf(false)
+        private set
+    var roomy by mutableStateOf(false)
+        private set
+    var fixedLabels by mutableStateOf(false)
+        private set
     var boost by mutableStateOf(true)
         private set
     var motion by mutableStateOf(false)
@@ -41,6 +47,9 @@ internal object FoldOptions {
 
     fun attach(read: (String, Boolean) -> Boolean, write: (String, Boolean) -> Unit) {
         persist = write
+        stillHome = read("stillHome", false)
+        roomy = read("roomy", false)
+        fixedLabels = read("fixedLabels", false)
         boost = read("boost", true)
         motion = read("motion", true)
         lightweight = read("lightweight", false)
@@ -56,6 +65,9 @@ internal object FoldOptions {
 
     fun change(name: String, value: Boolean) {
         when (name) {
+            "stillHome" -> stillHome = value
+            "roomy" -> roomy = value
+            "fixedLabels" -> fixedLabels = value
             "boost" -> boost = value
             "motion" -> motion = value
             "lightweight" -> lightweight = value

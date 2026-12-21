@@ -113,3 +113,36 @@ enlarged=text_height(large)
 print('Caption ink height in pixels',regular,enlarged)
 assert enlarged>regular, 'Expanded caption was not enlarged'
 print('Verified both reading controls during local playback.')
+
+# Exercise the real panel after the legacy reading checks. Wake through the
+# top edge of the lower pane so a retry cannot inadvertently seek.
+def panel_press(prefix):
+    for _ in range(5):
+        labels=ui()
+        if labels:
+            nodes=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+            for node in nodes.iter('node'):
+                label=node.get('content-desc','')
+                if node.get('package')!='com.nuviofold.mobile' or not label.startswith(prefix):
+                    continue
+                l,t,r,b=map(int,re.findall(r'-?\d+',node.get('bounds')))
+                if 0 <= l < r <= w and h//2 <= t < b <= h:
+                    adb('shell','input','tap',(l+r)//2,(t+b)//2)
+                    sleep(.55)
+                    print('Pressed',label)
+                    return
+        adb('shell','input','tap',w//2,h*3//4)
+        sleep(.4)
+    raise AssertionError('Missing moment control '+prefix)
+
+adb('shell','input','tap',w//2,h*3//4)
+sleep(.65)
+panel_press('Open moments')
+panel_press('Save moment')
+frame('moments')
+panel_press('Play from moment')
+panel_press('Return to previous position')
+panel_press('Edit moments')
+panel_press('Remove moment')
+panel_press('Back to controls')
+print('Verified open, save, recall, return, remove and close on the real player.')

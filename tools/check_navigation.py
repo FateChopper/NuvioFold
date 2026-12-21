@@ -177,6 +177,14 @@ for i, expected in enumerate(('false', 'true', 'false')):
         sleep(1)
 print('Lightweight navigation default, activation and restore passed.', flush=True)
 find('Bottom navigation on wide screens', scroll=True)
+for title in ('Pause featured rotation', 'Roomier posters', 'Keep tab labels visible'):
+    for step, expected in enumerate(('false','true','false')):
+        point, state = setting_switch(title)
+        assert state == expected, (title,state,expected)
+        if step < 2:
+            adb('shell','input','tap',*point)
+            sleep(1)
+    print('Verified',title,flush=True)
 find('Subtitles below the hinge', scroll=True)
 point, initial = setting_switch()
 assert initial == 'false', 'Subtitles below the hinge must default to off'
@@ -231,7 +239,7 @@ display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, ten Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, thirteen Fold options, wide dock and tab navigation passed on Android 15.')
 shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
 assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
 assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'
