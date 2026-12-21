@@ -6,8 +6,6 @@ mkdir -p output
 # x86-only test entry point. Neither the user account nor a provider is used.
 sed -e '/^# Test reachability/,$d' -e 's/720x1500/1280x1304/' \
     -e 's/density 300/density 208/' -e 's/animator_duration_scale 0/animator_duration_scale 1/' \
-    -e 's/FOLD_TEST_GPU=swiftshader bash/FOLD_TEST_GPU=off bash/' \
-    -e '/^  wait "\$emupid"/i\  sleep 1; kill -KILL "$emupid" 2>/dev/null || true' \
     android/verify-nuvio.sh > android/preview-run.sh
 cat >> android/preview-run.sh <<'RUN'
 android_cmd shell settings put system screen_off_timeout 1800000

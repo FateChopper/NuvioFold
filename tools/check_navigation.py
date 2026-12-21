@@ -39,6 +39,39 @@ def capture(label):
     Path('output', label+'.png').write_bytes(adb('exec-out', 'screencap', '-p'))
 
 
+def frame_summary(label, mode, previous=None):
+    # Android 15 dumps process counters *before* resetting them. Require a
+    # new collection window before attributing the second sample to the tabs.
+    try:
+        data = adb('shell', 'dumpsys', 'gfxinfo', PACKAGE, mode).decode(errors='replace')
+        report = '\n'.join(line.strip() for line in data.splitlines())
+        start = re.search(r'^Stats since: (\d+)ns', report, re.M)
+        metrics = re.findall(
+            r'^(?:Total frames rendered|Janky frames|(?:50|90|95|99)th percentile): [0-9.%() ms]+$',
+            report, re.M)
+        if not start or not metrics or not metrics[0].startswith('Total frames rendered: '):
+            print(label, 'frame summary unavailable', flush=True)
+            return None
+        if previous is not None and start[1] == previous:
+            print(label, 'frame counter reset could not be verified', flush=True)
+            return None
+        print(label, ' | '.join(metrics[:6]), flush=True)
+        return start[1]
+    except (OSError, subprocess.SubprocessError) as error:
+        print(label, 'frame summary unavailable', type(error).__name__, flush=True)
+        return None
+
+
+def display_snapshot():
+    try:
+        report = adb('shell', 'dumpsys', 'display').decode(errors='replace')
+        rate = re.search(r'DisplayInfo\{[^\n]*?displayId 0,[^\n]*?renderFrameRate ([\d.]+)', report)
+        print('Emulator display 0 snapshot after navigation (Hz, not app FPS):',
+              rate[1] if rate else 'unavailable', flush=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        print('Display snapshot unavailable', type(error).__name__, flush=True)
+
+
 def check_foreground():
     # Missing accessibility nodes can mean the emulator navigated away or
     # the app terminated. Do not relaunch a crashed app to get a passing test.
@@ -164,10 +197,20 @@ for _ in range(3):
     sleep(1.5)
 x, y = find('Profile')
 assert y > 800, 'The wide dock should default to the lower half'
+print('Emulator frame diagnostics only. Physical-device performance is unverified.', flush=True)
+baseline = frame_summary('Startup, onboarding and settings:', 'reset')
 find('Library', click=True)
 find('Home', click=True)
 find('Profile', click=True)
+if baseline is not None:
+    frame_summary('Wide tab switches (Library, Home, Profile):', 'framestats', baseline)
+else:
+    print('Wide tab metrics skipped because startup counters could not be isolated.', flush=True)
+display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
 print('Guest mode, six Fold options, wide dock and tab navigation passed on Android 15.')
+shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
+assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
+assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'

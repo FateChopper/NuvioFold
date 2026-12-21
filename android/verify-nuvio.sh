@@ -7,9 +7,9 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDR
 # Fall back only if the emulator itself exits. Application failures still fail this test.
 if [[ -z "${FOLD_TEST_GPU:-}" ]]; then
   code=0
-  FOLD_TEST_GPU=swiftshader bash "$0" || code=$?
+  FOLD_TEST_GPU=off bash "$0" || code=$?
   if [[ "$code" = 72 ]]; then
-    echo 'Emulator disconnected. Retrying with guest graphics.'
+    echo 'Emulator disconnected. Retrying on a fresh guest.'
     FOLD_TEST_GPU=off bash "$0"
     exit $?
   fi
@@ -32,6 +32,8 @@ function stop_android_test() {
   fi
   timeout 5s adb emu kill >/dev/null 2>&1 || true
   kill "$emupid" >/dev/null 2>&1 || true
+  sleep 1
+  kill -KILL "$emupid" 2>/dev/null || true
   wait "$emupid" || true
   exit "$result"
 }

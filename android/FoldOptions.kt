@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 
 // Device preferences belong to the display, independently of the signed-in profile.
 internal object FoldOptions {
+    // Current display policy only. Never persist a rate across screens or launches.
+    var animationRate by mutableStateOf(0f)
     var available by mutableStateOf(false)
         private set
     var boost by mutableStateOf(true)

@@ -81,3 +81,81 @@ replace('''            .clip(TileShape)
                 }
             }''')
 target.write_text(body)
+
+# Only the optics respond to the touch. Click, toggle, drag, wake and
+# accessibility events still belong to the underlying Compose controls.
+from shutil import copyfile
+common = target.parent
+android = Path(sys.argv[1]) / 'composeApp/src/androidMain/kotlin/com/nuvio/app'
+copyfile(Path(__file__).with_name('PlayerLens.kt'), common/'PlayerLens.kt')
+copyfile(Path(__file__).with_name('AndroidPlayerLens.kt'), android/'features/player/AndroidPlayerLens.kt')
+main = android/'MainActivity.kt'
+text = main.read_text()
+anchor = '        val foldPrefs = applicationContext.getSharedPreferences("fold_motion", 0)'
+assert text.count(anchor) == 1
+main.write_text(text.replace(anchor, '        com.nuvio.app.features.player.installPlayerLens()\n' + anchor))
+replace('import androidx.compose.ui.draw.drawWithCache','''import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.wrapContentWidth''')
+replace('private val TileShape = RoundedCornerShape(NuvioTokens.Radius.xl)',
+        'private val TileShape = RoundedCornerShape(20.dp)')
+replace('    val edge = remember(accent != null) {','''    val lens = remember { PlayerLens.factory?.invoke() }
+    val follow = FoldOptions.motion
+    var pressed by remember { mutableStateOf(false) }
+    val contact = remember { mutableStateOf(Offset.Zero) }
+    val force = animateFloatAsState(
+        targetValue = if (follow && pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = 590f),
+        label = "foldLensCompression",
+    )
+    val edge = remember {''')
+replace('    return base.drawWithCache {','''    val responsive = if (!follow) this else this
+        .pointerInput(Unit) {
+            try {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (!down.isConsumed) {
+                        contact.value = down.position
+                        pressed = true
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val active = event.changes.firstOrNull { it.id == down.id && it.pressed }
+                            if (active != null) contact.value = active.position
+                        } while (active != null)
+                        pressed = false
+                    }
+                }
+            } finally { pressed = false }
+        }
+        .graphicsLayer {
+            val amount = force.value
+            scaleX = 1f - amount * 0.018f
+            scaleY = 1f - amount * 0.044f
+        }
+    return responsive.clip(shape).drawWithCache {''')
+replace('''            drawRect(frost)
+            if (accent != null) drawRect(accent, alpha = 0.22f)
+            drawRect(reflection)''','''            val pressure = force.value.coerceIn(0f, 1f)
+            val position = if (pressure > 0f) contact.value else center
+            if (lens?.draw(this, position, pressure, accent != null) != true) {
+                drawRect(frost)
+                drawRect(reflection)
+                if (pressure > 0f) drawCircle(
+                    color = Color.White, alpha = 0.09f * pressure,
+                    center = position, radius = size.height * 0.8f,
+                )
+            }
+            if (accent != null) drawRect(accent, alpha = 0.14f)''')
+replace('}.border(if (accent == null) 0.8.dp else 1.1.dp, edge, shape)',
+        '}.then(if (lens != null) Modifier else Modifier.border(0.9.dp, edge, shape))')
+replace('Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),',
+        'Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()),')
+# Stop two independent volume/brightness wakeups once the controls disappear.
+replace('    read: () -> Float?,','    visible: Boolean,\n    read: () -> Float?,')
+replace('    LaunchedEffect(adjusting) {\n        while (!adjusting) {',
+        '    LaunchedEffect(adjusting, visible) {\n        if (!visible || adjusting) return@LaunchedEffect\n        level = read()\n        while (true) {')
+for site in ('read = gestureController::currentBrightness,', 'read = { gestureController.currentVolume()?.fraction },'):
+    replace('                    '+site, '                    visible = !dimmed,\n                    '+site)
+target.write_text(body)

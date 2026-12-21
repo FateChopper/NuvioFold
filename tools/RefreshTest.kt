@@ -36,6 +36,7 @@ class Handler(looper: Looper) {
         }
     }
     fun postDelayed(r: Runnable, delay: Long) = postAtTime(r, SystemClock.tick + delay)
+    fun post(r: Runnable) = postAtTime(r, SystemClock.tick)
     fun postAtTime(r: Runnable, time: Long) { check(r !in queue); queue[r] = time }
     fun removeCallbacks(r: Runnable) { queue.remove(r) }
 }
@@ -77,7 +78,28 @@ object ContextCompat {
         a.receiver = r
     }
 }
-object FoldOptions { var reduced = false }
+object FoldOptions { var reduced = false; var animationRate = 0f }
+object ValueAnimator {
+    var enabled = true
+    fun areAnimatorsEnabled(): Boolean {
+        check(Build.VERSION.SDK_INT >= 26)
+        return enabled
+    }
+}
+class ViewTreeObserver {
+    fun interface OnPreDrawListener { fun onPreDraw(): Boolean }
+    var isAlive = true
+    var listener: OnPreDrawListener? = null
+    fun addOnPreDrawListener(l: OnPreDrawListener) {
+        check(isAlive && listener == null)
+        listener = l
+    }
+    fun removeOnPreDrawListener(l: OnPreDrawListener) {
+        check(isAlive && listener === l)
+        listener = null
+    }
+    fun draw() { check(listener?.onPreDraw() != false) }
+}
 object Build { object VERSION { var SDK_INT = 35 } }
 class FrameMetrics(private val ns: Long, private val budget: Long, private val first: Boolean = false) {
     companion object { const val DEADLINE = 1; const val FIRST_DRAW_FRAME = 2; const val TOTAL_DURATION = 3 }
@@ -90,6 +112,7 @@ class FrameMetrics(private val ns: Long, private val budget: Long, private val f
 }
 class Window {
     var isHardwareAccelerated = true
+    val viewTreeObserver = ViewTreeObserver()
     fun interface OnFrameMetricsAvailableListener {
         fun frame(window: Window, metrics: FrameMetrics, dropped: Int)
     }
@@ -123,6 +146,7 @@ class Activity : Context() {
 
 fun main() {
     testEffectsLifecycle()
+    testActiveMotion()
     fun mode(hz: Float, w: Int = 1080) = Display.Mode(w, 2400, hz)
     fun best(vararg hz: Int) = browsingRate(1080, 2400, hz.map { mode(it.toFloat()) }.toTypedArray())
     check(best() == 0f && best(60) == 0f && best(48,60,144) == 0f)
@@ -179,6 +203,69 @@ fun main() {
     manager.pause(); manager.pause(); expect(30)
     check(Handler.queue.isEmpty() && a.receiver == null && a.prefs.listener == null && a.screens.listener == null)
     println("Refresh controller passed $checks state checks plus mode selection, lifecycle cleanup and touch coalescing")
+}
+
+private fun testActiveMotion() {
+    val a = Activity()
+    val w = a.window
+    val tree = w.viewTreeObserver
+    val mode = Display.Mode(1840, 2208, 120f)
+    w.display = Display(mode, arrayOf(mode))
+    val r = AdaptiveRefresh(a)
+    fun frame(ms: Long) { Handler.advance(ms); tree.draw() }
+    r.resume()
+    repeat(280) { frame(9) }
+    check(w.writes == 1 && w.attributes.preferredRefreshRate == 120f)
+    Handler.advance(320)
+    check(w.writes == 2 && w.attributes.preferredRefreshRate == 0f)
+    repeat(6) { frame(500) }
+    repeat(4) { tree.draw() }
+    check(w.writes == 2 && Handler.queue.isEmpty())
+    frame(16); frame(16)
+    check(w.writes == 2 && Handler.queue.size == 1)
+    Handler.advance(0)
+    check(w.writes == 3 && w.attributes.preferredRefreshRate == 120f)
+    Handler.advance(320)
+    check(w.writes == 4 && Handler.queue.isEmpty())
+    repeat(3) { frame(16) }
+    a.focus = false
+    r.focusChanged(false)
+    check(tree.listener == null && Handler.queue.isEmpty())
+    a.focus = true
+    ValueAnimator.enabled = false
+    r.focusChanged(true)
+    check(tree.listener == null && w.attributes.preferredRefreshRate == 0f)
+    ValueAnimator.enabled = true
+    r.focusChanged(true)
+    r.startPlayer()
+    check(tree.listener == null && Handler.queue.isEmpty())
+    check(w.attributes.preferredRefreshRate == 0f && FoldOptions.animationRate == 120f)
+    w.attributes.preferredRefreshRate = 24f
+    a.isInPictureInPictureMode = true
+    r.pictureInPictureChanged(true)
+    check(FoldOptions.animationRate == 0f)
+    a.isInPictureInPictureMode = false
+    r.pictureInPictureChanged(false)
+    check(FoldOptions.animationRate == 120f && w.attributes.preferredRefreshRate == 24f)
+    w.display = Display(mode, arrayOf(mode.copy(refreshRate = 90f)), 1)
+    r.refreshDisplay()
+    check(FoldOptions.animationRate == 90f)
+    a.power.isPowerSaveMode = true
+    a.receiver!!.onReceive(a, Intent())
+    check(FoldOptions.animationRate == 0f && tree.listener == null)
+    r.finishPlayer()
+    r.pause()
+    check(w.attributes.preferredRefreshRate == 24f && Handler.queue.isEmpty())
+    // API 24/25 do not have ValueAnimator.areAnimatorsEnabled.
+    Build.VERSION.SDK_INT = 24
+    a.power.isPowerSaveMode = false
+    w.attributes.preferredRefreshRate = 0f
+    r.resume()
+    check(w.attributes.preferredRefreshRate == 90f)
+    r.pause()
+    Build.VERSION.SDK_INT = 35
+    check(tree.listener == null && Handler.queue.isEmpty())
+    println("Long flings, automatic transitions, quiet frames, actuator cleanup and video control votes passed.")
 }
 
 private fun testEffectsLifecycle() {

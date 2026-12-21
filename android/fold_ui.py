@@ -30,7 +30,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
                         title = "Smooth browsing",
-                        description = "Request up to 120 Hz while scrolling and switching tabs. Follows your display and battery settings.",
+                        description = "Request up to 120 Hz for scrolling, navigation and animations. Respects your screen and battery settings.",
                         checked = FoldOptions.boost,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("boost", it) },
@@ -38,7 +38,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = "Animate tab changes",
-                        description = "Slide between Home, Search, Library and Profile.",
+                        description = "Slide between tabs and let glass controls respond to touch.",
                         checked = FoldOptions.motion,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("motion", it) },
@@ -62,7 +62,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = "Solid navigation bar",
-                        description = "Always skip blur and glow. This overrides automatic effects.",
+                        description = "Use opaque navigation and player controls without refraction.",
                         checked = FoldOptions.solid,
                         isTablet = isTablet,
                         onCheckedChange = { FoldOptions.change("solid", it) },
