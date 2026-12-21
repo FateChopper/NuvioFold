@@ -1,14 +1,37 @@
 # Nuvio Fold · Alpha 4
 
-This Android candidate uses the existing Nuvio Fold app ID, `com.nuviofold.mobile`. Its version is `1.2.0-alpha.4` (171). Alpha 3 used code 170.
+Build 173 keeps the name **Nuvio Fold** and app ID `com.nuviofold.mobile`. Android uses the build number to distinguish this candidate from earlier Alpha 4 test builds. The public updater stays on Alpha 3 until a release is published.
 
-### Try it
+### Try it on a foldable
 
-In **Profile → Appearance**, turn on **Smooth browsing** and **Animate tab changes**. Slide between tabs over a poster or a line of text. On supported Android 13+ devices the lens magnifies the live backdrop and bends the image near its edge. The highlight follows your touch. Use **Solid navigation bar** for higher contrast.
+1. **Read below the hinge.** Start a video with text subtitles and half-fold the phone horizontally. In the lower panel choose **Subtitles → Below hinge**. Choose **Text size → Large** for text up to one third larger or **Position → Lower** to move it closer to the bottom. You can combine them. The controls stay clear of the subtitle strip while visible. Once they fade, the text moves into the lower pane. Long cues shift up or shrink to fit. A tap brings back the controls. These choices persist on the device. Bitmap subtitles and native ASS remain on the video.
+2. **Compare the glass.** Open **Profile → Appearance → Fold & motion**. On Android 13 and later, with glass and glow available, **Clear rim** bends the image at the edge of the floating dock. Turn it off for the moving magnifying lens. **Solid navigation bar** overrides both. The controls on the black lower screen reflect a gradient without copying video frames.
+3. **Resume an episode.** Compare Card, Wide and Poster in Continue Watching. The progress bar and time remaining now use the same playback point. When the duration is unknown, the row can show a percentage. A next-up episode has no invented playback progress.
+4. **Scroll Home.** The banner waits while you scroll. Newly composed posters skip their fade during a fling. Existing requests and fallback artwork keep their cache keys. At 720 dp with regular text, compact, default and large posters give six, five and four columns respectively.
 
-With **Subtitles below the hinge** enabled, play a subtitled video in tabletop mode. The captions should sit above the controls when you tap, then move into the center of the lower panel once the controls fade. The player buttons refract a light gradient over that black panel. The effect never reads the video surface.
+### What changed after build 171
 
-Try a long swipe on Home, then scroll a few rows as the banner would normally rotate. The carousel holds its position during vertical scrolls. Only the pages involved in a swipe need to move. The app also indexes Continue Watching in one pass. Catalog, Library and Discover use the same poster sizing rules. At 720 dp with regular text, try compact, default and large poster sizes for six, five and four columns respectively.
+Build 172 added Clear rim, removed the full-screen fade from tab switches and reused shader settings across animation frames. Adaptive effects can now switch to a solid surface after eight consecutive frames that take at least three times their rendering budget. The switch waits until the user finishes interacting. **Smooth browsing** still requests up to 120 Hz on compatible displays. Video timing stays independent.
+
+Build 173 adds reading controls to both the player and Appearance and updates the three Continue Watching layouts.
+
+### Verification
+
+- [Automated tests](https://github.com/FateChopper/NuvioFold/actions/runs/50742170133) passed all 63 cases. Additional checks exercised the refresh controller, effect lifecycle, signing fixture and episode filters.
+- The [Android 15 run](https://github.com/FateChopper/NuvioFold/actions/runs/50742170190) preserved the package UID and first install time when upgrading a temporary code 172 fixture to the code 173 emulator build. Guest navigation, phone and wide settings, and the Clear rim switch passed. The server reported email sign-in enabled. No account credentials were used.
+- The [playback test](https://github.com/FateChopper/NuvioFold/actions/runs/50742170046) decoded a local movie on a simulated horizontal hinge. The title and controls reappeared and faded twice. Selecting both reading options moved the text lower and increased the measured caption height from 30 to 40 pixels. The live dock shader compiled and the player lens drew on a hardware canvas.
+- [Signed candidate verification](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163) checked the ARM64 APK, original release certificate, version code, mobile source and checksum. The [cloud handoff](cloud.md) lists the archive and remaining device checks.
+
+### Tab timing
+
+The [comparison run](https://github.com/FateChopper/NuvioFold/actions/runs/50741671476) used one 60 Hz Android 15 emulator with GPU emulation off, 1840 × 1600 pixels at 300 dpi. Each empty guest profile went through one warm-up followed by three identical Library → Home → Profile sequences. The table shows Android’s janky frame count and the median of the three percentile readings.
+
+| Build | Janky frames | Median frame time | 95th percentile |
+| --- | --- | --- | --- |
+| 171 | 115 / 118 (97.5%) | 113 ms | 150 ms |
+| 172 | 105 / 117 (89.7%) | 101 ms | 150 ms |
+
+The median improved by 12 ms in this run. Both builds missed most frame deadlines. The order was fixed, host scheduling may vary, and the guests had no poster library. This comparison covers navigation on the emulator. It does not measure build 173 or establish 120 fps on a phone.
 
 ### What informed the changes
 
@@ -22,19 +45,11 @@ We screened 100 recently active Kotlin repository search results for Nuvio and r
 | [Enhanced profile fit](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/commit/2126f9c5c154894bf7ff84290fec93bbe26760ce) and [dialog fit](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/commit/a8213d6d9f4a146924981fe780e9ef2e74dc4f97) | Keep profile and PIN controls reachable in short windows, including with a keyboard open. |
 | [Enhanced 2 fallback](https://github.com/rajaji20047/NuvioMobile-Enhanced-2/commit/c7a09f56a007a50bc92f87db5e3a6070a70c30af) | Preserve legibility when the GPU effect is unavailable. |
 
-### Validation
+### Nuviofy 2.1.6
 
-- [49 automated tests](https://github.com/FateChopper/NuvioFold/actions/runs/50734566502) passed, along with refresh-controller and episode finder checks. These exercise software behavior and synthetic timing samples.
-- [Android 15](https://github.com/FateChopper/NuvioFold/actions/runs/50732848512) verified guest onboarding, six Fold options, toggling subtitles, wide navigation and a version 170 → 171 update with a retained UID and installation timestamp. The update used a minimal x86 test package and temporary test identity. Android's launcher hung on the first attempt. The same build passed on a fresh emulator.
-- The **60 Hz emulator had GPU emulation turned off**. Android reported 36 of 36 janky frames on the three wide tab switches and 250 ms p95. The test verified navigation, but the timing result is poor. We have no matched physical-device comparison with Alpha 3 yet.
-- [Package verification](https://github.com/FateChopper/NuvioFold/actions/runs/50734957227) checked the ARM64 package ID, app label, signing certificate, version increase over the public Alpha 3 APK, updater selection and matching source archive. The APK is 91,231,713 bytes. Its SHA-256 is `3ea20cc7b0d845e581d49cf9d3cf6422975954325b6d31c3a5eae5054dda8692`.
-- [The separate playback build](https://github.com/FateChopper/NuvioFold/actions/runs/50733086253) decoded a local test video on an Android 15 emulator with a simulated horizontal hinge. The dock shader compiled. The player lens drew on Android’s hardware canvas path. Pixel checks and inspection of the original 1280 × 1304 frames confirmed that captions moved from above the controls to the center of the lower pane, then returned when tapped. No demo video or special entry point ships in the signed app.
+[Nuviofy’s December 19 release](https://github.com/jyan1992/nuviofy/releases/tag/v2.1.6) informed the edge treatment and episode details. Its [TV renderer](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/gfx.c#L1518) uses a blurred backdrop with directional highlights. Fold’s Clear rim draws from the live Android backdrop in one unsplit color sample, refracting only the outer 7.5 dp.
 
-### Nuviofy 2.1.6 comparison
-
-[Nuviofy’s December 19 release](https://github.com/jyan1992/nuviofy/releases/tag/v2.1.6) is an Android TV reference. Its [glass renderer](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/gfx.c#L1518) keeps the middle of the surface clear, with directional highlights and bending at the rim. Fold’s Android build uses a moving lens over the selected tab. The separate interactive preview includes a **Clear rim** experiment, which takes a single color sample without separating channels. This alternate treatment is outside the signed build.
-
-The [Home lookahead](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/home.c#L9936) and [per-frame texture upload budget](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/tex_cache.c#L4825) are useful for fast flings. Fold uses [Compose lazy rows and Coil](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt#L92) with existing memory and disk caching. A future comparison should measure a small, cancellable poster prefetch against the default lazy row with the same artwork, accounting for data use and duplicate downloads. The TV texture queue and expanding remote-focus cards are not part of this APK.
+We also reviewed [Home lookahead](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/home.c#L9936) and [per-frame texture upload limits](https://github.com/jyan1992/nuviofy/blob/v2.1.6/src/tex_cache.c#L4825). Fold keeps [Compose lazy rows and Coil](https://github.com/NuvioMedia/NuvioMobile/blob/451f164b350b9d0151ae31ec078661b47876b1e6/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt#L92). Keeping one request path avoids duplicated downloads, while caching each profile’s preview lists reduces repeated copying.
 
 ### What still needs a foldable
 

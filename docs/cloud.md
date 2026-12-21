@@ -1,0 +1,25 @@
+# Nuvio Fold development in GitHub
+
+The working branch is [alpha-4](https://github.com/FateChopper/NuvioFold/tree/alpha-4). The public release remains Alpha 3. Start from the current branch tip and [latest Actions runs](https://github.com/FateChopper/NuvioFold/actions). No files from the original computer are required to edit, build or test.
+
+## Day-to-day work
+
+1. Check the most recent change and failed jobs before starting a revision. Use [the Alpha 4 notes](alpha-4.md) for fork research and outstanding device tests. Favor one small, testable change and keep its rationale in the commit message.
+2. Edit the Fold source and patches in [android](../android) or the checks in [tools](../tools). The [build workflow](../.github/workflows/android-alpha.yml) fetches the pinned upstream Nuvio Mobile commit and its LFS files. Follow [the Android guide](../android/README.md). Preserve the Nuvio Fold label, com.nuviofold.mobile, the public signing certificate and existing update channel. Increment the Android version code for each new APK candidate.
+3. Push development changes to alpha-4. Android inputs trigger the ARM64 build, signing request and Android 15 emulator checks. Review the checks for that commit. For a manually requested build, open [Nuvio Mobile Android](https://github.com/FateChopper/NuvioFold/actions/workflows/android-alpha.yml), choose **Run workflow**, then select **alpha-4**. The playback preview runs when its workflow or scene preparation and build scripts change.
+4. [Daily checks](https://github.com/FateChopper/NuvioFold/actions/workflows/fold-daily.yml) run on a GitHub-hosted Linux runner at 12:37 UTC and on manual request. The workflow on main checks out alpha-4, records the exact revision, tests motion, captions, resume cards, episode filters, download selection and a temporary signing fixture. It has read-only repository access. It does not generate code, use production credentials or publish releases. Change the branch and version guard together when development moves to another alpha.
+
+## Build 173 checkpoint
+
+The [source revision](https://github.com/FateChopper/NuvioFold/commit/75a5f08e0b92107a71d3979689dc3189e41820a4) passed the [build and Android checks](https://github.com/FateChopper/NuvioFold/actions/runs/50742170190). The [verified archive](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163) contains these files until March 21, 2027, at 06:50 UTC. Sign in to GitHub to download them.
+
+- [Signed ARM64 APK](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163/artifacts/17414082407)
+- [APK checksum](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163/artifacts/17413533903)
+- [Matching mobile source](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163/artifacts/17414760506)
+- [Verified Android inputs](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163/artifacts/17414446536) and [emulator screens](https://github.com/FateChopper/NuvioFold/actions/runs/50746156163/artifacts/17413059764)
+
+The original mobile-client expires after three days. The verified Android inputs preserve the unsigned APK, matching source ZIP and public signing record. The current promotion workflow reads the original run. After it expires, either validate the archived files against that original record and adapt the download step, or use a fresh build with a fresh signature. Keep the original run ID for provenance. A build-specific signature cannot sign changed APK bytes.
+
+## Release boundary
+
+Use the [release procedure](../DEVELOPMENT.md) only after approval. Keep private credentials outside GitHub, release attachments and build artifacts. A verified update requires the retained signing identity, an increasing version code, an installable ARM64 APK, its checksum and the matching source ZIP. Test the update on a physical foldable before drawing conclusions about refresh rate, account sync or retained profile data.
