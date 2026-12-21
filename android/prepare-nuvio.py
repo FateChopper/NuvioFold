@@ -38,5 +38,5 @@ assert f'private const val CERT = "{cert}"' in guard
 assert 'private const val PACKAGE = "com.nuviofold.mobile"' in guard
 assert 'applicationId = "com.nuviofold.mobile"' in (root/'androidApp/build.gradle.kts').read_text()
 assert 'current.signer() == CERT && incoming.signer() == CERT' in guard
-for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py', 'scrub_preview.py', 'tabletop_quick.py'):
+for step in ('motion_integration.py', 'fold_ui.py', 'fold_subtitles.py', 'scrub_preview.py', 'tabletop_quick.py', 'liquid_nav.py', 'liquid_controls.py'):
     run([sys.executable,str(here/step),str(root)],cwd=root,check=True)
