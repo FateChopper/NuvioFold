@@ -1,10 +1,10 @@
 {
-  "run": 50779900105,
-  "commit": "0a39aae35c85ce75d05413096ce4dbb4ed000c2c",
+  "run": 50852098491,
+  "commit": "edccee2d287084cb65ec1b058d7560b84ea300e8",
   "version": "1.2.0-alpha.6",
-  "code": 177,
+  "code": 178,
   "certificate": "65e979169e9a6d64379266b73f30324066d112dd3ad6a6800f36d8dfe61bcacb",
-  "unsigned_sha256": "13f8270792e55ee7224c9811545d3de802abeac171c72ac824c4d80e841bcd05",
-  "source_sha256": "4d4fda6fad7b640d5caac0af88246e47ca0d38eb2d8653e1a4fa0a0f6070dde2",
-  "signature": "K4oZYACY4dOi6iTj6UQ9lwCuGgq09arJ40Xd7Jl0YVTdCgwx5iyQBzL52fgweoOdn8faO8SdDzU1amMzgtrdrPhByPmtSWGSxsMtcf88z1XJBu/C9y1ucUx09xnwAHy6sg53ZdLZzXWH82r4vI7cS2OBTXbijXqh5LqusOQ1rQfRab5ucq0IWcCv2O9yjbRFXnf4JTW/de20QIbIINRun1cR1xAITX/8cmwp0A1g5lOJTFT4fQUrgGSpPMTXXlCjoZ3cGy+v55sQbrWtztbUYp6HwrZAPPXa8nadhdth95GneFBNmQWLNOnuYUJtvSDXrivJ7ksMniUNJAwXRQFXPxhPbxe+Y5lX/WUdaYWXXvO6+74DvwjCXqA68ogJJVRayTTSgNUV6xAMhYgUF3HrrC3N93D+X0ZQ4mxLkw1SjKIWBfMtIKpRju+IFyZH2SSW/L8MAouCUzCTUoiJO+glRiPeMRHhCqnrs9RtBxQgOURjk26ul7F/isA770pZexwA"
+  "unsigned_sha256": "39978ac38c872e1c2d6bcc473dd56e8411ba1e1d65a3de9458feee912c2ed841",
+  "source_sha256": "e9b64e106c8d6a359348f84f5ede9361d53a403e93619935bd5b498da27b1bd3",
+  "signature": "od0Ntprp6AJ0a/1vNBXxMaQVElDeVOSG0DscSYhMSoYtJGJRcz8gCS3A78JPcdbih5OlzsbAlKclPUnv9wGmubgRXEOAkxBiXVQMYu3RkjDaoUufxPf2IJVlFWOyFUr9PTfhjFpMdzrdEm8g7D+//tEb2hhelMG0nmAXozpRLkRjr27RqokTdtZHFcWS0YSmrKz/4e2sjqiaCd/3bipX9Npab8BO9Fc/PoSjdiZJPLkc7xUzbWDJU2OR5VUozdH0szxVsUtNDa3VitAQSkkVkxOhHtcJU63WJmnOkuxRowaOSG0/abBxIkMMN5CQjhHXE8xD9kaYc/Zm4Qq6ArI4iqPSz0QOmqkHcFsFSACAfClnUpfHPCQDCYKyTcq5J5Kr9l4PXcjFv/WGhBygS06U9hfyyNmZ/F2om8zL7h4pd9nVjLjWV77iXJ4dS+RMb+pYeawqaH4xvwSNtoHRCGj3s+XBUWFuls70jgtfT/MNr1aYFIczi7xMHOvWLnOX1lR0"
 }

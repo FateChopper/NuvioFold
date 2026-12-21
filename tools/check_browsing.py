@@ -25,7 +25,26 @@ def harness(load):
     grid = load("home/components/PosterGrid.kt")
     actual = between(grid, "internal fun foldPosterColumns(", "@Composable")
     roomy = between(grid, "return if (com.nuvio.app.FoldOptions.roomy)", "\n}").replace("com.nuvio.app.FoldOptions.roomy", "enabled")
-    return moments + actual + "private fun columns(normal: Int, enabled: Boolean): Int { " + roomy + " }\n" + """
+    hero = load("home/components/HomeHeroSection.kt")
+    art = between(hero, 'val banner = art.banner?', 'var failed by remember')
+    assert 'onItemActions = onPosterLongClick' in load("home/HomeScreen.kt")
+    assert 'val portrait = layout.heroHeight > heroWindowWidth' in hero
+    assert 'val layerImageUrl = if (failed) second else first' in hero
+    assert 'More actions for' in hero
+    preview = between(panel.split('private fun ScrubPreviewTile(',1)[1], 'val chapter = chapters.getOrNull(index)', 'val progress =')
+    samples = """
+private data class HeroArt(val banner: String?, val poster: String?)
+private fun artwork(art: HeroArt, portrait: Boolean): Pair<String?,String?> {
+""" + art + """
+    return first to second
+}
+private data class TestChapter(val startMs: Long)
+private fun previewMeter(chapters: List<TestChapter>, index: Int, target: Long, duration: Long): Float {
+""" + preview + """
+    return fraction
+}
+"""
+    return samples + moments + actual + "private fun columns(normal: Int, enabled: Boolean): Int { " + roomy + " }\n" + """
 private enum class Kind { Movie, Show, Music }
 private data class FileEntry(val name: String)
 private data class Entry(val stableKey: String, val name: String, val type: Kind,
@@ -45,6 +64,22 @@ private fun applyFilters(uiState: State, selectedProviderId: String?, selectedTy
     return filteredItems to selectedItem
 }
 fun main() {
+    for (banner in listOf(null, "", "  ", "wide", "tall"))
+        for (poster in listOf(null, "", " ", "tall", "wide"))
+            for (portrait in listOf(true,false)) {
+                val (a,b) = artwork(HeroArt(banner,poster),portrait)
+                val options = (if (portrait) listOf(poster,banner) else listOf(banner,poster))
+                    .filterNotNull().filter { it.isNotBlank() }.distinct()
+                check(listOfNotNull(a,b) == options)
+            }
+    val chapters = listOf(TestChapter(0L),TestChapter(500L))
+    for (t in 0L..1000L) {
+        val slot = if (t < 500) 0 else 1
+        check(previewMeter(chapters, slot, t, 1000L) == (t - slot*500)/500f)
+        check(previewMeter(emptyList(), -1, t, 1000L) == t/1000f)
+    }
+    check(previewMeter(listOf(TestChapter(1000)),0,1000L,1000L)==1f)
+    println("Passed 50 artwork combinations and 2003 chapter and timeline positions")
     val initial = FoldMoments()
     check(initial.save(1000L, 0L) === initial)
     val saved = initial.save(9000L, 20000L).save(1000L, 20000L)
