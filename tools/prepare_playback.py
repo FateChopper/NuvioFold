@@ -17,6 +17,10 @@ code = code.replace('        var loadingAnimation = false', '''        // Test b
         val lakeDemo = intent?.getBooleanExtra("tabletopDemo", false) == true
         val sample = java.io.File(filesDir, "moonrise.mkv")
         if (lakeDemo) {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                android.graphics.RuntimeShader(com.nuvio.app.core.ui.glass.GlassBarShader)
+                android.util.Log.i("FoldProof", "Compiled the live dock shader")
+            }
             if (!sample.isFile) assets.open("moonrise.mkv").use { input ->
                 sample.outputStream().use { output -> input.copyTo(output) }
             }
@@ -53,3 +57,15 @@ code = code.replace('                App()\n','''                if (!lakeDemo) 
                 }
 ''')
 activity.write_text(code)
+
+# A build-only probe distinguishes a real hardware draw from a gradient fallback.
+lens = activity.parent / 'features/player/AndroidPlayerLens.kt'
+code = lens.read_text()
+marker = '        canvas.drawRect(0f, 0f, w, h, paint)'
+assert code.count(marker) == 1
+code = code.replace('private var failed = false', 'private var failed = false\nprivate var firstLight = true')
+lens.write_text(code.replace(marker, marker + '''
+        if (firstLight) {
+            firstLight = false
+            android.util.Log.i("FoldProof", "Drew the player lens on a hardware canvas")
+        }'''))

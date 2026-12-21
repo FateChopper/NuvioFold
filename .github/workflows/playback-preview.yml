@@ -1,8 +1,8 @@
 name: Tabletop playback preview
 on:
   push:
-    branches: [glass-playback]
-    paths: ['.github/workflows/playback-preview.yml', 'android/liquid_*.py', 'tools/prepare_playback.py', 'tools/build_preview.sh']
+    branches: [alpha-4]
+    paths: ['.github/workflows/playback-preview.yml', 'tools/prepare_playback.py', 'tools/build_preview.sh']
 permissions:
   contents: read
 jobs:
@@ -61,6 +61,7 @@ jobs:
           path: test
       - name: Prepare clean Android emulator and image checks
         run: |
+          sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends python3-pil
           bash tools/preview_runner.sh
       - name: Record real player UI at a simulated horizontal hinge

@@ -20,14 +20,14 @@ android_cmd shell cmd uimode night yes
 sleep 5
 android_cmd shell settings put secure immersive_mode_confirmations confirmed
 android_cmd logcat -c
-# Avoid host GPU stalls on SurfaceView when the runner has no Vulkan support.
-android_cmd shell settings put system peak_refresh_rate 60.0
-android_cmd shell settings put system min_refresh_rate 60.0
 android_cmd shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component" --ez tabletopDemo true
 /usr/bin/python3 -u tools/capture_playback.py || {
     android_cmd logcat -d -b crash -t 100 | grep -E 'FATAL|Exception|Error|at com.nuvio' | head -40 | cut -c1-230 || true
     android_cmd logcat -d | grep -Ei 'Decoder failed|playback error|fatal signal|errorCode|FileNotFound|failed to load|no such file|ExoPlaybackException|SubtitleDecoderException' | tail -20 | cut -c1-170 || true
     exit 1
 }
+proof=$(android_cmd logcat -d -s "FoldProof:I" "FoldLens:W" "NuvioFold:W")
+grep -F 'Compiled the live dock shader' <<< "$proof"
+grep -F 'Drew the player lens on a hardware canvas' <<< "$proof"
 RUN
 bash -n android/preview-run.sh
