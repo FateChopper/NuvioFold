@@ -32,7 +32,15 @@ def harness(load):
     assert 'val layerImageUrl = if (failed) second else first' in hero
     assert 'More actions for' in hero
     preview = between(panel.split('private fun ScrubPreviewTile(',1)[1], 'val chapter = chapters.getOrNull(index)', 'val progress =')
-    samples = """
+    suggestions = between(load("search/SearchScreen.kt"), "private fun foldCompletions(", "@Composable")
+    chapter_steps = between(panel, "val start = chapters.getOrNull(current)?.startMs", "if (previous != null")
+    samples = suggestions + """
+private data class Stops(val back: Long?, val forward: Long?)
+private fun stops(chapters: List<TestChapter>, current: Int, position: Long): Stops {
+""" + chapter_steps + """
+    return Stops(previous, next)
+}
+
 private data class HeroArt(val banner: String?, val poster: String?)
 private fun artwork(art: HeroArt, portrait: Boolean): Pair<String?,String?> {
 """ + art + """
@@ -64,6 +72,19 @@ private fun applyFilters(uiState: State, selectedProviderId: String?, selectedTy
     return filteredItems to selectedItem
 }
 fun main() {
+    val history = listOf("Night train", "Train", "A TRAIN", "Trainspotting", "Train to Busan", "Train 4", "Last train")
+    check(foldCompletions("train", history) == listOf("Trainspotting", "Train to Busan", "Train 4", "Night train", "A TRAIN"))
+    check(foldCompletions("train", emptyList()).isEmpty())
+    check(foldCompletions("", history).isEmpty())
+    check(foldCompletions("νύ", listOf("Νύχτα")) == listOf("Νύχτα"))
+    check(foldCompletions("a", (1..20).map { "A$it" }) == (1..5).map { "A$it" })
+    val markers = listOf(TestChapter(0L),TestChapter(12000L),TestChapter(24000L))
+    check(stops(markers, 0, 0L) == Stops(null, 12000L))
+    check(stops(markers, 1, 14999L) == Stops(0L, 24000L))
+    check(stops(markers, 1, 15000L) == Stops(12000L, 24000L))
+    check(stops(markers, 2, 24000L) == Stops(12000L, null))
+    check(stops(markers, 2, 27000L) == Stops(24000L, null))
+    println("Passed history ranking, isolation by input and chapter restart boundaries")
     for (banner in listOf(null, "", "  ", "wide", "tall"))
         for (poster in listOf(null, "", " ", "tall", "wide"))
             for (portrait in listOf(true,false)) {
