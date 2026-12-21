@@ -3,7 +3,7 @@
 # Emulation only. Keep all test media, keys and APKs out of release builds.
 set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = true
-test "${GITHUB_REF_NAME:-}" = alpha-6
+test "${GITHUB_REF_NAME:-}" = alpha-7
 test -n "${RUNNER_TEMP:-}"
 bash tools/test_movie.sh "$RUNNER_TEMP/movie"
 # Reuse the Android build with its temporary x86 key. Do not create an
