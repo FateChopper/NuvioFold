@@ -28,7 +28,7 @@ jobs:
           sed -i '/^android_cmd shell am start -W/,$d' android/preview-run.sh
           echo '/usr/bin/python3 -u tools/check_player_layouts.py "$component"' >> android/preview-run.sh
           bash -n android/preview-run.sh
-      - name: Record real player UI at a simulated horizontal hinge
+      - name: Measure clickable Android containers on both screens
         run: |
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"

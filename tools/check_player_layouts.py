@@ -22,10 +22,19 @@ def read_tree():
     command('uiautomator', 'dump', '/sdcard/controls.xml')
     xml = ElementTree.fromstring(adb('exec-out', 'cat', '/sdcard/controls.xml'))
     boxes = {}
+    # Compose draws an icon inside a larger clickable Box. UI Automator
+    # can expose both. Measure only the nearest clickable Android node.
+    parent = {child: node for node in xml.iter() for child in node}
     for node in xml.iter('node'):
         label = node.get('content-desc') or node.get('text')
-        if label and node.get('package') == 'com.nuviofold.mobile':
-            boxes[label] = tuple(map(int, re.findall(r'-?\d+', node.get('bounds'))))
+        if not label or node.get('package') != 'com.nuviofold.mobile':
+            continue
+        target = node
+        while target is not None and target.get("clickable") != "true":
+            target = parent.get(target)
+        if target is None or target.get("enabled") != "true":
+            continue
+        boxes[label] = tuple(map(int, re.findall(r'-?\d+', target.get('bounds'))))
     return boxes
 
 
@@ -51,16 +60,17 @@ def measure(name, width, height, scale, night):
     w, h = grab(name+'-idle')
     print('Window', name, w, h, 'font', command('settings','get','system','font_scale'),
           'motion', command('settings','get','global','animator_duration_scale'))
-    for i in range(3):
+    for i in range(5):
         command('input', 'tap', w//2, 3*h//4)
-        sleep(0.8)
-        grab(name)
+        sleep(0.45)
         boxes = read_tree()
+        grab(name)
         print('Controls',name, list(boxes.items())[:20])
         if 'Pause' in boxes or 'Play' in boxes:
             break
-        sleep(6)
+        sleep(5)
     assert command('pidof', pkg)
+    assert (w,h) == (width,height), (name,w,h)
     key = 'Pause' if 'Pause' in boxes else 'Play'
     targets = [boxes[k] for k in ('Seek backward 10 seconds',key,'Seek forward 10 seconds')]
     print('Transport rectangles in dp',name, [tuple(x/2 for x in b) for b in targets])
