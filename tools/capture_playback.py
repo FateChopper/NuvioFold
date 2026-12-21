@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Capture unaltered Android frames. Assert advancing video and moving subtitles."""
+import io
+from pathlib import Path
+from subprocess import check_output
+from time import sleep
+from xml.etree import ElementTree
+from PIL import Image, ImageChops, ImageStat
+
+def adb(*args):
+    return check_output(['adb', *map(str, args)], timeout=28)
+
+def frame(name):
+    png = adb('exec-out','screencap','-p')
+    im = Image.open(io.BytesIO(png)).convert('RGB')
+    Path(f'output/{name}.png').write_bytes(png)
+    w,h = im.size
+    lum = im.convert('L')
+    def white(a,b):
+        return sum(lum.crop((0, int(h*a), w, int(h*b))).histogram()[190:])
+    upper = im.crop((w//9,h//12,w-w//9, h*4//9))
+    panel = lum.crop((0,h//2,w,h))
+    print(name, w,h, 'video',round(ImageStat.Stat(upper).stddev[0],1),
+          'bright pixels at band and center',white(.506,.627),white(.69,.81),
+          'panel illumination',round(ImageStat.Stat(panel).mean[0],2))
+    return im, upper
+
+def ui():
+    try:
+        adb('shell','uiautomator','dump','/sdcard/player.xml')
+        root=ElementTree.fromstring(adb('exec-out','cat','/sdcard/player.xml'))
+        labels=[n.get(k) for n in root.iter() for k in ('text','content-desc') if n.get(k)]
+        print('Visible player labels', [s[:62] for s in labels][:26])
+        return labels
+    except Exception as exc:
+        print('Accessibility tree unavailable', type(exc).__name__)
+        return []
+
+# The very first launch may include shader and decoder initialization.
+sleep(4)
+early,_ = frame('initial')
+sleep(9)
+before,scene1 = frame('before-wake')
+labels=ui()
+assert adb('shell','pidof','com.nuviofold.mobile').strip()
+w,h=before.size
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1.0)
+controls,scene2=frame('controls')
+ui()
+sleep(7)
+dim,scene3=frame('captions')
+ui()
+adb('shell','input','tap',w//2,h*3//4)
+sleep(1.2)
+second,scene4=frame('second-wake')
+sleep(8)
+last,scene5=frame('after-dim')
+assert all(s.size==scene1.size for s in (scene2,scene3,scene4,scene5))
+motion=[sum(ImageStat.Stat(ImageChops.difference(a,b)).mean) for a,b in ((scene1,scene2),(scene2,scene3),(scene4,scene5))]
+print('Playback frame deltas',motion)
+assert min(motion)>0.05 and ImageStat.Stat(scene3).stddev[0]>15
+def bright(im,start,end):
+    return sum(im.convert('L').crop((0,int(start*h),w,int(end*h))).histogram()[190:])
+assert bright(controls,.505,.627)>350, 'No subtitle above controls'
+assert bright(controls,.65,.98)>800, 'Controls did not wake'
+assert bright(dim,.69,.81)>600 and bright(dim,.50,.65)<100, 'Captions did not expand'
+assert bright(last,.69,.81)>600 and bright(last,.82,.97)<100, 'The lower panel did not clear'
+print('Verified decoded frames, subtitle band, wake, fade and full-pane text.')
