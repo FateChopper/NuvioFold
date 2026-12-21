@@ -4,8 +4,8 @@ set -euo pipefail
 mkdir -p output
 # Use the ordinary Android 15 AVD and install checks, then launch the
 # x86-only test entry point. Neither the user account nor a provider is used.
-sed -e '/^# Test reachability/,$d' -e 's/720x1500/1760x1792/' \
-    -e 's/density 300/density 284/' -e 's/animator_duration_scale 0/animator_duration_scale 1/' \
+sed -e '/^# Test reachability/,$d' -e 's/720x1500/1280x1304/' \
+    -e 's/density 300/density 208/' -e 's/animator_duration_scale 0/animator_duration_scale 1/' \
     android/verify-nuvio.sh > android/preview-run.sh
 cat >> android/preview-run.sh <<'RUN'
 android_cmd shell settings put system screen_off_timeout 1800000
@@ -13,6 +13,9 @@ android_cmd shell input keyevent KEYCODE_WAKEUP
 android_cmd shell wm dismiss-keyguard
 android_cmd shell settings put secure accessibility_captioning_enabled 1
 android_cmd logcat -c
+# Avoid host GPU stalls on SurfaceView when the runner has no Vulkan support.
+android_cmd shell settings put system peak_refresh_rate 60.0
+android_cmd shell settings put system min_refresh_rate 60.0
 android_cmd shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$component" --ez tabletopDemo true
 /usr/bin/python3 -u tools/capture_playback.py || {
     android_cmd logcat -d -b crash -t 100 | grep -E 'FATAL|Exception|Error|at com.nuvio' | head -40 | cut -c1-230 || true

@@ -8,9 +8,10 @@ from xml.etree import ElementTree
 from PIL import Image, ImageChops, ImageStat
 
 def adb(*args):
-    return check_output(['adb', *map(str, args)], timeout=28)
+    return check_output(['adb', *map(str, args)], timeout=48 if "screencap" in args else 14)
 
 def frame(name):
+    print('Reading', name)
     png = adb('exec-out','screencap','-p')
     im = Image.open(io.BytesIO(png)).convert('RGB')
     Path(f'output/{name}.png').write_bytes(png)
@@ -37,9 +38,9 @@ def ui():
         return []
 
 # The very first launch may include shader and decoder initialization.
-sleep(4)
+sleep(10)
 early,_ = frame('initial')
-sleep(9)
+sleep(6)
 before,scene1 = frame('before-wake')
 labels=ui()
 assert adb('shell','pidof','com.nuviofold.mobile').strip()
