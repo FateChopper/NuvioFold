@@ -26,13 +26,13 @@ URL = f'{DOWNLOAD}/{TAG}/{APK}'
 API = f'repos/{REPO}'
 NOTES = f"""**[Download Android APK · ARM64]({URL})**
 
-Android 7+ · Install over Alpha 3 or 4 without uninstalling. Older previews need a separate install.
+Android 7+ · ARM64 · Build 178. Install over Alpha 3, 4 or 5. Earlier previews need a separate install.
 
-Open **Profile → Appearance → Fold & motion → Lightweight navigation** for instant tab changes. The floating bar keeps its labels visible and highlights the selected tab with a short line. You can still slide across tabs. The manual switch leaves your player effects alone.
+In tabletop mode, tap **Moments → Save** to mark a scene. Tap its time to replay it, then **Return** to jump back. You can keep four marks during playback. Changing episodes or layouts can clear them.
 
-Glass remains the default. Adaptive navigation can simplify the dock in battery saver or after repeated slow frames.
+Home adapts artwork to your screen. Search uses two columns when space allows. Under **Profile → Appearance → Browsing**, you can pause featured rotation, make posters roomier or keep tab labels visible.
 
-On a 60 Hz emulator, median frame time dropped from 101 ms to 30 ms versus Alpha 4 defaults. Lightweight mode drew fewer frames, but all 12 were late. Physical performance, sustained 120 Hz and sync remain unverified.
+**Performance** — The app requests up to 120 Hz on supported screens. A 60 Hz emulator missed 35 of 37 frames during wide tab switches. Sustained 120 fps on hardware remains unverified.
 """
 
 

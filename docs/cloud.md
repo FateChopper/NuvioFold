@@ -7,15 +7,15 @@ The working branch is [alpha-6](https://github.com/FateChopper/NuvioFold/tree/al
 1. Check the most recent change and failed jobs before starting a revision. Read [the Alpha 6 test notes](alpha-6.md) first. Use [the Alpha 5 notes](alpha-5.md) for navigation testing and [the Alpha 4 notes](alpha-4.md) for prior fork research. Favor one small, testable change and keep its rationale in the commit message.
 2. Edit the Fold source and patches in [android](../android) or the checks in [tools](../tools). The [build workflow](../.github/workflows/android-alpha.yml) fetches the pinned upstream Nuvio Mobile commit and its LFS files. Follow [the Android guide](../android/README.md). Preserve the Nuvio Fold label, com.nuviofold.mobile, the public signing certificate and existing update channel. Increment the Android version code for each new APK candidate.
 3. Push development changes to alpha-6. Android inputs trigger the ARM64 build, signing request and Android 15 emulator checks. Review the checks for that commit. For a manually requested build, open [Nuvio Mobile Android](https://github.com/FateChopper/NuvioFold/actions/workflows/android-alpha.yml), choose **Run workflow**, then select **alpha-6**. The playback preview runs for changes to its workflow, scene scripts and selected player, lens or subtitle patches.
-4. [Daily checks](https://github.com/FateChopper/NuvioFold/actions/workflows/fold-daily.yml) run on a GitHub-hosted Linux runner at 12:37 UTC and on manual request. The workflow on main checks out alpha-5, records the exact revision, tests motion, captions, resume cards, episode filters, download selection and a temporary signing fixture. It has read-only repository access. It does not generate code, use production credentials or publish releases. Change the branch and version guard together when development moves to another alpha.
+4. [Daily checks](https://github.com/FateChopper/NuvioFold/actions/workflows/fold-daily.yml) run on a GitHub-hosted Linux runner at 12:37 UTC and on manual request. The workflow on main checks out alpha-6, records the exact revision, tests motion, captions, resume cards, episode filters, download selection and a temporary signing fixture. It has read-only repository access. It does not generate code, use production credentials or publish releases. Change the branch and version guard together when development moves to another alpha.
 
-## Alpha 6 candidate
+## Build 178 release
 
-[Build 178](alpha-6.md) is a signed test build. Public downloads still point to Alpha 5. The scheduled GitHub regression workflow on main checks the public branch until promotion. Advance its branch and version guard together at release time. Keep the manual approval and signed APK checks for publication.
+[Alpha 6](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6) uses build 178. See the [test notes](alpha-6.md). Daily checks follow alpha-6. Keep the manual approval and signed APK checks for publication.
 
 ## Build 176 release
 
-[Alpha 5](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.5) adds Lightweight navigation. Use the current release for comparison. Keep the app ID and signing certificate. New public releases require a higher version name and code. Keep automated development on the working branch until the next approved promotion.
+[Alpha 5](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.5) adds Lightweight navigation. Use this release for comparison. Keep the app ID and signing certificate. New public releases require a higher version name and code. Keep automated development on the working branch until the next approved promotion.
 
 ## Build 175 release
 

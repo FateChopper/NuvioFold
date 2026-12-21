@@ -2,25 +2,27 @@
 
 Watch above the hinge and read subtitles below it. Nuvio Fold is an independent [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile) fork for foldable Android phones.
 
-**[Download APK](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.5/NuvioFold-1.2.0-alpha.5-arm64-v8a.apk)** · Alpha 5 · Android 7+ · ARM64
+**[Download APK](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-1.2.0-alpha.6-arm64-v8a.apk)** · Alpha 6 · Android 7+ · ARM64
 
-[Release notes](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.5) · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.5/NuvioFold-1.2.0-alpha.5-arm64-v8a.apk.sha256) · [Android source](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.5/NuvioFold-Mobile-source.zip)
+[Release notes](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6) · [SHA-256](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-1.2.0-alpha.6-arm64-v8a.apk.sha256) · [Android source](https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-Mobile-source.zip)
 
 ## Installation and updates
 
-Already on Alpha 3 or 4? Install Alpha 5 over it. Android will ask you to confirm the update.
+Already on Alpha 3, 4 or 5? Install Alpha 6 over it. Android will ask you to confirm the update.
 
 Coming from Alpha 1, Alpha 2 or beta.9? Install **Nuvio Fold** once alongside your old app. Keep the old app until you’ve checked your library and local data.
 
 Starting with Alpha 3, releases share the Android package `com.nuviofold.mobile` and signing identity. Android asks for confirmation before installing updates in place. The app’s **Beta** channel includes alpha, beta and stable releases. On the website this is called **Previews**. Choose **Stable** for final releases only.
 
-## What’s new in Alpha 5
+## What’s new in Alpha 6
 
-**Lightweight navigation** keeps the floating bar steady, labels visible and tab changes instant. A short line and a tinted background mark the active tab. Tap or slide between tabs as usual. Turn it on in **Profile → Appearance → Fold & motion**. The manual switch leaves player effects alone.
+In tabletop mode, tap **Moments → Save** to mark a scene. Tap its time to replay it, then **Return** to jump back. You can keep four marks during playback. Changing episodes or layouts can clear them.
 
-Glass remains the default. **Adaptive navigation effects** can switch to the simpler dock in battery saver or after sustained stuttering. The automatic switch waits for a pause in touch input when it detects slow frames.
+Home adapts artwork to your screen. Search uses two columns when space allows. Under **Profile → Appearance → Browsing**, you can pause featured rotation, make posters roomier or keep tab labels visible.
 
-[Alpha 5 test notes](docs/alpha-5.md)
+**Performance** — The app requests up to 120 Hz on supported screens. A 60 Hz emulator missed 35 of 37 frames during wide tab switches. Sustained 120 fps on hardware remains unverified.
+
+[Alpha 6 test notes](docs/alpha-6.md)
 
 ## Tabletop playback
 

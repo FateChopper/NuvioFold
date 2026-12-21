@@ -20,17 +20,17 @@ jobs:
       - name: Fetch the current development branch
         uses: actions/checkout@v6
         with:
-          ref: refs/heads/alpha-5
+          ref: refs/heads/alpha-6
           persist-credentials: false
       - name: Identify the exact cloud revision
         run: |
           set -euo pipefail
           sha=$(git rev-parse HEAD)
-          echo "Checking alpha-5 at $sha"
-          echo "Testing [alpha-5 at ${sha:0:10}](https://github.com/FateChopper/NuvioFold/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
-          grep -Fx 'VERSION=1.2.0-alpha.5' android/version.properties
+          echo "Checking alpha-6 at $sha"
+          echo "Testing [alpha-6 at ${sha:0:10}](https://github.com/FateChopper/NuvioFold/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+          grep -Fx 'VERSION=1.2.0-alpha.6' android/version.properties
           code=$(sed -nE 's/^CODE=([0-9]+)$/\1/p' android/version.properties)
-          [[ "$code" =~ ^[1-9][0-9]{2,8}$ ]] && (( code >= 176 )) || exit 1
+          [[ "$code" =~ ^[1-9][0-9]{2,8}$ ]] && (( code >= 178 )) || exit 1
           echo "Android version code $code" >> "$GITHUB_STEP_SUMMARY"
           openssl x509 -in android/fold-release.pem -outform DER | sha256sum | grep -F '65e979169e9a6d64379266b73f30324066d112dd3ad6a6800f36d8dfe61bcacb'
       - name: Test high refresh rates and visual effects

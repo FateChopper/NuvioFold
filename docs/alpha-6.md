@@ -1,8 +1,8 @@
 # Nuvio Fold Alpha 6 · Build 178
 
-[Signed ARM64 APK](https://github.com/FateChopper/NuvioFold/actions/runs/50855918518/artifacts/17461267364) · [SHA-256](https://github.com/FateChopper/NuvioFold/actions/runs/50855918518/artifacts/17461059346) · [Matching source](https://github.com/FateChopper/NuvioFold/actions/runs/50855918518/artifacts/17461267374) · Expires March 21, 2027 UTC
+[Public release and downloads](https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6)
 
-Sign in to GitHub for these temporary test downloads. Install the ARM64 APK over Alpha 5 or build 177. The package remains `com.nuviofold.mobile`. Android usually blocks downgrading to Alpha 5 in place.
+Install the ARM64 APK over Alpha 3, 4 or 5. If you already installed test build 178, you have the same APK. The package remains `com.nuviofold.mobile`. Android usually blocks downgrading to Alpha 5 in place.
 
 ## What's changed since build 177
 
