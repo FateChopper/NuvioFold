@@ -149,8 +149,6 @@ find('Profile', click=True)
 find('Appearance', click=True, scroll=True)
 find('Smooth browsing', scroll=True)
 find('Animate tab changes', scroll=True)
-find('Bottom navigation on wide screens', scroll=True)
-find('Subtitles below the hinge', scroll=True)
 # Associate the switch with its row on this portrait emulator, then tap
 # the same label the user sees. Check both transitions and restore default.
 def setting_switch(title='Subtitles below the hinge'):
@@ -171,6 +169,15 @@ def setting_switch(title='Subtitles below the hinge'):
     assert options, title + ' switch is missing'
     return (x,y), min(options)[1]
 
+for i, expected in enumerate(('false', 'true', 'false')):
+    point, state = setting_switch('Lightweight navigation')
+    assert state == expected, ('Lightweight navigation', state, expected)
+    if i < 2:
+        adb('shell','input','tap',*point)
+        sleep(1)
+print('Lightweight navigation default, activation and restore passed.', flush=True)
+find('Bottom navigation on wide screens', scroll=True)
+find('Subtitles below the hinge', scroll=True)
 point, initial = setting_switch()
 assert initial == 'false', 'Subtitles below the hinge must default to off'
 adb('shell','input','tap',*point)
@@ -224,7 +231,7 @@ display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, nine Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, ten Fold options, wide dock and tab navigation passed on Android 15.')
 shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
 assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
 assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'

@@ -15,6 +15,12 @@ internal object FoldOptions {
         private set
     var motion by mutableStateOf(false)
         private set
+    var lightweight by mutableStateOf(false)
+        private set
+    // Navigation only. Keep the player's independent motion and opacity settings.
+    val simpleDock: Boolean get() = lightweight || (automatic && reduced)
+    val animateTabs: Boolean get() = motion && !simpleDock
+    val opaqueDock: Boolean get() = simpleDock || solid
     var bottom by mutableStateOf(false)
         private set
     var subtitles by mutableStateOf(false)
@@ -37,6 +43,7 @@ internal object FoldOptions {
         persist = write
         boost = read("boost", true)
         motion = read("motion", true)
+        lightweight = read("lightweight", false)
         bottom = read("bottom", true)
         subtitles = read("subtitles", false)
         automatic = read("automatic", true)
@@ -51,6 +58,7 @@ internal object FoldOptions {
         when (name) {
             "boost" -> boost = value
             "motion" -> motion = value
+            "lightweight" -> lightweight = value
             "bottom" -> bottom = value
             "subtitles" -> subtitles = value
             "automatic" -> automatic = value

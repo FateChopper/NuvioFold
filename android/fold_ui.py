@@ -45,6 +45,14 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
+                        title = "Lightweight navigation",
+                        description = "Switch tabs instantly with a steady, opaque bar. Playback controls keep their own effects.",
+                        checked = FoldOptions.lightweight,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("lightweight", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
                         title = "Bottom navigation on wide screens",
                         description = "Keep the floating bar within thumb reach when unfolded.",
                         checked = FoldOptions.bottom,
@@ -93,6 +101,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsSwitchRow(
                         title = "Clear rim",
                         description = when {
+                            FoldOptions.lightweight -> "Turn off lightweight navigation to see glass on the bar."
                             FoldOptions.solid -> "Turn off the solid bar to use glass."
                             FoldOptions.reduced -> "Glass is paused to keep scrolling smooth."
                             else -> "On Android 13+, bend light at the edges. Turn off to magnify the center."
@@ -106,7 +115,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     SettingsSwitchRow(
                         title = "Adaptive navigation effects",
                         description = if (FoldOptions.solid) "The solid bar is always on."
-                            else "Pause blur and glow in battery saver or when scrolling stutters.",
+                            else "Use lightweight tabs in battery saver or after sustained stutter.",
                         checked = FoldOptions.automatic,
                         enabled = !FoldOptions.solid,
                         isTablet = isTablet,
@@ -121,7 +130,7 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
 tabs=common/'MainTabsDestination.kt'
 edit(tabs,'import androidx.compose.foundation.layout.statusBars','import androidx.compose.foundation.layout.statusBars\nimport com.nuvio.app.core.ui.floatingNavigationBarPadding')
 edit(tabs,'        val tabActions = remember(actions, isTabletLayout)', '''        val bottomDock = isTabletLayout && FoldOptions.bottom
-        val solidDock = FoldOptions.useSolidBar
+        val solidDock = FoldOptions.opaqueDock
         val tabActions = remember(actions, isTabletLayout)''')
 edit(tabs,'popupBelowAnchor = isTabletLayout,','popupBelowAnchor = isTabletLayout && !bottomDock,')
 edit(tabs,'else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp','else if (bottomDock || (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC)) 72.dp else 0.dp')
@@ -139,8 +148,8 @@ edit(nav,'                            GlassBarSurface(hazeState, Modifier.matchP
                             } else {
                                 GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)
                             }''')
-edit(nav,'tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.motion) 180 else 0, easing = NuvioTokens.Motion.standard)')
-edit(nav,'tween(420, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.motion) 240 else 0, easing = NuvioTokens.Motion.standard)')
+edit(nav,'tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.animateTabs) 180 else 0, easing = NuvioTokens.Motion.standard)')
+edit(nav,'tween(420, easing = NuvioTokens.Motion.standard)','tween(if (FoldOptions.animateTabs) 240 else 0, easing = NuvioTokens.Motion.standard)')
 host=common/'RootTabHost.kt'
 edit(host,'package com.nuvio.app','''package com.nuvio.app
 
@@ -154,7 +163,7 @@ import androidx.compose.ui.unit.dp''')
 edit(host,'        SideEffect { visitedTabs += selectedTab }','''        val previousTab = remember { arrayOf(selectedTab) }
         val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         val direction = remember(selectedTab) { selectedTab.ordinal.compareTo(previousTab[0].ordinal) }
-        val animate = FoldOptions.motion && direction != 0
+        val animate = FoldOptions.animateTabs && direction != 0
         // Only measure the incoming pane. Read progress during drawing, never in composition.
         val arrival = remember(selectedTab) { Animatable(if (animate && hostActive) 0f else 1f) }
         LaunchedEffect(arrival, animate, hostActive) {
@@ -173,6 +182,6 @@ edit(host,'                            stateHolder = tabStateHolder,','''       
                                     // A fractional alpha forces a full-screen offscreen pass.
                                     translationX = sign * direction * 12.dp.toPx() * remaining
                                 }
-                            } else Modifier.graphicsLayer(),''')
+                            } else Modifier,''')
 edit(host,'    stateHolder: SaveableStateHolder,','    stateHolder: SaveableStateHolder,\n    enterLayer: Modifier,')
 edit(host,'                    .graphicsLayer()\n                    .focusProperties','                    .then(enterLayer)\n                    .focusProperties')

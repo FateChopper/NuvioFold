@@ -5,7 +5,7 @@ new vm.Script(js);
 const ctx={base:"https://github.com/FateChopper/NuvioFold/releases"};
 vm.runInNewContext(js.slice(js.indexOf('function candidate'),js.indexOf('function render')),ctx);
 const release=(tag,force={})=>{const name='NuvioFold-'+tag+'-arm64-v8a.apk'; return {tag_name:tag,prerelease:tag.includes('-'),draft:false,assets:[{state:'uploaded',size:50000000,name,browser_download_url:ctx.base+'/download/'+tag+'/'+name}],...force}};
-const alpha=release('1.2.0-alpha.4'),beta=release('1.2.0-beta.1'),stable=release('1.2.0');
+const alpha=release('1.2.0-alpha.5'),beta=release('1.2.0-beta.1'),stable=release('1.2.0');
 const pick=(list,previews=true)=>ctx.candidate(list,previews)?.tag;
 const canonical=alpha.assets[0].browser_download_url;
 const readme=fs.readFileSync(__dirname+'/../README.md','utf8');
@@ -21,7 +21,7 @@ for(const text of [page,readme]){
 assert.match(page,/data-channel="previews" aria-pressed="true"/);
 assert.match(js,/let channel='previews'/);
 assert.equal(pick([]),undefined);
-assert.equal(pick([alpha,release('1.2.0-alpha.3')]),alpha.tag_name);
+assert.equal(pick([release('1.2.0-alpha.4'),alpha,release('1.2.0-alpha.3')]),alpha.tag_name);
 const legacy=['alpha-1','1.2.0-alpha.1','1.2.0-alpha.2','1.1.0-beta.9','1.1.0'].map(t=>release(t));
 assert.equal(pick(legacy),undefined);
 assert.equal(pick(legacy,false),undefined);
@@ -39,7 +39,7 @@ for(const stage of ['alpha','beta']){
 }
 assert.equal(pick([release('1.10.0-alpha.3'),release('1.9.99')]),'1.10.0-alpha.3');
 assert.equal(pick([release('1.2.0',{draft:true}),release('1.2.0',{prerelease:true}),
- release('1.2.0-beta.1',{prerelease:false}),release('1.2.0-alpha.4',{prerelease:false})]),undefined);
+ release('1.2.0-beta.1',{prerelease:false}),release('1.2.0-alpha.5',{prerelease:false})]),undefined);
 for(const bad of ['v3.0.0','1.2.0-alpha.0','1.2.1-alpha.01','1.2.0-rc.1','1.3.0-alpha.3+local','1.3.0-BETA.1','02.0.0']){
  assert.equal(pick([release(bad)]),undefined);
 }
@@ -59,7 +59,7 @@ renderCtx.items=null;
 renderCtx.failed=true;
 renderCtx.render();
 assert.equal(links.action.href,ctx.base);
-console.log('Page syntax, Alpha 4 links, release selection and channel switching passed');
+console.log('Page syntax, Alpha 5 links, release selection and channel switching passed');
 // Exercise playback logic without a network connection or device media.
 const events={}, revoked=[];
 const widget=()=>({hidden:true,classList:{add(){},remove(){}},setAttribute(){},scrollIntoView(){}});
