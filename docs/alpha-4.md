@@ -1,11 +1,11 @@
 # Nuvio Fold · Alpha 4
 
-Build 173 keeps the name **Nuvio Fold** and app ID `com.nuviofold.mobile`. Android uses the build number to distinguish this candidate from earlier Alpha 4 test builds. The public updater stays on Alpha 3 until a release is published.
+Build 174 keeps the name **Nuvio Fold** and app ID `com.nuviofold.mobile`. Android uses the build number to distinguish this candidate from earlier Alpha 4 test builds. The public updater stays on Alpha 3 until a release is published.
 
 ### Try it on a foldable
 
-1. **Read below the hinge.** Start a video with text subtitles and half-fold the phone horizontally. In the lower panel choose **Subtitles → Below hinge**. Choose **Text size → Large** for text up to one third larger or **Position → Lower** to move it closer to the bottom. You can combine them. The controls stay clear of the subtitle strip while visible. Once they fade, the text moves into the lower pane. Long cues shift up or shrink to fit. A tap brings back the controls. These choices persist on the device. Bitmap subtitles and native ASS remain on the video.
-2. **Compare the glass.** Open **Profile → Appearance → Fold & motion**. On Android 13 and later, with glass and glow available, **Clear rim** bends the image at the edge of the floating dock. Turn it off for the moving magnifying lens. **Solid navigation bar** overrides both. The controls on the black lower screen reflect a gradient without copying video frames.
+1. **Read below the hinge.** Start a video with text subtitles and half-fold the phone horizontally. In the lower panel choose **Placement → Below hinge**. Choose **Text size → Large** for text up to one third larger or **Position → Lower** to move it closer to the bottom. You can combine them. The controls stay clear of the subtitle strip while visible. Once they fade, the text moves into the lower pane. Long cues shift up or shrink to fit. A tap brings back the controls. These choices persist on the device. Bitmap subtitles and native ASS remain on the video.
+2. **Compare the glass.** Open **Profile → Appearance → Glass & contrast**. On Android 13 and later, with glass and glow available, **Clear rim** bends the image at the edge of the floating dock. Turn it off for the moving magnifying lens. **Solid navigation bar** overrides both. The controls on the black lower screen reflect a gradient without copying video frames.
 3. **Resume an episode.** Compare Card, Wide and Poster in Continue Watching. The progress bar and time remaining now use the same playback point. When the duration is unknown, the row can show a percentage. A next-up episode has no invented playback progress.
 4. **Scroll Home.** The banner waits while you scroll. Newly composed posters skip their fade during a fling. Existing requests and fallback artwork keep their cache keys. At 720 dp with regular text, compact, default and large posters give six, five and four columns respectively.
 
@@ -15,7 +15,18 @@ Build 172 added Clear rim, removed the full-screen fade from tab switches and re
 
 Build 173 adds reading controls to both the player and Appearance and updates the three Continue Watching layouts.
 
-### Verification
+Build 174 gives play and pause a central high-contrast button. The title and time strip use the black background directly. The time toggle has a 48 dp minimum target. Action labels scale with the system font. Choose **Placement** to move captions and **Subtitles** to pick a track. A vertical swipe reaches controls even in a shallow pane with below-hinge text turned off.
+
+Appearance groups the nine switches under **Fold & motion**, **Tabletop subtitles** and **Glass & contrast**. Turning off tab animation also stops the dock label and glow transitions. The new slide travels 12 dp over 180 ms. Continue Watching uses a darker progress panel and a 12 sp minimum for the time left and episode badge on posters.
+
+### Build 174 verification
+
+- [63 automated checks](https://github.com/FateChopper/NuvioFold/actions/runs/50751317109) passed. The [Android 15 run](https://github.com/FateChopper/NuvioFold/actions/runs/50751317174) verified the upgrade from a disposable code 173 fixture, onboarding, the nine Fold options and wide navigation.
+- [Local playback](https://github.com/FateChopper/NuvioFold/actions/runs/50751317080) verified video frame changes, wake and dim, placement, text size, dock shader compilation and a draw of the player lens. The play glyph and center disc have a calculated contrast of 17.4 to 1.
+- The [Android layout test](https://github.com/FateChopper/NuvioFold/actions/runs/50753066976) measured clickable seek and pause targets with animations disabled. At 375 × 812 dp with the system font setting at 200%, seek measured 49 × 64 dp and pause 57 × 74 dp. At 840 × 450 dp in dark mode, seek measured 96 × 53 dp and pause 116 × 59 dp. Both layouts kept 8 dp gaps.
+- [Verified ARM64 candidate](https://github.com/FateChopper/NuvioFold/actions/runs/50753126927) with the existing release certificate. The [cloud guide](cloud.md) includes the APK, checksum and source.
+
+### Build 173 verification
 
 - [Automated tests](https://github.com/FateChopper/NuvioFold/actions/runs/50742170133) passed all 63 cases. Additional checks exercised the refresh controller, effect lifecycle, signing fixture and episode filters.
 - The [Android 15 run](https://github.com/FateChopper/NuvioFold/actions/runs/50742170190) preserved the package UID and first install time when upgrading a temporary code 172 fixture to the code 173 emulator build. Guest navigation, phone and wide settings, and the Clear rim switch passed. The server reported email sign-in enabled. No account credentials were used.
@@ -31,7 +42,7 @@ The [comparison run](https://github.com/FateChopper/NuvioFold/actions/runs/50741
 | 171 | 115 / 118 (97.5%) | 113 ms | 150 ms |
 | 172 | 105 / 117 (89.7%) | 101 ms | 150 ms |
 
-The median improved by 12 ms in this run. Both builds missed most frame deadlines. The order was fixed, host scheduling may vary, and the guests had no poster library. This comparison covers navigation on the emulator. It does not measure build 173 or establish 120 fps on a phone.
+The median improved by 12 ms in this run. Both builds missed most frame deadlines. The order was fixed, host scheduling may vary, and the guests had no poster library. This comparison covers navigation on the emulator. It does not measure builds 173 or 174 or establish 120 fps on a phone.
 
 ### What informed the changes
 
