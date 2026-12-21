@@ -229,12 +229,17 @@ for attempt in range(3):
     jumped=monotonic()
     sleep(1.1)
     labels=ui()
-    if 'Pause' in labels and 'Return to previous position' not in labels:
-        break
+    # Return swaps positions, so it remains visible after a successful jump.
+    if 'Pause' in labels:
+        times=[s for s in labels if re.fullmatch(r'\d+:\d\d',s)]
+        if times:
+            m,s=map(int,times[0].split(':'))
+            if m*60+s>=forward-1:
+                break
     if 'Pause' not in labels:
         wake_panel()
         sleep(.5)
-assert 'Pause' in labels and 'Return to previous position' not in labels, labels
+assert 'Pause' in labels and 'Return to previous position' in labels, labels
 restored_stamp=next(s for s in labels if re.fullmatch(r'\d+:\d\d',s))
 m,s=map(int,restored_stamp.split(':'))
 restored=m*60+s

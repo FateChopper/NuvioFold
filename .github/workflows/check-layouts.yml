@@ -26,7 +26,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends python3-pil
           bash tools/preview_runner.sh
           bash -n android/preview-run.sh
-      - name: Check scene return during active playback on build 178
+      - name: Check two-way scene return during active playback on build 178
         run: |
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
