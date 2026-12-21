@@ -6,14 +6,23 @@ from shutil import copyfile
 
 root = Path(sys.argv[1])
 activity = root/'composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt'
+copyfile(Path(__file__).with_name('FixtureHome.kt'), activity.parent/'FixtureHome.kt')
+
 code = activity.read_text()
 assert code.count('                App()\n') == 1
 assert code.count('        var loadingAnimation = false') == 1
 assets = root / 'androidApp/src/main/assets'
 assets.mkdir(parents=True, exist_ok=True)
+copyfile(Path(sys.argv[2]).with_name("lake.png"), assets/"lake.png")
 copyfile(sys.argv[2], assets / 'moonrise.mkv')
 code = code.replace('        var loadingAnimation = false', '''        // Test builds run on a clean emulator with no sign-in. This path is
         // never added by prepare-nuvio.py or shipped in release APKs.
+        val fixture = intent?.getStringExtra("homeFixture")
+        val artFile = java.io.File(filesDir, "lake.png")
+        if (fixture != null) {
+            FoldOptions.change("stillHome", true)
+            assets.open("lake.png").use { input -> artFile.outputStream().use { input.copyTo(it) } }
+        }
         val lakeDemo = intent?.getBooleanExtra("tabletopDemo", false) == true
         val sample = java.io.File(filesDir, "moonrise.mkv")
         if (lakeDemo) {
@@ -29,12 +38,15 @@ code = code.replace('        var loadingAnimation = false', '''        // Test b
             FoldOptions.change("subtitles", true)
             com.nuvio.app.features.player.PlayerSettingsRepository.apply {
                 ensureLoaded()
+                setAndroidExoChaptersEnabled(true)
                 setPreferredSubtitleLanguage("en")
                 setSubtitleStyle(com.nuvio.app.features.player.SubtitleStyleState.DEFAULT.copy(useForcedSubtitles = false))
             }
         }
         var loadingAnimation = false''')
-code = code.replace('                App()\n','''                if (!lakeDemo) {
+code = code.replace('                App()\n','''                if (fixture != null) {
+                    AppEnvironment { FixtureHome(fixture, android.net.Uri.fromFile(artFile).toString()) }
+                } else if (!lakeDemo) {
                     App()
                 } else AppEnvironment {
                     androidx.compose.foundation.layout.BoxWithConstraints {
