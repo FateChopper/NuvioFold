@@ -69,6 +69,19 @@ edit(appearance,anchor,'''        if (FoldOptions.available) {
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
+                        title = "Clear rim",
+                        description = when {
+                            FoldOptions.solid -> "Turn off the solid bar to use glass."
+                            FoldOptions.reduced -> "Glass is paused to keep scrolling smooth."
+                            else -> "Bend light at the edges and keep the center clear. Turn off for the magnifying lens. Requires Android 13 or later."
+                        },
+                        checked = FoldOptions.clearRim,
+                        enabled = !FoldOptions.solid,
+                        isTablet = isTablet,
+                        onCheckedChange = { FoldOptions.change("clearRim", it) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
                         title = "Adaptive navigation effects",
                         description = if (FoldOptions.solid) "The solid bar is always on."
                             else "Pause blur and glow in battery saver or after repeated stutters. Keeps your tab layout.",
@@ -123,7 +136,7 @@ edit(host,'        SideEffect { visitedTabs += selectedTab }','''        val pre
         val arrival = remember(selectedTab) { Animatable(if (animate && hostActive) 0f else 1f) }
         LaunchedEffect(arrival, animate, hostActive) {
             if (!hostActive || !animate) arrival.snapTo(1f)
-            else if (arrival.value < 1f) arrival.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+            else if (arrival.value < 1f) arrival.animateTo(1f, tween(206, easing = FastOutSlowInEasing))
         }
         SideEffect {
             visitedTabs += selectedTab
@@ -133,8 +146,9 @@ edit(host,'                            stateHolder = tabStateHolder,','''       
                             enterLayer = if (tab == selectedTab && animate) {
                                 Modifier.graphicsLayer {
                                     val remaining = 1f - arrival.value
-                                    translationX = sign * direction * 22.dp.toPx() * remaining
-                                    alpha = 1f - 0.24f * remaining
+                                    // Keep the opaque pane on a translation-only layer.
+                                    // A fractional alpha forces a full-screen offscreen pass.
+                                    translationX = sign * direction * 18.dp.toPx() * remaining
                                 }
                             } else Modifier.graphicsLayer(),''')
 edit(host,'    stateHolder: SaveableStateHolder,','    stateHolder: SaveableStateHolder,\n    enterLayer: Modifier,')

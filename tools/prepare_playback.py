@@ -24,6 +24,7 @@ code = code.replace('        var loadingAnimation = false', '''        // Test b
             if (!sample.isFile) assets.open("moonrise.mkv").use { input ->
                 sample.outputStream().use { output -> input.copyTo(output) }
             }
+            check(FoldOptions.clearRim)
             FoldOptions.change("subtitles", true)
             com.nuvio.app.features.player.PlayerSettingsRepository.apply {
                 ensureLoaded()

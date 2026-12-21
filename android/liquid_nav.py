@@ -36,6 +36,7 @@ nav = dock.read_text()  # already integrated by fold_ui.py
 shader_src = shader_src[:shader_src.index('half3 sampleLight(')] + '''uniform float4 lens;
 uniform float2 stretch;
 uniform float3 touch;
+uniform float clearMode;
 
 half4 main(float2 position) {
     float2 local = position - resolution * 0.5;
@@ -48,6 +49,38 @@ half4 main(float2 position) {
     if (coverage <= 0.0) return half4(0.0);
 
     float2 normal = edge / max(radial, 0.001);
+    // Clear rim uses a single RGB sample. The selected tab lights the surface
+    // without moving the pixels under it. Only the outer 7.5dp bends light.
+    if (clearMode > 0.5) {
+        float rim = 1.0 - smoothstep(0.0, 7.5 * density, depth);
+        float2 refraction = normal * (11.5 * density * rim * rim * glowStrength);
+        half3 scene = backdrop.eval(position - refraction).rgb;
+        half luminance = dot(scene, half3(0.2126, 0.7152, 0.0722));
+        float transmission = mix(0.44, 0.20, smoothstep(0.12, 0.70, luminance));
+        half3 color = mix(half3(0.042), scene, transmission + 0.36 * rim);
+        float2 p = (position - lens.xy) / stretch;
+        if (lens.z > 0.0 && lens.w > 0.0 && abs(p.x) < lens.z + density) {
+            float r = min(lens.z, lens.w);
+            float2 v = p - clamp(p, -lens.zw + r, lens.zw - r);
+            float focus = r - length(v);
+            float mask = smoothstep(-0.5, 0.5, focus);
+            float line = 1.0 - smoothstep(0.0, max(1.0, density * 0.72), abs(focus - 0.5 * density));
+            float gain = mask * (0.08 + touch.z * 0.07) + line * (0.13 + touch.z * 0.13);
+            color = mix(color, half3(1.0), gain * glowStrength);
+        }
+        if (rim > 0.0) {
+            float rimLine = 1.0 - smoothstep(0.0, max(1.0, density * 0.94), abs(depth - 0.48 * density));
+            float key = max(0.0, dot(normal, float2(-0.6, -0.8)));
+            float bounce = max(0.0, dot(normal, float2(0.8, 0.6)));
+            float2 delta = (touch.xy - position) / (density * 46.0);
+            float spot = touch.z * (1.0 - smoothstep(0.0, 1.0, dot(delta, delta)));
+            float reflection = rimLine * (0.13 + 0.38 * key + 0.19 * bounce + 0.21 * spot)
+                             + rim * rim * (0.045 + 0.065 * key + 0.13 * spot);
+            color = mix(color, half3(1.0), clamp(reflection * glowStrength, 0.0, 1.0));
+        }
+        return half4(clamp(color, 0.0, 1.0) * coverage, coverage);
+    }
+
     float bevel = 1.0 - smoothstep(0.0, 10.0 * density, depth);
     float2 shift = normal * (10.0 * bevel * bevel);
     float2 direction = normal;
@@ -146,7 +179,9 @@ surface_src = once(surface_src, '''private fun RefractedGlassBar(hazeState: Haze
     if (shader == null) {
         FrostedGlassBar(hazeState, modifier, glowStrength)
         return
-    }''')
+    }
+    val optics = remember(shader) { DockOptics(shader) }
+    val clearRim = com.nuvio.app.FoldOptions.clearRim''')
 surface_src = surface_src.replace('24.dp.roundToPx()', '12.dp.roundToPx()')
 surface_src = once(surface_src, 'blurRadius = 24.dp', 'blurRadius = 10.dp')
 surface_src = once(surface_src, '''                shader.setFloatUniform("resolution", size.width, size.height)''',
@@ -163,9 +198,42 @@ surface_src = once(surface_src, '''                shader.setFloatUniform("resol
                 shader.setFloatUniform("stretch", frame?.pillScaleX ?: 1f, frame?.pillScaleY ?: 1f)
                 shader.setFloatUniform("touch", pad + (frame?.originX ?: 0f) * density,
                     pad + (frame?.glowY ?: 0f) * density, frame?.glowOpacity ?: 0f)
-                shader.setFloatUniform("resolution", size.width, size.height)''')
-surface_src = once(surface_src, 'shader.setFloatUniform("outset", 12.dp.roundToPx().toFloat())',
-                   'shader.setFloatUniform("outset", pad)')
+                optics.update(size, density, pad, glowStrength, clearRim)''')
+surface_src = once(surface_src, '''                shader.setFloatUniform("density", density)
+                shader.setFloatUniform("outset", 12.dp.roundToPx().toFloat())
+                shader.setFloatUniform("glowStrength", glowStrength)
+''', '')
+surface_src += '''
+// Keep geometry and material uniforms across spring frames. RenderEffect
+// snapshots the current shader, so only the input parameters are cached.
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private class DockOptics(private val shader: RuntimeShader) {
+    private var lastSize = Size.Unspecified
+    private var lastDensity = -1f
+    private var lastStrength = -1f
+    private var lastClear: Boolean? = null
+
+    fun update(size: Size, density: Float, pad: Float, strength: Float, clear: Boolean) {
+        if (lastSize != size) {
+            shader.setFloatUniform("resolution", size.width, size.height)
+            lastSize = size
+        }
+        if (lastDensity != density) {
+            shader.setFloatUniform("density", density)
+            shader.setFloatUniform("outset", pad)
+            lastDensity = density
+        }
+        if (lastStrength != strength) {
+            shader.setFloatUniform("glowStrength", strength)
+            lastStrength = strength
+        }
+        if (lastClear != clear) {
+            shader.setFloatUniform("clearMode", if (clear) 1f else 0f)
+            lastClear = clear
+        }
+    }
+}
+'''
 
 # Share the same mask between the selected and unselected tab content. One
 # path per dock, one gradient per palette and no per-frame shader brushes.
@@ -239,7 +307,7 @@ internal fun DrawScope.drawJellyPill(
             topLeft = Offset(-48.dp.toPx(), -16.dp.toPx()),
             size = Size(size.width + 96.dp.toPx(), size.height + 32.dp.toPx()),
         )
-        if (!FoldOptions.useSolidBar && strength > 0f) {
+        if (!FoldOptions.useSolidBar && !lens.clear && strength > 0f) {
             drawPath(shape, lens.rim, style = lens.line,
                 alpha = (0.62f + 0.38f * frame.glowOpacity) * strength)
         }
@@ -309,8 +377,17 @@ nav = once(nav, '    val motion = remember(items.size, isRtl) { JellyMotion(visu
     val motion = remember(items.size, isRtl, animated) {
         JellyMotion(visualSelectedIndex, items.size, animated)
     }''')
+pill_src = once(pill_src, 'JellyLens(accent: Color, density: Float)',
+                'JellyLens(accent: Color, density: Float, val clear: Boolean)')
+nav = once(nav, '    val selectedSurface = accentColor.copy(alpha = NuvioTokens.Opacity.selected)',
+           '''    val clear = FoldOptions.clearRim && showGlow && floatingNavigationGlowSupported &&
+        hazeState?.blurEnabled == true
+    val selectedSurface = if (clear) androidx.compose.ui.graphics.Color(0x09FFFFFF)
+        else accentColor.copy(alpha = NuvioTokens.Opacity.selected)''')
 nav = once(nav, '    val density = LocalDensity.current', '''    val density = LocalDensity.current
-    val lens = remember(motion, accentColor, density) { JellyLens(accentColor, density.density) }''')
+    val lens = remember(motion, accentColor, density, clear) {
+        JellyLens(if (clear) androidx.compose.ui.graphics.Color.White else accentColor, density.density, clear)
+    }''')
 nav = once(nav, 'LaunchedEffect(visualSelectedIndex, items.size)', 'LaunchedEffect(motion, visualSelectedIndex)')
 nav = once(nav, 'LaunchedEffect(motion.running)', 'LaunchedEffect(motion, motion.running)')
 nav = once(nav, 'drawJellyGlow(motion.frame, accentColor.copy(alpha = accentColor.alpha * glowStrength))',

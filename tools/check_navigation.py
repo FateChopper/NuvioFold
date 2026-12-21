@@ -154,8 +154,12 @@ find('Subtitles below the hinge', scroll=True)
 find('Solid navigation bar', scroll=True)
 # Associate the switch with its row on this portrait emulator, then tap
 # the same label the user sees. Check both transitions and restore default.
-def subtitle_switch():
-    x, y = find('Subtitles below the hinge')
+def setting_switch(title='Subtitles below the hinge'):
+    x, y = find(title, scroll=True)
+    if y > 1230:
+        adb('shell','input','swipe',420,1060,420,704,370)
+        sleep(1)
+        x, y = find(title)
     root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/fold.xml'))
     options = []
     for node in root.iter('node'):
@@ -165,20 +169,28 @@ def subtitle_switch():
         cy = (t+b)//2
         if abs(cy-y) < 145:
             options.append((abs(cy-y),node.get('checked')))
-    assert options, 'Subtitle switch is missing'
+    assert options, title + ' switch is missing'
     return (x,y), min(options)[1]
 
-point, initial = subtitle_switch()
+point, initial = setting_switch()
 assert initial == 'false', 'Subtitles below the hinge must default to off'
 adb('shell','input','tap',*point)
 sleep(1)
-point, changed = subtitle_switch()
+point, changed = setting_switch()
 assert changed == 'true', 'Subtitle switch did not enable'
 capture('phone-settings')
 adb('shell','input','tap',*point)
 sleep(1)
-assert subtitle_switch()[1] == 'false', 'Subtitle switch did not turn off'
+assert setting_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
+for step, expected in enumerate(('true', 'false', 'true')):
+    point, state = setting_switch('Clear rim')
+    assert state == expected, ('Clear rim', state, expected)
+    if step == 2:
+        break
+    adb('shell','input','tap',*point)
+    sleep(1)
+print('Clear rim default, lens selection and restore passed.', flush=True)
 find('Adaptive navigation effects', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
@@ -210,7 +222,7 @@ display_snapshot()
 find('Profile')
 capture('wide-profile')
 assert adb('shell','pidof',PACKAGE).strip()
-print('Guest mode, six Fold options, wide dock and tab navigation passed on Android 15.')
+print('Guest mode, seven Fold options, wide dock and tab navigation passed on Android 15.')
 shader_messages=adb('logcat','-d','-s','NuvioFold:W','FoldLens:W').decode(errors='replace')
 assert 'Using frosted dock on this renderer' not in shader_messages, 'Dock shader rejected'
 assert 'Using the non-shader player surface' not in shader_messages, 'Player shader rejected'

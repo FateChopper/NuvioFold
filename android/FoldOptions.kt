@@ -23,6 +23,8 @@ internal object FoldOptions {
         private set
     var reduced by mutableStateOf(false)
     val useSolidBar: Boolean get() = solid || (automatic && reduced)
+    var clearRim by mutableStateOf(true)
+        private set
     var solid by mutableStateOf(false)
         private set
     private var persist: (String, Boolean) -> Unit = { _, _ -> }
@@ -34,6 +36,7 @@ internal object FoldOptions {
         bottom = read("bottom", true)
         subtitles = read("subtitles", false)
         automatic = read("automatic", true)
+        clearRim = read("clearRim", true)
         solid = read("solid", false)
         available = true
     }
@@ -45,6 +48,7 @@ internal object FoldOptions {
             "bottom" -> bottom = value
             "subtitles" -> subtitles = value
             "automatic" -> automatic = value
+            "clearRim" -> clearRim = value
             "solid" -> solid = value
             else -> return
         }
