@@ -41,7 +41,7 @@ jobs:
       - name: Exercise episode queries and filters
         run: python3 android/feature_check.py
   navigation:
-    if: github.event_name == 'workflow_dispatch' && inputs.android_run != '' && github.repository == 'FateChopper/NuvioFold' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-6')
+    if: github.event_name == 'workflow_dispatch' && inputs.android_run != '' && github.repository == 'FateChopper/NuvioFold' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-7')
     permissions:
       contents: read
       actions: read
@@ -58,7 +58,7 @@ jobs:
           BUILD_RUN: ${{ inputs.android_run }}
         run: python3 tools/publish_alpha.py --origin
       - name: Verify the development build belongs to this branch
-        if: github.ref == 'refs/heads/alpha-6'
+        if: github.ref == 'refs/heads/alpha-7'
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN: ${{ inputs.android_run }}
@@ -69,7 +69,7 @@ jobs:
           gh api "$endpoint" | jq -e '
             .repository.full_name == "FateChopper/NuvioFold" and
             .head_repository.full_name == .repository.full_name and
-            .head_branch == "alpha-6" and .event == "push" and
+            .head_branch == "alpha-7" and .event == "push" and
             .path == ".github/workflows/android-alpha.yml" and
             .status == "completed"'
           gh api "$endpoint/jobs" | jq -e 'any(.jobs[]; .name == "build" and .conclusion == "success")'

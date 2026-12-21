@@ -181,14 +181,22 @@ surface_src = once(surface_src, '''private fun RefractedGlassBar(hazeState: Haze
         return
     }
     val optics = remember(shader) { DockOptics(shader) }
+    val snapshot = remember(shader) { DockSnapshot() }
     val clearRim = com.nuvio.app.FoldOptions.clearRim''')
-surface_src = surface_src.replace('24.dp.roundToPx()', '12.dp.roundToPx()')
-surface_src = once(surface_src, 'blurRadius = 24.dp', 'blurRadius = 10.dp')
+# Limit the offscreen backdrop to one blur radius around the dock. The rim
+# samples toward the centre. Its chromatic offset never exceeds 1.35dp.
+surface_src = surface_src.replace('24.dp.roundToPx()', '8.dp.roundToPx()')
+surface_src = once(surface_src, 'blurRadius = 24.dp', 'blurRadius = 8.dp')
 surface_src = once(surface_src, '''                shader.setFloatUniform("resolution", size.width, size.height)''',
     '''                // Snapshot state is read during layer updates, not composition.
                 // Haze supplies live content even while these uniforms stay fixed.
                 val frame = motion?.frame
-                val pad = 12.dp.roundToPx().toFloat()
+                val previous = snapshot.effect
+                if (previous != null && snapshot.matches(size, density, count, glowStrength, clearRim, frame)) {
+                    renderEffect = previous
+                    return@graphicsLayer
+                }
+                val pad = 8.dp.roundToPx().toFloat()
                 val inset = pad + 4.dp.toPx()
                 val tab = (size.width - 2f * inset).coerceAtLeast(0f) / count.coerceAtLeast(1)
                 val halfHeight = (size.height * 0.5f - inset).coerceAtLeast(0f)
@@ -200,10 +208,49 @@ surface_src = once(surface_src, '''                shader.setFloatUniform("resol
                     pad + (frame?.glowY ?: 0f) * density, frame?.glowOpacity ?: 0f)
                 optics.update(size, density, pad, glowStrength, clearRim)''')
 surface_src = once(surface_src, '''                shader.setFloatUniform("density", density)
-                shader.setFloatUniform("outset", 12.dp.roundToPx().toFloat())
+                shader.setFloatUniform("outset", 8.dp.roundToPx().toFloat())
                 shader.setFloatUniform("glowStrength", glowStrength)
 ''', '')
+surface_src = once(surface_src, 'renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "backdrop").asComposeRenderEffect()',
+    '''val effect = RenderEffect.createRuntimeShaderEffect(shader, "backdrop").asComposeRenderEffect()
+                snapshot.save(effect, size, density, count, glowStrength, clearRim, frame)
+                renderEffect = effect''')
 surface_src += '''
+// Cache only the immutable filter, never the backdrop pixels. Parent tab
+// changes and panel-only spring frames can reuse it over fresh Haze content.
+private class DockSnapshot {
+    var effect: androidx.compose.ui.graphics.RenderEffect? = null
+        private set
+    private var bounds = Size.Unspecified
+    private var scale = 0f
+    private var tabs = 0
+    private var strength = 0f
+    private var clear = false
+    private var last: com.nuvio.app.core.ui.jelly.JellyFrame? = null
+
+    fun matches(size: Size, density: Float, count: Int, glow: Float, rim: Boolean,
+                frame: com.nuvio.app.core.ui.jelly.JellyFrame?): Boolean {
+        if (size != bounds || scale != density || tabs != count || strength != glow || clear != rim) return false
+        val old = last
+        if (old === frame) return true
+        if (old == null || frame == null) return false
+        return old.position == frame.position && old.pillScaleX == frame.pillScaleX &&
+            old.pillScaleY == frame.pillScaleY && old.glowOpacity == frame.glowOpacity &&
+            (frame.glowOpacity == 0f || (old.originX == frame.originX && old.glowY == frame.glowY))
+    }
+
+    fun save(filter: androidx.compose.ui.graphics.RenderEffect, size: Size, density: Float,
+             count: Int, glow: Float, rim: Boolean, frame: com.nuvio.app.core.ui.jelly.JellyFrame?) {
+        effect = filter
+        bounds = size
+        scale = density
+        tabs = count
+        strength = glow
+        clear = rim
+        last = frame
+    }
+}
+
 // Keep geometry and material uniforms across spring frames. RenderEffect
 // snapshots the current shader, so only the input parameters are cached.
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -264,7 +311,10 @@ pill_src = pill_src[:pill_src.index('internal fun DrawScope.drawJellyGlow(')] + 
     private var bounds = Size.Zero
 
     fun path(frame: JellyFrame, size: Size, count: Int, density: Float): Path {
-        if (frame === previous && bounds == size) return shape
+        val cached = previous
+        if (bounds == size && cached != null &&
+            frame.position == cached.position && frame.pillScaleX == cached.pillScaleX &&
+            frame.pillScaleY == cached.pillScaleY) return shape
         previous = frame
         bounds = size
         val inset = 4f * density
@@ -302,11 +352,7 @@ internal fun DrawScope.drawJellyPill(
 ) {
     val shape = lens.path(frame, size, count, density)
     clipPath(shape) {
-        drawRect(
-            color = surfaceColor,
-            topLeft = Offset(-48.dp.toPx(), -16.dp.toPx()),
-            size = Size(size.width + 96.dp.toPx(), size.height + 32.dp.toPx()),
-        )
+        drawRect(color = surfaceColor)
         if (!FoldOptions.useSolidBar && !lens.clear && strength > 0f) {
             drawPath(shape, lens.rim, style = lens.line,
                 alpha = (0.62f + 0.38f * frame.glowOpacity) * strength)
@@ -448,5 +494,25 @@ nav = once(nav, anchor, '''            if (simple) {
                     JellyTabTargets(items, labelHeight, labelFraction, motion, compactSize, Modifier.matchParentSize())
                 }
             } else ''' + anchor.lstrip())
+# Fold panel translation, touch-pivot stretch and centred scale into one
+# RenderNode. Keep the input box fixed and the selected mask in local space.
+start = nav.index('            } else Box(\n                modifier = Modifier\n                    .matchParentSize()\n                    .graphicsLayer {')
+body = nav.index('                        Box(\n                            Modifier.matchParentSize()\n                                .clip(RoundedCornerShape(50))', start)
+end = nav.index('                    }\n                }\n            }\n        }\n    }\n}', body)
+nav = nav[:start] + '''            } else Box(
+                modifier = Modifier.matchParentSize().graphicsLayer {
+                    val frame = motion.frame
+                    val scale = frame.trackScale
+                    val stretch = frame.trackScaleX
+                    val pivot = frame.originX * density.density - size.width * 0.5f
+                    scaleX = scale * stretch
+                    scaleY = scale
+                    translationX = scale * (stretch * frame.panelOffset * density.density +
+                        (1f - stretch) * pivot)
+                    translationY = scale * frame.trackOffsetY * density.density
+                },
+            ) {
+''' + ''.join(line[8:] if line.startswith('        ') else line for line in nav[body:end].splitlines(True)) + nav[end + len('                    }\n                }\n'):]
+nav = once(nav, 'import androidx.compose.ui.graphics.TransformOrigin\n', '')
 for path, source in ((shader, shader_src), (surface, surface_src), (pill, pill_src), (spring, motion), (dock, nav)):
     path.write_text(source)
