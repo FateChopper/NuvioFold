@@ -1,10 +1,27 @@
 package com.nuvio.app.foldable
 
+import android.app.Application
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.Fold
+import com.nuvio.app.core.ui.LocalFold
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w840dp-h900dp-mdpi")
 class SubtitleSizeClassTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     @AfterTest
     fun resetScales() = SubtitleSizeClass.entries.forEach { SubtitleSizeByClass.setScale(it, 1f) }
 
@@ -50,5 +67,42 @@ class SubtitleSizeClassTest {
 
         assertEquals(2f, SubtitleSizeByClass.scale(SubtitleSizeClass.INNER))
         assertEquals(0.5f, SubtitleSizeByClass.scale(SubtitleSizeClass.PIP))
+    }
+
+    @Test
+    fun `a composable reading a scale recomposes after setScale`() {
+        compose.setContent { Text("COVER ${SubtitleSizeByClass.scale(SubtitleSizeClass.COVER)}") }
+        compose.onNodeWithText("COVER 1.0").assertExists()
+
+        SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, 1.2f)
+
+        compose.onNodeWithText("COVER 1.2").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the cover window is COVER`() {
+        assertEquals(SubtitleSizeClass.COVER, windowSizeClass(tabletop = false))
+    }
+
+    @Test
+    fun `the inner window is INNER`() {
+        assertEquals(SubtitleSizeClass.INNER, windowSizeClass(tabletop = false))
+    }
+
+    @Test
+    fun `the inner window in tabletop is TABLETOP_PANE`() {
+        assertEquals(SubtitleSizeClass.TABLETOP_PANE, windowSizeClass(tabletop = true))
+    }
+
+    private fun windowSizeClass(tabletop: Boolean): SubtitleSizeClass {
+        var sizeClass: SubtitleSizeClass? = null
+        compose.setContent {
+            CompositionLocalProvider(LocalFold provides Fold(440.dp, 460.dp).takeIf { tabletop }) {
+                sizeClass = rememberSubtitleSizeClass()
+            }
+        }
+        compose.waitForIdle()
+        return sizeClass!!
     }
 }

@@ -53,6 +53,7 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.features.player.PlayerChapter
 import com.nuvio.app.features.player.PlayerControlAction
+import com.nuvio.app.features.player.PlayerControlRole
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerTimeline
 import com.nuvio.app.features.player.ScrubTracking
@@ -195,9 +196,8 @@ internal fun NarrowPlayerControls(
                         interact(onSubtitleClick),
                     )
                     Row { transport() }
-                    // Back and CC are on screen under these labels, so the menu leaves out the actions it would repeat.
-                    val onScreen = setOf(stringResource(Res.string.compose_player_close), stringResource(Res.string.compose_player_subtitles))
-                    OverflowMenu(overflow.filterNot { it.description in onScreen }, interact)
+                    // Back and CC are on screen, so the menu leaves out the actions it would repeat.
+                    OverflowMenu(overflow.filter { it.role == PlayerControlRole.Other }, interact)
                 }
             } else {
                 Row(
@@ -311,7 +311,9 @@ internal fun playerTopBarActions(
         PlayerControlAction(stringResource(Res.string.cd_switch_player_engine), it, icon = Icons.Rounded.SwapHoriz)
     },
     PlayerControlAction(stringResource(Res.string.compose_player_lock_controls), onLockToggle, icon = Icons.Rounded.Lock),
-    PlayerControlAction(stringResource(Res.string.compose_player_close), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack),
+    PlayerControlAction(
+        stringResource(Res.string.compose_player_close), onBack, icon = Icons.AutoMirrored.Rounded.ArrowBack, role = PlayerControlRole.Back,
+    ),
 )
 
 /** The slider takes touches 10 dp past its track; with the row's 4 dp gap this keeps them off the buttons beside it. */

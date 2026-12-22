@@ -28,14 +28,26 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ObserverModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.observeReads
+import androidx.compose.ui.node.requireLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -46,19 +58,29 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.auth.userId
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioBottomNavigationBarInsets
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.navigation.PlayerRoute
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_close
 import nuvio.composeapp.generated.resources.compose_player_episode_code_full
 import nuvio.composeapp.generated.resources.resume_prompt_action
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 internal val FoldMiniPlayerMaxWidth = 360.dp
+
+/** The narrowest the card gets to stay in a [foldMiniPlayerEndPane]. */
+internal val FoldMiniPlayerMinWidth = 280.dp
 
 /** The docked card's test tag (on the card itself, not the window-filling host). */
 internal const val FoldMiniPlayerTag = "fold-mini-player"
@@ -96,8 +118,8 @@ internal fun foldMiniPlayerBottomPadding(bottomBarHeight: Dp, safeBottomInset: D
 /**
  * The app's mini player: [MiniPlayerSession]'s item, docked bottom-end [FoldMiniPlayerGap] above the bottom bar (or the
  * window's safe bottom edge when there is none), where the resume prompt sits. Hidden while [hidden] (a playback route
- * or the resume prompt is showing). ▶ opens the route [onRestore] gets. A switch to another profile dismisses the card,
- * and the card eases to a new bottom bar height instead of jumping.
+ * or the resume prompt is showing). ▶ opens the route [onRestore] gets. A switch to another profile or account dismisses
+ * the card, and the card eases to a new bottom bar height instead of jumping.
  */
 @Composable
 internal fun FoldMiniPlayerHost(
@@ -109,6 +131,10 @@ internal fun FoldMiniPlayerHost(
     LaunchedEffect(Unit) {
         ProfileRepository.state.mapNotNull { it.activeProfile?.profileIndex }.distinctUntilChanged()
             .collect(MiniPlayerSession::onActiveProfile)
+    }
+    LaunchedEffect(Unit) {
+        AuthRepository.state.filterNot { it is AuthState.Loading }.map { it.userId }.distinctUntilChanged()
+            .collect(MiniPlayerSession::onAccount)
     }
     val item by MiniPlayerSession.item.collectAsStateWithLifecycle()
     val shown = item?.takeUnless { hidden } ?: return
@@ -197,12 +223,15 @@ internal fun FoldMiniPlayer(item: MiniPlayerItem, onRestore: () -> Unit, onDismi
 
 /**
  * Bottom-end of the host. Book: inside the end pane. Tabletop: wholly below the hinge. Each is [HingeClearance] clear.
- * Flat/cover: no change. The layout takes the host's whole size (it takes no touches) to see where the hinge crosses it.
+ * Flat/cover: no change. With a [foldMiniPlayerEndPane] in composition, the card also starts at or after that pane's
+ * start (never narrower than [FoldMiniPlayerMinWidth]). The layout takes the host's whole size (it takes no touches)
+ * to see where the hinge crosses it.
  */
 @Composable
 internal fun Modifier.foldMiniPlayerPane(): Modifier {
     val hinge = rememberHingeSpan(halfOpenedOnly = true)
-    return then(hinge.modifier).layout { measurable, constraints ->
+    val hostX = remember { mutableFloatStateOf(0f) }
+    return then(hinge.modifier).onPlaced { hostX.floatValue = it.positionInRoot().x }.layout { measurable, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val clearance = HingeClearance.roundToPx()
@@ -214,7 +243,55 @@ internal fun Modifier.foldMiniPlayerPane(): Modifier {
             else -> vertical.first - clearance
         }
         val paneHeight = if (horizontal == null) height else height - horizontal.end - clearance
-        val placeable = measurable.measure(Constraints(maxWidth = paneWidth.coerceAtLeast(0), maxHeight = paneHeight.coerceAtLeast(0)))
+        val endPaneWidth = endPaneStart.floatValue.takeUnless { it.isNaN() }?.let { start ->
+            val room = if (layoutDirection == LayoutDirection.Ltr) hostX.floatValue + width - start else start - hostX.floatValue
+            maxOf(room.roundToInt(), FoldMiniPlayerMinWidth.roundToPx())
+        } ?: width
+        val placeable = measurable.measure(
+            Constraints(maxWidth = minOf(paneWidth, endPaneWidth).coerceAtLeast(0), maxHeight = paneHeight.coerceAtLeast(0)),
+        )
         layout(width, height) { placeable.placeRelative(width - placeable.width, height - placeable.height) }
+    }
+}
+
+/** The window (root) px of the start edge of the pane [foldMiniPlayerEndPane] marks; NaN while none is shown. */
+private val endPaneStart = mutableFloatStateOf(Float.NaN)
+
+/**
+ * Marks the pane the docked card belongs to. While a pane carrying this modifier is in composition, the card's start
+ * stays at or after that pane's start (window coordinates), and its width shrinks to fit (never below 280 dp).
+ * A pane on a tab kept composed in the background ([LocalScreenActive] false) does not count.
+ */
+internal fun Modifier.foldMiniPlayerEndPane(): Modifier = this then EndPaneElement
+
+private data object EndPaneElement : ModifierNodeElement<EndPaneNode>() {
+    override fun create() = EndPaneNode()
+    override fun update(node: EndPaneNode) = Unit
+}
+
+private class EndPaneNode :
+    Modifier.Node(), LayoutAwareModifierNode, CompositionLocalConsumerModifierNode, ObserverModifierNode {
+    private var start = Float.NaN
+    private var screenActive = true
+
+    override fun onAttach() = onObservedReadsChanged()
+
+    override fun onObservedReadsChanged() {
+        observeReads { screenActive = currentValueOf(LocalScreenActive) }
+        publish()
+    }
+
+    override fun onPlaced(coordinates: LayoutCoordinates) {
+        val left = coordinates.positionInRoot().x
+        start = if (requireLayoutDirection() == LayoutDirection.Ltr) left else left + coordinates.size.width
+        publish()
+    }
+
+    override fun onDetach() {
+        endPaneStart.floatValue = Float.NaN
+    }
+
+    private fun publish() {
+        endPaneStart.floatValue = if (screenActive) start else Float.NaN
     }
 }

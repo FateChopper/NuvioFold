@@ -3,8 +3,12 @@ package com.nuvio.app.foldable
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +38,9 @@ import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.startup.AppInitializer
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.App
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthStorage
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -50,6 +57,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.math.abs
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -64,6 +72,10 @@ class FoldMiniPlayerTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** The session outlives a test; another test's account must not count as a switch. */
+    @BeforeTest
+    fun forgetAccount() = MiniPlayerSession.forgetAccount()
 
     @AfterTest
     fun clearSession() {
@@ -273,6 +285,93 @@ class FoldMiniPlayerTest {
         compose.onNodeWithContentDescription(RESUME).assertDoesNotExist()
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `signing in to another account dismisses the card, and the same account keeps it`() {
+        AppInitializer.getInstance(compose.activity).initializeComponent(SettingsInitializer::class.java)
+        AuthStorage.initialize(compose.activity)
+        AuthRepository.signInAnonymously()
+        MiniPlayerSession.show(Item)
+        compose.setContent {
+            NuvioTheme(darkTheme = true) { Box(Modifier.fillMaxSize()) { FoldMiniPlayerHost(hidden = false, onRestore = {}) } }
+        }
+        try {
+            compose.waitForIdle()
+            AuthRepository.reinitialize() // a reload through Loading back to the same saved guest
+            compose.waitForIdle()
+            assertEquals(Item, MiniPlayerSession.item.value, "the same account keeps its card")
+
+            AuthRepository.signInAnonymously() // a new guest id: another account
+            compose.waitForIdle()
+            assertNull(MiniPlayerSession.item.value, "another account must not see the card")
+            compose.onNodeWithContentDescription(RESUME).assertDoesNotExist()
+        } finally {
+            AuthStorage.clearAnonymousUserId()
+            AuthRepository.reinitialize()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `the card starts at or after a marked end pane, narrowed to fit`() {
+        showCardBesideEndPane(startPaneWidth = 300.dp)
+        val card = cardBounds()
+        assertTrue(card.left >= 300.dp, "the card starts at ${card.left}, the end pane at 300 dp")
+        assertNear(640f, card.right.value, "card right")
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `the card never narrows below 280 dp for an end pane`() {
+        showCardBesideEndPane(startPaneWidth = 450.dp)
+        assertNear(FoldMiniPlayerMinWidth.value, cardBounds().width.value, "card width")
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `the card takes its full width again once the end pane leaves`() {
+        val paneShown = mutableStateOf(true)
+        showCardBesideEndPane(startPaneWidth = 300.dp, paneShown = paneShown)
+        paneShown.value = false
+        compose.waitForIdle()
+        assertNear(FoldMiniPlayerMaxWidth.value, cardBounds().width.value, "card width")
+    }
+
+    /** The tab host keeps visited tabs composed but unplaced; their end pane must not narrow the card on another tab. */
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `an end pane on a tab moved to the background no longer narrows the card`() {
+        val screenActive = mutableStateOf(true)
+        showCardBesideEndPane(startPaneWidth = 300.dp, screenActive = screenActive)
+        screenActive.value = false
+        compose.waitForIdle()
+        assertNear(FoldMiniPlayerMaxWidth.value, cardBounds().width.value, "card width")
+    }
+
+    /** A [startPaneWidth] start pane and a [foldMiniPlayerEndPane] beside it, while [paneShown], on a [screenActive] tab. */
+    private fun showCardBesideEndPane(
+        startPaneWidth: Dp,
+        paneShown: MutableState<Boolean> = mutableStateOf(true),
+        screenActive: MutableState<Boolean> = mutableStateOf(true),
+    ) {
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize()) {
+                    if (paneShown.value) {
+                        CompositionLocalProvider(LocalScreenActive provides screenActive.value) {
+                            Row(Modifier.fillMaxSize()) {
+                                Spacer(Modifier.width(startPaneWidth))
+                                Box(Modifier.fillMaxSize().foldMiniPlayerEndPane())
+                            }
+                        }
+                    }
+                    FoldMiniPlayer(Item, {}, {}, Modifier.foldMiniPlayerPane().testTag(CARD))
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
     /** Puts the cached profiles 1 and 2 in [ProfileRepository.state] with [active] selected, as a cold start reads them. */
     private fun selectCachedProfile(active: Int) {
         ProfileStorage.savePayload(
@@ -373,6 +472,9 @@ class FoldMiniPlayerContentInsetTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
+    @BeforeTest
+    fun forgetAccount() = MiniPlayerSession.forgetAccount()
+
     @AfterTest
     fun clearSession() = MiniPlayerSession.dismiss()
 
@@ -385,13 +487,25 @@ class FoldMiniPlayerContentInsetTest {
     fun `at 640 x 360 with the rail, Settings scrolls its last row clear of the card`() =
         assertSettingsEndClearOfCard(FoldDevice.PhoneLandscape)
 
-    private fun assertSettingsEndClearOfCard(device: FoldDevice) = FoldWindow(compose, publisher, device).use { window ->
+    @Test
+    fun `at 640 x 360 the card starts at or after the Settings end pane`() = FoldWindow(compose, publisher, FoldDevice.PhoneLandscape).use {
+        showSettingsWithCard(it)
+        val card = compose.onNodeWithTag(FoldMiniPlayerTag).fetchSemanticsNode().boundsInRoot
+        val endPane = compose.onAllNodes(VerticalList).fetchSemanticsNodes().maxBy { it.boundsInRoot.left }.boundsInRoot
+        assertTrue(card.left >= endPane.left, "the card starts at ${card.left} px, the end pane at ${endPane.left} px")
+    }
+
+    private fun showSettingsWithCard(window: FoldWindow) {
         AndroidAppUpdaterPlatform.initialize(RuntimeEnvironment.getApplication())
         MiniPlayerSession.show(Item.copy(launch = Item.launch.copy(profileId = ProfileRepository.activeProfileId)))
         window.show { App(bypassAppGate = true) }
         window.advance(SETTLE_MS)
         window.tap("Profile")
         window.advance(SETTLE_MS)
+    }
+
+    private fun assertSettingsEndClearOfCard(device: FoldDevice) = FoldWindow(compose, publisher, device).use { window ->
+        showSettingsWithCard(window)
 
         val card = compose.onNodeWithTag(FoldMiniPlayerTag).fetchSemanticsNode().boundsInRoot
         val besideCard = { list: SemanticsNode -> list.boundsInRoot.left < card.right && list.boundsInRoot.right > card.left }

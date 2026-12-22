@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.features.library.LibraryLayoutMode
 import com.nuvio.app.features.profiles.PROFILE_COLORS
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -34,6 +35,7 @@ import org.robolectric.annotation.GraphicsMode
  *   fails the test.
  * - `home-mini-player-profile-switch`: the card for one profile, then a switch to another profile. Fails if the card
  *   is still there (r014 E2/U1); a re-select of the same profile must keep it.
+ * - `home-mini-player-account-switch`: the same for a switch to another account (r015 U1/E1).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -71,6 +73,7 @@ class FoldMiniPlayerMatrixTest(private val device: FoldDevice) {
                 ProfileRepository.state.value.profiles.first { it.name == name }.profileIndex
             }
             ProfileRepository.selectProfile(first)
+            MiniPlayerSession.forgetAccount()
             MiniPlayerSession.show(fixtureMiniPlayerItem(profileId = first))
             try {
                 FoldWindow(compose, publisher, device).use { window ->
@@ -92,8 +95,39 @@ class FoldMiniPlayerMatrixTest(private val device: FoldDevice) {
         }
     }
 
+    /**
+     * `home-mini-player-account-switch` (r015 U1/E1): the card for one guest; a reload of the same account keeps it,
+     * a new guest account (another user id) must remove it.
+     */
+    @Test
+    fun accountSwitch() {
+        assumeTrue("$device is not a profile-switch window", device in PROFILE_SWITCH_WINDOWS)
+        asGuest {
+            MiniPlayerSession.forgetAccount()
+            MiniPlayerSession.show(fixtureMiniPlayerItem())
+            try {
+                FoldWindow(compose, publisher, device).use { window ->
+                    window.showApp()
+                    check(cardBounds() != null) { "no card for the first guest on $device" }
+                    AuthRepository.reinitialize() // Loading, then the same saved guest
+                    window.advance(SETTLE_MS)
+                    check(cardBounds() != null) { "reloading the same account dismissed the card on $device" }
+                    AuthRepository.signInAnonymously() // a new guest id: another account
+                    window.advance(SETTLE_MS)
+                    window.capture("home-mini-player-account-switch")
+                    val card = cardBounds()
+                    println("account-switch: $device card=$card item=${MiniPlayerSession.item.value?.launch?.title}")
+                    check(card == null) { "another account still sees the card at $card on $device" }
+                }
+            } finally {
+                MiniPlayerSession.dismiss()
+            }
+        }
+    }
+
     /** Shows the app on [tab] (Home when null) with the card, scrolls every list beside it to the end, and shoots. */
     private fun pageEnd(screen: String, tab: String?) {
+        MiniPlayerSession.forgetAccount()
         MiniPlayerSession.show(fixtureMiniPlayerItem())
         try {
             FoldWindow(compose, publisher, device).use { window ->

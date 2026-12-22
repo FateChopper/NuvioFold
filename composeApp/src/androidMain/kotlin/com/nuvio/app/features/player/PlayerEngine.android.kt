@@ -721,6 +721,7 @@ private fun ExoPlayerSurface(
     val pipVideoHeightPx by rememberUpdatedState(
         if (isInPip) displayedVideoHeightPx(playerSizeOutsidePip, exoPlayer.videoSize) ?: 0f else null,
     )
+    val subtitleSizeScale by rememberUpdatedState(subtitleClassScale(isInPip))
 
     val sidecarController = remember(exoPlayer, coroutineScope) {
         SidecarSubtitleController(
@@ -1348,7 +1349,7 @@ private fun ExoPlayerSurface(
                     currentSubtitleStyle = style
                     exoPlayer.getAssHandlerCompat()?.applyAssFontScaleCompat(style.assScale.toFloat())
                     playerViewRef?.subtitleView?.setCues(subtitlePresenter.refresh())
-                    playerViewRef?.applySubtitleStyle(style, pipVideoHeightPx)
+                    playerViewRef?.applySubtitleStyle(style, pipVideoHeightPx, subtitleSizeScale)
                 }
 
                 override fun applySubtitlePreferences(
@@ -1451,8 +1452,8 @@ private fun ExoPlayerSurface(
                         renderMode = libassRenderMode,
                         tunnelingEnabled = playerSettings.tunnelingEnabled,
                     )
-                    if (subtitleStyleGuard.shouldApply(this, currentSubtitleStyle, pipVideoHeightPx)) {
-                        applySubtitleStyle(currentSubtitleStyle, pipVideoHeightPx)
+                    if (subtitleStyleGuard.shouldApply(this, currentSubtitleStyle, pipVideoHeightPx, subtitleSizeScale)) {
+                        applySubtitleStyle(currentSubtitleStyle, pipVideoHeightPx, subtitleSizeScale)
                     }
                 }
             },
@@ -1469,12 +1470,12 @@ private fun ExoPlayerSurface(
                     renderMode = libassRenderMode,
                     tunnelingEnabled = playerSettings.tunnelingEnabled,
                 )
-                if (subtitleStyleGuard.shouldApply(playerView, currentSubtitleStyle, pipVideoHeightPx)) {
-                    playerView.applySubtitleStyle(currentSubtitleStyle, pipVideoHeightPx)
+                if (subtitleStyleGuard.shouldApply(playerView, currentSubtitleStyle, pipVideoHeightPx, subtitleSizeScale)) {
+                    playerView.applySubtitleStyle(currentSubtitleStyle, pipVideoHeightPx, subtitleSizeScale)
                 }
             },
         )
-        StyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx))
+        StyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), userScale = subtitleSizeScale)
     }
 }
 
@@ -1953,6 +1954,7 @@ private fun LibmpvPlayerSurface(
     }
 
     val isInPip = rememberIsInPictureInPicture()
+    val subtitleSizeScale = subtitleClassScale(isInPip)
     var playerSizeOutsidePip by remember { mutableStateOf(IntSize.Zero) }
     Box(
         modifier = modifier.onSizeChanged { size ->
@@ -1985,6 +1987,7 @@ private fun LibmpvPlayerSurface(
             update = { view ->
                 playerViewRef = view
                 view.applyResizeMode(resizeMode)
+                view.subtitleSizeScale = subtitleSizeScale.toDouble()
             },
             onRelease = { view ->
                 if (playerViewRef === view) playerViewRef = null
@@ -2000,7 +2003,7 @@ private fun LibmpvPlayerSurface(
             null
         }
         playerViewRef?.let { view ->
-            StyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx))
+            StyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), userScale = subtitleSizeScale)
         }
     }
 }
@@ -2047,6 +2050,8 @@ private class NuvioLibmpvView(
     private var appliedAssScale = 1.0
     private var appliedAssBold: Boolean? = null
     private var appliedSubPos: Int? = null
+    var subtitleSizeScale = 1.0 // The window's "Size on this screen" (E2b); sub-scale is the ASS scale times it.
+        set(value) { if (field != value) { field = value; updateStyledSubtitle() } }
 
     fun updateStyledSubtitle() {
         executeMpv {
@@ -2057,7 +2062,7 @@ private class NuvioLibmpvView(
                 mpv.setPropertyString("sub-ass-override", assOverride)
                 appliedAssOverride = assOverride
             }
-            val scale = if (assOverride == "scale") style.assScale else 1.0
+            val scale = (if (assOverride == "scale") style.assScale else 1.0) * subtitleSizeScale
             if (appliedAssScale != scale) {
                 mpv.setPropertyDouble("sub-scale", scale)
                 appliedAssScale = scale
@@ -3152,26 +3157,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
 }
 
 /**
- * Remembers the last subtitle style applied to a [PlayerView] so the style is not set again on
- * every snapshot.
- */
-private class SubtitleStyleGuard {
-    private var view: PlayerView? = null
-    private var style: SubtitleStyleState? = null
-    private var pipVideoHeightPx: Float? = null
-
-    fun shouldApply(view: PlayerView, style: SubtitleStyleState, pipVideoHeightPx: Float?): Boolean {
-        if (this.view === view && this.style == style && this.pipVideoHeightPx == pipVideoHeightPx) {
-            return false
-        }
-        this.view = view
-        this.style = style
-        this.pipVideoHeightPx = pipVideoHeightPx
-        return true
-    }
-}
-
-/**
  * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
  * so subtitles shrink and grow with the video exactly as it is shown full screen.
  */
@@ -3250,7 +3235,7 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
  * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
  * so subtitles shrink and grow with the video exactly as it is shown full screen.
  */
-private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHeightPx: Float? = null) {
+private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHeightPx: Float? = null, classScale: Float = 1f) {
     (player as? ExoPlayer)?.getAssHandlerCompat()?.applyAssFontScaleCompat(style.assScale.toFloat())
     findViewById<android.widget.FrameLayout>(R.id.libass_overlay_container_gl)
         ?.findAssOverlayChild()
@@ -3273,7 +3258,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                 if (style.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT,
             )
         )
-        val fontSizeSp = style.fontSizeSp.toFloat()
+        val fontSizeSp = effectiveSubtitleSizeSp(style.fontSizeSp, classScale)
         when {
             pipVideoHeightPx == null -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp)
             // The PiP window matches the video, so a fraction of its height follows window resizes.

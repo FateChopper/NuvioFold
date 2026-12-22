@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.foldable.SubtitleSizeControl
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_auto_sync
 import nuvio.composeapp.generated.resources.compose_player_capture_line
@@ -100,6 +101,7 @@ fun SubtitleStylePanel(
             supportsAssStyleCustomization = supportsAssStyleCustomization,
             onStyleChanged = onStyleChanged,
         )
+        SubtitleSizeControl()
 
         SubtitleAutoSyncSection(
             selectedAddonSubtitle = selectedAddonSubtitle,

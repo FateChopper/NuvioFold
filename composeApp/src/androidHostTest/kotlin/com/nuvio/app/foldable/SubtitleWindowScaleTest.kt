@@ -67,6 +67,25 @@ class SubtitleWindowScaleTest {
         assertTrue(small in 1..(full * 0.45f).toInt(), "$small px tall at 0.4 against $full px at 1")
     }
 
+    @Test
+    fun `on a 360 dp tall player the user's 120 percent draws the cue larger than 100 percent`() {
+        // r015 finding 1: the PiP cap (player height / 360 dp) used to swallow the user's class scale here.
+        var userScale by mutableFloatStateOf(1f)
+        val cues = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString(Line))))
+        compose.setContent {
+            Box(Modifier.size(width = 480.dp, height = 360.dp).background(Color.Blue)) {
+                StyledSubtitleOverlay(cues, Style, userScale = userScale)
+            }
+        }
+
+        val normal = textHeight()
+        userScale = 1.2f
+        compose.waitForIdle()
+
+        val larger = textHeight()
+        assertTrue(larger >= normal * 1.12f, "$larger px tall at 120 % against $normal px at 100 %")
+    }
+
     /** The number of pixel rows with text in them: white glyphs, antialiased over the blue background. */
     private fun textHeight(): Int {
         val pixels = compose.onRoot().captureToImage().toPixelMap()
