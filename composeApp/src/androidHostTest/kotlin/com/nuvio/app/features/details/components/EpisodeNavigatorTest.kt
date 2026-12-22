@@ -98,6 +98,25 @@ class EpisodeNavigatorTest {
     }
 
     @Test
+    fun aTitleFilterFromSeasonOneIsGoneInSeasonTwo() {
+        val twoSeasons = meta.copy(
+            videos = meta.videos + (1..3).map {
+                MetaVideo(id = "tt5000500:2:$it", title = "Second $it", season = 2, episode = it)
+            },
+        )
+        showSeason(details = twoSeasons)
+        compose.onNodeWithContentDescription("Jump to episode").performClick()
+        compose.onNodeWithContentDescription(JUMP_FIELD).performTextInput("lighthouse")
+        compose.waitForIdle()
+        assertEquals(3, episodeCards("lighthouse").size)
+
+        compose.onNodeWithText("Season 2").performClick()
+        compose.waitForIdle()
+
+        assertEquals(3, episodeCards("Second").size)
+    }
+
+    @Test
     fun jumpFocusesTheEpisodeInTheListStyle() {
         showSeason(MetaEpisodeCardStyle.List)
 
@@ -141,10 +160,10 @@ class EpisodeNavigatorTest {
         .onAllNodes(hasClickAction() and !hasSetTextAction() and hasText(title, substring = true, ignoreCase = true))
         .fetchSemanticsNodes()
 
-    private fun showSeason(style: MetaEpisodeCardStyle = MetaEpisodeCardStyle.Horizontal) {
+    private fun showSeason(style: MetaEpisodeCardStyle = MetaEpisodeCardStyle.Horizontal, details: MetaDetails = meta) {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
-                DetailSeriesContent(meta = meta, episodeCardStyle = style, watchedKeys = watchedKeys)
+                DetailSeriesContent(meta = details, episodeCardStyle = style, watchedKeys = watchedKeys)
             }
         }
         compose.waitForIdle()

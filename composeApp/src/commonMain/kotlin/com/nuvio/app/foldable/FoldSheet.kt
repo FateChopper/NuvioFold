@@ -25,24 +25,35 @@ private fun inBookPosture(): Boolean = LocalFoldPosture.current
 internal fun foldSheetMaxWidth(): Dp = if (inBookPosture()) Dp.Unspecified else BottomSheetDefaults.SheetMaxWidth
 
 /**
- * In book posture, moves a sheet's content column into the end pane, [HingeClearance] clear of the hinge
- * (the physical left pane in RTL). No-op otherwise.
+ * In book posture, moves a sheet's content column into the end pane (the physical left pane in RTL), [HingeClearance]
+ * clear of the hinge and of the window edge. A hinge that misses the sheet leaves it centred, at most
+ * [BottomSheetDefaults.SheetMaxWidth] wide. No-op otherwise.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Modifier.foldSheetPane(): Modifier {
     if (!inBookPosture()) return this
     val hinge = rememberHingeSpan(halfOpenedOnly = true)
     val windowWidth = LocalWindowInfo.current.containerSize.width
     return then(hinge.modifier).layout { measurable, constraints ->
-        val width = constraints.maxWidth
-        val span = if (constraints.hasBoundedWidth) with(hinge) { verticalIn(width, windowWidth) } else null
-        if (span == null) {
+        if (!constraints.hasBoundedWidth) {
             val placeable = measurable.measure(constraints)
             return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
+        val width = constraints.maxWidth
+        val span = with(hinge) { verticalIn(width, windowWidth) }
         val clearance = HingeClearance.roundToPx()
-        val x = if (layoutDirection == LayoutDirection.Ltr) span.end + clearance else 0
-        val paneWidth = if (layoutDirection == LayoutDirection.Ltr) width - x else span.first - clearance
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        val paneWidth = when {
+            span == null -> BottomSheetDefaults.SheetMaxWidth.roundToPx().coerceAtMost(width)
+            ltr -> width - span.end - 2 * clearance
+            else -> span.first - 2 * clearance
+        }
+        val x = when {
+            span == null -> (width - paneWidth) / 2
+            ltr -> span.end + clearance
+            else -> clearance
+        }
         val placeable = measurable.measure(constraints.copy(minWidth = paneWidth, maxWidth = paneWidth))
         layout(width, placeable.height) { placeable.place(x, 0) }
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import com.nuvio.app.foldable.LocalSeekPreviewFrames
+import com.nuvio.app.foldable.rememberSeekPreviewFrames
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_airs_prefix
 import nuvio.composeapp.generated.resources.compose_player_downloaded
@@ -195,10 +198,13 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
             videoSize = videoSize,
         )
         runtime.BindPlayerRuntimeEffects()
-        runtime.RenderPlayerRuntimeUi(
-            partyPanelWidth = partyPanelWidth,
-            partyPanelInset = partyPanelInset,
-            dockPartyPanel = dockPartyPanel,
-        )
+        val seekPreviewFrames = rememberSeekPreviewFrames(runtime.activeSourceUrl, runtime.activeSourceHeaders)
+        CompositionLocalProvider(LocalSeekPreviewFrames provides seekPreviewFrames) {
+            runtime.RenderPlayerRuntimeUi(
+                partyPanelWidth = partyPanelWidth,
+                partyPanelInset = partyPanelInset,
+                dockPartyPanel = dockPartyPanel,
+            )
+        }
     }
 }

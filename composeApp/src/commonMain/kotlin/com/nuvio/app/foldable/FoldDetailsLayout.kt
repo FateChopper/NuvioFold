@@ -77,13 +77,16 @@ internal fun FoldDetailsLayout(
             movableSections()
         } else {
             val scrim = sectionsScrimColor()
-            val sectionsPane = @Composable { Box(Modifier.fillMaxSize().background(scrim)) { movableSections() } }
+            val sectionsStartAtHinge = hasVerticalHinge()
+            val sectionsPane = @Composable {
+                CompositionLocalProvider(LocalSectionsStartAtHinge provides sectionsStartAtHinge) {
+                    Box(Modifier.fillMaxSize().background(scrim)) { movableSections() }
+                }
+            }
             if (LocalFold.current != null) {
                 HingeStack(modifier = Modifier.fillMaxSize(), top = movableHero, bottom = sectionsPane)
             } else {
-                CompositionLocalProvider(LocalSectionsStartAtHinge provides hasVerticalHinge()) {
-                    HingeSplit(start = movableHero, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
-                }
+                HingeSplit(start = movableHero, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
             }
         }
     }

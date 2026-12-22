@@ -181,7 +181,6 @@ fun DetailSeriesContent(
     var selectedSeasonOverride by rememberSaveable(meta.id) { mutableStateOf<Int?>(null) }
     var episodeOrder by rememberSaveable(meta.id) { mutableStateOf(EpisodeOrder.Default) }
     var episodeJump by remember(meta.id) { mutableStateOf<EpisodeJump?>(null) }
-    var episodeTitleQuery by rememberSaveable(meta.id) { mutableStateOf("") }
     val currentSeason = selectedSeasonOverride
         ?.takeIf { it in groupedEpisodes }
         ?: defaultSeason
@@ -230,6 +229,7 @@ fun DetailSeriesContent(
                         )
                     }
                     val allSeasonEpisodes = groupedEpisodes.getValue(seasonForContent)
+                    var episodeTitleQuery by rememberSaveable(meta.id, seasonForContent) { mutableStateOf("") }
                     val seasonEpisodes = remember(
                         allSeasonEpisodes, episodeOrder, episodeTitleQuery, progressByVideoId, watchedKeys,
                     ) {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,7 +16,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature.Orientation
@@ -23,12 +26,15 @@ import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.core.ui.FoldPosture
+import com.nuvio.app.core.ui.LocalFoldPosture
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,7 +59,7 @@ class FoldSheetTest {
 
         val content = contentBounds()
         assertTrue(content.left >= HingeRight + HingeClearance, "content starts at ${content.left}")
-        assertEquals(830.dp, content.right)
+        assertWithinDp(content.left - HingeRight, WindowWidth - content.right)
     }
 
     /** On the modifier alone: the dialog window follows the app's RTL support, which the host test app lacks. */
@@ -71,8 +77,33 @@ class FoldSheetTest {
         publishHinge(State.HALF_OPENED)
 
         val content = contentBounds()
-        assertEquals(0.dp, content.left)
+        assertEquals(HingeClearance, content.left)
         assertEquals(HingeLeft - HingeClearance, content.right)
+    }
+
+    /** The sheet column sits right of the hinge, in a window twice as wide: Material's cap and centring apply. */
+    @Test
+    @Config(qualifiers = "w1700dp-h900dp-mdpi")
+    fun `a book hinge that misses the sheet keeps it capped and centred`() {
+        val posture = FoldPosture(
+            state = FoldPosture.State.HalfOpened,
+            orientation = FoldPosture.Orientation.Vertical,
+            hinge = DpRect(HingeLeft, 0.dp, HingeRight, 900.dp),
+            isSeparating = true,
+            isOccluding = false,
+        )
+        compose.setContent {
+            CompositionLocalProvider(LocalFoldPosture provides posture) {
+                Box(Modifier.fillMaxSize().padding(start = PaneStart)) {
+                    Box(Modifier.foldSheetPane().fillMaxWidth().height(200.dp).testTag(CONTENT))
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val content = contentBounds()
+        assertTrue(content.width <= 640.dp, "sheet is ${content.width} wide")
+        assertWithinDp(content.left - PaneStart, 1700.dp - content.right)
     }
 
     @Test
@@ -120,11 +151,16 @@ class FoldSheetTest {
         compose.waitForIdle()
     }
 
+    private fun assertWithinDp(expected: Dp, actual: Dp) =
+        assertTrue(abs((expected - actual).value) <= 1f, "Expected $expected ± 1 dp, was $actual")
+
     private fun contentBounds(): DpRect = compose.onNodeWithTag(CONTENT).getUnclippedBoundsInRoot()
 
     private companion object {
         const val CONTENT = "sheet-content"
         val HingeLeft = 410.dp
         val HingeRight = 430.dp
+        val WindowWidth = 840.dp
+        val PaneStart = 440.dp
     }
 }

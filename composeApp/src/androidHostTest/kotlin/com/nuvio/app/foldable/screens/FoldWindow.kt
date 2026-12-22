@@ -142,6 +142,20 @@ class FoldWindow(
 
     fun hasText(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
+    /** Fails if any element showing one of [texts] lies across a bent hinge (a flat or missing hinge passes). */
+    fun assertClearOfHinge(vararg texts: String) {
+        val crease = hinge?.takeIf { hingeState == State.HALF_OPENED } ?: return
+        texts.forEach { text ->
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().forEach { node ->
+                val bounds = node.boundsInWindow
+                // Real hinges report zero width, so "across" means the bounds straddle the crease line.
+                val across = bounds.left < crease.right && bounds.right > crease.left &&
+                    bounds.top < crease.bottom && bounds.bottom > crease.top
+                check(!across) { "\"$text\" at $bounds lies across the hinge $crease on $device" }
+            }
+        }
+    }
+
     /** Saves `<screen>_<device>.png` into [outputDir], with open dialogs and sheets drawn over the screen. */
     fun capture(screen: String) {
         val root = compose.onAllNodes(isRoot())[0] // the activity's; dialogs add roots after it

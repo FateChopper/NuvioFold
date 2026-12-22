@@ -251,6 +251,7 @@ private fun TrackingDataSources(
         WatchProgressSourceCoordinator.uiState
     }.collectAsStateWithLifecycle()
     val mdblistConnected by remember { MdbListTracker.ensureLoaded(); MdbListTracker.isAuthenticated }.collectAsStateWithLifecycle()
+    val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
     val connectedProviders = buildSet {
         if (traktConnected) add(TrackingProviderId.TRAKT)
         if (simklConnected) add(TrackingProviderId.SIMKL)
@@ -267,6 +268,7 @@ private fun TrackingDataSources(
             provider = settingsUiState.librarySourceMode.providerId,
             selectedLabel = librarySourceModeLabel(settingsUiState.librarySourceMode),
             effectiveLabel = librarySourceModeLabel(effectiveLibrarySource),
+            serverHasAccounts = activeServer.supportsAccountSignIn(),
         )
     } else {
         null
@@ -276,6 +278,7 @@ private fun TrackingDataSources(
             provider = settingsUiState.watchProgressSource.providerId,
             selectedLabel = watchProgressSourceLabel(settingsUiState.watchProgressSource),
             effectiveLabel = watchProgressSourceLabel(effectiveProgressSource),
+            serverHasAccounts = activeServer.supportsAccountSignIn(),
         )
     } else {
         null
@@ -709,11 +712,16 @@ private fun trackingUnavailableReason(
 
 /** Why another source is in use; a provider this build can never connect is not promised to come back. */
 @Composable
-private fun trackingSourceFallback(provider: TrackingProviderId?, selectedLabel: String, effectiveLabel: String): String =
+private fun trackingSourceFallback(
+    provider: TrackingProviderId?,
+    selectedLabel: String,
+    effectiveLabel: String,
+    serverHasAccounts: Boolean,
+): String =
     when {
         provider?.canConnectInThisBuild() != false ->
             stringResource(Res.string.settings_tracking_source_fallback, selectedLabel, effectiveLabel)
-        ServerConfigurationRepository.active.value.supportsAccountSignIn() ->
+        serverHasAccounts ->
             stringResource(Res.string.fold_integration_source_on_device, effectiveLabel)
         else -> stringResource(Res.string.fold_integration_source_guest)
     }

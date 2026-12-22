@@ -42,6 +42,7 @@ import com.nuvio.app.core.ui.accentBrush
 import com.nuvio.app.core.ui.themePalette
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.features.streams.StreamBadge
+import com.nuvio.app.foldable.SeekPreviewBubble
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
@@ -184,7 +185,15 @@ internal fun PlayerTimeline(
                                 }
                             }
                         },
-                )
+                ) {
+                    if (isInteracting) {
+                        SeekPreviewBubble(
+                            positionMs = scrubPosition ?: state.value.toLong(),
+                            durationMs = durationMs,
+                            fraction = (state.value / rangeEnd).coerceIn(0f, 1f),
+                        )
+                    }
+                }
             },
             modifier = modifier
                 .fillMaxWidth()

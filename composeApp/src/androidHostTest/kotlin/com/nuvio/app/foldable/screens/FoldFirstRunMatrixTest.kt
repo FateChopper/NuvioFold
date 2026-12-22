@@ -131,9 +131,12 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
     private fun FoldWindow.addSecondProfile() {
         tapText(SWITCH_PROFILE)
         capture("guest-switch-profile")
-        log("switch-profile", "profiles=${ProfileRepository.state.value.profiles.map { it.name }}")
+        val profiles = ProfileRepository.state.value.profiles.map { it.name }
+        log("switch-profile", "profiles=$profiles")
+        assertClearOfHinge(WHO_IS_WATCHING, MANAGE_PROFILES, *profiles.toTypedArray()) // r008 T1
         tapText(MANAGE_PROFILES)
         capture("guest-profiles-manage")
+        assertClearOfHinge(WHO_IS_WATCHING, DONE, ADD_PROFILE, *profiles.toTypedArray())
         tapText(ADD_PROFILE)
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(PROFILE_NAME)
         advance(TAB_SETTLE_MS)
@@ -204,6 +207,7 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
         private const val WHO_IS_WATCHING = "Who's watching?"
         private const val MANAGE_PROFILES = "Manage Profiles"
         private const val ADD_PROFILE = "Add Profile"
+        private const val DONE = "Done"
         private const val SWITCH_PROFILE = "Switch Profile"
         private const val ACCOUNT = "Account"
         private const val RESET_DEVICE = "Reset this device"

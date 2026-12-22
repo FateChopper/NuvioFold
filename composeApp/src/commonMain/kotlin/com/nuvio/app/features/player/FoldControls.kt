@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -148,6 +149,8 @@ internal fun FoldControls(
     onSubmitIntroClick: (() -> Unit)?,
     onSwitchEngineClick: (() -> Unit)?,
     gestureController: PlayerGestureController?,
+    sleepTimerLabel: String?,
+    onSleepTimerClick: (() -> Unit)?,
     dimmed: Boolean,
     onWake: () -> Unit,
     horizontalSafePadding: Dp,
@@ -228,6 +231,11 @@ internal fun FoldControls(
                 onNextEpisodeClick = onNextEpisodeClick?.let(interact),
                 modifier = Modifier.weight(1f),
             )
+            if (onSleepTimerClick != null) {
+                Tile(onClick = interact(onSleepTimerClick), modifier = Modifier.height(RowHeight).widthIn(min = RowHeight)) {
+                    SleepTimerButtonContent(label = sleepTimerLabel)
+                }
+            }
             IconTile(
                 icon = Icons.Rounded.Lock,
                 description = stringResource(Res.string.compose_player_lock_controls),

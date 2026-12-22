@@ -1,22 +1,37 @@
 package com.nuvio.app.foldable.screens
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature.State
@@ -28,6 +43,8 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.library.LibraryLayoutMode
+import com.nuvio.app.features.player.AudioTrack
+import com.nuvio.app.features.player.AudioTrackModal
 import com.nuvio.app.features.player.BookPostureSplit
 import com.nuvio.app.features.player.EpisodeStreamsPanelState
 import com.nuvio.app.features.player.PlayerEpisodesPanelBody
@@ -36,18 +53,30 @@ import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerResizeMode
+import com.nuvio.app.features.player.SleepTimer
+import com.nuvio.app.features.player.SleepTimerChoice
+import com.nuvio.app.features.player.SleepTimerHost
+import com.nuvio.app.features.player.SleepTimerSheet
 import com.nuvio.app.features.player.TabletopPostureSplit
+import com.nuvio.app.features.player.sleepTimerLabel
+import com.nuvio.app.features.profiles.PROFILE_COLORS
+import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.profiles.ProfileSelectionScreen
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
+import com.nuvio.app.foldable.LocalSeekPreviewFrames
+import com.nuvio.app.foldable.SeekPreviewFrames
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.TabsRoute
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -215,6 +244,110 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         player(screen = "player-split", window = device.window)
     }
 
+    /** The player's sleep timer: its button in the top bar opens the sheet of choices. */
+    @Test
+    fun playerSleepMenu() {
+        assumeTrue("$device is not a sleep-timer window", device in SLEEP_MENU_WINDOWS)
+        onDevice(device.playerWindow) {
+            show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), sleepTimer = SleepTimer { 0L }) } }
+            advance(1_000)
+            tap(SLEEP_TIMER)
+            advance(1_000)
+            capture("player-sleep-menu")
+        }
+    }
+
+    /** A 30-minute timer just started: the button shows the time left instead of the moon. */
+    @Test
+    fun playerSleepActive() {
+        assumeTrue("$device is not a sleep-timer window", device == FoldDevice.FoldInnerFlat)
+        val timer = SleepTimer { 0L }.apply { select(SleepTimerChoice.Minutes(30)) }
+        player(screen = "player-sleep-active", window = device.playerWindow, sleepTimer = timer)
+    }
+
+    /** 5 s before a 15-minute timer pauses: halfway through the fade, so the video is dimmed to about 40%. */
+    @Test
+    fun playerSleepFade() {
+        assumeTrue("$device is not a sleep-fade window", device in SLEEP_FADE_WINDOWS)
+        var nowMs = 0L
+        val timer = SleepTimer { nowMs }.apply { select(SleepTimerChoice.Minutes(15)) }
+        nowMs = 15 * 60_000L - FADE_REMAINING_MS // the clock stands still from here, so the fade holds
+        player(screen = "player-sleep-fade", window = device.playerWindow, sleepTimer = timer)
+    }
+
+    /**
+     * Mid-scrub with seek previews: a finger held on the timeline at 60% shows the frame bubble. The bubble is a
+     * popup window, which [FoldWindow.capture] draws over the screen.
+     */
+    @Test
+    fun playerScrub() {
+        assumeTrue("$device is not a seek-preview window", device in SCRUB_WINDOWS)
+        onDevice(device.playerWindow) {
+            show {
+                AppEnvironment {
+                    CompositionLocalProvider(LocalSeekPreviewFrames provides FixtureSeekFrames) {
+                        SeriesPlayer(fixtures.episodes(SERIES_ID))
+                    }
+                }
+            }
+            advance(1_000)
+            val timeline = compose.onNodeWithContentDescription(PLAYBACK_POSITION)
+            timeline.performTouchInput {
+                down(centerLeft + Offset(width * SCRUB_START_FRACTION, 0f))
+                moveTo(centerLeft + Offset(width * SCRUB_FRACTION, 0f))
+            }
+            advance(500)
+            capture("player-scrub")
+            timeline.performTouchInput { up() }
+        }
+    }
+
+    /**
+     * The player's audio panel over S1E8 (r008 T4: an in-app sheet in book posture). It opens over the whole window,
+     * side pane included, below the hinge in tabletop, as RenderPlayerModals places it.
+     */
+    @Test
+    fun playerAudio() {
+        assumeTrue("$device is not in book or tabletop posture", device.posture in BENDABLE)
+        onDevice(device.playerWindow) {
+            show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = { FixtureAudioPanel() }) } }
+            advance(1_000)
+            capture("player-audio")
+        }
+    }
+
+    /**
+     * "Who's watching?" with four profiles, then in Manage Profiles mode (Done and Add Profile). Fails if a name, the
+     * title or a button lies across a bent hinge (r008 T1).
+     */
+    @Test
+    fun profilePicker() {
+        assumeTrue("$device is not a profile-picker window", device in PROFILE_PICKER_WINDOWS)
+        asGuest {
+            runBlocking {
+                PICKER_PROFILES.forEachIndexed { index, name ->
+                    ProfileRepository.createProfile(name = name, avatarColorHex = PROFILE_COLORS[index % PROFILE_COLORS.size])
+                }
+            }
+            onDevice {
+                show {
+                    AppEnvironment {
+                        // The screen is transparent: the app draws it over its dark backdrop.
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            ProfileSelectionScreen(onProfileSelected = {}, onEditProfile = {}, onAddProfile = {}, onBack = {})
+                        }
+                    }
+                }
+                advance(2_000) // the cards' entry animations
+                capture("profiles-picker")
+                assertClearOfHinge(WHO_IS_WATCHING, MANAGE_PROFILES, *PICKER_PROFILES.toTypedArray())
+                tapText(MANAGE_PROFILES)
+                capture("profiles-picker-manage")
+                assertClearOfHinge(WHO_IS_WATCHING, DONE, ADD_PROFILE, *PICKER_PROFILES.toTypedArray())
+            }
+        }
+    }
+
     private fun app(screen: String, route: AppRoute = TabsRoute, tab: String? = null) = onDevice {
         showApp(route = route, tab = tab)
         capture(screen)
@@ -246,8 +379,21 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         tapText(page)
     }
 
-    private fun player(screen: String, window: DeviceWindow, movie: Boolean = false) = onDevice(window) {
-        show { AppEnvironment { if (movie) MoviePlayer(fixtures.details(MOVIE_ID)) else SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
+    private fun player(
+        screen: String,
+        window: DeviceWindow,
+        movie: Boolean = false,
+        sleepTimer: SleepTimer? = null,
+    ) = onDevice(window) {
+        show {
+            AppEnvironment {
+                if (movie) {
+                    MoviePlayer(fixtures.details(MOVIE_ID))
+                } else {
+                    SeriesPlayer(fixtures.episodes(SERIES_ID), sleepTimer)
+                }
+            }
+        }
         advance(1_000)
         capture(screen)
     }
@@ -274,6 +420,25 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val HOLD_SPEED_SETTING = "Hold Speed" // the last row of the gesture group
         private const val TRANSITION_MIDPOINT_MS = 150L
         private val BENDABLE = setOf(Posture.Book, Posture.Tabletop)
+        private const val SLEEP_TIMER = "Sleep timer"
+        private val SLEEP_MENU_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerTabletop)
+        private val SLEEP_FADE_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.FoldInnerTabletop)
+        private const val FADE_REMAINING_MS = 5_000L
+        private const val PLAYBACK_POSITION = "Playback position"
+        private const val SCRUB_START_FRACTION = 0.3f
+        private const val SCRUB_FRACTION = 0.6f
+        private val SCRUB_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerTabletop, FoldDevice.FoldCover)
+        private const val WHO_IS_WATCHING = "Who's watching?"
+        private const val MANAGE_PROFILES = "Manage Profiles"
+        private const val DONE = "Done"
+        private const val ADD_PROFILE = "Add Profile"
+        private val PICKER_PROFILES = listOf("Alex", "Sam", "Jordan", "Kids")
+        private val PROFILE_PICKER_WINDOWS = setOf(
+            FoldDevice.FoldInnerBook,
+            FoldDevice.FoldInnerTabletop,
+            FoldDevice.FoldInnerFlat,
+            FoldDevice.FoldCover,
+        )
 
         @JvmStatic
         @Parameters(name = "{0}")
@@ -300,6 +465,9 @@ private const val MOVIE_ID = "fx-m1"
 /** Late in fx-s1's 12-episode season, so the book-posture episode list has to scroll to it. */
 private const val PLAYING_EPISODE = 8
 
+private const val EPISODE_DURATION_MS = 48 * 60_000L
+private const val PLAYING_POSITION_MS = 17 * 60_000L
+
 /** Where [SeriesPlayer] is: 17 of 48 minutes into S1E8, so the side pane can show that episode's progress. */
 private val PLAYING_EPISODE_PROGRESS = WatchProgressEntry(
     contentType = "series",
@@ -314,17 +482,23 @@ private val PLAYING_EPISODE_PROGRESS = WatchProgressEntry(
     title = "The Tabletop Society",
     seasonNumber = 1,
     episodeNumber = PLAYING_EPISODE,
-    lastPositionMs = 17 * 60_000L,
-    durationMs = 48 * 60_000L,
+    lastPositionMs = PLAYING_POSITION_MS,
+    durationMs = EPISODE_DURATION_MS,
     lastUpdatedEpochMs = 0L,
 )
 
 /** Episode 8 of "The Tabletop Society", with the season's episodes in the book-posture side pane. */
 @Composable
-private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
+private fun SeriesPlayer(
+    episodes: List<MetaVideo>,
+    sleepTimer: SleepTimer? = null,
+    modals: @Composable () -> Unit = {},
+) = PlayerFrame(
     title = "The Tabletop Society",
     streamTitle = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
     episode = PLAYING_EPISODE,
+    sleepTimer = sleepTimer,
+    modals = modals,
     sidePanel = {
         PlayerEpisodesPanelBody(
             episodes = episodes,
@@ -366,14 +540,27 @@ private fun MoviePlayer(meta: MetaDetails) = PlayerFrame(
  * The player as PlayerScreenRuntimeUi lays it out, with a placeholder frame instead of a decoder: video above the
  * hinge and fold controls below it when tabletop (moved there by [TabletopPostureSplit]), video and controls beside
  * [sidePanel] in book posture, a full-screen overlay otherwise.
+ *
+ * With a [sleepTimer], the top bar gets its button and the frame runs it as RenderPlayerControls does: the button
+ * opens [SleepTimerSheet], and [SleepTimerHost] dims the frame in the last 10 s (it never pauses: the timer's clock is
+ * the test's). [modals] open where RenderPlayerModals puts them: over the window, below a tabletop hinge.
  */
 @Composable
-private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sidePanel: @Composable () -> Unit) {
+private fun PlayerFrame(
+    title: String,
+    streamTitle: String,
+    episode: Int?,
+    sleepTimer: SleepTimer? = null,
+    modals: @Composable () -> Unit = {},
+    sidePanel: @Composable () -> Unit,
+) {
     val fold = LocalFold.current
     val split = remember { BookPostureSplit() }
     val tabletopSplit = remember { TabletopPostureSplit() }
     tabletopSplit.Follow(fold)
     val controlsFolded = tabletopSplit.controlsShown(tabletop = fold != null)
+    var sleepSheetOpen by remember { mutableStateOf(false) }
+    var displayedPositionMs by remember { mutableStateOf(PLAYING_POSITION_MS) } // follows a scrub, as in the app
     BoxWithConstraints(Modifier.fillMaxSize().then(split.playerModifier).background(Color.Black)) {
         Box(
             tabletopSplit.videoModifier
@@ -389,13 +576,13 @@ private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sideP
             playbackSnapshot = PlayerPlaybackSnapshot(
                 isLoading = false,
                 isPlaying = true,
-                durationMs = 48 * 60_000L,
-                positionMs = 17 * 60_000L,
+                durationMs = EPISODE_DURATION_MS,
+                positionMs = PLAYING_POSITION_MS,
                 bufferedPositionMs = 23 * 60_000L,
                 videoWidth = 3840,
                 videoHeight = 2160,
             ),
-            displayedPositionMs = 17 * 60_000L,
+            displayedPositionMs = displayedPositionMs,
             metrics = PlayerLayoutMetrics.fromWidth(maxWidth),
             resizeMode = PlayerResizeMode.Fit,
             isLocked = false,
@@ -408,12 +595,71 @@ private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sideP
             onSpeedClick = {},
             onSubtitleClick = {},
             onAudioClick = {},
-            onScrubChange = {},
+            onScrubChange = { displayedPositionMs = it },
             onScrubFinished = {},
             horizontalSafePadding = 0.dp,
             foldLayout = controlsFolded,
             modifier = if (controlsFolded) tabletopSplit.controlsModifier else Modifier.fillMaxSize(),
+            sleepTimerLabel = sleepTimer?.let { sleepTimerLabel(it) },
+            onSleepTimerClick = sleepTimer?.let { { sleepSheetOpen = true } },
         )
+        if (sleepTimer != null) {
+            SleepTimerHost(
+                timer = sleepTimer,
+                positionMs = { PLAYING_POSITION_MS },
+                durationMs = { EPISODE_DURATION_MS },
+                autoPlayStarting = { false },
+                volume = null,
+                pause = {},
+            )
+        }
     }
     split.SidePane(sidePanel)
+    Box(if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()) { modals() }
+    if (sleepTimer != null && sleepSheetOpen) {
+        SleepTimerSheet(
+            current = sleepTimer.choice,
+            onSelect = { choice ->
+                sleepTimer.select(choice)
+                sleepSheetOpen = false
+            },
+            onDismiss = { sleepSheetOpen = false },
+        )
+    }
+}
+
+/** The audio panel with the tracks of a typical WEB-DL release and its adjustments shown. */
+@Composable
+private fun FixtureAudioPanel() = AudioTrackModal(
+    visible = true,
+    audioTracks = listOf(
+        AudioTrack(index = 0, id = "a0", label = "English · E-AC3 5.1 Atmos", language = "en", isSelected = true),
+        AudioTrack(index = 1, id = "a1", label = "English · AAC 2.0", language = "en"),
+        AudioTrack(index = 2, id = "a2", label = "Deutsch · E-AC3 5.1", language = "de"),
+        AudioTrack(index = 3, id = "a3", label = "Español (Latinoamérica) · AAC 2.0", language = "es"),
+    ),
+    selectedIndex = 0,
+    onTrackSelected = {},
+    onDismiss = {},
+    showAudioDelay = true,
+    showAudioAmplification = true,
+    showNightMode = true,
+)
+
+/** Seek previews without a decoder: a 160 × 90 dp landscape whose sun moves left to right through the episode. */
+private val FixtureSeekFrames = SeekPreviewFrames { positionMs -> fixtureFrame(positionMs) }
+
+private fun fixtureFrame(positionMs: Long): ImageBitmap {
+    val density = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+    val width = (160 * density).toInt()
+    val height = (90 * density).toInt()
+    val progress = positionMs.toFloat() / EPISODE_DURATION_MS
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    Canvas(bitmap).apply {
+        val sky = LinearGradient(0f, 0f, 0f, height.toFloat(), 0xFF5C7FA3.toInt(), 0xFF1B2430.toInt(), Shader.TileMode.CLAMP)
+        drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint().apply { shader = sky })
+        drawCircle(width * progress, height * 0.4f, height * 0.18f, Paint().apply { color = 0xFFFFC857.toInt() })
+        drawRect(0f, height * 0.75f, width.toFloat(), height.toFloat(), Paint().apply { color = 0xFF2E3A2F.toInt() })
+    }
+    return bitmap.asImageBitmap()
 }

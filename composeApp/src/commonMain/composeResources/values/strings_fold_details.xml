@@ -6,4 +6,5 @@
     <string name="fold_details_jump">Jump</string>
     <string name="fold_details_jump_clear">Clear and close</string>
     <string name="fold_details_unwatched_first">Unwatched first</string>
+    <string name="fold_details_play_unavailable">Unavailable</string>
 </resources>
