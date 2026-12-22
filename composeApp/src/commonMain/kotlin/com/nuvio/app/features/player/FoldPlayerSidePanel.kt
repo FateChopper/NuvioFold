@@ -4,9 +4,13 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -22,18 +26,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.nuvio.app.core.format.extractReleaseYearForDisplay
 import com.nuvio.app.core.ui.FoldPosture
 import com.nuvio.app.core.ui.LocalFoldPosture
 import com.nuvio.app.core.ui.nuvio
-import com.nuvio.app.features.details.formatRuntimeForDisplay
+import coil3.compose.AsyncImage
+import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.details.components.DetailMetaInfo
 import com.nuvio.app.foldable.HingeSpan
 import com.nuvio.app.foldable.end
 
@@ -155,15 +165,12 @@ internal fun PlayerScreenRuntime.BookPostureSidePanel() {
         )
     } else {
         val meta = playerMeta
-        PlayerMovieInfo(
-            title = meta?.name ?: title,
-            facts = listOfNotNull(
-                meta?.releaseInfo?.let(::extractReleaseYearForDisplay)?.toString(),
-                formatRuntimeForDisplay(meta?.runtime),
-            ).joinToString(" · ").ifEmpty { null },
-            synopsis = meta?.description?.takeIf { it.isNotBlank() },
-            modifier = modifier,
-        )
+        // Until the details load, the title is all there is to show.
+        if (meta != null) {
+            PlayerMovieDetails(meta = meta, modifier = modifier)
+        } else {
+            PlayerMovieInfo(title = title, facts = null, synopsis = null, modifier = modifier)
+        }
     }
 }
 
@@ -182,3 +189,56 @@ internal fun PlayerMovieInfo(title: String, facts: String?, synopsis: String?, m
         }
     }
 }
+
+/**
+ * The movie beside the video once its details are loaded: artwork under the title, genres, then the details page's
+ * facts row (with the rating chip) and synopsis.
+ */
+@Composable
+internal fun PlayerMovieDetails(meta: MetaDetails, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.nuvio.colors
+    BoxWithConstraints(modifier) {
+        val artworkHeight = maxHeight * MovieArtworkHeightFraction
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(artworkHeight),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                AsyncImage(
+                    model = meta.background ?: meta.poster,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize().fadeIntoBelow(colors.surfaceElevated),
+                )
+                Text(
+                    text = meta.name,
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (meta.genres.isNotEmpty()) {
+                    Text(
+                        text = meta.genres.joinToString(" · "),
+                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                DetailMetaInfo(meta = meta)
+            }
+        }
+    }
+}
+
+/** Darkens the artwork's lower half into [background], so the title over it stays legible. */
+private fun Modifier.fadeIntoBelow(background: Color): Modifier = drawWithCache {
+    val scrim = Brush.verticalGradient(listOf(Color.Transparent, background), startY = size.height / 2)
+    onDrawWithContent {
+        drawContent()
+        drawRect(scrim)
+    }
+}
+
+/** The artwork takes this share of the pane, so a tall book-posture pane is not left mostly empty. */
+private const val MovieArtworkHeightFraction = 0.45f

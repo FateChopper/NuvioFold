@@ -87,7 +87,13 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.features.settings.AppBrandWordmark
+import com.nuvio.app.foldable.HingeSplit
+import com.nuvio.app.foldable.HingeStack
+import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.supportsAccountSignIn
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.PI
@@ -110,6 +116,10 @@ import nuvio.composeapp.generated.resources.compose_auth_tagline
 import nuvio.composeapp.generated.resources.compose_auth_terms_link
 import nuvio.composeapp.generated.resources.compose_auth_terms_prefix
 import nuvio.composeapp.generated.resources.compose_auth_welcome_back
+import nuvio.composeapp.generated.resources.fold_account_connect_own_server
+import nuvio.composeapp.generated.resources.fold_account_continue_without_account
+import nuvio.composeapp.generated.resources.fold_account_no_server_body
+import nuvio.composeapp.generated.resources.fold_account_welcome
 import org.jetbrains.compose.resources.stringResource
 
 internal val AuthTextPrimary = Color(0xFFF5F7F8)
@@ -125,6 +135,9 @@ private val AuthPaneBorder = Color.White.copy(alpha = 0.07f)
 private val AuthDividerColor = Color.White.copy(alpha = 0.10f)
 private val AuthSecondaryButtonBackground = Color.White.copy(alpha = 0.05f)
 private val AuthSecondaryButtonBorder = Color.White.copy(alpha = 0.09f)
+
+/** The options pane's width beside the brand on wide windows without a vertical hinge, before scaling. */
+private val AuthWithoutServerPaneWidth = 460.dp
 
 private data class AuthFormMetrics(
     val fieldHeight: Dp,
@@ -202,6 +215,8 @@ fun AuthScreen(
     var passwordFieldBounds by remember { mutableStateOf<Rect?>(null) }
     var showServerSheet by rememberSaveable { mutableStateOf(false) }
     var showOfficialServerDialog by rememberSaveable { mutableStateOf(false) }
+    val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
+    val signInAvailable = activeServer.supportsAccountSignIn()
 
     fun submitAuth() {
         if (email.isBlank() || password.length < 6 || isLoading) return
@@ -219,6 +234,17 @@ fun AuthScreen(
         DeviceLinkAuthRepository.cancel()
         isSignUp = !isSignUp
         AuthRepository.clearError()
+    }
+
+    fun continueWithoutAccount() {
+        focusManager.clearFocus(force = true)
+        DeviceLinkAuthRepository.cancel()
+        AuthRepository.signInAnonymously()
+    }
+
+    fun openServerSheet() {
+        ServerConnectionController.resetDiscovery()
+        showServerSheet = true
     }
 
     fun startDeviceLink() {
@@ -263,6 +289,7 @@ fun AuthScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             val screenWidth = maxWidth
+            val screenHeight = maxHeight
             val largeScreen = screenWidth >= 900.dp
             val compactLargeScreen = screenWidth < 1100.dp
 
@@ -271,7 +298,18 @@ fun AuthScreen(
                     .fillMaxSize()
                     .authGradientBackground(largeScreen = largeScreen),
             ) {
-                if (largeScreen) {
+                if (!signInAvailable) {
+                    val scale = if (largeScreen) largeAuthScale(screenWidth) else 1f
+                    AuthWithoutServerLayout(
+                        largeScreen = largeScreen,
+                        sideBySide = largeScreen || screenWidth > screenHeight,
+                        brandPaneWidth = screenWidth - AuthWithoutServerPaneWidth * scale,
+                        statusBarTop = statusBarTop,
+                        scale = scale,
+                        onContinueWithoutAccount = ::continueWithoutAccount,
+                        onConnectServer = ::openServerSheet.takeIf { AppFeaturePolicy.customServerConnectionsEnabled },
+                    )
+                } else if (largeScreen) {
                     val largeScale = largeAuthScale(screenWidth)
                     val formPaneWidth = (screenWidth * 0.30f).coerceIn(460.dp * largeScale, 720.dp * largeScale)
                     val brandHorizontalPadding = (screenWidth * 0.055f).coerceIn(56.dp * largeScale, 128.dp * largeScale)
@@ -304,11 +342,7 @@ fun AuthScreen(
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
                         onSubmit = ::submitAuth,
                         onToggleAuthMode = ::toggleAuthMode,
-                        onContinueWithoutAccount = {
-                            focusManager.clearFocus(force = true)
-                            DeviceLinkAuthRepository.cancel()
-                            AuthRepository.signInAnonymously()
-                        },
+                        onContinueWithoutAccount = ::continueWithoutAccount,
                         onStartDeviceLink = ::startDeviceLink,
                         onCancelDeviceLink = DeviceLinkAuthRepository::cancel,
                         onEmailBoundsChange = { emailFieldBounds = it },
@@ -336,11 +370,7 @@ fun AuthScreen(
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
                         onSubmit = ::submitAuth,
                         onToggleAuthMode = ::toggleAuthMode,
-                        onContinueWithoutAccount = {
-                            focusManager.clearFocus(force = true)
-                            DeviceLinkAuthRepository.cancel()
-                            AuthRepository.signInAnonymously()
-                        },
+                        onContinueWithoutAccount = ::continueWithoutAccount,
                         onStartDeviceLink = ::startDeviceLink,
                         onCancelDeviceLink = DeviceLinkAuthRepository::cancel,
                         onEmailBoundsChange = { emailFieldBounds = it },
@@ -350,17 +380,14 @@ fun AuthScreen(
             }
         }
 
-        if (AppFeaturePolicy.customServerConnectionsEnabled) {
+        if (AppFeaturePolicy.customServerConnectionsEnabled && signInAvailable) {
             ServerConnectionMenu(
                 activeServer = serverConnectionState.activeServer,
                 onUseOfficial = {
                     ServerConnectionController.resetDiscovery()
                     showOfficialServerDialog = true
                 },
-                onConnectCustom = {
-                    ServerConnectionController.resetDiscovery()
-                    showServerSheet = true
-                },
+                onConnectCustom = ::openServerSheet,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = statusBarTop + 4.dp),
@@ -368,35 +395,14 @@ fun AuthScreen(
         }
     }
 
-    if (
-        AppFeaturePolicy.customServerConnectionsEnabled &&
-        showServerSheet &&
-        serverConnectionState.discoveredServer == null
-    ) {
-        ServerConnectionSheet(
-            state = serverConnectionState,
-            onDiscover = ServerConnectionController::discover,
-            onDismiss = {
-                showServerSheet = false
-                ServerConnectionController.resetDiscovery()
-            },
-        )
-    }
-
-    serverConnectionState.discoveredServer?.let { server ->
-        if (AppFeaturePolicy.customServerConnectionsEnabled) {
-            ServerTrustDialog(
-                server = server,
-                isSwitching = serverConnectionState.isSwitching,
-                switchFailure = serverConnectionState.switchFailure,
-                onConfirm = ServerConnectionController::connectDiscovered,
-                onDismiss = {
-                    showServerSheet = false
-                    ServerConnectionController.resetDiscovery()
-                },
-            )
-        }
-    }
+    CustomServerConnectionFlow(
+        state = serverConnectionState,
+        sheetVisible = showServerSheet,
+        onDismiss = {
+            showServerSheet = false
+            ServerConnectionController.resetDiscovery()
+        },
+    )
 
     if (AppFeaturePolicy.customServerConnectionsEnabled && showOfficialServerDialog) {
         OfficialServerDialog(
@@ -408,6 +414,155 @@ fun AuthScreen(
                 ServerConnectionController.resetDiscovery()
             },
         )
+    }
+}
+
+/**
+ * Guest-only screen for builds without an account server. Brand and options sit side by side on wide windows and
+ * either side of a vertical hinge, and stack either side of a tabletop hinge, so nothing crosses it.
+ */
+@Composable
+private fun AuthWithoutServerLayout(
+    largeScreen: Boolean,
+    sideBySide: Boolean,
+    brandPaneWidth: Dp,
+    statusBarTop: Dp,
+    scale: Float,
+    onContinueWithoutAccount: () -> Unit,
+    onConnectServer: (() -> Unit)?,
+) {
+    val metrics = if (largeScreen) largeAuthFormMetrics(scale) else MobileAuthFormMetrics
+    val actions = @Composable {
+        AuthWithoutServerActions(
+            metrics = metrics,
+            scale = scale,
+            onContinueWithoutAccount = onContinueWithoutAccount,
+            onConnectServer = onConnectServer,
+        )
+    }
+    when {
+        LocalFold.current != null -> HingeStack(
+            modifier = Modifier.fillMaxSize(),
+            top = {
+                AuthWithoutServerColumn(Modifier.padding(top = statusBarTop)) {
+                    AuthBrandLockup(logoHeight = 38.dp)
+                    Spacer(modifier = Modifier.height(40.dp))
+                    AuthWithoutServerIntro(scale)
+                }
+            },
+            bottom = { AuthWithoutServerColumn(content = actions) },
+        )
+        sideBySide || hasVerticalHinge() -> HingeSplit(
+            modifier = Modifier.fillMaxSize(),
+            fallbackStartWidth = brandPaneWidth,
+            start = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AuthBrandLockup(logoHeight = 48.dp * scale)
+                }
+            },
+            end = {
+                AuthWithoutServerColumn(Modifier.authPaneSurface()) {
+                    AuthWithoutServerIntro(scale)
+                    Spacer(modifier = Modifier.height(32.dp * scale))
+                    actions()
+                }
+            },
+        )
+        else -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 30.dp, top = statusBarTop + 48.dp, end = 30.dp, bottom = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AuthBrandLockup(logoHeight = 38.dp)
+                Spacer(modifier = Modifier.height(64.dp))
+                AuthWithoutServerIntro(scale)
+                Spacer(modifier = Modifier.height(28.dp))
+                actions()
+            }
+        }
+    }
+}
+
+/** One centred pane of [AuthWithoutServerLayout], as wide as the mobile form. */
+@Composable
+private fun AuthWithoutServerColumn(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 30.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 342.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun AuthWithoutServerIntro(scale: Float) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.fold_account_welcome),
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontSize = (28f * scale).sp,
+                lineHeight = (31f * scale).sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = AuthTextPrimary,
+        )
+        Text(
+            text = stringResource(Res.string.fold_account_no_server_body),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = (15f * scale).sp,
+                lineHeight = (21f * scale).sp,
+                fontWeight = FontWeight.Normal,
+            ),
+            color = AuthTextSecondary,
+        )
+    }
+}
+
+@Composable
+private fun AuthWithoutServerActions(
+    metrics: AuthFormMetrics,
+    scale: Float,
+    onContinueWithoutAccount: () -> Unit,
+    onConnectServer: (() -> Unit)?,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AuthPrimaryButton(
+            text = stringResource(Res.string.fold_account_continue_without_account),
+            isLoading = false,
+            enabled = true,
+            height = metrics.primaryHeight,
+            scale = scale,
+            onClick = onContinueWithoutAccount,
+        )
+        if (onConnectServer != null) {
+            Spacer(modifier = Modifier.height(14.dp * scale))
+            AuthSecondaryButton(
+                text = stringResource(Res.string.fold_account_connect_own_server),
+                enabled = true,
+                height = metrics.secondaryHeight,
+                scale = scale,
+                onClick = onConnectServer,
+            )
+        }
     }
 }
 
@@ -568,15 +723,7 @@ private fun AuthLargeLayout(
             modifier = Modifier
                 .width(formPaneWidth)
                 .fillMaxHeight()
-                .background(AuthPaneBackground)
-                .drawBehind {
-                    drawLine(
-                        color = AuthPaneBorder,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                },
+                .authPaneSurface(),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -1129,6 +1276,16 @@ internal fun AuthSecondaryButton(
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/** The large layout's form pane: a faint fill with a hairline on its start edge. */
+private fun Modifier.authPaneSurface(): Modifier = background(AuthPaneBackground).drawBehind {
+    drawLine(
+        color = AuthPaneBorder,
+        start = Offset(0f, 0f),
+        end = Offset(0f, size.height),
+        strokeWidth = 1.dp.toPx(),
+    )
 }
 
 private fun Modifier.authGradientBackground(largeScreen: Boolean): Modifier = drawWithCache {

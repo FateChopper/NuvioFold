@@ -151,7 +151,7 @@ object PlayerLaunchStore {
     }
 }
 
-/** Which touch gestures the player answers to; the master "Touch gestures" switch still overrides them all. */
+/** Which touch gestures the player answers to; the master "Touch gestures" switch overrides them all. */
 @Immutable
 @Serializable
 data class PlayerGestureToggles(
@@ -159,7 +159,6 @@ data class PlayerGestureToggles(
     val brightness: Boolean = true,
     val volume: Boolean = true,
     val doubleTapSeek: Boolean = true,
-    val holdToSpeed: Boolean = true,
 )
 
 /** The gestures in effect: none while the master switch is off. */
@@ -171,11 +170,12 @@ private val NoGestures = PlayerGestureToggles(
     brightness = false,
     volume = false,
     doubleTapSeek = false,
-    holdToSpeed = false,
 )
 
 /** Double-tap seek steps offered in Settings. */
 internal val PrecisionSeekStepsSeconds = listOf(5, 10, 15, 30)
+
+internal const val DefaultPrecisionSeekStepSeconds = 10
 
 enum class PlayerResizeMode {
     Fit,

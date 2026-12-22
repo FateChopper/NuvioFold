@@ -415,7 +415,7 @@ actual object PlayerSettingsStorage {
     actual fun loadPrecisionSeekStepSeconds(): Int? =
         preferences?.let { sharedPreferences ->
             val key = ProfileScopedKey.of(precisionSeekStepSecondsKey)
-            if (sharedPreferences.contains(key)) sharedPreferences.getInt(key, 10) else null
+            if (sharedPreferences.contains(key)) sharedPreferences.getInt(key, DefaultPrecisionSeekStepSeconds) else null
         }
 
     actual fun savePrecisionSeekStepSeconds(seconds: Int) {

@@ -8,6 +8,7 @@ import com.nuvio.app.core.network.ServerDiscoveryException
 import com.nuvio.app.core.network.ServerDiscoveryFailure
 import com.nuvio.app.core.network.ServerDiscoveryService
 import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.foldable.officialAccountsConfigured
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,9 +78,11 @@ object ServerConnectionController {
         switchServer { ServerConfigurationRepository.saveCustom(server) }
     }
 
-    fun useOfficial() {
-        if (!_state.value.activeServer.isCustom) return
-        switchServer(ServerConfigurationRepository::useOfficial)
+    /** Switches back to the official server; false, doing nothing, when this build has none. */
+    fun useOfficial(): Boolean {
+        if (!officialAccountsConfigured) return false
+        if (_state.value.activeServer.isCustom) switchServer(ServerConfigurationRepository::useOfficial)
+        return true
     }
 
     fun resetDiscovery() {

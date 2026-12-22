@@ -60,20 +60,23 @@ class HingeRowTest {
     }
 
     @Test
-    fun `the pitch keeps whole-px cards within 10 percent, or 20 when it must, and the gap at least the minimum`() {
-        assertEquals(RowPitch(cardWidth = 138f, spacing = 32f / 1.5f), hingeAlignedPitch(308f, baseWidth = 126f, minSpacing = 20f))
-        assertEquals(
-            RowPitch(cardWidth = 151f, spacing = 24f),
-            hingeAlignedPitch(338f, baseWidth = 126f, minSpacing = 20f),
-            "No ±10 % pitch keeps the gap within 2× the minimum, so ±20 % is used",
-        )
-        assertNull(hingeAlignedPitch(60f, baseWidth = 126f, minSpacing = 20f), "No card fits before the hinge")
+    @Config(qualifiers = "w900dp-h760dp-mdpi")
+    fun `on a Pixel Fold the hinge gap is just as wide`() {
+        showRow()
+
+        assertCardsClearOfHinge(hingeX = 450f)
     }
 
     @Test
-    fun `of the pitches that fit, the larger card wins`() {
-        // Within ±20 %, two cards of 151 (gap 35.3) or three of 101 (gap 20.8) fit; the row takes two.
-        assertEquals(151f, hingeAlignedPitch(355f, baseWidth = 126f, minSpacing = 20f)?.cardWidth)
+    fun `the card width takes the slack and the start shift the rounding`() {
+        assertEquals(RowPitch(cardWidth = 136, spacing = 24, startShift = 0), hingeAlignedPitch(308f, 126f, spacing = 24))
+        assertEquals(
+            RowPitch(cardWidth = 151, spacing = 24, startShift = 0),
+            hingeAlignedPitch(338f, 126f, spacing = 24),
+            "Two cards 20 % wider beat three 26 % narrower",
+        )
+        assertEquals(RowPitch(cardWidth = 104, spacing = 24, startShift = -1), hingeAlignedPitch(371f, 126f, spacing = 24))
+        assertNull(hingeAlignedPitch(60f, 126f, spacing = 24), "No card fits before the hinge")
     }
 
     private fun showRow() {
@@ -97,18 +100,16 @@ class HingeRowTest {
         compose.waitForIdle()
     }
 
-    /** Every card keeps [HingeClearance] clear on each side of the hinge. */
-    private fun assertCardsClearOfHinge() {
+    /** The cards either side of the hinge rest [HingeClearance] from it, to within half a dp. */
+    private fun assertCardsClearOfHinge(hingeX: Float = 420f) {
         val cards = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
         assertTrue(cards.size > 3, "Cards are on screen")
-        val clearance = HingeClearance.value
-        val tooClose = cards.filter { it.crossesX(HINGE_X - clearance, HINGE_X + clearance) }
-        assertTrue(tooClose.isEmpty(), "Cards within $clearance dp of the hinge: $tooClose")
+        assertTrue(cards.none { it.crossesX(hingeX, hingeX) }, "A card crosses the hinge: $cards")
+        val before = hingeX - cards.filter { it.right <= hingeX }.maxOf { it.right }
+        val after = cards.filter { it.left >= hingeX }.minOf { it.left } - hingeX
+        assertEquals(HingeClearance.value, before, 0.5f, "Gap before the hinge")
+        assertEquals(HingeClearance.value, after, 0.5f, "Gap after the hinge")
     }
 
     private fun Rect.crossesX(from: Float, to: Float) = left < to && right > from
-
-    private companion object {
-        const val HINGE_X = 420f
-    }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerDiscoveryFailure
 import com.nuvio.app.core.ui.DialogButton
@@ -49,8 +50,10 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.foldable.officialAccountsConfigured
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
+import nuvio.composeapp.generated.resources.fold_account_official_server_error
 import nuvio.composeapp.generated.resources.server_connect_action
 import nuvio.composeapp.generated.resources.server_connect_checking
 import nuvio.composeapp.generated.resources.server_connect_subtitle
@@ -113,14 +116,16 @@ internal fun ServerConnectionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            MenuItem(
-                text = stringResource(Res.string.server_menu_official),
-                enabled = activeServer.isCustom,
-                onClick = {
-                    expanded = false
-                    onUseOfficial()
-                },
-            )
+            if (officialAccountsConfigured) {
+                MenuItem(
+                    text = stringResource(Res.string.server_menu_official),
+                    enabled = activeServer.isCustom,
+                    onClick = {
+                        expanded = false
+                        onUseOfficial()
+                    },
+                )
+            }
             MenuItem(
                 text = stringResource(
                     if (activeServer.isCustom) {
@@ -135,6 +140,32 @@ internal fun ServerConnectionMenu(
                 },
             )
         }
+    }
+}
+
+/** The custom-server sheet, then the trust dialog for the server it finds. */
+@Composable
+internal fun CustomServerConnectionFlow(
+    state: ServerConnectionUiState,
+    sheetVisible: Boolean,
+    onDismiss: () -> Unit,
+) {
+    if (!AppFeaturePolicy.customServerConnectionsEnabled) return
+    val server = state.discoveredServer
+    if (server != null) {
+        ServerTrustDialog(
+            server = server,
+            isSwitching = state.isSwitching,
+            switchFailure = state.switchFailure,
+            onConfirm = ServerConnectionController::connectDiscovered,
+            onDismiss = onDismiss,
+        )
+    } else if (sheetVisible) {
+        ServerConnectionSheet(
+            state = state,
+            onDiscover = ServerConnectionController::discover,
+            onDismiss = onDismiss,
+        )
     }
 }
 
@@ -404,6 +435,9 @@ private fun DialogActions(
 
 @Composable
 private fun serverDiscoveryError(state: ServerConnectionUiState): String? {
+    if (!officialAccountsConfigured && state.failure in OfficialServerFailures) {
+        return stringResource(Res.string.fold_account_official_server_error)
+    }
     return when (state.failure) {
         ServerDiscoveryFailure.InvalidUrl -> stringResource(Res.string.server_error_invalid_url)
         ServerDiscoveryFailure.OfficialServer -> stringResource(
@@ -428,6 +462,8 @@ private fun serverDiscoveryError(state: ServerConnectionUiState): String? {
         null -> null
     }
 }
+
+private val OfficialServerFailures = setOf(ServerDiscoveryFailure.OfficialServer, ServerDiscoveryFailure.NotSelfHosted)
 
 @Composable
 private fun serverSwitchError(failure: ServerSwitchFailure): String =

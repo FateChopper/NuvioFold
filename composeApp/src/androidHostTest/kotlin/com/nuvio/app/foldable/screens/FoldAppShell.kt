@@ -62,11 +62,11 @@ internal fun withSavedLibrary(layout: LibraryLayoutMode, block: () -> Unit) {
 }
 
 /** The platform hooks from MainActivity.onCreate that the app shell needs before its first frame. */
-private fun initializeAppPlatforms() {
+internal fun initializeAppPlatforms() {
     AndroidAppUpdaterPlatform.initialize(RuntimeEnvironment.getApplication())
 }
 
-private fun installFixtureAddon() {
+internal fun installFixtureAddon() {
     if (AddonRepository.uiState.value.addons.none { it.manifestUrl == fixtures.manifestUrl }) {
         runBlocking { AddonRepository.addAddon(fixtures.manifestUrl) }
     }

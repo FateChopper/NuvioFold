@@ -2,6 +2,7 @@ package com.nuvio.app.core.network
 
 import androidx.compose.runtime.Composable
 import com.nuvio.app.features.addons.httpRequestRaw
+import com.nuvio.app.foldable.supportsAccountSignIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -134,6 +135,11 @@ object NetworkStatusRepository {
         val internetReachable = probePublicInternet()
         if (!internetReachable) {
             return NetworkCondition.NoInternet
+        }
+
+        // Guest-only builds have no account backend to probe.
+        if (!ServerConfigurationRepository.active.value.supportsAccountSignIn()) {
+            return NetworkCondition.Online
         }
 
         val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->

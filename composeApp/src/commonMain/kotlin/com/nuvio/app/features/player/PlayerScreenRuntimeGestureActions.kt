@@ -113,18 +113,23 @@ internal fun PlayerScreenRuntime.showHorizontalSeekPreview(previewPositionMs: Lo
         } else {
             GestureFeedbackIcon.SeekBackward
         },
-        secondaryMessageRes = if (deltaMs >= 0L) {
-            Res.string.compose_player_seek_delta_forward
-        } else {
-            Res.string.compose_player_seek_delta_backward
-        },
-        secondaryMessageArgs = listOf((abs(deltaMs) / 1000f).roundToInt()),
+        secondaryMessage = formatSeekDelta(previewPositionMs / 1000L - baselinePositionMs / 1000L),
         secondaryMessageColor = if (direction == PlayerSeekDirection.Forward) {
             Color(0xFF6EE7A8)
         } else {
             Color(0xFFFF9A76)
         },
     )
+}
+
+/** A signed seek offset such as "+1:20", "−0:35" (a true minus sign) or "+1:02:05". */
+internal fun formatSeekDelta(deltaSeconds: Long): String {
+    val sign = if (deltaSeconds < 0L) '\u2212' else '+'
+    val total = abs(deltaSeconds)
+    val hours = total / 3600
+    val minutes = total % 3600 / 60
+    val seconds = (total % 60).toString().padStart(2, '0')
+    return if (hours > 0) "$sign$hours:${minutes.toString().padStart(2, '0')}:$seconds" else "$sign$minutes:$seconds"
 }
 
 internal fun PlayerScreenRuntime.showBrightnessFeedback(level: Float) {
@@ -298,7 +303,7 @@ internal fun PlayerScreenRuntime.cyclePlaybackSpeed() {
 }
 
 internal fun PlayerScreenRuntime.activateHoldToSpeed() {
-    if (!playerSettingsUiState.activeGestures.holdToSpeed) return
+    if (!playerSettingsUiState.holdToSpeedEnabled) return
     if (isPartySynced) return
     val controller = playerController ?: return
     if (speedBoostRestoreSpeed != null) return

@@ -1,6 +1,7 @@
 package com.nuvio.app.core.network
 
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.foldable.supportsAccountSignIn
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
@@ -32,9 +33,13 @@ object SupabaseProvider {
             cachedClient ?: createClient().also { cachedClient = it }
         }
 
+    internal val isClientCreated: Boolean
+        get() = synchronized(clientLock) { cachedClient != null }
+
     @OptIn(SupabaseInternal::class)
     private fun createClient(): SupabaseClient {
         val configuration = ServerConfigurationRepository.active.value
+        check(configuration.supportsAccountSignIn()) { "No Nuvio account server is configured" }
         val userAgent = "NuvioMobile/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}"
         lateinit var client: SupabaseClient
         client = createSupabaseClient(

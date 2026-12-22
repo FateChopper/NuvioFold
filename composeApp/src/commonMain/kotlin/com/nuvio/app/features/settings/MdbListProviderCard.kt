@@ -48,7 +48,7 @@ internal fun MdbListProviderCard(modifier: Modifier = Modifier) {
         connectLabel = stringResource(Res.string.settings_mdblist_connect),
         openLoginLabel = stringResource(Res.string.settings_mdblist_open_login),
         disconnectLabel = stringResource(Res.string.settings_mdblist_disconnect),
-        missingCredentialsMessage = stringResource(Res.string.settings_mdblist_missing_credentials),
+        missingCredentialsMessage = stringResource(Res.string.fold_integration_mdblist_unavailable),
         syncLabel = stringResource(Res.string.settings_mdblist_sync_now),
         isSyncing = syncStatus?.isLoading == true,
         statusMessage = when {

@@ -98,10 +98,17 @@ internal fun FoldNavigationRail(
     modifier: Modifier = Modifier,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val tabletopFold = LocalFoldPosture.current?.toFold()
     val paneTop by animateDpAsState(
-        targetValue = LocalFoldPosture.current?.toFold()?.bottom ?: 0.dp,
+        targetValue = tabletopFold?.bottom ?: 0.dp,
         animationSpec = tween(MOTION_MILLIS, easing = NuvioTokens.Motion.emphasized),
         label = "fold_rail_pane_top",
+    )
+    // Animated on its own combined target: deriving it from paneTop would hold it under the status bar for a while.
+    val railTop by animateDpAsState(
+        targetValue = (tabletopFold?.bottom ?: statusBarTop) + EdgeGap,
+        animationSpec = tween(MOTION_MILLIS, easing = NuvioTokens.Motion.emphasized),
+        label = "fold_rail_top",
     )
     Box(
         modifier = modifier
@@ -124,10 +131,7 @@ internal fun FoldNavigationRail(
             hazeState = hazeState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset {
-                    val railTop = if (classic) paneTop else 0.dp
-                    IntOffset(0, (maxOf(paneTop, statusBarTop) + EdgeGap - railTop).roundToPx())
-                },
+                .offset { IntOffset(0, (railTop - if (classic) paneTop else 0.dp).roundToPx()) },
         )
     }
 }

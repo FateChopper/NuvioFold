@@ -2,6 +2,7 @@ package com.nuvio.app.features.settings
 
 import androidx.compose.foundation.lazy.LazyListScope
 import nuvio.composeapp.generated.resources.compose_settings_page_debrid
+import nuvio.composeapp.generated.resources.fold_integration_tmdb_add_key
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_settings_page_mdblist_ratings
 import nuvio.composeapp.generated.resources.compose_settings_page_tmdb_enrichment
@@ -12,6 +13,8 @@ import nuvio.composeapp.generated.resources.settings_integrations_tmdb_descripti
 import nuvio.composeapp.generated.resources.compose_settings_page_usenet
 import nuvio.composeapp.generated.resources.settings_integrations_usenet_description
 import com.nuvio.app.features.usenet.UsenetRepository
+import com.nuvio.app.foldable.BuiltInIntegration
+import com.nuvio.app.foldable.isConfigured
 import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.integrationsContent(
@@ -29,7 +32,13 @@ internal fun LazyListScope.integrationsContent(
             SettingsGroup(isTablet = isTablet) {
                 SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_tmdb_enrichment),
-                    description = stringResource(Res.string.settings_integrations_tmdb_description),
+                    description = stringResource(
+                        if (BuiltInIntegration.TmdbKey.isConfigured()) {
+                            Res.string.settings_integrations_tmdb_description
+                        } else {
+                            Res.string.fold_integration_tmdb_add_key
+                        },
+                    ),
                     iconPainter = integrationLogoPainter(IntegrationLogo.Tmdb),
                     isTablet = isTablet,
                     onClick = onTmdbClick,

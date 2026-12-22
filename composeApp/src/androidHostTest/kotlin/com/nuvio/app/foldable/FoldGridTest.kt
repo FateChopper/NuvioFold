@@ -97,7 +97,7 @@ class FoldGridTest {
         assertGutter(cells, before = 2, hingeLeft = 420.dp, hingeRight = 420.dp)
         assertEquals(104.dp, cells.first().left)
         assertEquals(824.dp, cells.last().right)
-        assertEquals(149.dp, cells.first().width)
+        assertEquals(146.dp, cells.first().width)
     }
 
     @Test
@@ -180,19 +180,19 @@ class FoldGridTest {
 
         val newRows = firstCellWidths.filterKeys { it >= 20 }
         assertTrue(newRows.isNotEmpty(), "Scrolling must compose new rows")
-        newRows.forEach { (row, width) -> assertEquals(149, width, "First measured cell width of row $row") }
+        newRows.forEach { (row, width) -> assertEquals(146, width, "First measured cell width of row $row") }
         assertEquals(listOf(4, 5), columnHistory, "Columns settle once, when the first row is placed, and not on scroll")
     }
 
     /**
-     * Cells [0, before) end at least half a 12 dp gap before the hinge, the rest start at least that far after it,
+     * Cells [0, before) end at least [HingeClearance] before the hinge, the rest start at least that far after it,
      * neither side leaves more than 24 dp beyond that empty, and the two sides' cell widths are within 20 %.
      */
     private fun assertGutter(cells: List<DpRect>, before: Int, hingeLeft: Dp, hingeRight: Dp) {
         val left = cells[before - 1]
         val right = cells[before]
-        assertTrue(left.right <= hingeLeft - 6.dp && left.right >= hingeLeft - 30.dp, "Left side ends at the gutter: $cells")
-        assertTrue(right.left >= hingeRight + 6.dp && right.left <= hingeRight + 30.dp, "Right side starts at it: $cells")
+        assertTrue(left.right <= hingeLeft - HingeClearance && left.right >= hingeLeft - 30.dp, "Left side ends at the gutter: $cells")
+        assertTrue(right.left >= hingeRight + HingeClearance && right.left <= hingeRight + 30.dp, "Right side starts at it: $cells")
         val widths = cells.map { it.width }
         assertTrue(widths.min() >= widths.max() * 0.8f, "Side widths within 20 %: $widths")
     }

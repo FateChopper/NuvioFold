@@ -40,8 +40,11 @@ import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.mdblist.normalizeMdbListRatingOrder
+import com.nuvio.app.foldable.BuiltInIntegration
+import com.nuvio.app.foldable.isConfigured
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_save
+import nuvio.composeapp.generated.resources.fold_integration_mdblist_key_required
 import nuvio.composeapp.generated.resources.settings_mdb_rating_order_description
 import nuvio.composeapp.generated.resources.settings_mdb_rating_reorder
 import nuvio.composeapp.generated.resources.settings_mdb_ratings_credentials_required
@@ -100,7 +103,13 @@ internal fun LazyListScope.mdbListSettingsContent(
                     SettingsGroupDivider(isTablet = isTablet)
                     MdbListInfoRow(
                         isTablet = isTablet,
-                        text = stringResource(Res.string.settings_mdb_ratings_credentials_required),
+                        text = stringResource(
+                            if (BuiltInIntegration.MdbListAccount.isConfigured()) {
+                                Res.string.settings_mdb_ratings_credentials_required
+                            } else {
+                                Res.string.fold_integration_mdblist_key_required
+                            },
+                        ),
                     )
                 }
             }

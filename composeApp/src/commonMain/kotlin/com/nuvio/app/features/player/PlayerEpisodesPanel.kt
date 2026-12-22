@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,7 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -297,7 +304,7 @@ private fun EpisodesListPanelContent(
         } else {
             LazyColumn(
                 state = episodeListState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fadeTopEdgeWhenScrolled(episodeListState),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
             ) {
@@ -560,3 +567,23 @@ private fun EpisodeStreamsPanelContent(
         )
     }
 }
+
+/**
+ * Fades the list's top [EpisodeListTopFade] out while it is scrolled, so a card cut by the season chips reads as
+ * scrolled away rather than as a stray line. The layer goes offscreen only while the fade is drawn.
+ */
+private fun Modifier.fadeTopEdgeWhenScrolled(state: LazyListState): Modifier = this
+    .graphicsLayer {
+        compositingStrategy = if (state.canScrollBackward) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }
+    .drawWithCache {
+        val fadeHeight = EpisodeListTopFade.toPx()
+        val fade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = fadeHeight)
+        val fadeSize = Size(size.width, fadeHeight)
+        onDrawWithContent {
+            drawContent()
+            if (state.canScrollBackward) drawRect(fade, size = fadeSize, blendMode = BlendMode.DstIn)
+        }
+    }
+
+private val EpisodeListTopFade = 20.dp

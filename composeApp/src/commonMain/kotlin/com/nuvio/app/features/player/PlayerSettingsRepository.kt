@@ -46,7 +46,7 @@ data class PlayerSettingsUiState(
     val holdToSpeedValue: Float = 2f,
     val touchGesturesEnabled: Boolean = true,
     val gestureToggles: PlayerGestureToggles = PlayerGestureToggles(),
-    val precisionSeekStepSeconds: Int = 10,
+    val precisionSeekStepSeconds: Int = DefaultPrecisionSeekStepSeconds,
     val rememberBrightness: Boolean = false,
     val externalPlayerEnabled: Boolean = false,
     val externalPlayerForwardSubtitles: Boolean = false,
@@ -168,7 +168,7 @@ object PlayerSettingsRepository {
     private var holdToSpeedValue = 2f
     private var touchGesturesEnabled = true
     private var gestureToggles = PlayerGestureToggles()
-    private var precisionSeekStepSeconds = 10
+    private var precisionSeekStepSeconds = DefaultPrecisionSeekStepSeconds
     private var rememberBrightness = false
     private var externalPlayerEnabled = false
     private var externalPlayerForwardSubtitles = false
@@ -277,7 +277,7 @@ object PlayerSettingsRepository {
         holdToSpeedValue = 2f
         touchGesturesEnabled = true
         gestureToggles = PlayerGestureToggles()
-        precisionSeekStepSeconds = 10
+        precisionSeekStepSeconds = DefaultPrecisionSeekStepSeconds
         rememberBrightness = false
         externalPlayerEnabled = false
         externalPlayerForwardSubtitles = false
@@ -386,7 +386,7 @@ object PlayerSettingsRepository {
             ?: PlayerGestureToggles()
         precisionSeekStepSeconds = PlayerSettingsStorage.loadPrecisionSeekStepSeconds()
             ?.takeIf { it in PrecisionSeekStepsSeconds }
-            ?: 10
+            ?: DefaultPrecisionSeekStepSeconds
         rememberBrightness = PlayerSettingsStorage.loadRememberBrightness() ?: false
         externalPlayerEnabled = PlayerSettingsStorage.loadExternalPlayerEnabled() ?: false
         externalPlayerForwardSubtitles = PlayerSettingsStorage.loadExternalPlayerForwardSubtitles() ?: false
@@ -645,15 +645,12 @@ object PlayerSettingsRepository {
         PlayerSettingsStorage.saveTouchGesturesEnabled(enabled)
     }
 
-    /** [PlayerGestureToggles.holdToSpeed] is the hold-to-speed setting itself, so it is stored only there. */
     fun setGestureToggles(toggles: PlayerGestureToggles) {
         ensureLoaded()
-        if (toggles == gestureToggles.copy(holdToSpeed = holdToSpeedEnabled)) return
+        if (toggles == gestureToggles) return
         gestureToggles = toggles
-        holdToSpeedEnabled = toggles.holdToSpeed
         publish()
         PlayerSettingsStorage.saveGestureToggles(gestureTogglesJson.encodeToString(toggles))
-        PlayerSettingsStorage.saveHoldToSpeedEnabled(toggles.holdToSpeed)
     }
 
     fun setPrecisionSeekStepSeconds(seconds: Int) {
@@ -1503,7 +1500,7 @@ object PlayerSettingsRepository {
             holdToSpeedEnabled = holdToSpeedEnabled,
             holdToSpeedValue = holdToSpeedValue,
             touchGesturesEnabled = touchGesturesEnabled,
-            gestureToggles = gestureToggles.copy(holdToSpeed = holdToSpeedEnabled),
+            gestureToggles = gestureToggles,
             precisionSeekStepSeconds = precisionSeekStepSeconds,
             rememberBrightness = rememberBrightness,
             externalPlayerEnabled = externalPlayerEnabled,

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText as showsText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -98,16 +103,25 @@ class FoldWindow(
         compose.waitForIdle()
     }
 
-    /** Taps the element showing [text], scrolling it into view first, such as a settings row. */
+    /** Taps the (first) element showing [text], scrolling it into view first, such as a settings row. */
     fun tapText(text: String) {
         scrollTo(text)
-        compose.onNodeWithText(text).performClick()
+        compose.onAllNodesWithText(text)[0].performClick()
         advance(PAGE_SETTLE_MS)
     }
 
     /** Scrolls the element showing [text] into view, if it sits in a scrolling list. */
-    fun scrollTo(text: String) {
-        val node = compose.onNodeWithText(text)
+    fun scrollTo(text: String) = scrollTo(showsText(text))
+
+    /** Scrolls the (first) element matching [matcher] into view, if it sits in a scrolling list. */
+    fun scrollTo(matcher: SemanticsMatcher) {
+        if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
+            // Not composed yet: a lazy list composes it on the way.
+            compose.mainClock.autoAdvance = true
+            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(matcher)
+            compose.mainClock.autoAdvance = false
+        }
+        val node = compose.onAllNodes(matcher)[0]
         val ancestors = generateSequence(node.fetchSemanticsNode().parent) { it.parent }
         if (ancestors.none { SemanticsActions.ScrollBy in it.config }) return
         // Scroll actions animate, so they need the clock to run by itself.
@@ -117,18 +131,43 @@ class FoldWindow(
         advance(PAGE_SETTLE_MS)
     }
 
+    /** Presses the system back button. */
+    fun back() {
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        advance(PAGE_SETTLE_MS)
+    }
+
     fun hasText(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    /** Saves `<screen>_<device>.png` into [outputDir]. */
+    /** Saves `<screen>_<device>.png` into [outputDir], with open dialogs and sheets drawn over the screen. */
     fun capture(screen: String) {
-        val root = compose.onRoot()
+        val root = compose.onAllNodes(isRoot())[0] // the activity's; dialogs add roots after it
         val bitmap = root.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
         val origin = root.fetchSemanticsNode().boundsInWindow
+        drawDialogWindows(Canvas(bitmap))
         hinge?.let { markHinge(bitmap, Rect(it).apply { offset(-origin.left.toInt(), -origin.top.toInt()) }) }
         outputDir.mkdirs()
         File(outputDir, "${screen}_${device.fileName}.png").outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+    }
+
+    /**
+     * Dialog and sheet windows open over the activity. captureToImage cannot reach them under Robolectric (it
+     * copies the activity window), so they are drawn by hand at their place on screen.
+     */
+    private fun drawDialogWindows(canvas: Canvas) = dialogWindows().forEach { view ->
+        val location = IntArray(2).also(view::getLocationOnScreen)
+        val layer = canvas.save()
+        canvas.translate(location[0].toFloat(), location[1].toFloat())
+        view.draw(canvas)
+        canvas.restoreToCount(layer)
+    }
+
+    private fun dialogWindows(): List<View> {
+        var activityWindow: View? = null
+        scenario.onActivity { activityWindow = it.window.decorView }
+        return windowRootViews().filter { it !== activityWindow && it.isShown }
     }
 
     /** A translucent band over the crease; widened to a few px because real hinges report zero width. */
@@ -155,4 +194,13 @@ class FoldWindow(
         private const val FLAT_HINGE = 0x5500E5FF
         private const val BENT_HINGE = 0x88FF2D95.toInt()
     }
+}
+
+/** Every window's root view in this process, activity and dialogs alike (WindowManagerGlobal keeps the list). */
+@Suppress("UNCHECKED_CAST")
+private fun windowRootViews(): List<View> {
+    val global = Class.forName("android.view.WindowManagerGlobal")
+    val instance = global.getMethod("getInstance").invoke(null)
+    val views = global.getDeclaredField("mViews").apply { isAccessible = true }.get(instance) as List<View>
+    return views.toList()
 }
