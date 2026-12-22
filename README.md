@@ -1,30 +1,34 @@
 <div align="center">
 
-  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/nuvio_fold_wordmark.png" />
+    <img src="branding/nuvio_fold_wordmark_light.png" alt="Nuvio Fold" width="360" />
+  </picture>
 
   <p>
-    A free, open-source media app for your phone, your desktop, and the TV you already own.
+    Nuvio, built for foldables.
     <br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
+    A foldable-first fork of Nuvio Mobile, built to adapt to how you hold your device:
+    hinge-aware layouts, tabletop and tent postures, and a big-screen experience on the inner display.
   </p>
-
-  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioMobile/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
 
 </div>
 
-## Get Nuvio Mobile
+## About this fork
 
-- [Android on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)
-- [Android APK](https://github.com/NuvioMedia/NuvioMobile/releases/latest)
-- iOS via AltStore or SideStore: add [this source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json) in the app's Sources section, then install Nuvio.
-- iOS beta builds: add [the beta source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store-beta.json) instead to get pre-releases as well.
+Nuvio Fold is an unofficial fork of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile)
+by [NuvioMedia](https://github.com/NuvioMedia). All credit for the original app goes to the
+Nuvio team; this fork adds foldable-specific layouts and features on top of their work.
+It is not affiliated with or endorsed by NuvioMedia, so please don't report issues with this
+fork to the upstream project.
+
+Brand sources live in [`branding/`](./branding). `nuvio_fold_mark.svg` is the master mark;
+`python3 branding/render_assets.py` regenerates the other SVGs, the launcher icons and in-app
+assets for every colourway, and the launch animations (`splash*.json`).
 
 ## Build from source
 
-```bash
-git clone https://github.com/NuvioMedia/NuvioMobile.git
-cd NuvioMobile
-```
+Clone this repository and open it in Android Studio, or build from the command line.
 
 ### Android
 
@@ -53,4 +57,6 @@ The shared app is built with Kotlin Multiplatform and Compose Multiplatform.
 
 ## License
 
-[GNU General Public License v3.0](./LICENSE)
+Nuvio Fold is free software, licensed under the [GNU General Public License v3.0](./LICENSE),
+the same license as upstream Nuvio Mobile. You may redistribute and modify it under the terms
+of that license; it comes with no warranty.

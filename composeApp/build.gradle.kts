@@ -51,6 +51,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val tmdbApiKey: Property<String>
 
+    @get:Input
+    abstract val updaterReleasesRepo: Property<String>
+
     @TaskAction
     fun generate() {
         val props = Properties()
@@ -195,6 +198,20 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
             )
         }
 
+        outDir.resolve("com/nuvio/app/features/updater").apply {
+            mkdirs()
+            resolve("AppUpdaterConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.updater
+                |
+                |object AppUpdaterConfig {
+                |    /** GitHub "owner/repo" whose releases feed the in-app updater; empty disables it. */
+                |    const val RELEASES_REPO = "${updaterReleasesRepo.get()}"
+                |}
+                """.trimMargin()
+            )
+        }
+
         outDir.resolve("com/nuvio/app/features/settings").apply {
             mkdirs()
             resolve("CommunityConfig.kt").writeText(
@@ -330,6 +347,8 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
+    // Nuvio Fold has no release feed yet; upstream releases would install as a separate app.
+    updaterReleasesRepo.set(runtimeConfigValue("NUVIO_UPDATER_REPO"))
     sentryEnvironment.set(
         when {
             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
@@ -505,6 +524,7 @@ kotlin {
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.core.splashscreen)
                 implementation(libs.androidx.work.runtime)
+                implementation(libs.androidx.window)
                 implementation(libs.coil.gif)
                 implementation("androidx.recyclerview:recyclerview:1.4.0")
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
@@ -546,6 +566,7 @@ kotlin {
                 implementation("androidx.work:work-testing:${libs.versions.androidx.work.get()}")
                 implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
                 implementation("io.mockk:mockk:1.13.12")
+                implementation(libs.androidx.window.testing)
             }
             if (androidDistribution == "full") {
                 kotlin.srcDir(project.file("src/androidFullHostTest/kotlin"))

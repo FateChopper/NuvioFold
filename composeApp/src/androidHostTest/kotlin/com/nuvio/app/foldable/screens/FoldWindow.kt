@@ -1,0 +1,111 @@
+package com.nuvio.app.foldable.screens
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.window.testing.layout.FoldingFeature
+import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.foldable.ProvideFoldPosture
+import org.robolectric.RuntimeEnvironment
+import java.io.File
+
+/**
+ * A window shaped like [device]: launches an activity at its size, publishes its hinge through
+ * [ProvideFoldPosture] (the same bridge the app uses), and saves PNGs with the hinge marked.
+ *
+ * The compose clock is driven by hand so endless animations (shimmer, loaders) cannot stall a capture.
+ */
+class FoldWindow(
+    private val compose: ComposeTestRule,
+    private val publisher: WindowLayoutInfoPublisherRule,
+    private val device: FoldDevice,
+) : AutoCloseable {
+    private val scenario: ActivityScenario<ComponentActivity>
+    private var hinge: Rect? = null
+
+    init {
+        RuntimeEnvironment.setQualifiers(device.qualifiers)
+        scenario = ActivityScenario.launch(ComponentActivity::class.java)
+        compose.mainClock.autoAdvance = false
+    }
+
+    fun show(content: @Composable () -> Unit) {
+        scenario.onActivity { it.setContent { ProvideFoldPosture(content) } }
+        compose.waitForIdle()
+        publishHinge()
+    }
+
+    private fun publishHinge() {
+        val state = device.posture.state ?: return
+        val orientation = checkNotNull(device.hinge) { "$device has a posture but no hinge axis" }
+        scenario.onActivity { activity ->
+            val feature = FoldingFeature(activity, state = state, orientation = orientation)
+            hinge = feature.bounds
+            publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        }
+        compose.waitForIdle()
+    }
+
+    /** Advances [millis] of frame time, giving background loads (fixture addon, resources) real time too. */
+    fun advance(millis: Long) {
+        repeat((millis / FRAME_STEP_MS).toInt()) {
+            compose.mainClock.advanceTimeBy(FRAME_STEP_MS)
+            Thread.sleep(REAL_TIME_PER_STEP_MS)
+            compose.waitForIdle()
+        }
+    }
+
+    /** Taps the element a user would find by its accessibility label, such as a nav-bar tab. */
+    fun tap(label: String) {
+        compose.onNodeWithContentDescription(label).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Saves `<screen>_<device>.png` into [outputDir]. */
+    fun capture(screen: String) {
+        val root = compose.onRoot()
+        val bitmap = root.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+        val origin = root.fetchSemanticsNode().boundsInWindow
+        hinge?.let { markHinge(bitmap, Rect(it).apply { offset(-origin.left.toInt(), -origin.top.toInt()) }) }
+        outputDir.mkdirs()
+        File(outputDir, "${screen}_${device.fileName}.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    /** A translucent band over the crease; widened to a few px because real hinges report zero width. */
+    private fun markHinge(bitmap: Bitmap, bounds: Rect) {
+        val band = HINGE_MARK_PX / 2
+        val area = Rect(bounds).apply {
+            if (width() < HINGE_MARK_PX) inset(-band, 0)
+            if (height() < HINGE_MARK_PX) inset(0, -band)
+        }
+        val paint = Paint().apply { color = if (device.posture == Posture.Flat) FLAT_HINGE else BENT_HINGE }
+        Canvas(bitmap).drawRect(area, paint)
+    }
+
+    override fun close() = scenario.close()
+
+    companion object {
+        /** Override with `-Dnuvio.foldScreensDir=...`; defaults to `composeApp/build/fold-screens`. */
+        val outputDir = File(System.getProperty("nuvio.foldScreensDir") ?: "build/fold-screens")
+
+        private const val FRAME_STEP_MS = 100L
+        private const val REAL_TIME_PER_STEP_MS = 15L
+        private const val HINGE_MARK_PX = 6
+        private const val FLAT_HINGE = 0x5500E5FF
+        private const val BENT_HINGE = 0x88FF2D95.toInt()
+    }
+}

@@ -28,20 +28,29 @@ import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.nuvio.app.core.ui.LocalFoldPosture
 import kotlin.math.roundToInt
 
 @Composable
 actual fun LockPlayerToLandscape() {
     val activity = LocalContext.current.findActivity() ?: return
     if (!activity.shouldForceLandscapePlayer()) return
+    // Half-opened: follow the physical orientation, ignoring the user's rotation lock, so a
+    // tabletop hold keeps its horizontal hinge instead of snapping back to the natural orientation.
+    val target = if (LocalFoldPosture.current?.isHalfOpened == true) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
 
+    // Capture and restore only on enter/leave, so a posture change swaps the request directly
+    // instead of briefly releasing the lock.
     DisposableEffect(activity) {
         val previousOrientation = activity.requestedOrientation
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-
-        onDispose {
-            activity.requestedOrientation = previousOrientation
-        }
+        onDispose { activity.requestedOrientation = previousOrientation }
+    }
+    SideEffect {
+        if (activity.requestedOrientation != target) activity.requestedOrientation = target
     }
 }
 

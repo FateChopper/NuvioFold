@@ -127,7 +127,7 @@ class AppUpdaterControllerTest {
     }
 
     private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
-        AppUpdaterController(scope, preferences, fetch)
+        AppUpdaterController(scope, preferences, fetch, isEnabled = true)
 
     private fun update(tag: String) = AppUpdate(
         tag = tag,
