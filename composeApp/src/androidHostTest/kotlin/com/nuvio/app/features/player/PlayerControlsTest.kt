@@ -34,6 +34,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.foldable.CompactTallMinHeight
+import com.nuvio.app.foldable.NarrowPlayerControls
+import com.nuvio.app.foldable.PlayerWindowClass
+import com.nuvio.app.foldable.playerTopBarActions
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -212,6 +215,42 @@ class PlayerControlsTest {
         compose.waitForIdle()
         listOf("Audio", "Sleep timer", LOCK).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Subtitles").assertDoesNotExist()
+        compose.onNodeWithText(CLOSE).assertDoesNotExist()
+    }
+
+    /** A caller may wrap the lambdas it hands the menu (logging, analytics); the menu still knows back and CC by role. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the tall menu leaves out back and subtitles even when the caller wraps their lambdas`() {
+        val onBack = {}
+        val onSubtitleClick = {}
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                NarrowPlayerControls(
+                    windowClass = PlayerWindowClass.Compact,
+                    title = TITLE,
+                    seasonNumber = 1,
+                    episodeNumber = 8,
+                    playbackSnapshot = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, durationMs = 48 * 60_000L),
+                    displayedPositionMs = 0L,
+                    chapters = emptyList(),
+                    scrub = rememberScrubTracking({}, {}),
+                    onTogglePlayback = {},
+                    onSeekBack = {},
+                    onSeekForward = {},
+                    onSubtitleClick = onSubtitleClick,
+                    onBack = onBack,
+                    onInteraction = {},
+                    overflow = listOf(PlayerControlAction(SUBTITLES, { onSubtitleClick() }), PlayerControlAction("Audio", {})) +
+                        playerTopBarActions(null, null, null, onLockToggle = {}, onBack = { onBack() }),
+                    modalOpen = false,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(MORE).performClick()
+        compose.waitForIdle()
+        listOf("Audio", LOCK).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText(SUBTITLES).assertDoesNotExist()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 

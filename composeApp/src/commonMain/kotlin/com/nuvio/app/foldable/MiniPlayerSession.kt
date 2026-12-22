@@ -49,6 +49,13 @@ internal object MiniPlayerSession {
         userBackedLaunchId = null
     }
 
+    /** Dismisses the card, and any pending user back, when its `launch.profileId` differs from [activeProfileId]. No-op when empty or equal. */
+    fun onActiveProfile(activeProfileId: Int) {
+        if (mutableItem.value?.launch?.profileId.let { it != null && it != activeProfileId }) mutableItem.value = null
+        val backedLaunch = userBackedLaunchId?.let(PlayerLaunchStore::get)
+        if (backedLaunch != null && backedLaunch.profileId != activeProfileId) userBackedLaunchId = null
+    }
+
     /** Puts `launch.copy(initialPositionMs = positionMs)` into `PlayerLaunchStore`, clears [item] and returns the route to open. Null when empty. */
     fun restore(): PlayerRoute? {
         val current = mutableItem.getAndUpdate { null } ?: return null

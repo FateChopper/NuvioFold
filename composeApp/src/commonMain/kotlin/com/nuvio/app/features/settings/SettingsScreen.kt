@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.foldable.FoldWidthClass
 import com.nuvio.app.foldable.HingeSplit
+import com.nuvio.app.foldable.foldMiniPlayerContentInset
 import com.nuvio.app.foldable.of
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.AppTheme
@@ -1048,7 +1049,7 @@ private fun TabletSettingsScreen(
                         start = 40.dp,
                         top = topOffset,
                         end = 40.dp,
-                        bottom = 40.dp + bottomOverlayPadding,
+                        bottom = 40.dp + bottomOverlayPadding + foldMiniPlayerContentInset(),
                     ),
                     scrollThresholdPadding = PaddingValues(top = topOffset, bottom = bottomOverlayPadding),
                 ) {

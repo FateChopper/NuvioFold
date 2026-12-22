@@ -117,8 +117,11 @@ object TraktAuthRepository : TrackingAuthProvider {
     fun hasRequiredCredentials(): Boolean =
         TraktCredentials.clientId.isNotBlank() && TraktCredentials.clientSecret.isNotBlank()
 
-    /** Republishes after the user's own app keys change, so the Trakt card shows Connect, or the missing-key note. */
-    fun onUserKeysChanged() = publish()
+    /** After the user's own app keys change: clears the last sync error, and republishes so the card shows Connect or the missing-key note. */
+    fun onUserKeysChanged() {
+        TraktSyncRepository.clearSyncError()
+        publish()
+    }
 
     fun onConnectRequested(profileId: Int = ProfileRepository.activeProfileId): String? {
         ensureLoaded(profileId)

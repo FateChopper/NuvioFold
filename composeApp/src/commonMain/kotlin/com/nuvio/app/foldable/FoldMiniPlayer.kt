@@ -1,5 +1,7 @@
 package com.nuvio.app.foldable
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,7 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioBottomNavigationBarInsets
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.navigation.PlayerRoute
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapNotNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_close
 import nuvio.composeapp.generated.resources.compose_player_episode_code_full
@@ -74,6 +82,13 @@ internal fun ReportFoldBottomBarHeight(height: Dp) {
     }
 }
 
+/** The shown card's measured height; 0 dp while no card shows. Only [FoldMiniPlayerHost] writes it. */
+private val shownCardHeight = mutableStateOf(0.dp)
+
+/** The bottom space the docked card takes while it shows on a non-playback route: its measured height + FoldMiniPlayerGap. 0 dp when no card shows. */
+@Composable
+internal fun foldMiniPlayerContentInset(): Dp = shownCardHeight.value.let { if (it > 0.dp) it + FoldMiniPlayerGap else 0.dp }
+
 /** The card's bottom padding: [FoldMiniPlayerGap] above the bottom bar, or above the safe bottom inset without one. */
 internal fun foldMiniPlayerBottomPadding(bottomBarHeight: Dp, safeBottomInset: Dp): Dp =
     maxOf(bottomBarHeight, safeBottomInset) + FoldMiniPlayerGap
@@ -81,7 +96,8 @@ internal fun foldMiniPlayerBottomPadding(bottomBarHeight: Dp, safeBottomInset: D
 /**
  * The app's mini player: [MiniPlayerSession]'s item, docked bottom-end [FoldMiniPlayerGap] above the bottom bar (or the
  * window's safe bottom edge when there is none), where the resume prompt sits. Hidden while [hidden] (a playback route
- * or the resume prompt is showing). ▶ opens the route [onRestore] gets.
+ * or the resume prompt is showing). ▶ opens the route [onRestore] gets. A switch to another profile dismisses the card,
+ * and the card eases to a new bottom bar height instead of jumping.
  */
 @Composable
 internal fun FoldMiniPlayerHost(
@@ -90,11 +106,20 @@ internal fun FoldMiniPlayerHost(
     modifier: Modifier = Modifier,
     bottomBarHeight: Dp = 0.dp,
 ) {
+    LaunchedEffect(Unit) {
+        ProfileRepository.state.mapNotNull { it.activeProfile?.profileIndex }.distinctUntilChanged()
+            .collect(MiniPlayerSession::onActiveProfile)
+    }
     val item by MiniPlayerSession.item.collectAsStateWithLifecycle()
     val shown = item?.takeUnless { hidden } ?: return
-    val bottom = foldMiniPlayerBottomPadding(
-        bottomBarHeight = bottomBarHeight,
-        safeBottomInset = nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding(),
+    DisposableEffect(Unit) { onDispose { shownCardHeight.value = 0.dp } }
+    val density = LocalDensity.current
+    val bottom by animateDpAsState(
+        targetValue = foldMiniPlayerBottomPadding(
+            bottomBarHeight = bottomBarHeight,
+            safeBottomInset = nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding(),
+        ),
+        animationSpec = tween(MaterialTheme.nuvio.motion.normalMillis, easing = MaterialTheme.nuvio.motion.standard),
     )
     FoldMiniPlayer(
         item = shown,
@@ -103,6 +128,7 @@ internal fun FoldMiniPlayerHost(
         modifier = modifier
             .padding(start = MaterialTheme.nuvio.spacing.screenHorizontal, end = MaterialTheme.nuvio.spacing.screenHorizontal, bottom = bottom)
             .foldMiniPlayerPane()
+            .onSizeChanged { shownCardHeight.value = with(density) { it.height.toDp() } }
             .testTag(FoldMiniPlayerTag),
     )
 }
