@@ -2,9 +2,7 @@ package com.nuvio.app.features.library
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,6 +19,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.core.poster.withCustomPosterUrl
@@ -31,9 +30,10 @@ import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.foldable.FoldGridState
 import com.nuvio.app.foldable.PosterGridHingeGap
-import com.nuvio.app.foldable.endBeforeVerticalHinge
+import com.nuvio.app.foldable.end
 import com.nuvio.app.foldable.fadeScrollEnd
 import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.rememberHingeSpan
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -73,13 +73,10 @@ internal fun LibrarySavedControls(
     val sortOptions = availableLibrarySortOptions(sourceMode)
     val allTypesLabel = stringResource(Res.string.library_filter_all_types)
     val allLabel = stringResource(Res.string.library_type_all)
-    // Before a hinge the controls have half the width: chips keep their natural width and wrap.
+    // Beside a hinge each row has one pane: chips keep their natural width and wrap.
     val fillChips = !hasVerticalHinge()
 
-    Column(
-        modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHingeGap),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    LibraryControlRows(modifier) {
         LibraryFilterRow(stretch = false) {
             if (layoutMode == LibraryLayoutMode.VERTICAL) {
                 val selectedSection = verticalProjection.availableSections
@@ -274,6 +271,47 @@ private fun libraryFacetOptions(
 
 private val LibraryChipGap = 8.dp
 
+/** Between the two rows when they stack: wider than [LibraryChipGap] between wrapped lines, so they read as two rows. */
+private val LibraryRowGap = 12.dp
+
+/**
+ * Lays out the Type/Sort row and, if present, the Genre/Year/Watched row. When a vertical hinge crosses the controls,
+ * the first row ends [PosterGridHingeGap] before it and the second starts as far after it, top-aligned, like the
+ * grid's panes below. Otherwise the rows stack [LibraryRowGap] apart.
+ */
+@Composable
+private fun LibraryControlRows(modifier: Modifier, rows: @Composable () -> Unit) {
+    val hinge = rememberHingeSpan()
+    Layout(rows, modifier.then(hinge.modifier)) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val span = if (constraints.hasBoundedWidth) with(hinge) { verticalIn(width) } else null
+        if (span == null) {
+            val placeables = measurables.map { it.measure(loose) }
+            val gap = LibraryRowGap.roundToPx()
+            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1).coerceAtLeast(0)
+            return@Layout layout(placeables.maxOfOrNull { it.width } ?: 0, height) {
+                var y = 0
+                placeables.forEach { row ->
+                    row.placeRelative(0, y)
+                    y += row.height + gap
+                }
+            }
+        }
+        // Distances from the start edge, so placeRelative mirrors them in RTL.
+        val ltr = layoutDirection == LayoutDirection.Ltr
+        val clearance = PosterGridHingeGap.roundToPx()
+        val firstEnd = (if (ltr) span.first else width - span.end) - clearance
+        val secondStart = (if (ltr) span.end else width - span.first) + clearance
+        val first = measurables[0].measure(loose.copy(maxWidth = firstEnd.coerceAtLeast(0)))
+        val second = measurables.getOrNull(1)?.measure(loose.copy(maxWidth = (width - secondStart).coerceAtLeast(0)))
+        layout(width, maxOf(first.height, second?.height ?: 0)) {
+            first.placeRelative(0, 0)
+            second?.placeRelative(secondStart, 0)
+        }
+    }
+}
+
 /**
  * Chips at natural width, [LibraryChipGap] apart. With [stretch], chips that fit on one line fill it. Chips that don't
  * fit wrap onto a second line, and only if that line overflows too does it scroll, with [fadeScrollEnd].
@@ -301,6 +339,8 @@ private fun LibraryFilterRow(
                 restWidths.isEmpty() -> Unit
                 restWidths.sum() + gap * (restWidths.size - 1) <= width -> add(chips.drop(wrapAt).measureAt(restWidths))
                 // Composes the chips again and places only the second line's; unplaced chips stay out of accessibility.
+                // When a new label stops the line overflowing, this slot is disposed, and a chip sheet open in it
+                // closes without its exit animation.
                 else -> add(
                     subcompose(LibraryChipLine.ScrollingSecond) {
                         Layout(content, Modifier.fadeScrollEnd(scrollState).horizontalScroll(scrollState)) { all, _ ->

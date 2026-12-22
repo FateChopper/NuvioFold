@@ -1,13 +1,14 @@
 package com.nuvio.app.foldable
 
 /**
- * The smallest scale: r011's scale for a 135 dp PiP window (135 / 360), about 6.75 sp at 18 sp. Below it PiP text is
- * barely legible, so PiP from the inner screen (135 / 840 ≈ 0.16) keeps it too.
+ * The floor for every window scale, PiP or not: r011's scale for a 135 dp PiP window (135 / 360), about 6.75 sp
+ * at 18 sp. Below it text is barely legible, so smaller windows keep it too: PiP from the inner screen
+ * (135 / 840 ≈ 0.16) and a short split-screen strip alike.
  */
 internal const val MinSubtitleWindowScale = 0.375f
 
-/** The scale when the full-size height is unknown. */
-private const val UnknownSizeSubtitleWindowScale = 0.4f
+/** The scale when the full-size height is unknown, for the styled overlay and the Exo subtitle view alike. */
+internal const val UnknownSizeSubtitleWindowScale = 0.4f
 
 /**
  * Subtitle scale for a window [windowHeightPx] tall showing a video drawn [fullHeightPx] tall at full size.

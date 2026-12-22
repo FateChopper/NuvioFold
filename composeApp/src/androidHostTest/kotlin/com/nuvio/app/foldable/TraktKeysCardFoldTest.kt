@@ -85,7 +85,9 @@ class TraktKeysCardFoldTest {
      * activity's coordinates (px = dp at 1x): the dialog is a window of its own.
      */
     private fun showConfirm(orientation: Orientation): Map<String, Rect> {
-        compose.setContent { NuvioTheme(darkTheme = true) { ProvideFoldPosture { TraktKeysCard(Modifier) } } }
+        compose.setContent {
+            NuvioTheme(darkTheme = true) { ProvideFoldPosture { TraktKeysCard(Modifier, disconnectAndAwait = ::noTraktRequest) } }
+        }
         val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = orientation)
         publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
         compose.mainClock.advanceTimeBy(1_000L)
@@ -101,6 +103,9 @@ class TraktKeysCardFoldTest {
             Rect(node.positionOnScreen - activityOrigin, node.size.toSize())
         }.also { assertEquals(3, it.size) }
     }
+
+    /** The confirm is only opened, never accepted, so no Trakt request may start. */
+    private suspend fun noTraktRequest(): Unit = error("The confirm test must not disconnect Trakt")
 
     private object ReversingCipher : PayloadCipher {
         override fun encrypt(plain: String) = plain.reversed()

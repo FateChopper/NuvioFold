@@ -158,6 +158,8 @@ internal fun PlayerControlsShell(
         NarrowPlayerControls(
             windowClass = windowClass,
             title = title,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
             playbackSnapshot = playbackSnapshot,
             displayedPositionMs = displayedPositionMs,
             chapters = chapters,
@@ -165,6 +167,8 @@ internal fun PlayerControlsShell(
             onTogglePlayback = onTogglePlayback,
             onSeekBack = onSeekBack,
             onSeekForward = onSeekForward,
+            onSubtitleClick = onSubtitleClick,
+            onBack = onBack,
             onInteraction = onInteraction,
             overflow = playerControlActions(
                 playbackSnapshot = playbackSnapshot,
@@ -182,6 +186,7 @@ internal fun PlayerControlsShell(
                 onStreamInfoClick = onStreamInfoClick,
                 onSubmitIntroClick = onSubmitIntroClick,
             ) + playerTopBarActions(onSleepTimerClick, onPartyClick, onSwitchEngineClick, onLockToggle, onBack),
+            modalOpen = modalOpen,
             modifier = modifier,
         )
         return

@@ -90,6 +90,7 @@ import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.action_collapse
 import nuvio.composeapp.generated.resources.action_expand
 import nuvio.composeapp.generated.resources.fold_integration_simkl_unavailable
+import nuvio.composeapp.generated.resources.fold_integration_trakt_sync_failed
 import nuvio.composeapp.generated.resources.fold_integration_trakt_unavailable
 import nuvio.composeapp.generated.resources.fold_integration_unavailable_short
 import nuvio.composeapp.generated.resources.settings_simkl_authorization_expired
@@ -243,6 +244,10 @@ private fun TraktProviderCard(
     onSyncRequested: () -> Unit,
     modifier: Modifier,
 ) {
+    // A sync error only means something while connected with keys, and its raw exception text is never shown.
+    val syncFailedMessage = stringResource(Res.string.fold_integration_trakt_sync_failed).takeIf {
+        syncErrorMessage != null && uiState.credentialsConfigured && uiState.mode == TraktConnectionMode.CONNECTED
+    }
     TrackingProviderCard(
         brand = TrackingBrand.TRAKT,
         mode = uiState.mode.toTrackingConnectionCardMode(),
@@ -265,7 +270,7 @@ private fun TraktProviderCard(
         statusMessage = uiState.statusMessage.takeUnless {
             uiState.mode == TraktConnectionMode.CONNECTED
         },
-        errorMessage = uiState.errorMessage ?: syncErrorMessage,
+        errorMessage = uiState.errorMessage ?: syncFailedMessage,
         onConnectRequested = TraktAuthRepository::onConnectRequested,
         onResumeAuthorization = {
             TraktAuthRepository.pendingAuthorizationUrl()

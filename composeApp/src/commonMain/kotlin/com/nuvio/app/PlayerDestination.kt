@@ -3,6 +3,7 @@ package com.nuvio.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,6 +15,8 @@ import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerScreen
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import com.nuvio.app.foldable.MiniPlayerSession
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PlayerRoute
 
@@ -40,6 +43,14 @@ internal fun PlayerDestination(
     }
     LaunchedEffect(launch.videoId) {
         launch.videoId?.let { ResumePromptRepository.markPlayerEntered(it) }
+    }
+    // Before PlayerScreen, so this is disposed after the player has written its live launch back to the store.
+    DisposableEffect(route.launchId) {
+        onDispose {
+            MiniPlayerSession.onPlayerExit(route.launchId) { live ->
+                live.videoId?.let { WatchProgressRepository.progressForVideo(it, live.parentMetaId, live.seasonNumber, live.episodeNumber) }
+            }
+        }
     }
     PlayerScreen(
         profileId = launch.profileId,
@@ -80,7 +91,10 @@ internal fun PlayerDestination(
         stream = launch.stream,
         sourceFromLinkCache = launch.sourceFromLinkCache,
         sourceAutoSelected = launch.sourceAutoSelected,
-        onBack = onBack,
+        onBack = {
+            MiniPlayerSession.markUserBack(route.launchId)
+            onBack()
+        },
         onOpenInExternalPlayer = { request ->
             val playerLaunch = PlayerLaunch(
                 profileId = launch.profileId,

@@ -1,5 +1,6 @@
 package com.nuvio.app.foldable.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.window.layout.FoldingFeature.State
 import com.nuvio.app.App
 import com.nuvio.app.features.addons.AddonRepository
@@ -9,6 +10,8 @@ import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
+import com.nuvio.app.foldable.LocalTraktDisconnect
+import com.nuvio.app.foldable.disconnectTraktAndAwait
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.TabsRoute
 import kotlinx.coroutines.runBlocking
@@ -20,18 +23,22 @@ internal val fixtures by lazy { FixtureAddon(port = FIXTURE_PORT) }
 /**
  * Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any.
  * The hinge starts in [posture]. Repositories outlive a test, so the default [navBarStyle] is put back afterwards.
+ * [traktDisconnect] is the disconnect the Trakt keys card waits for.
  */
 internal fun FoldWindow.showApp(
     route: AppRoute = TabsRoute,
     tab: String? = null,
     navBarStyle: NavBarStyle = NavBarStyle.ADAPTIVE,
     posture: State? = device.posture.state,
+    traktDisconnect: suspend () -> Unit = ::disconnectTraktAndAwait,
 ) {
     initializeAppPlatforms()
     installFixtureAddon()
     ThemeSettingsRepository.setNavBarStyle(navBarStyle)
     try {
-        show(posture) { App(initialRoute = route, bypassAppGate = true) }
+        show(posture) {
+            CompositionLocalProvider(LocalTraktDisconnect provides traktDisconnect) { App(initialRoute = route, bypassAppGate = true) }
+        }
         advance(APP_SETTLE_MS)
         tab?.let {
             tap(it)

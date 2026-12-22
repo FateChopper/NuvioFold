@@ -19,6 +19,11 @@ import com.nuvio.app.features.player.StyledSubtitleBlock
 import com.nuvio.app.features.player.StyledSubtitleCues
 import com.nuvio.app.features.player.StyledSubtitleOverlay
 import com.nuvio.app.foldable.TraktUserKeys
+import com.nuvio.app.foldable.HingeClearance
+import com.nuvio.app.foldable.MiniPlayerItem
+import com.nuvio.app.foldable.MiniPlayerSession
+import com.nuvio.app.features.player.PlayerLaunch
+import com.nuvio.app.foldable.disconnectTraktAndAwait
 import com.nuvio.app.foldable.subtitleWindowScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +55,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
@@ -138,6 +144,39 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     @Test
     fun home() = app(screen = "home")
+
+    /**
+     * Home with the mini player's resume card (r013 U3) for S1E8 at 17 of 48 min. Logs `mini-player:` with the card's
+     * bounds and the hinge, and fails if the card lies across a bent hinge or within HingeClearance of it.
+     */
+    @Test
+    fun homeMiniPlayer() {
+        MiniPlayerSession.show(fixtureMiniPlayerItem())
+        try {
+            onDevice {
+                showApp()
+                capture("home-mini-player")
+                val card = compose.onNodeWithContentDescription(MINI_PLAYER_RESUME).fetchSemanticsNode()
+                    .let { generateSequence(it) { node -> node.parent }.last { n -> n.boundsInRoot.width <= MINI_PLAYER_MAX_PX * density } }
+                val bounds = card.boundsInWindow
+                val crease = bentHinge
+                val clearance = HingeClearance.value * density
+                val gap = crease?.let {
+                    if (it.width() < it.height()) minOf(kotlin.math.abs(bounds.left - it.right), kotlin.math.abs(it.left - bounds.right))
+                    else minOf(kotlin.math.abs(bounds.top - it.bottom), kotlin.math.abs(it.top - bounds.bottom))
+                }
+                println("mini-player: $device card=$bounds hinge=$crease gapPx=$gap clearancePx=$clearance")
+                crease?.let {
+                    val across = bounds.left < it.right && bounds.right > it.left && bounds.top < it.bottom && bounds.bottom > it.top
+                    check(!across) { "mini player $bounds lies across the hinge $it on $device" }
+                    check(gap!! >= clearance - 1) { "mini player $bounds is only $gap px from the hinge $it on $device" }
+                }
+                assertClearOfHinge("The Tabletop Society")
+            }
+        } finally {
+            MiniPlayerSession.dismiss()
+        }
+    }
 
     @Test
     fun details() = app(screen = "details", route = DetailRoute(type = "series", id = SERIES_ID))
@@ -237,16 +276,17 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
                 capture("settings-trakt-keys-saved")
             }
             connectTraktWithFakeToken()
-            HeldTraktRevoke().use { revoke ->
+            HeldTraktDisconnect().use { disconnect ->
                 onDevice {
-                    openSettingsPage(SERVICES_CATEGORY, TRACKING_PAGE)
+                    openSettingsPage(SERVICES_CATEGORY, TRACKING_PAGE, disconnect::disconnectAndAwait)
                     tapText(REMOVE_TRAKT_KEYS)
                     capture("settings-trakt-keys-confirm")
                     compose.onAllNodesWithText(DISCONNECT).onLast().performClick() // the dialog's, not the card's
-                    check(revoke.awaitSent()) { "No Trakt revoke was sent on $device" }
+                    check(disconnect.awaitStarted()) { "The Trakt disconnect never started on $device" }
                     advance(500)
+                    compose.onNodeWithText(TRAKT_KEYS_DISCONNECTING).assertExists()
                     capture("settings-trakt-keys-busy")
-                    revoke.release()
+                    disconnect.release()
                     compose.waitUntil(REVOKE_WAIT_MS) { TraktUserKeys.keys.value == null }
                 }
             }
@@ -610,8 +650,12 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     }
 
     /** Opens Settings at [page]; wide windows list the pages under their [category] first. */
-    private fun FoldWindow.openSettingsPage(category: String, page: String) {
-        showApp(tab = "Profile")
+    private fun FoldWindow.openSettingsPage(
+        category: String,
+        page: String,
+        traktDisconnect: suspend () -> Unit = ::disconnectTraktAndAwait,
+    ) {
+        showApp(tab = "Profile", traktDisconnect = traktDisconnect)
         if (!hasText(page)) tapText(category)
         tapText(page)
     }
@@ -679,6 +723,8 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     companion object {
         private const val SEARCH_QUERY = "fold"
+        private const val MINI_PLAYER_RESUME = "Resume"
+        private const val MINI_PLAYER_MAX_PX = 361 // FoldMiniPlayerMaxWidth (dp) + rounding; the card, not its host
         private const val MEDIA_CATEGORY = "Media"
         private const val PLAYBACK_PAGE = "Playback"
         private const val PLAYER_INTERFACE_PAGE = "Player interface"
@@ -697,6 +743,7 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val TRAKT_KEYS_SAVED = "Keys saved on this device"
         private const val REMOVE_TRAKT_KEYS = "Remove keys"
         private const val DISCONNECT = "Disconnect"
+        private const val TRAKT_KEYS_DISCONNECTING = "Disconnecting Trakt…"
         private const val REVOKE_WAIT_MS = 10_000L
         private const val MORE_CONTROLS = "More controls"
         private val COMPACT_PANE_WIDTHS = listOf(280, 360, 480)
@@ -1043,3 +1090,22 @@ private fun PipSubtitleFrames() {
         }
     }
 }
+
+/** The mini player's item after backing out of S1E8 at 17 of 48 min (fake source; nothing is played). */
+private fun fixtureMiniPlayerItem() = MiniPlayerItem(
+    launch = PlayerLaunch(
+        profileId = ProfileRepository.activeProfileId,
+        title = "The Tabletop Society",
+        sourceUrl = "http://127.0.0.1/fixture.mkv",
+        poster = fixtures.details(SERIES_ID).poster,
+        seasonNumber = 1,
+        episodeNumber = PLAYING_EPISODE,
+        streamTitle = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
+        providerName = "Fixture",
+        videoId = "$SERIES_ID:1:$PLAYING_EPISODE",
+        parentMetaId = SERIES_ID,
+        parentMetaType = "series",
+    ),
+    positionMs = PLAYING_POSITION_MS,
+    durationMs = EPISODE_DURATION_MS,
+)

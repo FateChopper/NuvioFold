@@ -34,8 +34,8 @@ enum class FoldDevice(
     /** Z Fold 6 inner screen in a portrait split: a Medium window that shows the rail (600–839 dp). */
     FoldInnerPortraitMedium(673, 841, Posture.None),
 
-    /** A non-foldable landscape phone, to watch the grid's column formula away from foldables. */
-    PhoneLandscape(800, 360, Posture.None),
+    /** A non-foldable phone held landscape ([Phone] turned sideways), to watch the grid's column formula away from foldables. */
+    PhoneLandscape(640, 360, Posture.None),
     ;
 
     /** The window as the app first lays it out. */

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.foldable.fadeScrollEnd
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -180,8 +181,9 @@ internal val SubtitleSwatchGap = 8.dp
 @Composable
 private fun SubtitleColorControl(title: String, color: Color, onColorSelected: (Color) -> Unit) {
     SubtitleStyleSection(title) {
+        val scroll = rememberScrollState()
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().fadeScrollEnd(scroll).horizontalScroll(scroll),
             horizontalArrangement = Arrangement.spacedBy(SubtitleSwatchGap),
         ) {
             SubtitleColorSwatches.forEach { swatch ->

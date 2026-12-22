@@ -2,15 +2,24 @@ package com.nuvio.app.foldable
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.startup.AppInitializer
@@ -65,24 +74,26 @@ class IntegrationAvailabilityTest {
         assertTrue(TrackingProviderId.MDBLIST.canConnectInThisBuild())
     }
 
+    /** On a phone the Trakt keys card (r012) pushes the later cards below the screen, as the settings page scrolls. */
     @Test
-    @Config(qualifiers = TallWindow) // the Trakt keys card (r012) pushes the later cards below a phone screen
     fun `trakt and simkl explain they are unavailable instead of offering connect`() {
         compose.setContent {
             NuvioTheme {
-                TrackingProviderCards(
-                    isTablet = false,
-                    traktUiState = TraktAuthUiState(credentialsConfigured = BuiltInIntegration.Trakt.isConfigured()),
-                    simklUiState = SimklAuthUiState(credentialsConfigured = BuiltInIntegration.Simkl.isConfigured()),
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TrackingProviderCards(
+                        isTablet = false,
+                        traktUiState = TraktAuthUiState(credentialsConfigured = BuiltInIntegration.Trakt.isConfigured()),
+                        simklUiState = SimklAuthUiState(credentialsConfigured = BuiltInIntegration.Simkl.isConfigured()),
+                    )
+                }
             }
         }
         val headers = compose.onAllNodesWithText("Not available in this build")
         val cards = headers.fetchSemanticsNodes().size
-        repeat(cards) { headers[it].performClick() }
+        repeat(cards) { headers[it].performScrollTo().performClick() }
 
-        compose.onNodeWithText("Needs a Trakt app key, which this build doesn't include.").assertExists()
-        compose.onNodeWithText("Needs a Simkl app key, which this build doesn't include.").assertExists()
+        compose.onNodeWithText("Add your own Trakt app keys below.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Needs a Simkl app key, which this build doesn't include.").performScrollTo().assertIsDisplayed()
         assertEquals(cards, headers.fetchSemanticsNodes().size, "each expanded card says it once")
         compose.onNodeWithText("Connect Trakt").assertDoesNotExist()
         compose.onNodeWithText("Connect Simkl").assertDoesNotExist()
@@ -104,7 +115,6 @@ class IntegrationAvailabilityTest {
     }
 
     @Test
-    @Config(qualifiers = TallWindow) // the Trakt keys card (r012) pushes the later cards below a phone screen
     fun `the data source note follows a server switch while the page is shown`() {
         val context = RuntimeEnvironment.getApplication()
         AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
@@ -126,7 +136,8 @@ class IntegrationAvailabilityTest {
                 }
             }
         }
-        compose.onAllNodesWithText(GUEST_NOTE, substring = true).onFirst().assertExists()
+        settingsList().performScrollToNode(hasText(GUEST_NOTE, substring = true))
+        compose.onAllNodesWithText(GUEST_NOTE, substring = true).onFirst().assertIsDisplayed()
 
         try {
             compose.runOnIdle {
@@ -139,8 +150,9 @@ class IntegrationAvailabilityTest {
                 assertTrue(ServerConfigurationRepository.saveCustom(ownServer))
             }
 
+            settingsList().performScrollToNode(hasText("(on this device)", substring = true))
             compose.onAllNodesWithText(GUEST_NOTE, substring = true).assertCountEquals(0)
-            compose.onAllNodesWithText("(on this device)", substring = true).onFirst().assertExists()
+            compose.onAllNodesWithText("(on this device)", substring = true).onFirst().assertIsDisplayed()
         } finally {
             ServerConfigurationRepository.useOfficial()
         }
@@ -148,8 +160,9 @@ class IntegrationAvailabilityTest {
 
     private companion object {
         const val GUEST_NOTE = "Saved on this device"
-        const val TallWindow = "w411dp-h1600dp"
     }
+
+    private fun settingsList() = compose.onNode(hasScrollToNodeAction())
 
     private fun clearMdbListStorage() {
         val context = RuntimeEnvironment.getApplication()
