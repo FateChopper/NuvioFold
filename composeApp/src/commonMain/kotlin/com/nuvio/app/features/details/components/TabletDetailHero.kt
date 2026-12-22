@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,8 +74,6 @@ fun TabletDetailBackdrop(
     meta: MetaDetails,
     cinematic: Boolean,
     backdropImage: ImageBitmap?,
-    scrollOffsetPx: () -> Float,
-    heroHeightPx: () -> Int,
     heroTrailerSourceUrl: String?,
     heroTrailerSourceAudioUrl: String?,
     heroTrailerReady: Boolean,
@@ -89,10 +85,6 @@ fun TabletDetailBackdrop(
     onHeroTrailerFinished: () -> Unit,
 ) {
     val backgroundColor = heroGradientColor ?: MaterialTheme.colorScheme.background
-    val scrollProgress = {
-        val heroHeight = heroHeightPx()
-        if (heroHeight <= 0) 0f else (scrollOffsetPx() / (heroHeight * 0.75f)).coerceIn(0f, 1f)
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (cinematic) {
@@ -105,11 +97,6 @@ fun TabletDetailBackdrop(
             meta = meta,
             gradientColor = backgroundColor,
             cinematic = cinematic,
-            modifier = if (cinematic) {
-                Modifier.graphicsLayer { alpha = 1f - scrollProgress() }
-            } else {
-                Modifier
-            },
             heroTrailerSourceUrl = heroTrailerSourceUrl,
             heroTrailerSourceAudioUrl = heroTrailerSourceAudioUrl,
             heroTrailerReady = heroTrailerReady,
@@ -119,14 +106,6 @@ fun TabletDetailBackdrop(
             onHeroTrailerReady = onHeroTrailerReady,
             onHeroTrailerFinished = onHeroTrailerFinished,
         )
-        if (!cinematic) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = scrollProgress() * 0.86f }
-                    .background(backgroundColor),
-            )
-        }
     }
 }
 
@@ -280,8 +259,8 @@ fun TabletDetailHero(
     heroTrailerReady: Boolean,
     heroTrailerMuted: Boolean,
     onHeroTrailerMuteToggle: () -> Unit,
-    onHeightChanged: (Int) -> Unit,
     actions: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val space = NuvioTokens.Space
@@ -293,12 +272,7 @@ fun TabletDetailHero(
     var logoLoadError by remember(meta.id, meta.logo) { mutableStateOf(false) }
     val logoUrl = meta.logo?.takeIf { it.isNotBlank() }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = TabletHeroHeight)
-            .onSizeChanged { onHeightChanged(it.height) },
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -486,7 +460,6 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
     }
 }
 
-private val TabletHeroHeight = 660.dp
 private val TabletHeroTopInset = 96.dp
 private const val BackdropVerticalBias = -0.6f
 

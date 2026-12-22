@@ -30,6 +30,12 @@ enum class FoldDevice(
     FlipFlat(412, 915, Posture.Flat, Orientation.HORIZONTAL),
     FlipTabletop(412, 915, Posture.Tabletop, Orientation.HORIZONTAL),
     Phone(360, 640, Posture.None),
+
+    /** Z Fold 6 inner screen in a portrait split: a Medium window that shows the rail (600–839 dp). */
+    FoldInnerPortraitMedium(673, 841, Posture.None),
+
+    /** A non-foldable landscape phone, to watch the grid's column formula away from foldables. */
+    PhoneLandscape(800, 360, Posture.None),
     ;
 
     /** The window as the app first lays it out. */

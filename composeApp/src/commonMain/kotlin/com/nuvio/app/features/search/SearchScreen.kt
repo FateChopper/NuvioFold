@@ -64,6 +64,8 @@ import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWid
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
 import com.nuvio.app.features.watched.WatchedRepository
+import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.rememberFoldGridState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -233,9 +235,11 @@ fun SearchScreen(
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
     ) {
-        val discoverColumns = remember(maxWidth) {
-            posterGridColumnCountForWidth(maxWidth)
+        val splitByHinge = hasVerticalHinge()
+        val discoverColumns = remember(maxWidth, splitByHinge) {
+            posterGridColumnCountForWidth(maxWidth, splitByHinge)
         }
+        val discoverGridState = rememberFoldGridState()
         val homeSectionPadding = remember(maxWidth) {
             homeSectionHorizontalPaddingForWidth(maxWidth.value)
         }
@@ -310,6 +314,7 @@ fun SearchScreen(
                     state = discoverUiState,
                     isSourceLoading = addonManifestsLoading,
                     columns = discoverColumns,
+                    gridState = discoverGridState,
                     networkCondition = networkStatusUiState.condition,
                     onTypeSelected = SearchRepository::selectDiscoverType,
                     onCatalogSelected = SearchRepository::selectDiscoverCatalog,

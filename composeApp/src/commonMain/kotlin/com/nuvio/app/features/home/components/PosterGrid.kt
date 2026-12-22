@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -36,20 +34,18 @@ import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.FoldGridRow
+import com.nuvio.app.foldable.FoldGridState
+import com.nuvio.app.foldable.foldGridColumns
 
-internal fun posterGridColumnCountForWidth(screenWidth: Dp): Int =
-    when {
-        screenWidth >= 1400.dp -> 7
-        screenWidth >= 1200.dp -> 6
-        screenWidth >= 1000.dp -> 5
-        screenWidth >= 840.dp -> 4
-        else -> 3
-    }
+internal fun posterGridColumnCountForWidth(screenWidth: Dp, splitByHinge: Boolean = false): Int =
+    foldGridColumns(screenWidth, splitByHinge = splitByHinge)
 
 @Composable
 internal fun PosterGridRow(
     items: List<MetaPreview>,
     columns: Int,
+    gridState: FoldGridState,
     modifier: Modifier = Modifier,
     watchedKeys: Set<String> = emptySet(),
     fullyWatchedSeriesKeys: Set<String> = emptySet(),
@@ -58,17 +54,18 @@ internal fun PosterGridRow(
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
 
-    Row(
+    FoldGridRow(
+        columns = columns,
+        spacing = 12.dp,
+        state = gridState,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
+    ) { cellModifier ->
         items.forEach { item ->
             PosterGridTile(
                 item = item,
                 cornerRadiusDp = posterCardStyle.cornerRadiusDp,
                 hideLabels = posterCardStyle.hideLabelsEnabled,
-                modifier = Modifier.weight(1f),
+                modifier = cellModifier,
                 isWatched = WatchingState.isPosterWatched(
                     watchedKeys = watchedKeys,
                     item = item,
@@ -79,7 +76,7 @@ internal fun PosterGridRow(
             )
         }
         repeat(columns - items.size) {
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = cellModifier)
         }
     }
 }
@@ -87,17 +84,20 @@ internal fun PosterGridRow(
 @Composable
 internal fun PosterGridSkeletonRow(
     columns: Int,
+    gridState: FoldGridState,
     modifier: Modifier = Modifier,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
 
-    Row(
+    FoldGridRow(
+        columns = columns,
+        spacing = 12.dp,
+        state = gridState,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ) { cellModifier ->
         repeat(columns) {
             SkeletonPoster(
-                modifier = Modifier.weight(1f),
+                modifier = cellModifier,
                 cornerRadius = posterCardStyle.cornerRadiusDp.dp,
                 showLabels = !posterCardStyle.hideLabelsEnabled,
             )

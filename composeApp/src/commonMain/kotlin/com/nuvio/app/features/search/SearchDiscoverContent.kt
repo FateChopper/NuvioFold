@@ -26,6 +26,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.foldable.FoldGridState
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,6 +34,7 @@ internal fun LazyListScope.discoverContent(
     state: DiscoverUiState,
     isSourceLoading: Boolean,
     columns: Int,
+    gridState: FoldGridState,
     networkCondition: NetworkCondition,
     onTypeSelected: (String) -> Unit,
     onCatalogSelected: (String) -> Unit,
@@ -78,6 +80,7 @@ internal fun LazyListScope.discoverContent(
             items(2) {
                 PosterGridSkeletonRow(
                     columns = columns,
+                    gridState = gridState,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -101,6 +104,7 @@ internal fun LazyListScope.discoverContent(
                 PosterGridRow(
                     items = state.items.subList(firstIndex, minOf(firstIndex + columns, state.items.size)),
                     columns = columns,
+                    gridState = gridState,
                     modifier = Modifier.padding(horizontal = 16.dp),
                     watchedKeys = watchedKeys,
                     fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,

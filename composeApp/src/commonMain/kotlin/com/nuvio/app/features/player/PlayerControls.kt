@@ -279,28 +279,31 @@ internal fun PlayerControlsShell(
             }
 
             if (showPlaybackControls) {
-                CompositionLocalProvider(
-                    LocalLayoutDirection provides if (useLegacyLayout) LocalLayoutDirection.current else LayoutDirection.Ltr,
+                ClearOfBookHinge(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = centerBottomPadding),
                 ) {
-                    CenterControls(
-                        snapshot = playbackSnapshot,
-                        metrics = metrics,
-                        onSeekBack = {
-                            if (!useLegacyLayout) onInteraction()
-                            onSeekBack()
-                        },
-                        onSeekForward = {
-                            if (!useLegacyLayout) onInteraction()
-                            onSeekForward()
-                        },
-                        onTogglePlayback = {
-                            if (!useLegacyLayout) onInteraction()
-                            onTogglePlayback()
-                        },
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(bottom = centerBottomPadding),
-                    )
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (useLegacyLayout) LocalLayoutDirection.current else LayoutDirection.Ltr,
+                    ) {
+                        CenterControls(
+                            snapshot = playbackSnapshot,
+                            metrics = metrics,
+                            onSeekBack = {
+                                if (!useLegacyLayout) onInteraction()
+                                onSeekBack()
+                            },
+                            onSeekForward = {
+                                if (!useLegacyLayout) onInteraction()
+                                onSeekForward()
+                            },
+                            onTogglePlayback = {
+                                if (!useLegacyLayout) onInteraction()
+                                onTogglePlayback()
+                            },
+                        )
+                    }
                 }
             }
 

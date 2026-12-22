@@ -134,6 +134,7 @@ class NextUpEpisodeFocusTest {
         )
         cacheMeta(initialMeta)
         openDetails()
+        awaitMetaScreenEnrichment()
         val episode = compose.onNodeWithText(tappedTitle, substring = true)
         val initialTop = episode.fetchSemanticsNode().boundsInRoot.top
 
@@ -141,6 +142,7 @@ class NextUpEpisodeFocusTest {
             cacheMeta(initialMeta.copy(cast = listOf(MetaPerson("Fixture Actor"))))
             MetaDetailsRepository.load(meta.type, meta.id)
         }
+        awaitMetaScreenEnrichment()
 
         episode.assertIsDisplayed()
         assertEquals(initialTop, episode.fetchSemanticsNode().boundsInRoot.top, absoluteTolerance = 1f)
@@ -204,6 +206,18 @@ class NextUpEpisodeFocusTest {
             nextUpCard.performClick()
         }
         compose.waitForIdle()
+    }
+
+    /**
+     * The repository enriches cached meta on a background dispatcher that Compose's idling does not track. The
+     * enriched meta drops More like this (TMDB is off), which shortens the list, so wait for it before measuring.
+     * Its result is posted to the main looper, which only runs inside waitForIdle.
+     */
+    private fun awaitMetaScreenEnrichment() {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.waitForIdle()
+            !MetaDetailsRepository.uiState.value.isLoading
+        }
     }
 
     @Suppress("UNCHECKED_CAST")

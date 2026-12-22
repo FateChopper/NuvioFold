@@ -62,9 +62,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
 import com.nuvio.app.core.ui.AppIconResource
+import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.accentBrush
+import com.nuvio.app.core.ui.appTheme
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.core.ui.themePalette
@@ -83,6 +85,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import com.nuvio.app.core.ui.FoldPosture
+import com.nuvio.app.core.ui.LocalFoldPosture
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateFloatAsState
@@ -97,6 +105,7 @@ private val SideTileWidth = 56.dp
 private val ActionTileMinWidth = 84.dp
 private val ActionTileHeight = 68.dp
 private const val DimmedAlpha = 0.02f
+private const val PrimaryTileWhiteAlpha = 0.85f
 
 @Composable
 internal fun FoldControls(
@@ -255,7 +264,7 @@ internal fun FoldControls(
             Tile(
                 onClick = interact(onTogglePlayback),
                 modifier = Modifier.weight(1.4f).fillMaxHeight(),
-                background = palette.accentBrush(),
+                background = primaryTileBrush(),
             ) {
                 if (playbackSnapshot.isLoading) {
                     NuvioLoadingIndicator(color = palette.onSecondary, modifier = Modifier.size(NuvioTokens.Icon.xxl))
@@ -312,10 +321,7 @@ internal fun FoldControls(
             }
         }
 
-        ActionTileGrid(actions = actions) { action ->
-            onInteraction()
-            action.onClick()
-        }
+        ActionTileGrid(actions = actions, interact = interact)
     }
 }
 
@@ -335,6 +341,17 @@ private fun Tile(
         contentAlignment = Alignment.Center,
         content = content,
     )
+}
+
+/** The accent fill, dimmed in the default white theme so the largest tile does not glare in a dark room. */
+@Composable
+private fun primaryTileBrush(): Brush {
+    val palette = MaterialTheme.themePalette
+    return if (MaterialTheme.appTheme == AppTheme.WHITE) {
+        SolidColor(palette.secondary.copy(alpha = PrimaryTileWhiteAlpha))
+    } else {
+        palette.accentBrush()
+    }
 }
 
 @Composable
@@ -403,7 +420,7 @@ private fun NowPlayingTile(
 
 /** Equal-width tiles in as few rows as fit, balanced so a short last row sits centred under the others. */
 @Composable
-private fun ActionTileGrid(actions: List<PlayerControlAction>, onClick: (PlayerControlAction) -> Unit) {
+private fun ActionTileGrid(actions: List<PlayerControlAction>, interact: (() -> Unit) -> () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = actionGridColumns(actions.size, maxWidth)
         val tileWidth = (maxWidth - TileGap * (columns - 1)) / columns
@@ -413,7 +430,7 @@ private fun ActionTileGrid(actions: List<PlayerControlAction>, onClick: (PlayerC
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(TileGap, Alignment.CenterHorizontally),
                 ) {
-                    row.forEach { action -> ActionTile(action, onClick = { onClick(action) }, Modifier.width(tileWidth)) }
+                    row.forEach { action -> ActionTile(action, onClick = interact(action.onClick), Modifier.width(tileWidth)) }
                 }
             }
         }
@@ -578,6 +595,32 @@ private fun LevelTile(
             TimeLabel("${(fraction * 100).roundToInt()}")
             Spacer(Modifier.weight(1f))
             Icon(icon(fraction), null, tint = Color.White, modifier = Modifier.size(NuvioTokens.Icon.md))
+        }
+    }
+}
+
+/**
+ * Centres [content] horizontally. In book posture, when the hinge crosses this layout, it is centred in the wider
+ * side instead (the right one on a tie), so the controls never sit on the fold.
+ */
+@Composable
+internal fun ClearOfBookHinge(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val hinge = LocalFoldPosture.current
+        ?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
+        ?.hinge
+    // Read only during measure, so moving this layout relayouts it without recomposing.
+    var rootX by remember { mutableFloatStateOf(0f) }
+    Layout(content, modifier.fillMaxWidth().onPlaced { rootX = it.positionInRoot().x }) { measurables, constraints ->
+        val placeable = measurables.single().measure(constraints.copy(minWidth = 0))
+        val width = constraints.maxWidth
+        val hingeLeft = hinge?.let { (it.left.toPx() - rootX).roundToInt() } ?: -1
+        val hingeRight = hinge?.let { (it.right.toPx() - rootX).roundToInt() } ?: -1
+        val crossesHinge = hingeLeft > 0 && hingeRight < width
+        val rightIsWider = width - hingeRight >= hingeLeft
+        val sideStart = if (crossesHinge && rightIsWider) hingeRight else 0
+        val sideEnd = if (crossesHinge && !rightIsWider) hingeLeft else width
+        layout(width, placeable.height) {
+            placeable.place(sideStart + ((sideEnd - sideStart - placeable.width) / 2f).roundToInt(), 0)
         }
     }
 }
