@@ -318,7 +318,7 @@ internal class PlayerScreenRuntime(
     var subtitleAutoSyncState by mutableStateOf(SubtitleAutoSyncUiState())
 
     var lastSyncedSettingsResizeMode: PlayerResizeMode? = null
-    var playerAspectClass: FoldAspectClass? = null
+    var playerAspectClass by mutableStateOf<FoldAspectClass?>(null)
     var lastResetPlaybackIdentity: PlaybackKey? = null
     var lastResetSourcePlaybackIdentity: PlaybackKey? = null
     var lastAddonSubtitleSourceIdentity: PlaybackKey? = null

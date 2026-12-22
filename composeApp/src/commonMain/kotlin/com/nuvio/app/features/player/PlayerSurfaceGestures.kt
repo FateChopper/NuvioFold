@@ -50,7 +50,7 @@ internal fun Modifier.playerSurfaceDragGestures(
     sideGestureSystemEdgeExclusionPx: Float,
     horizontalSeekSystemEdgeExclusionPx: Float = 0f,
     playerControlsLockedState: State<Boolean>,
-    touchGesturesEnabledState: State<Boolean>,
+    gesturesState: State<PlayerGestureToggles>,
     isHoldToSpeedGestureActiveState: State<Boolean>,
     currentPositionMsState: State<Long>,
     currentDurationMsState: State<Long>,
@@ -75,7 +75,8 @@ internal fun Modifier.playerSurfaceDragGestures(
             if (playerControlsLockedState.value) {
                 return@awaitEachGesture
             }
-            if (!touchGesturesEnabledState.value) {
+            val gestures = gesturesState.value
+            if (!gestures.horizontalSeek && !gestures.brightness && !gestures.volume) {
                 return@awaitEachGesture
             }
             val controller = gestureController
@@ -94,8 +95,10 @@ internal fun Modifier.playerSurfaceDragGestures(
                 (down.position.x <= backGestureEdgePx || down.position.x >= width - backGestureEdgePx)
             val region = when {
                 isInSideGestureSystemEdge -> null
-                down.position.x < width * PlayerLeftGestureBoundary -> PlayerSideGesture.Brightness
-                down.position.x > width * PlayerRightGestureBoundary -> PlayerSideGesture.Volume
+                down.position.x < width * PlayerLeftGestureBoundary ->
+                    PlayerSideGesture.Brightness.takeIf { gestures.brightness }
+                down.position.x > width * PlayerRightGestureBoundary ->
+                    PlayerSideGesture.Volume.takeIf { gestures.volume }
                 else -> null
             }
 
@@ -133,7 +136,8 @@ internal fun Modifier.playerSurfaceDragGestures(
                         height * PlayerVerticalGestureMinHeightFraction,
                     )
                     val horizontalDominant =
-                        !holdToSpeedActive &&
+                        gestures.horizontalSeek &&
+                            !holdToSpeedActive &&
                             !isInBackGestureEdge &&
                             abs(totalDx) > viewConfiguration.touchSlop &&
                             abs(totalDx) > abs(totalDy)

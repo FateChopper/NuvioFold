@@ -28,10 +28,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -66,6 +68,7 @@ import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWid
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.foldable.HingeStack
+import com.nuvio.app.foldable.endBeforeVerticalHinge
 import com.nuvio.app.foldable.rememberFoldGridState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +104,8 @@ fun SearchScreen(
     scrollToTopRequests: Flow<Unit> = emptyFlow(),
 ) {
     val focusRequester = remember { FocusRequester() }
+    // The tabletop header pane's scroll; hoisted so it outlives flat ↔ tabletop, which recomposes that pane.
+    val topPaneListState = rememberLazyListState()
     var isSearchFocused by remember { mutableStateOf(false) }
 
     ScreenActivityEffect(listState) { screenActive ->
@@ -242,20 +247,31 @@ fun SearchScreen(
             homeSectionHorizontalPaddingForWidth(maxWidth.value)
         }
         val tabletop = LocalFold.current != null
+        // Moving the header detaches its focus target, which drops focus: take it back if the user was typing.
+        val typing = isSearchFocused
+        LaunchedEffect(tabletop) {
+            if (typing) {
+                withFrameNanos {}
+                focusRequester.requestFocus()
+            }
+        }
         val headerTitle = when {
             query.isNotBlank() -> stringResource(Res.string.compose_nav_search)
             // In tabletop, listState scrolls only the results pane; Discover's heading stays in view in the top pane.
             discoverInFocus && !tabletop -> stringResource(Res.string.compose_search_discover_title)
             else -> stringResource(Res.string.compose_nav_search)
         }
-        val header: @Composable () -> Unit = {
-            SearchHeader(
-                title = headerTitle,
-                query = query,
-                onQueryChange = { query = it },
-                focusRequester = focusRequester,
-                onFocusChanged = { isSearchFocused = it },
-            )
+        val header = remember {
+            // Moved, not recreated, between the flat and tabletop layouts, so the field keeps its state.
+            movableContentOf { title: String ->
+                SearchHeader(
+                    title = title,
+                    query = query,
+                    onQueryChange = { query = it },
+                    focusRequester = focusRequester,
+                    onFocusChanged = { isSearchFocused = it },
+                )
+            }
         }
 
         val headerItems: LazyListScope.() -> Unit = {
@@ -342,7 +358,9 @@ fun SearchScreen(
                                         }
                                     }
                                 },
-                                modifier = Modifier.padding(horizontal = homeSectionPadding),
+                                modifier = Modifier
+                                    .padding(horizontal = homeSectionPadding)
+                                    .endBeforeVerticalHinge(),
                             )
                         }
                     }
@@ -379,8 +397,8 @@ fun SearchScreen(
             HingeStack(
                 modifier = Modifier.fillMaxSize(),
                 top = {
-                    NuvioScreen(horizontalPadding = 0.dp, listState = rememberLazyListState()) {
-                        item { header() }
+                    NuvioScreen(horizontalPadding = 0.dp, listState = topPaneListState) {
+                        item { header(headerTitle) }
                         headerItems()
                     }
                 },
@@ -396,7 +414,7 @@ fun SearchScreen(
                 listState = listState,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                stickyHeader { header() }
+                stickyHeader { header(headerTitle) }
                 headerItems()
                 resultItems()
             }
@@ -427,7 +445,7 @@ private fun SearchHeader(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp).endBeforeVerticalHinge()) {
                 NuvioInputField(
                     value = query,
                     onValueChange = onQueryChange,

@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -93,9 +93,9 @@ class HingeAlignedRow internal constructor(
                 rowWidth - (span.first + span.end) / 2f
             }
             hingeAlignedPitch(
-                distance = hingeCentre - contentPadding.toPx(),
+                distance = hingeCentre - contentPadding.roundToPx(),
                 baseWidth = baseCardWidth.toPx(),
-                baseSpacing = baseSpacing.toPx(),
+                minSpacing = maxOf(baseSpacing.toPx(), span.end - span.first + 2 * HingeClearance.toPx()),
             )
         }
     }
@@ -132,29 +132,34 @@ class HingeAlignedRow internal constructor(
 internal data class RowPitch(val cardWidth: Float, val spacing: Float)
 
 /**
- * The pitch that centres the gap after some card on [distance] px from the content start, with the gap as close to
- * [baseSpacing] as possible (never narrower, at most [MaxSpacingFactor] times wider). The card width stays within
- * ±10 % of [baseWidth], or ±20 % where no ±10 % pitch exists. Null when neither does.
+ * The pitch that centres the gap after some card on [distance] px from the content start. The gap is at least
+ * [minSpacing] and at most [MaxSpacingFactor] times that. The card width stays within ±10 % of [baseWidth], or ±20 %
+ * where no ±10 % pitch exists; of the pitches that fit, the widest card wins (fewer, larger cards per side), then the
+ * narrowest gap. Null when none fits.
  */
-internal fun hingeAlignedPitch(distance: Float, baseWidth: Float, baseSpacing: Float): RowPitch? =
-    hingeAlignedPitch(distance, baseWidth, baseSpacing, MaxWidthChange)
-        ?: hingeAlignedPitch(distance, baseWidth, baseSpacing, FallbackMaxWidthChange)
+internal fun hingeAlignedPitch(distance: Float, baseWidth: Float, minSpacing: Float): RowPitch? =
+    hingeAlignedPitch(distance, baseWidth, minSpacing, MaxWidthChange)
+        ?: hingeAlignedPitch(distance, baseWidth, minSpacing, FallbackMaxWidthChange)
 
-private fun hingeAlignedPitch(distance: Float, baseWidth: Float, baseSpacing: Float, maxWidthChange: Float): RowPitch? {
-    val cardsBeforeHinge = ((distance + baseSpacing / 2) / (baseWidth + baseSpacing)).roundToInt()
+private fun hingeAlignedPitch(distance: Float, baseWidth: Float, minSpacing: Float, maxWidthChange: Float): RowPitch? {
+    val cardsBeforeHinge = ((distance + minSpacing / 2) / (baseWidth + minSpacing)).roundToInt()
     return (cardsBeforeHinge - 1..cardsBeforeHinge + 1)
         .filter { it >= 1 }
         .mapNotNull { n ->
-            // The gap after card n is centred on distance when n·width + (n - ½)·spacing = distance.
-            val width = ((distance - (n - 0.5f) * baseSpacing) / n).coerceAtMost(baseWidth * (1 + maxWidthChange))
+            // The gap after card n is centred on distance when n·width + (n - ½)·spacing = distance. Whole-px widths
+            // keep it centred once layout rounds them.
+            val width = floor(((distance - (n - 0.5f) * minSpacing) / n).coerceAtMost(baseWidth * (1 + maxWidthChange)))
             val spacing = (distance - n * width) / (n - 0.5f)
             RowPitch(width, spacing).takeIf {
-                width >= baseWidth * (1 - maxWidthChange) && spacing in baseSpacing..baseSpacing * MaxSpacingFactor
+                width >= baseWidth * (1 - maxWidthChange) && spacing in minSpacing..minSpacing * MaxSpacingFactor
             }
         }
-        .minWithOrNull(compareBy<RowPitch> { it.spacing }.thenBy { abs(it.cardWidth - baseWidth) })
+        .minWithOrNull(compareByDescending<RowPitch> { it.cardWidth }.thenBy { it.spacing })
 }
+
+/** The clear space a hinge row keeps on each side of the hinge, so the crease never touches a card. */
+internal val HingeClearance = 10.dp
 
 private const val MaxWidthChange = 0.1f
 private const val FallbackMaxWidthChange = 0.2f
-private const val MaxSpacingFactor = 2.5f
+private const val MaxSpacingFactor = 2f

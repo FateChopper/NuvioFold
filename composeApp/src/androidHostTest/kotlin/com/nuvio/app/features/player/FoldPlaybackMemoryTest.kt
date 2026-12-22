@@ -1,12 +1,25 @@
 package com.nuvio.app.features.player
 
+import android.app.Application
+import android.content.Context
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+/** Robolectric only for the settings case, which goes through the real player preferences. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class FoldPlaybackMemoryTest {
     private var stored: String? = null
     private val memory = FoldPlaybackMemory(load = { stored }, save = { stored = it })
+
+    @AfterTest
+    fun resetSettings() = PlayerSettingsRepository.clearLocalState()
 
     @Test
     fun `a speed chosen in one series starts its next episode and no other title`() {
@@ -59,6 +72,31 @@ class FoldPlaybackMemoryTest {
         assertEquals(PlayerResizeMode.Fill, memory.resizeMode(FoldAspectClass.Square))
         assertEquals(PlayerResizeMode.Zoom, memory.resizeMode(FoldAspectClass.Wide))
         assertNull(memory.resizeMode(FoldAspectClass.Tall), "Tall falls back to the settings default")
+    }
+
+    @Test
+    fun `choosing a resize mode in Settings makes every class start with it`() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE).edit().clear().commit()
+        PlayerSettingsStorage.initialize(context)
+        PlayerSettingsRepository.clearLocalState()
+        FoldPlaybackMemory.Default.rememberResizeMode(FoldAspectClass.Square, PlayerResizeMode.Zoom)
+
+        PlayerSettingsRepository.setResizeMode(PlayerResizeMode.Fit)
+
+        assertNull(FoldPlaybackMemory.Default.resizeMode(FoldAspectClass.Square), "The next Square starts with Fit")
+        assertEquals(PlayerResizeMode.Fit, PlayerSettingsRepository.uiState.value.resizeMode)
+    }
+
+    @Test
+    fun `forgetting the resize modes keeps the series speeds`() {
+        memory.choose("series-a", 1.5f)
+        memory.rememberResizeMode(FoldAspectClass.Wide, PlayerResizeMode.Zoom)
+
+        memory.clearResizeModes()
+
+        assertNull(memory.resizeMode(FoldAspectClass.Wide))
+        assertEquals(1.5f, memory.seriesSpeed("series-a"))
     }
 
     @Test

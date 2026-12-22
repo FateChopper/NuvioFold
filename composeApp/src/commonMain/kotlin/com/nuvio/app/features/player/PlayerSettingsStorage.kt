@@ -35,6 +35,10 @@ internal expect object PlayerSettingsStorage {
     fun saveHoldToSpeedValue(speed: Float)
     fun loadTouchGesturesEnabled(): Boolean?
     fun saveTouchGesturesEnabled(enabled: Boolean)
+    fun loadGestureToggles(): String?
+    fun saveGestureToggles(value: String)
+    fun loadPrecisionSeekStepSeconds(): Int?
+    fun savePrecisionSeekStepSeconds(seconds: Int)
     fun loadRememberBrightness(): Boolean?
     fun saveRememberBrightness(enabled: Boolean)
     fun loadExternalPlayerEnabled(): Boolean?

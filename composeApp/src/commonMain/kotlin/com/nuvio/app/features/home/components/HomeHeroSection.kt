@@ -105,7 +105,7 @@ fun HomeHeroSection(
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
     mobileBelowSectionHeightHint: Dp? = null,
-    paneHeight: Dp? = null,
+    fillPane: Boolean = false,
     listState: LazyListState? = null,
     stretchPx: () -> Float = { 0f },
     showImdbRating: Boolean = true,
@@ -164,7 +164,7 @@ fun HomeHeroSection(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
-        ).fillPane(paneHeight)
+        ).fillPane(maxHeight.takeIf { fillPane })
         val heroWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val heroHeightPx = with(LocalDensity.current) { layout.heroHeight.toPx() }
         val scrollOffsetPx by remember(listState, heroHeightPx) {
@@ -409,7 +409,7 @@ fun HomeHeroReservedSpace(
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
     mobileBelowSectionHeightHint: Dp? = null,
-    paneHeight: Dp? = null,
+    fillPane: Boolean = false,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -420,7 +420,7 @@ fun HomeHeroReservedSpace(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
-        ).fillPane(paneHeight)
+        ).fillPane(maxHeight.takeIf { fillPane })
 
         Spacer(
             modifier = Modifier
@@ -548,7 +548,7 @@ internal fun homeHeroLayout(
         )
     }
 
-/** This layout with a hero exactly [paneHeight] tall, when the hero has a pane of its own (tabletop). */
+/** This layout with a hero exactly [paneHeight] tall, when the hero fills a pane of its own (tabletop). */
 internal fun HomeHeroLayout.fillPane(paneHeight: Dp?): HomeHeroLayout =
     if (paneHeight == null) this else copy(heroHeight = paneHeight)
 

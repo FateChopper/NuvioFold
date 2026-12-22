@@ -5,9 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -37,6 +34,7 @@ import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerResizeMode
+import com.nuvio.app.features.player.TabletopPostureSplit
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.navigation.AppRoute
@@ -98,6 +96,17 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
 
+    /** Settings → Playback → Player interface, scrolled to the per-gesture switches under "Touch gestures". */
+    @Test
+    fun settingsPlayback() = onDevice {
+        showApp(tab = "Profile")
+        if (!hasText(PLAYBACK_PAGE)) tapText(MEDIA_CATEGORY) // wide windows group the pages by category
+        tapText(PLAYBACK_PAGE)
+        tapText(PLAYER_INTERFACE_PAGE)
+        scrollTo(HOLD_SPEED_SETTING)
+        capture("settings-playback")
+    }
+
     /**
      * Types a query with the device flat, then bends the hinge mid-typing. Logs whether the field keeps focus and
      * text (the soft keyboard follows focus), as `search-fold:` lines in the test's stdout.
@@ -151,6 +160,23 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         }
     }
 
+    /** Halfway through flat → tabletop and back: the video shrinks into the top half and the controls slide in. */
+    @Test
+    fun playerTabletopTransition() {
+        assumeTrue("$device is not in tabletop posture", device.posture == Posture.Tabletop)
+        onDevice(device.playerWindow) {
+            show(posture = State.FLAT) { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
+            advance(1_000)
+            fold(State.HALF_OPENED)
+            advance(TRANSITION_MIDPOINT_MS)
+            capture("player-tabletop-midway")
+            advance(1_000)
+            fold(State.FLAT)
+            advance(TRANSITION_MIDPOINT_MS)
+            capture("player-untabletop-midway")
+        }
+    }
+
     /** Split-screen leaves a portrait window portrait (no landscape lock), so narrow controls still need checking. */
     @Test
     fun playerSplitScreen() {
@@ -174,6 +200,10 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     companion object {
         private const val SEARCH_QUERY = "fold"
+        private const val MEDIA_CATEGORY = "Media"
+        private const val PLAYBACK_PAGE = "Playback"
+        private const val PLAYER_INTERFACE_PAGE = "Player interface"
+        private const val HOLD_SPEED_SETTING = "Hold Speed" // the last row of the gesture group
         private const val TRANSITION_MIDPOINT_MS = 150L
         private val BENDABLE = setOf(Posture.Book, Posture.Tabletop)
 
@@ -199,33 +229,41 @@ private fun LaunchIntro() = LaunchScreen(
 private const val SERIES_ID = "fx-s1"
 private const val MOVIE_ID = "fx-m1"
 
-/** Where [SeriesPlayer] is: 17 of 48 minutes into S1E3, so the side pane can show that episode's progress. */
+/** Late in fx-s1's 12-episode season, so the book-posture episode list has to scroll to it. */
+private const val PLAYING_EPISODE = 8
+
+/** Where [SeriesPlayer] is: 17 of 48 minutes into S1E8, so the side pane can show that episode's progress. */
 private val PLAYING_EPISODE_PROGRESS = WatchProgressEntry(
     contentType = "series",
     parentMetaId = SERIES_ID,
     parentMetaType = "series",
-    videoId = buildPlaybackVideoId(parentMetaId = SERIES_ID, seasonNumber = 1, episodeNumber = 3, fallbackVideoId = "$SERIES_ID:1:3"),
+    videoId = buildPlaybackVideoId(
+        parentMetaId = SERIES_ID,
+        seasonNumber = 1,
+        episodeNumber = PLAYING_EPISODE,
+        fallbackVideoId = "$SERIES_ID:1:$PLAYING_EPISODE",
+    ),
     title = "The Tabletop Society",
     seasonNumber = 1,
-    episodeNumber = 3,
+    episodeNumber = PLAYING_EPISODE,
     lastPositionMs = 17 * 60_000L,
     durationMs = 48 * 60_000L,
     lastUpdatedEpochMs = 0L,
 )
 
-/** Episode 3 of "The Tabletop Society", with the season's episodes in the book-posture side pane. */
+/** Episode 8 of "The Tabletop Society", with the season's episodes in the book-posture side pane. */
 @Composable
 private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
     title = "The Tabletop Society",
-    streamTitle = "The.Tabletop.Society.S01E03.2160p.WEB-DL",
-    episode = 3,
+    streamTitle = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
+    episode = PLAYING_EPISODE,
     sidePanel = {
         PlayerEpisodesPanelBody(
             episodes = episodes,
             parentMetaType = "series",
             parentMetaId = SERIES_ID,
             currentSeason = 1,
-            currentEpisode = 3,
+            currentEpisode = PLAYING_EPISODE,
             progressByVideoId = mapOf(PLAYING_EPISODE_PROGRESS.videoId to PLAYING_EPISODE_PROGRESS),
             watchedKeys = emptySet(),
             blurUnwatchedEpisodes = false,
@@ -259,16 +297,19 @@ private fun MoviePlayer(info: FixtureAddon.MovieInfo) = PlayerFrame(
 
 /**
  * The player as PlayerScreenRuntimeUi lays it out, with a placeholder frame instead of a decoder: video above the
- * hinge and fold controls below it when tabletop, video and controls beside [sidePanel] in book posture, a
- * full-screen overlay otherwise.
+ * hinge and fold controls below it when tabletop (moved there by [TabletopPostureSplit]), video and controls beside
+ * [sidePanel] in book posture, a full-screen overlay otherwise.
  */
 @Composable
 private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sidePanel: @Composable () -> Unit) {
     val fold = LocalFold.current
     val split = remember { BookPostureSplit() }
+    val tabletopSplit = remember { TabletopPostureSplit() }
+    tabletopSplit.Follow(fold)
+    val controlsFolded = tabletopSplit.controlsShown(tabletop = fold != null)
     BoxWithConstraints(Modifier.fillMaxSize().then(split.playerModifier).background(Color.Black)) {
         Box(
-            (if (fold != null) Modifier.fillMaxWidth().height(fold.top) else Modifier.fillMaxSize())
+            tabletopSplit.videoModifier
                 .background(Brush.linearGradient(listOf(Color(0xFF34506B), Color(0xFF11161C)))),
         )
         PlayerControlsShell(
@@ -303,8 +344,8 @@ private fun PlayerFrame(title: String, streamTitle: String, episode: Int?, sideP
             onScrubChange = {},
             onScrubFinished = {},
             horizontalSafePadding = 0.dp,
-            foldLayout = fold != null,
-            modifier = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize(),
+            foldLayout = controlsFolded,
+            modifier = if (controlsFolded) tabletopSplit.controlsModifier else Modifier.fillMaxSize(),
         )
     }
     split.SidePane(sidePanel)

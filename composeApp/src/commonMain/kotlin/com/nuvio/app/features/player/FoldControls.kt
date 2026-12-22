@@ -88,6 +88,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import com.nuvio.app.foldable.end
 import com.nuvio.app.foldable.rememberHingeSpan
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.util.lerp
+import com.nuvio.app.core.ui.Fold
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateFloatAsState
@@ -613,5 +620,49 @@ internal fun ClearOfBookHinge(modifier: Modifier = Modifier, content: @Composabl
         layout(width, placeable.height) {
             placeable.place(sideStart + ((sideEnd - sideStart - placeable.width) / 2f).roundToInt(), 0)
         }
+    }
+}
+
+/**
+ * Moves the player between flat and tabletop posture: [videoModifier] shrinks the video from the full screen to the
+ * half above the hinge, and [controlsModifier] slides the fold controls up from the bottom edge into the half below
+ * it, both with [PostureProgress]. Leaving tabletop runs the same transition backwards.
+ *
+ * The transition is read only while laying out, so it relayouts the video without recomposing or recreating it.
+ */
+@Stable
+internal class TabletopPostureSplit {
+    // The last tabletop fold: kept after leaving it, so the controls slide out along the same hinge.
+    private var fold by mutableStateOf<Fold?>(null)
+
+    // 0 = flat (the video fills the screen), 1 = tabletop.
+    private val progress = PostureProgress()
+    private val controlsDocked = derivedStateOf { progress.value > 0f }
+
+    /** Goes on the video and its overlays, which fill the screen when flat. */
+    val videoModifier: Modifier = Modifier.layout { measurable, constraints ->
+        val top = fold?.top?.roundToPx()?.coerceAtMost(constraints.maxHeight)
+        val height = if (top == null) constraints.maxHeight else lerp(constraints.maxHeight, top, progress.value)
+        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    /** Goes on the fold controls, which fill the screen and are laid out in the half below the hinge. */
+    val controlsModifier: Modifier = Modifier.layout { measurable, constraints ->
+        val top = fold?.bottom?.roundToPx()?.coerceAtMost(constraints.maxHeight) ?: 0
+        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight - top))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(0, lerp(constraints.maxHeight, top, progress.value))
+        }
+    }
+
+    /** Whether the fold controls are on screen: in tabletop, and while they slide out after it. */
+    fun controlsShown(tabletop: Boolean): Boolean = tabletop || controlsDocked.value
+
+    /** Animates to [tabletopFold], or to flat when it is null. */
+    @Composable
+    fun Follow(tabletopFold: Fold?) {
+        SideEffect { if (tabletopFold != null) fold = tabletopFold }
+        progress.Follow(target = if (tabletopFold != null) 1f else 0f)
     }
 }

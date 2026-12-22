@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -182,6 +181,8 @@ fun LibraryScreen(
     }
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    // The tabletop header pane's scroll; hoisted so it outlives flat ↔ tabletop, which recomposes that pane.
+    val topPaneListState = rememberLazyListState()
     ScreenActivityEffect(listState) { screenActive ->
         if (!screenActive) listState.stopScroll()
     }
@@ -576,7 +577,7 @@ fun LibraryScreen(
             HingeStack(
                 modifier = Modifier.fillMaxSize(),
                 top = {
-                    NuvioScreen(horizontalPadding = 0.dp, listState = rememberLazyListState()) {
+                    NuvioScreen(horizontalPadding = 0.dp, listState = topPaneListState) {
                         item { header() }
                         controlItems()
                     }
@@ -1333,7 +1334,7 @@ private fun LazyListScope.librarySections(
             key = { entry -> entry.globalKey },
             animatePlacement = true,
             state = rowState,
-            flingBehavior = hingeRow?.flingBehavior ?: ScrollableDefaults.flingBehavior(),
+            flingBehavior = hingeRow?.flingBehavior,
         ) { entry ->
             val item = entry.item
             val posterItem = remember(item, posterPattern) {

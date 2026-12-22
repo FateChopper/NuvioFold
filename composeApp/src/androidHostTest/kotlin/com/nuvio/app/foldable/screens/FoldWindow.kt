@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
@@ -94,6 +98,27 @@ class FoldWindow(
         compose.waitForIdle()
     }
 
+    /** Taps the element showing [text], scrolling it into view first, such as a settings row. */
+    fun tapText(text: String) {
+        scrollTo(text)
+        compose.onNodeWithText(text).performClick()
+        advance(PAGE_SETTLE_MS)
+    }
+
+    /** Scrolls the element showing [text] into view, if it sits in a scrolling list. */
+    fun scrollTo(text: String) {
+        val node = compose.onNodeWithText(text)
+        val ancestors = generateSequence(node.fetchSemanticsNode().parent) { it.parent }
+        if (ancestors.none { SemanticsActions.ScrollBy in it.config }) return
+        // Scroll actions animate, so they need the clock to run by itself.
+        compose.mainClock.autoAdvance = true
+        node.performScrollTo()
+        compose.mainClock.autoAdvance = false
+        advance(PAGE_SETTLE_MS)
+    }
+
+    fun hasText(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
     /** Saves `<screen>_<device>.png` into [outputDir]. */
     fun capture(screen: String) {
         val root = compose.onRoot()
@@ -124,6 +149,7 @@ class FoldWindow(
         val outputDir = File(System.getProperty("nuvio.foldScreensDir") ?: "build/fold-screens")
 
         private const val FRAME_STEP_MS = 100L
+        private const val PAGE_SETTLE_MS = 1_000L
         private const val REAL_TIME_PER_STEP_MS = 15L
         private const val HINGE_MARK_PX = 6
         private const val FLAT_HINGE = 0x5500E5FF

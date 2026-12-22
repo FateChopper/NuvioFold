@@ -15,9 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.features.player.PlayerGestureToggles
 import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.player.PrecisionSeekStepsSeconds
 import com.nuvio.app.features.player.formatPlaybackSpeedLabel
 import nuvio.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.features.player.PlayerSettingsUiState
 
@@ -27,6 +30,7 @@ internal fun PlaybackInterfaceSettings(
     settings: PlayerSettingsUiState,
 ) {
     var showHoldToSpeedValueDialog by remember { mutableStateOf(false) }
+    var showSeekStepDialog by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
         SettingsSection(
             title = stringResource(Res.string.settings_playback_page_interface),
@@ -81,6 +85,12 @@ internal fun PlaybackInterfaceSettings(
                     isTablet = isTablet,
                     onCheckedChange = PlayerSettingsRepository::setTouchGesturesEnabled,
                 )
+                GestureToggleRows(
+                    settings = settings,
+                    isTablet = isTablet,
+                    onSeekStepClick = { showSeekStepDialog = true },
+                    onHoldSpeedClick = { showHoldToSpeedValueDialog = true },
+                )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_remember_brightness),
@@ -90,24 +100,6 @@ internal fun PlaybackInterfaceSettings(
                     isTablet = isTablet,
                     onCheckedChange = PlayerSettingsRepository::setRememberBrightness,
                 )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.settings_playback_hold_to_speed),
-                    description = stringResource(Res.string.settings_playback_hold_to_speed_description),
-                    checked = settings.holdToSpeedEnabled,
-                    enabled = !settings.externalPlayerEnabled,
-                    isTablet = isTablet,
-                    onCheckedChange = PlayerSettingsRepository::setHoldToSpeedEnabled,
-                )
-                if (settings.holdToSpeedEnabled && !settings.externalPlayerEnabled) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.settings_playback_hold_speed),
-                        description = formatPlaybackSpeedLabel(settings.holdToSpeedValue),
-                        isTablet = isTablet,
-                        onClick = { showHoldToSpeedValueDialog = true },
-                    )
-                }
                 // Chapters work on every engine: ExoPlayer and libmpv on Android, mpv on iOS.
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
@@ -132,40 +124,146 @@ internal fun PlaybackInterfaceSettings(
     }
 
     if (showHoldToSpeedValueDialog) {
-        HoldToSpeedValueDialog(
-            selectedSpeed = settings.holdToSpeedValue,
-            onSpeedSelected = { speed ->
+        PlaybackOptionDialog(
+            title = stringResource(Res.string.settings_playback_hold_speed),
+            options = listOf(1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f),
+            selected = settings.holdToSpeedValue,
+            label = { speed -> formatPlaybackSpeedLabel(speed) },
+            onSelected = { speed ->
                 PlayerSettingsRepository.setHoldToSpeedValue(speed)
                 showHoldToSpeedValueDialog = false
             },
             onDismiss = { showHoldToSpeedValueDialog = false },
         )
     }
+    if (showSeekStepDialog) {
+        PlaybackOptionDialog(
+            title = stringResource(Res.string.fold_playback_seek_step),
+            options = PrecisionSeekStepsSeconds,
+            selected = settings.precisionSeekStepSeconds,
+            label = { seconds -> stringResource(Res.string.fold_playback_seek_step_value, seconds) },
+            onSelected = { seconds ->
+                PlayerSettingsRepository.setPrecisionSeekStepSeconds(seconds)
+                showSeekStepDialog = false
+            },
+            onDismiss = { showSeekStepDialog = false },
+        )
+    }
+}
+
+/** The per-gesture switches under the master "Touch gestures" switch, which disables them all when off. */
+@Composable
+private fun GestureToggleRows(
+    settings: PlayerSettingsUiState,
+    isTablet: Boolean,
+    onSeekStepClick: () -> Unit,
+    onHoldSpeedClick: () -> Unit,
+) {
+    val toggles = settings.gestureToggles
+    val enabled = settings.touchGesturesEnabled && !settings.externalPlayerEnabled
+    GestureToggleRow(
+        title = Res.string.fold_playback_gesture_seek,
+        description = Res.string.fold_playback_gesture_seek_description,
+        checked = toggles.horizontalSeek,
+        enabled = enabled,
+        isTablet = isTablet,
+        toggled = { toggles.copy(horizontalSeek = it) },
+    )
+    GestureToggleRow(
+        title = Res.string.fold_playback_gesture_brightness,
+        description = Res.string.fold_playback_gesture_brightness_description,
+        checked = toggles.brightness,
+        enabled = enabled,
+        isTablet = isTablet,
+        toggled = { toggles.copy(brightness = it) },
+    )
+    GestureToggleRow(
+        title = Res.string.fold_playback_gesture_volume,
+        description = Res.string.fold_playback_gesture_volume_description,
+        checked = toggles.volume,
+        enabled = enabled,
+        isTablet = isTablet,
+        toggled = { toggles.copy(volume = it) },
+    )
+    GestureToggleRow(
+        title = Res.string.fold_playback_gesture_double_tap,
+        description = Res.string.fold_playback_gesture_double_tap_description,
+        checked = toggles.doubleTapSeek,
+        enabled = enabled,
+        isTablet = isTablet,
+        toggled = { toggles.copy(doubleTapSeek = it) },
+    )
+    if (enabled && toggles.doubleTapSeek) {
+        SettingsGroupDivider(isTablet = isTablet)
+        SettingsNavigationRow(
+            title = stringResource(Res.string.fold_playback_seek_step),
+            description = stringResource(Res.string.fold_playback_seek_step_value, settings.precisionSeekStepSeconds),
+            isTablet = isTablet,
+            onClick = onSeekStepClick,
+        )
+    }
+    GestureToggleRow(
+        title = Res.string.settings_playback_hold_to_speed,
+        description = Res.string.settings_playback_hold_to_speed_description,
+        checked = toggles.holdToSpeed,
+        enabled = enabled,
+        isTablet = isTablet,
+        toggled = { toggles.copy(holdToSpeed = it) },
+    )
+    if (enabled && toggles.holdToSpeed) {
+        SettingsGroupDivider(isTablet = isTablet)
+        SettingsNavigationRow(
+            title = stringResource(Res.string.settings_playback_hold_speed),
+            description = formatPlaybackSpeedLabel(settings.holdToSpeedValue),
+            isTablet = isTablet,
+            onClick = onHoldSpeedClick,
+        )
+    }
+}
+
+@Composable
+private fun GestureToggleRow(
+    title: StringResource,
+    description: StringResource,
+    checked: Boolean,
+    enabled: Boolean,
+    isTablet: Boolean,
+    toggled: (Boolean) -> PlayerGestureToggles,
+) {
+    SettingsGroupDivider(isTablet = isTablet)
+    SettingsSwitchRow(
+        title = stringResource(title),
+        description = stringResource(description),
+        checked = checked,
+        enabled = enabled,
+        isTablet = isTablet,
+        onCheckedChange = { PlayerSettingsRepository.setGestureToggles(toggled(it)) },
+    )
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun HoldToSpeedValueDialog(
-    selectedSpeed: Float,
-    onSpeedSelected: (Float) -> Unit,
+private fun <T> PlaybackOptionDialog(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelected: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val options = listOf(1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
-
     DialogSurface(
         onDismissRequest = onDismiss,
-        title = stringResource(Res.string.settings_playback_hold_speed),
+        title = title,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            options.forEach { speed ->
-                val isSelected = speed == selectedSpeed
+            options.forEach { option ->
                 DialogOption(
-                    text = formatPlaybackSpeedLabel(speed),
-                    selected = isSelected,
-                    onClick = { onSpeedSelected(speed) },
+                    text = label(option),
+                    selected = option == selected,
+                    onClick = { onSelected(option) },
                 )
             }
         }
