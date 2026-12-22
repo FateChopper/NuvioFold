@@ -63,8 +63,8 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
 import nuvio.composeapp.generated.resources.compose_player_languages
 import nuvio.composeapp.generated.resources.compose_player_none
 import nuvio.composeapp.generated.resources.compose_player_style
+import nuvio.composeapp.generated.resources.compose_player_subtitle_delay
 import nuvio.composeapp.generated.resources.compose_player_subtitles
-import nuvio.composeapp.generated.resources.fold_player_delay
 import nuvio.composeapp.generated.resources.settings_playback_option_forced
 import nuvio.composeapp.generated.resources.subtitle_language_unknown
 import org.jetbrains.compose.resources.stringResource
@@ -247,7 +247,7 @@ fun SubtitleModal(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = stringResource(Res.string.fold_player_delay),
+                                    text = stringResource(Res.string.compose_player_subtitle_delay),
                                     color = Color.White,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )

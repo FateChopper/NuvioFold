@@ -1091,10 +1091,10 @@ private fun PipSubtitleFrames() {
     }
 }
 
-/** The mini player's item after backing out of S1E8 at 17 of 48 min (fake source; nothing is played). */
-private fun fixtureMiniPlayerItem() = MiniPlayerItem(
+/** The mini player's item after backing out of S1E8 at 17 of 48 min (fake source; nothing is played), for [profileId]. */
+internal fun fixtureMiniPlayerItem(profileId: Int = ProfileRepository.activeProfileId) = MiniPlayerItem(
     launch = PlayerLaunch(
-        profileId = ProfileRepository.activeProfileId,
+        profileId = profileId,
         title = "The Tabletop Society",
         sourceUrl = "http://127.0.0.1/fixture.mkv",
         poster = fixtures.details(SERIES_ID).poster,

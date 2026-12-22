@@ -35,5 +35,6 @@ internal fun nuvioSafeBottomPadding(extra: Dp = 0.dp): Dp {
 		.calculateBottomPadding()
 	return navigationBarBottom.coerceAtLeast(nuvioPlatformExtraBottomPadding) +
 		LocalNuvioBottomNavigationOverlayPadding.current +
+		com.nuvio.app.foldable.foldMiniPlayerContentInset() +
 		extra
 }

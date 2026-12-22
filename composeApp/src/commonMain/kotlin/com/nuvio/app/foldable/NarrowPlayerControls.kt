@@ -78,9 +78,10 @@ private val ControlSize = 48.dp
 private val TimeLabelsHeight = 16.dp
 
 /**
- * Compact panes at least this tall (392 dp) get the tall layout: the title line (48 dp) above, and the timeline
- * (48 dp), its time labels and the transport row (48 dp) below a 16:9 picture as wide as the widest compact pane
- * (412 dp wide, 232 dp tall), without covering it. A Fold cover or phone split (360 × 640 and up) is tall.
+ * Compact panes at least this tall (392 dp) get the tall layout: the title line (48 dp), the timeline (48 dp), its
+ * time labels and the transport row (48 dp) add up to the space a 16:9 picture as wide as the widest compact pane
+ * (412 dp wide, 232 dp tall) leaves. The picture is centred, so these overlay controls may cover its edges. A Fold
+ * cover or phone split (360 × 640 and up) is tall.
  */
 internal val CompactTallMinHeight = ControlSize * 3 + TimeLabelsHeight + CompactPlayerBelowWidth * 9 / 16
 
@@ -194,8 +195,9 @@ internal fun NarrowPlayerControls(
                         interact(onSubtitleClick),
                     )
                     Row { transport() }
-                    // Back and CC are on screen, so the menu leaves out the same actions.
-                    OverflowMenu(overflow.filterNot { it.onClick === onBack || it.onClick === onSubtitleClick }, interact)
+                    // Back and CC are on screen under these labels, so the menu leaves out the actions it would repeat.
+                    val onScreen = setOf(stringResource(Res.string.compose_player_close), stringResource(Res.string.compose_player_subtitles))
+                    OverflowMenu(overflow.filterNot { it.description in onScreen }, interact)
                 }
             } else {
                 Row(

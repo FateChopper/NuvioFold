@@ -1,19 +1,25 @@
 package com.nuvio.app.foldable
 
 import android.app.Application
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.trakt.TraktAuthRepository
 import com.nuvio.app.features.trakt.TraktAuthStorage
@@ -27,6 +33,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -134,6 +142,62 @@ class TraktKeysCardTest {
         assertEquals(TraktAppKeys("new-client-id", FakeSecret), TraktUserKeys.keys.value)
     }
 
+    @Test
+    fun `the busy cue takes the saved line's place, so the card keeps its height`() {
+        TraktUserKeys.save("fake-client-id", FakeSecret)
+        connectTrakt()
+        compose.setContent { NuvioTheme { TraktKeysCard(Modifier.testTag(CardTag), disconnect::run) } }
+        val savedHeight = cardHeight()
+
+        withHeldRemove {
+            val busyHeight = cardHeight()
+            assertTrue(abs(busyHeight - savedHeight) <= 1, "The card is $busyHeight px busy, $savedHeight px saved")
+            compose.onNodeWithText("Keys saved on this device").assertDoesNotExist()
+        }
+    }
+
+    /** M3's disabled outline is 10 % of `outlineVariant`; while busy, Remove keeps at least a disabled label's 38 %. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w400dp-h800dp-mdpi")
+    fun `the disabled Remove button keeps a visible outline while busy`() {
+        TraktUserKeys.save("fake-client-id", FakeSecret)
+        connectTrakt()
+        var outline = Color.Unspecified
+        compose.setContent {
+            NuvioTheme {
+                outline = MaterialTheme.colorScheme.outlineVariant
+                TraktKeysCard(Modifier, disconnect::run)
+            }
+        }
+
+        withHeldRemove {
+            val button = compose.onNodeWithText("Remove keys").captureToImage().toPixelMap()
+            val middle = button.height / 2
+            val card = button[8, middle]
+            val edge = (0..2).maxOf { x -> contrast(button[x, middle], card) }
+            val strength = edge / contrast(outline, card)
+            assertTrue(strength >= 0.38f - 0.03f, "The disabled outline shows at ${(strength * 100).toInt()} % of the enabled one")
+        }
+    }
+
+    private fun contrast(a: Color, b: Color) = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+
+    /** Runs [check] while Remove keys → Disconnect is held by [disconnect], then lets the removal finish. */
+    private fun withHeldRemove(check: () -> Unit) {
+        compose.onNodeWithText("Remove keys").performClick()
+        compose.onNodeWithText("Disconnect").performClick()
+        try {
+            assertHeldWithBusyCue("Remove keys")
+            check()
+        } finally {
+            disconnect.release.complete(Unit)
+            compose.waitUntil(5_000) { TraktUserKeys.keys.value == null }
+        }
+    }
+
+    private fun cardHeight() = compose.onNodeWithTag(CardTag).fetchSemanticsNode().size.height
+
     /** Stands in for the Trakt disconnect: records the client id it sees, then waits for [release]. */
     private class HeldDisconnect {
         val release = CompletableDeferred<Unit>()
@@ -197,5 +261,6 @@ class TraktKeysCardTest {
     private companion object {
         const val FakeSecret = "fake-client-secret"
         const val ProfileId = 1
+        const val CardTag = "trakt-keys-card"
     }
 }

@@ -134,4 +134,46 @@ class MiniPlayerSessionTest {
 
         assertNull(MiniPlayerSession.item.value)
     }
+
+    @Test
+    fun activeProfileChangeDismissesACardOfAnotherProfile() {
+        MiniPlayerSession.show(MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null))
+
+        MiniPlayerSession.onActiveProfile(2)
+
+        assertNull(MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun activeProfileOfTheCardKeepsIt() {
+        val item = MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null)
+        MiniPlayerSession.show(item)
+
+        MiniPlayerSession.onActiveProfile(1)
+
+        assertEquals(item, MiniPlayerSession.item.value)
+    }
+
+    /** The profile switched while the player was still closing from the user's back. */
+    @Test
+    fun activeProfileChangeDropsAPendingBackOfAnotherProfile() {
+        val launchId = PlayerLaunchStore.put(launch)
+
+        MiniPlayerSession.markUserBack(launchId)
+        MiniPlayerSession.onActiveProfile(2)
+        MiniPlayerSession.onPlayerExit(launchId) { progress(positionMs = 200_000L, durationMs = 600_000L) }
+
+        assertNull(MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun activeProfileOfAPendingBackKeepsIt() {
+        val launchId = PlayerLaunchStore.put(launch)
+
+        MiniPlayerSession.markUserBack(launchId)
+        MiniPlayerSession.onActiveProfile(1)
+        MiniPlayerSession.onPlayerExit(launchId) { progress(positionMs = 200_000L, durationMs = 600_000L) }
+
+        assertNotNull(MiniPlayerSession.item.value)
+    }
 }

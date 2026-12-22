@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fold_player_speed_label">Speed %1$s</string>
-    <string name="fold_player_delay">Delay</string>
     <string name="fold_sleep_timer">Sleep timer</string>
     <string name="fold_sleep_off">Off</string>
     <string name="fold_sleep_minutes">%1$d min</string>

@@ -10,12 +10,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -25,13 +31,22 @@ import androidx.window.layout.FoldingFeature.Orientation
 import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.startup.AppInitializer
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.App
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.player.PlayerLaunch
+import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.profiles.ProfileStorage
+import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
+import com.nuvio.app.foldable.screens.FoldDevice
+import com.nuvio.app.foldable.screens.FoldWindow
+import com.russhwolf.settings.SettingsInitializer
 import com.nuvio.app.navigation.PlayerRoute
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.math.abs
 import kotlin.test.AfterTest
@@ -51,7 +66,10 @@ class FoldMiniPlayerTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @AfterTest
-    fun clearSession() = MiniPlayerSession.dismiss()
+    fun clearSession() {
+        MiniPlayerSession.dismiss()
+        ProfileRepository.clearInMemory()
+    }
 
     @Test
     @Config(qualifiers = "w840dp-h900dp-mdpi")
@@ -161,6 +179,30 @@ class FoldMiniPlayerTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the card eases to a new bottom bar height instead of jumping`() {
+        MiniPlayerSession.show(Item)
+        var bar by mutableStateOf(72.dp)
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize()) { FoldMiniPlayerHost(hidden = false, onRestore = {}, bottomBarHeight = bar) }
+            }
+        }
+        compose.waitForIdle()
+        val cardBottom = { compose.onNodeWithTag(FoldMiniPlayerTag).getUnclippedBoundsInRoot().bottom.value }
+        assertNear(800f - 72f - FoldMiniPlayerGap.value, cardBottom(), "card bottom over the expanded bar")
+
+        compose.mainClock.autoAdvance = false
+        bar = 56.dp // the bar collapses on scroll
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(100L)
+        val midway = cardBottom()
+        assertTrue(midway > 800f - 72f - FoldMiniPlayerGap.value + 1f && midway < 800f - 56f - FoldMiniPlayerGap.value - 1f, "midway at $midway")
+        compose.mainClock.advanceTimeBy(350L) // the motion budget
+        assertNear(800f - 56f - FoldMiniPlayerGap.value, cardBottom(), "card bottom over the collapsed bar")
+    }
+
+    @Test
     fun `the bottom padding is the bar or the safe inset, whichever is taller, plus the gap`() {
         assertEquals(FoldMiniPlayerGap, foldMiniPlayerBottomPadding(bottomBarHeight = 0.dp, safeBottomInset = 0.dp))
         assertEquals(24.dp + FoldMiniPlayerGap, foldMiniPlayerBottomPadding(bottomBarHeight = 0.dp, safeBottomInset = 24.dp))
@@ -182,6 +224,61 @@ class FoldMiniPlayerTest {
         barShown = false
         compose.waitForIdle()
         assertEquals(0.dp, height.value)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the content inset is the card's height plus the gap while it shows, and 0 dp without it`() {
+        var inset = (-1).dp
+        var hidden by mutableStateOf(false)
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                inset = foldMiniPlayerContentInset()
+                Box(Modifier.fillMaxSize()) { FoldMiniPlayerHost(hidden = hidden, onRestore = {}) }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(0.dp, inset, "no card")
+
+        MiniPlayerSession.show(Item)
+        compose.waitForIdle()
+        val card = compose.onNodeWithTag(FoldMiniPlayerTag).getUnclippedBoundsInRoot()
+        assertNear(card.height.value + FoldMiniPlayerGap.value, inset.value, "inset with the card")
+
+        hidden = true
+        compose.waitForIdle()
+        assertEquals(0.dp, inset, "card hidden on a playback route")
+        hidden = false
+        MiniPlayerSession.dismiss()
+        compose.waitForIdle()
+        assertEquals(0.dp, inset, "card dismissed")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `switching to another profile dismisses the card, and the same profile keeps it`() {
+        AppInitializer.getInstance(compose.activity).initializeComponent(SettingsInitializer::class.java)
+        ProfileStorage.initialize(compose.activity)
+        selectCachedProfile(1)
+        MiniPlayerSession.show(Item) // profile 1
+        compose.setContent {
+            NuvioTheme(darkTheme = true) { Box(Modifier.fillMaxSize()) { FoldMiniPlayerHost(hidden = false, onRestore = {}) } }
+        }
+        compose.waitForIdle()
+        assertEquals(Item, MiniPlayerSession.item.value, "profile 1 keeps its own card")
+
+        selectCachedProfile(2)
+        compose.waitForIdle()
+        assertNull(MiniPlayerSession.item.value, "profile 2 must not see profile 1's card")
+        compose.onNodeWithContentDescription(RESUME).assertDoesNotExist()
+    }
+
+    /** Puts the cached profiles 1 and 2 in [ProfileRepository.state] with [active] selected, as a cold start reads them. */
+    private fun selectCachedProfile(active: Int) {
+        ProfileStorage.savePayload(
+            """{"userId":"mini","activeProfileIndex":$active,"profiles":[{"profile_index":1,"name":"A"},{"profile_index":2,"name":"B"}]}""",
+        )
+        ProfileRepository.loadCachedProfiles()
     }
 
     private fun showHost(bottomBarHeight: Dp): DpRect {
@@ -243,20 +340,87 @@ class FoldMiniPlayerTest {
         const val CARD = "mini-player"
         const val RESUME = "Resume"
         const val CLOSE = "Close"
-        val Item = MiniPlayerItem(
-            launch = PlayerLaunch(
-                profileId = 1,
-                title = "The Tabletop Society",
-                sourceUrl = "https://example.invalid/video.mkv",
-                streamTitle = "1080p",
-                providerName = "Example",
-                parentMetaId = "tt0000001",
-                parentMetaType = "series",
-                seasonNumber = 1,
-                episodeNumber = 8,
-            ),
-            positionMs = 17 * 60_000L,
-            durationMs = 48 * 60_000L,
-        )
+    }
+}
+
+/** S1E8 of a series, left at 17 of 48 min, for profile 1. */
+private val Item = MiniPlayerItem(
+    launch = PlayerLaunch(
+        profileId = 1,
+        title = "The Tabletop Society",
+        sourceUrl = "https://example.invalid/video.mkv",
+        streamTitle = "1080p",
+        providerName = "Example",
+        parentMetaId = "tt0000001",
+        parentMetaType = "series",
+        seasonNumber = 1,
+        episodeNumber = 8,
+    ),
+    positionMs = 17 * 60_000L,
+    durationMs = 48 * 60_000L,
+)
+
+/**
+ * The app's Settings with the card showing, scrolled to the end: every list beside the card ends its last row at or
+ * above the card's top. At 2x density, like the screen matrix, through the same app shell.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [32], application = Application::class)
+class FoldMiniPlayerContentInsetTest {
+    @get:Rule
+    val publisher = WindowLayoutInfoPublisherRule()
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    @AfterTest
+    fun clearSession() = MiniPlayerSession.dismiss()
+
+    @Test
+    fun `on the cover, Settings scrolls its last row clear of the card above the bottom bar`() =
+        assertSettingsEndClearOfCard(FoldDevice.FoldCover)
+
+    /** Rail windows lay Settings out as two panes whose list pads 40 dp + the bar, not nuvioSafeBottomPadding. */
+    @Test
+    fun `at 640 x 360 with the rail, Settings scrolls its last row clear of the card`() =
+        assertSettingsEndClearOfCard(FoldDevice.PhoneLandscape)
+
+    private fun assertSettingsEndClearOfCard(device: FoldDevice) = FoldWindow(compose, publisher, device).use { window ->
+        AndroidAppUpdaterPlatform.initialize(RuntimeEnvironment.getApplication())
+        MiniPlayerSession.show(Item.copy(launch = Item.launch.copy(profileId = ProfileRepository.activeProfileId)))
+        window.show { App(bypassAppGate = true) }
+        window.advance(SETTLE_MS)
+        window.tap("Profile")
+        window.advance(SETTLE_MS)
+
+        val card = compose.onNodeWithTag(FoldMiniPlayerTag).fetchSemanticsNode().boundsInRoot
+        val besideCard = { list: SemanticsNode -> list.boundsInRoot.left < card.right && list.boundsInRoot.right > card.left }
+        val lists = compose.onAllNodes(VerticalList).fetchSemanticsNodes().withIndex().filter { besideCard(it.value) }
+        assertTrue(lists.isNotEmpty(), "no list beside the card at $card")
+        lists.forEach { (index, _) ->
+            repeat(MAX_SCROLLS) {
+                compose.onAllNodes(VerticalList)[index].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+                window.advance(SCROLL_SETTLE_MS)
+            }
+        }
+        compose.onAllNodes(VerticalList).fetchSemanticsNodes().filter(besideCard)
+            .forEach { list ->
+                val lastRow = list.descendants().filter { SemanticsProperties.Text in it.config }.maxBy { it.boundsInRoot.bottom }
+                assertTrue(
+                    lastRow.boundsInRoot.bottom <= card.top + 1f,
+                    "on $device the last row \"${lastRow.config[SemanticsProperties.Text].joinToString()}\" ends at " +
+                        "${lastRow.boundsInRoot.bottom} px, under the card's top at ${card.top} px",
+                )
+            }
+    }
+
+    private fun SemanticsNode.descendants(): List<SemanticsNode> = children.flatMap { listOf(it) + it.descendants() }
+
+    private companion object {
+        val VerticalList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+            SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)
+        const val SETTLE_MS = 2_000L
+        const val SCROLL_SETTLE_MS = 500L
+        const val MAX_SCROLLS = 10
     }
 }

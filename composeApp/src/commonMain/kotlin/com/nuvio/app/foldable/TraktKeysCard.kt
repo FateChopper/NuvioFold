@@ -1,5 +1,6 @@
 package com.nuvio.app.foldable
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,22 +101,20 @@ internal fun TraktKeysCard(modifier: Modifier, disconnectAndAwait: suspend () ->
     NuvioSurfaceCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.fold_trakt_keys_title), style = MaterialTheme.typography.titleMedium)
-            if (disconnecting) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NuvioLoadingIndicator(size = 16.dp)
-                    Text(stringResource(Res.string.fold_trakt_keys_disconnecting), color = tokens.colors.textMuted)
-                }
-            }
             if (keys != null) {
-                Text(stringResource(Res.string.fold_trakt_keys_saved), color = tokens.colors.textMuted)
+                // In the saved line's place, so the card keeps its height.
+                if (disconnecting) DisconnectingCue() else Text(stringResource(Res.string.fold_trakt_keys_saved), color = tokens.colors.textMuted)
                 OutlinedButton(
                     onClick = { disconnectFirst { TraktUserKeys.clear() } },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    // M3 fades a disabled outline to 10 %, which vanishes on the card; keep a disabled label's 38 %.
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (busy) 0.38f else 1f)),
                 ) {
                     Text(stringResource(Res.string.fold_trakt_keys_remove))
                 }
             } else {
+                if (disconnecting) DisconnectingCue()
                 Text(stringResource(Res.string.fold_trakt_keys_redirect), color = tokens.colors.textMuted)
                 SelectionContainer {
                     Text(TraktConfig.REDIRECT_URI, fontFamily = FontFamily.Monospace)
@@ -178,6 +177,14 @@ internal fun TraktKeysCard(modifier: Modifier, disconnectAndAwait: suspend () ->
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DisconnectingCue() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NuvioLoadingIndicator(size = 16.dp)
+        Text(stringResource(Res.string.fold_trakt_keys_disconnecting), color = MaterialTheme.nuvio.colors.textMuted)
     }
 }
 

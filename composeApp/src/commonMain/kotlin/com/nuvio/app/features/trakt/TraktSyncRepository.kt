@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -169,6 +170,8 @@ internal object TraktSyncRepository : TrackingProfileStore {
             _state.value = TraktSyncState(hasLoaded = true)
         }
     }
+
+    fun clearSyncError() = _state.update { it.copy(errorMessage = null, failedAtEpochMs = null) }
 
     internal suspend fun commit(receipt: TraktMutationReceipt) {
         awaitLoaded()
