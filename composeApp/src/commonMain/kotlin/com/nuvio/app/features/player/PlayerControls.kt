@@ -87,6 +87,10 @@ import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.gradientMask
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.features.streams.StreamBadge
+import com.nuvio.app.foldable.NarrowPlayerControls
+import com.nuvio.app.foldable.PlayerWindowClass
+import com.nuvio.app.foldable.currentPlayerWindowClass
+import com.nuvio.app.foldable.playerTopBarActions
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
@@ -148,6 +152,40 @@ internal fun PlayerControlsShell(
     modalOpen: Boolean = false,
 ) {
     val scrub = rememberScrubTracking(onScrubChange, onScrubFinished)
+    val windowClass = currentPlayerWindowClass()
+    if (windowClass != PlayerWindowClass.Full) {
+        if (!showPlaybackControls) return
+        NarrowPlayerControls(
+            windowClass = windowClass,
+            title = title,
+            playbackSnapshot = playbackSnapshot,
+            displayedPositionMs = displayedPositionMs,
+            chapters = chapters,
+            scrub = scrub,
+            onTogglePlayback = onTogglePlayback,
+            onSeekBack = onSeekBack,
+            onSeekForward = onSeekForward,
+            onInteraction = onInteraction,
+            overflow = playerControlActions(
+                playbackSnapshot = playbackSnapshot,
+                resizeMode = resizeMode,
+                onSubtitleClick = onSubtitleClick,
+                onAudioClick = onAudioClick,
+                onSourcesClick = onSourcesClick,
+                onEpisodesClick = onEpisodesClick,
+                onChaptersClick = onChaptersClick,
+                onNextEpisodeClick = onNextEpisodeClick,
+                onSpeedClick = onSpeedClick,
+                onResizeModeClick = onResizeModeClick,
+                onVideoSettingsClick = onVideoSettingsClick,
+                onOpenInExternalPlayer = onOpenInExternalPlayer,
+                onStreamInfoClick = onStreamInfoClick,
+                onSubmitIntroClick = onSubmitIntroClick,
+            ) + playerTopBarActions(onSleepTimerClick, onPartyClick, onSwitchEngineClick, onLockToggle, onBack),
+            modifier = modifier,
+        )
+        return
+    }
     if (foldLayout) {
         FoldControls(
             title = title,

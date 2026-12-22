@@ -19,7 +19,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
@@ -31,7 +31,6 @@ import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.foldable.ProvideFoldPosture
-import com.nuvio.app.foldable.ScrollEndFadeLength
 import com.nuvio.app.foldable.ScrollEndFadeTag
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -53,38 +52,60 @@ class LibraryChipRowTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `overflowing rows fade at rest, and scrolled to the end they stop a peek before the row end`() {
-        val rowEnd = 200.dp
-        showControls(width = rowEnd)
+    fun `chips go on the first line while they fit, and at least one always does`() {
+        assertEquals(3, libraryChipsOnFirstLine(listOf(100, 100, 100), gap = 8, width = 316))
+        assertEquals(2, libraryChipsOnFirstLine(listOf(100, 100, 100), gap = 8, width = 315))
+        assertEquals(1, libraryChipsOnFirstLine(listOf(300, 100), gap = 8, width = 300))
+        assertEquals(0, libraryChipsOnFirstLine(emptyList(), gap = 8, width = 300))
+    }
 
-        compose.onAllNodes(fading).assertCountEquals(2)
-        repeat(2) {
-            compose.onAllNodes(fading)[0]
-                .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(10_000f, 0f) }
-        }
+    /** The cover (360 dp less the screen's 16 dp sides) and the inner flat (840 dp less the 88 dp rail and sides). */
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-mdpi")
+    fun `on the cover and the inner flat every chip is whole, evenly spaced and nothing fades`() {
+        var width by mutableStateOf(328.dp)
+        showControls { Box(Modifier.width(width)) { Controls() } }
 
-        compose.onAllNodes(fading).assertCountEquals(0)
-        listOf("Recently Added", "Watched: All").forEach { lastChip ->
-            val chipEnd = compose.onNodeWithText(lastChip).getBoundsInRoot().right
-            assertTrue(chipEnd <= rowEnd - 16.dp, "$lastChip ends at $chipEnd, row at $rowEnd")
+        listOf(328.dp, 720.dp).forEach { rowWidth ->
+            width = rowWidth
+            compose.waitForIdle()
+            assertWholeAndEven(rowStart = 0.dp, rowEnd = rowWidth)
         }
     }
 
     @Test
-    @Config(qualifiers = "w900dp-h800dp")
-    fun `chips that fit get no fade`() {
-        showControls(width = 900.dp)
+    @Config(qualifiers = "w900dp-h900dp-mdpi")
+    fun `the filter row fills the width when its chips fit on one line`() {
+        showControls { Box(Modifier.width(720.dp)) { Controls() } }
 
-        compose.onAllNodesWithTag(ScrollEndFadeTag).assertCountEquals(2)
+        assertEquals(720.dp, compose.onNodeWithText("Watched: All").getBoundsInRoot().right)
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-mdpi")
+    fun `only a second line that still overflows scrolls, with the fade, and the first line stays whole`() {
+        val rowEnd = 160.dp
+        showControls { Box(Modifier.width(rowEnd)) { Controls() } }
+
+        compose.onAllNodes(fading).assertCountEquals(2)
+        listOf("Saved", "Genre: All").forEach { firstLine ->
+            // The scrolling line composes every chip again and places only its own.
+            val chip = compose.onAllNodesWithText(firstLine).fetchSemanticsNodes().single { it.layoutInfo.isPlaced }
+            assertTrue(chip.boundsInRoot.left >= 0f && chip.boundsInRoot.right <= rowEnd.value, "$firstLine is cut")
+        }
+        repeat(2) {
+            compose.onAllNodes(fading)[0]
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(10_000f, 0f) }
+        }
         compose.onAllNodes(fading).assertCountEquals(0)
     }
 
     /** The Z Fold inner screen in book (hinge at x = 420 dp, 1x density), with the controls after the 88 dp rail. */
     @Test
     @Config(qualifiers = "w840dp-h900dp-mdpi")
-    fun `in book no chip at rest crosses the start of the end fade`() {
+    fun `in book every chip is whole and evenly spaced before the hinge, and nothing fades`() {
         var start by mutableStateOf(0.dp)
-        compose.setContent {
+        showControls {
             ProvideFoldPosture {
                 Box(Modifier.padding(start = start)) { Controls() }
             }
@@ -92,20 +113,26 @@ class LibraryChipRowTest {
         val hinge = FoldingFeature(compose.activity, state = State.HALF_OPENED, orientation = Orientation.VERTICAL)
         publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
 
-        // 104 dp is the rail plus the Library screen's padding; the steps around it move every chip across the fade.
+        // 104 dp is the rail plus the Library screen's padding; the steps around it change where the chips wrap.
         (96..168 step 8).map { it.dp }.forEach { inset ->
             start = inset
             compose.waitForIdle()
-            val rows = compose.onAllNodesWithTag(ScrollEndFadeTag).fetchSemanticsNodes()
-            assertEquals(2, rows.size)
-            assertTrue(rows.all { it.boundsInRoot.right <= 420f }, "The rows stay before the hinge")
-            compose.onAllNodes(fading).assertCountEquals(2)
-            val chips = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
-            rows.forEach { row ->
-                val bandStart = row.boundsInRoot.right - ScrollEndFadeLength.value
-                val cut = chips.filter { it.top >= row.boundsInRoot.top && it.bottom <= row.boundsInRoot.bottom }
-                    .filter { it.left < bandStart && it.right > bandStart }
-                assertTrue(cut.isEmpty(), "At start $inset, chips $cut cross the fade start $bandStart")
+            assertWholeAndEven(rowStart = inset, rowEnd = 420.dp)
+        }
+    }
+
+    /** Every chip lies inside the row, consecutive chips on a line are 8 dp apart, and no row fades. */
+    private fun assertWholeAndEven(rowStart: Dp, rowEnd: Dp) {
+        compose.onAllNodes(fading).assertCountEquals(0)
+        val chips = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(6, chips.size)
+        chips.forEach { chip ->
+            val inside = chip.left >= rowStart.value && chip.right <= rowEnd.value
+            assertTrue(inside, "In $rowStart–$rowEnd, $chip is cut")
+        }
+        chips.groupBy { it.top }.values.forEach { line ->
+            line.sortedBy { it.left }.zipWithNext { before, after ->
+                assertEquals(8f, after.left - before.right, absoluteTolerance = 1f, message = "Gap in $line")
             }
         }
     }
@@ -116,11 +143,7 @@ class LibraryChipRowTest {
         range != null && range.value() < range.maxValue()
     }
 
-    private fun showControls(width: Dp) {
-        compose.setContent {
-            Box(Modifier.width(width)) { Controls() }
-        }
-    }
+    private fun showControls(content: @Composable () -> Unit) = compose.setContent(content)
 
     @Composable
     private fun Controls() {

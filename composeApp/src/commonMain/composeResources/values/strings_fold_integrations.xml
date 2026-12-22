@@ -9,4 +9,15 @@
     <string name="fold_integration_tmdb_add_key">Add your own TMDB API key to turn on metadata enrichment</string>
     <string name="fold_integration_source_on_device">Using %1$s (on this device)</string>
     <string name="fold_integration_source_guest">Saved on this device</string>
+    <string name="fold_trakt_keys_title">Your Trakt app keys</string>
+    <string name="fold_trakt_keys_redirect">Create an app on Trakt with this redirect URI, then enter its keys here:</string>
+    <string name="fold_trakt_keys_help">The keys stay on this device. A free Trakt account allows one connected app.</string>
+    <string name="fold_trakt_keys_client_id">Client ID</string>
+    <string name="fold_trakt_keys_client_secret">Client Secret</string>
+    <string name="fold_trakt_keys_save">Save keys</string>
+    <string name="fold_trakt_keys_saved">Keys saved on this device</string>
+    <string name="fold_trakt_keys_remove">Remove keys</string>
+    <string name="fold_trakt_keys_save_failed">Couldn't save the keys on this device</string>
+    <string name="fold_trakt_keys_disconnect_title">Disconnect Trakt?</string>
+    <string name="fold_trakt_keys_disconnect_message">Changing the app keys disconnects Trakt. Connect again afterwards.</string>
 </resources>

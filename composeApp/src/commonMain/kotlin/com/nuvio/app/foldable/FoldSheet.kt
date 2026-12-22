@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 import com.nuvio.app.core.ui.FoldPosture
 import com.nuvio.app.core.ui.LocalFoldPosture
@@ -72,12 +73,17 @@ internal fun Modifier.foldSheetPane(): Modifier {
     }
 }
 
+/** The properties for a dialog placed by [foldDialogPane]: bent, its window fills the screen so the pane can place it. */
+@Composable
+@ReadOnlyComposable
+internal fun foldDialogProperties(): DialogProperties =
+    DialogProperties(usePlatformDefaultWidth = LocalFoldPosture.current?.isHalfOpened != true)
+
 /**
  * Places a dialog's box in one pane while the fold is bent, [HingeClearance] clear of the hinge and of the screen
  * edges: the end pane in book posture (as [foldSheetPane]), the top pane in tabletop. Pass it as `DialogSurface`'s
- * `windowModifier` with `DialogProperties(usePlatformDefaultWidth = false)`. The box then reports the whole window, so
- * the window grows to the screen, and a tap outside the placed box calls [onDismissRequest] as a tap outside a
- * dialog does. No-op when flat.
+ * `windowModifier` with [foldDialogProperties]. The box then reports the whole window, so the window grows to the
+ * screen, and a tap outside the placed box calls [onDismissRequest] as a tap outside a dialog does. No-op when flat.
  *
  * The hinge is in the activity's coordinates, which this takes to start at the screen origin (the app draws full
  * screen); it is moved into the dialog window's coordinates by the window's position on screen.
@@ -87,9 +93,10 @@ internal fun Modifier.foldDialogPane(onDismissRequest: () -> Unit): Modifier {
     val posture = LocalFoldPosture.current?.takeIf { it.isHalfOpened } ?: return this
     val dismiss by rememberUpdatedState(onDismissRequest)
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var box by remember { mutableStateOf(Rect.Zero) }
+    // Written by layout, read only by the tap handler: a plain holder, so layout passes write no snapshot state.
+    val box = remember { PlacedBox() }
     return onPlaced { origin = it.positionOnScreen() }
-        .pointerInput(Unit) { detectTapGestures { if (it !in box) dismiss() } }
+        .pointerInput(Unit) { detectTapGestures { if (it !in box.bounds) dismiss() } }
         .layout { measurable, constraints ->
             if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
                 val placeable = measurable.measure(constraints)
@@ -110,7 +117,11 @@ internal fun Modifier.foldDialogPane(onDismissRequest: () -> Unit): Modifier {
             )
             val x = (pane.left + (pane.width - placeable.width) / 2).roundToInt()
             val y = (pane.top + (pane.height - placeable.height) / 2).roundToInt()
-            box = Rect(x.toFloat(), y.toFloat(), (x + placeable.width).toFloat(), (y + placeable.height).toFloat())
+            box.bounds = Rect(x.toFloat(), y.toFloat(), (x + placeable.width).toFloat(), (y + placeable.height).toFloat())
             layout(width, height) { placeable.place(x, y) }
         }
+}
+
+private class PlacedBox {
+    var bounds = Rect.Zero
 }

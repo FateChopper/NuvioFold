@@ -30,11 +30,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import com.nuvio.app.features.streams.redactedForLogs
 import com.nuvio.app.features.usenet.UsenetPlayback
+import com.nuvio.app.foldable.subtitleWindowScale
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -1471,7 +1474,7 @@ private fun ExoPlayerSurface(
                 }
             },
         )
-        StyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle)
+        StyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx))
     }
 }
 
@@ -1949,7 +1952,15 @@ private fun LibmpvPlayerSurface(
         }
     }
 
-    Box(modifier = modifier) {
+    val isInPip = rememberIsInPictureInPicture()
+    var playerSizeOutsidePip by remember { mutableStateOf(IntSize.Zero) }
+    Box(
+        modifier = modifier.onSizeChanged { size ->
+            val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+                context.findActivity()?.isInPictureInPictureMode == true
+            if (!inPip && size.width > 0 && size.height > 0) playerSizeOutsidePip = size
+        },
+    ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { viewContext ->
@@ -1980,7 +1991,17 @@ private fun LibmpvPlayerSurface(
                 view.releaseMpv()
             },
         )
-        playerViewRef?.let { view -> StyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle) }
+        val pipWindow = LocalWindowInfo.current.containerSize
+        // The PiP window has the video's aspect ratio, so outside PiP the video filled the player at that ratio.
+        val pipVideoHeightPx = if (isInPip && pipWindow.width > 0) {
+            val (width, height) = playerSizeOutsidePip
+            minOf(height, width * pipWindow.height / pipWindow.width).toFloat()
+        } else {
+            null
+        }
+        playerViewRef?.let { view ->
+            StyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx))
+        }
     }
 }
 
@@ -3117,6 +3138,13 @@ private fun PlayerView.releaseLibassOverlay() {
 }
 
 private const val PIP_FALLBACK_SUBTITLE_SCALE = 0.4f
+
+/** The styled overlay's [subtitleWindowScale] in PiP, for a video [pipVideoHeightPx] tall outside it; 1 if null. */
+@Composable
+private fun pipSubtitleScale(pipVideoHeightPx: Float?): Float {
+    val window = LocalWindowInfo.current.containerSize
+    return if (pipVideoHeightPx == null) 1f else subtitleWindowScale(window.height.toFloat(), pipVideoHeightPx)
+}
 
 /** Height of a fitted video inside [viewSize], or null if either size is unknown. */
 private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Float? {

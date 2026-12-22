@@ -66,6 +66,7 @@ class IntegrationAvailabilityTest {
     }
 
     @Test
+    @Config(qualifiers = TallWindow) // the Trakt keys card (r012) pushes the later cards below a phone screen
     fun `trakt and simkl explain they are unavailable instead of offering connect`() {
         compose.setContent {
             NuvioTheme {
@@ -103,6 +104,7 @@ class IntegrationAvailabilityTest {
     }
 
     @Test
+    @Config(qualifiers = TallWindow) // the Trakt keys card (r012) pushes the later cards below a phone screen
     fun `the data source note follows a server switch while the page is shown`() {
         val context = RuntimeEnvironment.getApplication()
         AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
@@ -146,6 +148,7 @@ class IntegrationAvailabilityTest {
 
     private companion object {
         const val GUEST_NOTE = "Saved on this device"
+        const val TallWindow = "w411dp-h1600dp"
     }
 
     private fun clearMdbListStorage() {

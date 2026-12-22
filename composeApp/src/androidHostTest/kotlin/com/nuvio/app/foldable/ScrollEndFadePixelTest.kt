@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -45,6 +47,22 @@ class ScrollEndFadePixelTest {
                 // Content covers x 0–100; the background shows through x 100–200 at every height.
                 Column(Modifier.size(200.dp).fadingVerticalScroll()) {
                     repeat(10) { Box(Modifier.size(width = 100.dp, height = 40.dp).background(Content)) }
+                }
+            }
+        }
+
+        // The fade band is y 168–200.
+        assertFade(background = 150 to 192, faded = 50 to 184, unfaded = 50 to 100)
+    }
+
+    @Test
+    fun `a lazy list fade blends the content toward the background and leaves the background unchanged`() {
+        compose.setContent {
+            Box(Modifier.size(200.dp).background(Background)) {
+                // Content covers x 0–100; the background shows through x 100–200 at every height.
+                val state = rememberLazyListState()
+                LazyColumn(Modifier.size(200.dp).fadeLazyListEnd(state), state) {
+                    items(10) { Box(Modifier.size(width = 100.dp, height = 40.dp).background(Content)) }
                 }
             }
         }

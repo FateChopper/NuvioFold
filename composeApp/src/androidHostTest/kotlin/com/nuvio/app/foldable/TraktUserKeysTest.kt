@@ -67,6 +67,18 @@ class TraktUserKeysTest {
     }
 
     @Test
+    fun `keys read before initialize come from the storage once it is initialized`() {
+        val payload = SealingCipher.encrypt("""{"clientId":"id","clientSecret":"secret"}""")
+        stored.edit().putString(PAYLOAD, payload).commit()
+        assertEquals(TraktConfig.CLIENT_ID, TraktCredentials.clientId)
+
+        TraktUserKeyStorage.initialize(context, SealingCipher)
+
+        assertEquals("id", TraktCredentials.clientId)
+        assertEquals("secret", TraktCredentials.clientSecret)
+    }
+
+    @Test
     fun `toString never prints the keys`() {
         val text = TraktAppKeys("my-client-id", "my-client-secret").toString()
 
@@ -93,6 +105,7 @@ class TraktUserKeysTest {
         TraktUserKeyStorage.initialize(context, FailingCipher)
 
         TraktUserKeys.save("id", "secret")
+        assertNull(TraktUserKeys.keys.value, "Keys that were not stored are not used")
         stored.edit().putString(PAYLOAD, "sealed:x").commit()
 
         assertNull(TraktUserKeyStorage.load())

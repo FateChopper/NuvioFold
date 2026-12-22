@@ -25,6 +25,7 @@ internal actual object TraktUserKeyStorage {
     fun initialize(context: Context, cipher: PayloadCipher = KeystorePayloadCipher) {
         preferences = context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
         this.cipher = cipher
+        TraktUserKeys.reload()
     }
 
     actual fun load(): String? {

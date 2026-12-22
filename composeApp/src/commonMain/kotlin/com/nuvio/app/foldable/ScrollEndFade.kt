@@ -2,9 +2,11 @@ package com.nuvio.app.foldable
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -15,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -33,12 +34,25 @@ internal val ScrollEndFadeLength = 32.dp
 internal fun Modifier.fadeScrollEnd(
     state: ScrollState,
     orientation: Orientation = Orientation.Horizontal,
+): Modifier = fadeEnd({ orientation }) { state.canScrollForward }
+
+/** The end fade of [fadeScrollEnd] for a lazy list: fades the last [ScrollEndFadeLength] while more items follow. */
+internal fun Modifier.fadeLazyListEnd(state: LazyListState): Modifier = fadeEnd(
+    // A list never changes its axis; not observing `layoutInfo` keeps scrolling from rebuilding the fade.
+    orientation = { Snapshot.withoutReadObservation { state.layoutInfo.orientation } },
+    canScrollForward = { state.canScrollForward },
+)
+
+/** [orientation] is read when the fade is built, [canScrollForward] in the layer and draw phases. */
+private fun Modifier.fadeEnd(
+    orientation: () -> Orientation,
+    canScrollForward: () -> Boolean,
 ): Modifier = testTag(ScrollEndFadeTag)
     .graphicsLayer {
-        compositingStrategy = if (state.canScrollForward) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        compositingStrategy = if (canScrollForward()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
     }
     .drawWithCache {
-        val horizontal = orientation == Orientation.Horizontal
+        val horizontal = orientation() == Orientation.Horizontal
         val extent = if (horizontal) size.width else size.height
         val length = ScrollEndFadeLength.toPx().coerceAtMost(extent)
         // The faded band runs from `start` (opaque) to `start + length` (transparent) along the scroll axis.
@@ -54,7 +68,7 @@ internal fun Modifier.fadeScrollEnd(
         val bandSize = if (horizontal) Size(length, size.height) else Size(size.width, length)
         onDrawWithContent {
             drawContent()
-            if (state.canScrollForward) drawRect(fade, topLeft = topLeft, size = bandSize, blendMode = BlendMode.DstIn)
+            if (canScrollForward()) drawRect(fade, topLeft = topLeft, size = bandSize, blendMode = BlendMode.DstIn)
         }
     }
 
@@ -62,18 +76,3 @@ internal fun Modifier.fadeScrollEnd(
 @Composable
 internal fun Modifier.fadingVerticalScroll(state: ScrollState = rememberScrollState()): Modifier =
     fadeScrollEnd(state, Orientation.Vertical).verticalScroll(state)
-
-/**
- * Start offsets for items of [widths] px, [spacing] px apart, in a row of [viewport] px that scrolls with
- * [fadeScrollEnd]. When the row overflows, the item that would cross the start of the fade band at rest starts at
- * the band instead, so each item at rest is either whole before the band or fading out inside it.
- */
-internal fun Density.scrollEndFadeItemStarts(widths: List<Int>, spacing: Int, viewport: Int): List<Int> {
-    val overflows = widths.sum() + spacing * (widths.size - 1) > viewport
-    val bandStart = viewport - ScrollEndFadeLength.roundToPx()
-    var x = 0
-    return widths.mapIndexed { index, width ->
-        if (overflows && index > 0 && x < bandStart && x + width > bandStart) x = bandStart
-        x.also { x += width + spacing }
-    }
-}
