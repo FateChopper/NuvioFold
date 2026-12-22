@@ -26,6 +26,9 @@ actual object PlayerSettingsStorage {
     private const val showParentalGuideKey = "show_parental_guide"
     private const val resizeModeKey = "resize_mode"
     private const val foldPlaybackMemoryKey = "fold_playback_memory"
+    // Not in syncKeys and not profile-scoped, but NSUserDefaults is in the device's iCloud and Finder backups (unlike
+    // Android, where allowBackup="false" keeps it out), so a restored iPhone keeps the sizes.
+    private const val subtitleSizeByClassKey = "subtitle_size_by_class"
     private const val holdToSpeedEnabledKey = "hold_to_speed_enabled"
     private const val holdToSpeedValueKey = "hold_to_speed_value"
     private const val touchGesturesEnabledKey = "touch_gestures_enabled"
@@ -340,6 +343,12 @@ actual object PlayerSettingsStorage {
 
     actual fun saveFoldPlaybackMemory(value: String) {
         NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of(foldPlaybackMemoryKey))
+    }
+
+    actual fun loadSubtitleSizeByClass(): String? = NSUserDefaults.standardUserDefaults.stringForKey(subtitleSizeByClassKey)
+
+    actual fun saveSubtitleSizeByClass(value: String) {
+        NSUserDefaults.standardUserDefaults.setObject(value, forKey = subtitleSizeByClassKey)
     }
 
     actual fun loadHoldToSpeedEnabled(): Boolean? {

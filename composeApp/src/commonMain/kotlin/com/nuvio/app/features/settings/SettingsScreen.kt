@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +51,7 @@ import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.foldable.FoldWidthClass
 import com.nuvio.app.foldable.HingeSplit
 import com.nuvio.app.foldable.foldMiniPlayerContentInset
+import com.nuvio.app.foldable.foldMiniPlayerEndPane
 import com.nuvio.app.foldable.of
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.AppTheme
@@ -957,7 +960,8 @@ private fun TabletSettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = topOffset),
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = topOffset, bottom = com.nuvio.app.core.ui.nuvioSafeBottomPadding()),
                 ) {
                     Text(
                         text = stringResource(Res.string.compose_settings_page_root),
@@ -1044,6 +1048,7 @@ private fun TabletSettingsScreen(
                     itemSpacing = 18.dp,
                     modifier = Modifier
                         .fillMaxSize()
+                        .foldMiniPlayerEndPane()
                         .nestedScroll(rootSearchRevealConnection),
                     contentPadding = PaddingValues(
                         start = 40.dp,

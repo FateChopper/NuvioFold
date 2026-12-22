@@ -25,6 +25,12 @@ import com.nuvio.app.foldable.MiniPlayerSession
 import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.foldable.disconnectTraktAndAwait
 import com.nuvio.app.foldable.subtitleWindowScale
+import com.nuvio.app.foldable.SubtitleSizeByClass
+import com.nuvio.app.foldable.SubtitleSizeClass
+import com.nuvio.app.foldable.SubtitleSizeControl
+import com.nuvio.app.foldable.SubtitleSizeControlTag
+import com.nuvio.app.features.player.subtitleClassScale
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,6 +210,31 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun library() = withSavedLibrary(LibraryLayoutMode.HORIZONTAL) { app(screen = "library", tab = "Library") }
 
+    /**
+     * Nothing saved, in book posture: the "Your library is empty" card, like Home's empty card (r015 U2), must keep to
+     * the left pane. Logs `library-empty:` with the card's bounds and fails if it reaches the bent hinge.
+     */
+    @Test
+    fun libraryEmpty() {
+        assumeTrue("$device is not the book window", device == FoldDevice.FoldInnerBook)
+        onDevice {
+            showApp(tab = "Library")
+            capture("library-empty")
+            val card = emptyCardBounds()
+            val crease = checkNotNull(bentHinge) { "no bent hinge on $device" }
+            println("library-empty: $device card=$card hinge=$crease")
+            check(card.right <= crease.left) { "the empty card $card reaches the hinge $crease on $device" }
+        }
+    }
+
+    /** The empty card: the smallest node holding both its title and its message. */
+    private fun emptyCardBounds(): androidx.compose.ui.geometry.Rect {
+        val message = compose.onAllNodesWithText(LIBRARY_EMPTY_MESSAGE)[0].fetchSemanticsNode()
+        val messageAncestors = generateSequence(message) { it.parent }.map { it.id }.toSet()
+        val title = compose.onAllNodesWithText(LIBRARY_EMPTY_TITLE)[0].fetchSemanticsNode()
+        return generateSequence(title) { it.parent }.first { it.id in messageAncestors }.boundsInWindow
+    }
+
     /** Saved titles in the grid layout, which FoldGrid splits at the hinge. */
     @Test
     fun libraryGrid() = withSavedLibrary(LibraryLayoutMode.VERTICAL) { app(screen = "library-grid", tab = "Library") }
@@ -234,6 +265,19 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
+
+    /**
+     * Settings in an 800×360 window (a wide, short split pane), which no matrix device has: the tablet layout's
+     * sidebar and end pane at 360 dp tall. Shot once, on the [FoldDevice.PhoneLandscape] run.
+     */
+    @Test
+    fun settingsWideShort() {
+        assumeTrue("$device is not the wide-short shot window", device == FoldDevice.PhoneLandscape)
+        onDevice(DeviceWindow(WIDE_SHORT_WIDTH, device.heightDp, hinge = null)) {
+            showApp(tab = "Profile")
+            capture("settings-800x360")
+        }
+    }
 
     /** Settings → Playback → Player interface, scrolled to the per-gesture switches under "Touch gestures". */
     @Test
@@ -497,6 +541,51 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) { FixtureSubtitlePanel() }
 
     /**
+     * "Size on this screen" (#10, r015 U3 + E2b): one cue drawn by the styled overlay with the window's size as its
+     * `userScale`, under the control. On cover-class windows the control's + is pressed twice (COVER = 120 %) and the
+     * cue must grow; on the inner screen COVER is set to 120 % first and the cue must stay at INNER's 100 %.
+     * Logs `subtitle-size:` with the cue's height before and after.
+     */
+    @Test
+    fun playerSubtitleSize() {
+        assumeTrue("$device is not a subtitle-size window", device in SUBTITLE_SIZE_WINDOWS)
+        val sizeClass = if (device == FoldDevice.FoldInnerFlat) SubtitleSizeClass.INNER else SubtitleSizeClass.COVER
+        if (sizeClass != SubtitleSizeClass.COVER) SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, SIZE_STEPPED)
+        try {
+            onDevice(device.playerWindow) {
+                show { AppEnvironment { SubtitleSizeFrame() } }
+                advance(500)
+                val before = cueHeight()
+                if (sizeClass == SubtitleSizeClass.COVER) repeat(2) { sizeIncrease().performClick(); advance(300) }
+                advance(500)
+                capture("player-subtitle-size")
+                val after = cueHeight()
+                println(
+                    "subtitle-size: $device class=$sizeClass scale=${SubtitleSizeByClass.scale(sizeClass)} " +
+                        "cover=${SubtitleSizeByClass.scale(SubtitleSizeClass.COVER)} cueHeight before=$before after=$after",
+                )
+                if (sizeClass == SubtitleSizeClass.COVER) {
+                    check(after > before) { "the cue is $after px at 120 %, not larger than $before px at 100 %, on $device" }
+                } else {
+                    check(after == before) { "COVER's 120 % changed the inner cue from $before to $after px on $device" }
+                }
+            }
+        } finally {
+            SubtitleSizeClass.entries.forEach { SubtitleSizeByClass.setScale(it, 1f) }
+        }
+    }
+
+    private fun cueHeight(): Float = compose.onAllNodesWithText(SIZE_CUE_TEXT, substring = true)[0].fetchSemanticsNode().boundsInRoot.height
+
+    /** The control's "+": of its clickables (−, +, Reset) the one right of − that is not Reset. */
+    private fun sizeIncrease() = compose.onAllNodes(
+        hasClickAction() and hasAnyAncestor(hasTestTag(SubtitleSizeControlTag)) and !androidx.compose.ui.test.hasText("Reset"),
+    ).let { buttons ->
+        val nodes = buttons.fetchSemanticsNodes()
+        buttons[nodes.indices.maxBy { nodes[it].boundsInRoot.left }]
+    }
+
+    /**
      * The subtitle panel with a release's 14 languages (r011 review #4): stacked in narrow panes, the Languages list
      * should still let the Subtitles rail peek into view. Also shot on the upright window where the player is rotated
      * (a portrait split screen keeps it upright).
@@ -750,6 +839,7 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val COMPACT_MENU_PANE_WIDTH = 360
         private const val STRIP_PANE_HEIGHT = 180
         /** The inner screen flat (900 dp wide for the player) and the cover (800 dp), each in a short split pane. */
+        private const val WIDE_SHORT_WIDTH = 800 // with PhoneLandscape's 360 dp height
         private val STRIP_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldCover)
         /** Windows for the single-page shots: the inner screen flat and in book posture, and the cover screen. */
         private val PAGE_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerBook, FoldDevice.FoldCover)
@@ -771,6 +861,11 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
             FoldDevice.FlipTabletop,
         )
         private val AUDIO_PANEL_TEXTS = listOf("English · E-AC3 5.1 Atmos", "Español (Latinoamérica) · AAC 2.0", "Audio Delay")
+        private const val LIBRARY_EMPTY_TITLE = "Your library is empty"
+        private const val LIBRARY_EMPTY_MESSAGE = "Saved titles will appear here after you tap Save on a details screen."
+        /** The cover in landscape (800×360 player), a 640×360 phone (both COVER) and the inner screen (INNER). */
+        private val SUBTITLE_SIZE_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.PhoneLandscape, FoldDevice.FoldInnerFlat)
+        private const val SIZE_STEPPED = 1.2f
         private val SUBTITLE_PANEL_TEXTS = listOf("English", "English SDH", "Deutsch")
         private val LONG_SUBTITLE_LANGUAGES = listOf(
             "en", "de", "es", "fr", "it", "pt", "nl", "sv", "da", "fi", "pl", "cs", "ja", "ko",
@@ -1068,6 +1163,20 @@ private val PIP_FRAME_HEIGHT = 135.dp
 private val PIP_FULL_HEIGHTS = listOf(360.dp, 840.dp)
 
 private val PIP_CUE = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString("Fold it away, the night is young."))))
+
+private const val SIZE_CUE_TEXT = "Fold it away, the night is young."
+private val SIZE_CUE = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString(SIZE_CUE_TEXT))))
+
+/** A player-sized frame with [SIZE_CUE] at the window's "Size on this screen" `userScale`, the control on top. */
+@Composable
+private fun SubtitleSizeFrame() {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF34506B), Color(0xFF11161C))))) {
+        StyledSubtitleOverlay(SIZE_CUE, SubtitleStyleState.DEFAULT, userScale = subtitleClassScale(inPip = false))
+        Column(Modifier.padding(16.dp).background(Color.Black.copy(alpha = 0.6f)).padding(12.dp)) {
+            SubtitleSizeControl()
+        }
+    }
+}
 
 /** [PIP_CUE] in PiP-sized frames, at scale 1 and then at [subtitleWindowScale] for each of [PIP_FULL_HEIGHTS]. */
 @Composable

@@ -218,31 +218,35 @@ class PlayerControlsTest {
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
-    /** A caller may wrap the lambdas it hands the menu (logging, analytics); the menu still knows back and CC by role. */
+    /** The menu knows back and CC by role, not by label: an upstream relabel of the subtitles action keeps it out. */
     @Test
     @Config(qualifiers = "w360dp-h800dp-mdpi")
-    fun `the tall menu leaves out back and subtitles even when the caller wraps their lambdas`() {
-        val onBack = {}
-        val onSubtitleClick = {}
+    fun `the tall menu leaves out back and subtitles by role, even when the subtitles action is relabelled`() {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
+                val snapshot = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, durationMs = 48 * 60_000L)
+                val actions = playerControlActions(
+                    snapshot, PlayerResizeMode.Fit, onSubtitleClick = {}, onAudioClick = {}, onSourcesClick = null,
+                    onEpisodesClick = null, onChaptersClick = null, onNextEpisodeClick = null, onSpeedClick = {},
+                    onResizeModeClick = {}, onVideoSettingsClick = null, onOpenInExternalPlayer = null, onStreamInfoClick = {},
+                    onSubmitIntroClick = null,
+                ).map { if (it.role == PlayerControlRole.Subtitles) it.copy(description = CAPTIONS, label = CAPTIONS) else it }
                 NarrowPlayerControls(
                     windowClass = PlayerWindowClass.Compact,
                     title = TITLE,
                     seasonNumber = 1,
                     episodeNumber = 8,
-                    playbackSnapshot = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, durationMs = 48 * 60_000L),
+                    playbackSnapshot = snapshot,
                     displayedPositionMs = 0L,
                     chapters = emptyList(),
                     scrub = rememberScrubTracking({}, {}),
                     onTogglePlayback = {},
                     onSeekBack = {},
                     onSeekForward = {},
-                    onSubtitleClick = onSubtitleClick,
-                    onBack = onBack,
+                    onSubtitleClick = {},
+                    onBack = {},
                     onInteraction = {},
-                    overflow = listOf(PlayerControlAction(SUBTITLES, { onSubtitleClick() }), PlayerControlAction("Audio", {})) +
-                        playerTopBarActions(null, null, null, onLockToggle = {}, onBack = { onBack() }),
+                    overflow = actions + playerTopBarActions(null, null, null, onLockToggle = {}, onBack = {}),
                     modalOpen = false,
                 )
             }
@@ -250,6 +254,7 @@ class PlayerControlsTest {
         compose.onNodeWithContentDescription(MORE).performClick()
         compose.waitForIdle()
         listOf("Audio", LOCK).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText(CAPTIONS).assertDoesNotExist()
         compose.onNodeWithText(SUBTITLES).assertDoesNotExist()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
@@ -385,6 +390,7 @@ class PlayerControlsTest {
         const val MORE = "More controls"
         const val CLOSE = "Close player"
         const val SUBTITLES = "Subtitles"
+        const val CAPTIONS = "Captions"
         const val SEEK_BACK = "Seek backward 10 seconds"
         const val SEEK_FORWARD = "Seek forward 10 seconds"
     }

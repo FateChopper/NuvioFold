@@ -8,4 +8,9 @@
     <string name="fold_sleep_minutes_short">%1$d m</string>
     <string name="fold_sleep_episode_end_short">Ep end</string>
     <string name="fold_sleep_paused">Paused by sleep timer</string>
+    <string name="fold_subtitle_size_on_screen">Size on this screen (%1$s)</string>
+    <string name="fold_subtitle_size_cover">Cover</string>
+    <string name="fold_subtitle_size_inner">Inner</string>
+    <string name="fold_subtitle_size_tabletop">Tabletop</string>
+    <string name="fold_subtitle_size_pip">PiP</string>
 </resources>

@@ -34,7 +34,10 @@ class MiniPlayerSessionTest {
     )
 
     @AfterTest
-    fun clearSession() = MiniPlayerSession.dismiss()
+    fun clearSession() {
+        MiniPlayerSession.dismiss()
+        MiniPlayerSession.forgetAccount()
+    }
 
     @Test
     fun restoreStoresTheLaunchAtThePositionReturnsItsRouteAndClearsTheItem() {
@@ -175,5 +178,69 @@ class MiniPlayerSessionTest {
         MiniPlayerSession.onPlayerExit(launchId) { progress(positionMs = 200_000L, durationMs = 600_000L) }
 
         assertNotNull(MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun activeProfileOnAnEmptySessionLeavesItEmpty() {
+        MiniPlayerSession.onActiveProfile(2)
+
+        assertNull(MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun theSameAccountAgainKeepsTheCard() {
+        val item = MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null)
+        MiniPlayerSession.onAccount("a")
+        MiniPlayerSession.show(item)
+
+        MiniPlayerSession.onAccount("a")
+
+        assertEquals(item, MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun anotherAccountDismissesTheCard() {
+        MiniPlayerSession.onAccount("a")
+        MiniPlayerSession.show(MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null))
+
+        MiniPlayerSession.onAccount("b")
+
+        assertNull(MiniPlayerSession.item.value)
+    }
+
+    @Test
+    fun signingOutDismissesTheCard() {
+        MiniPlayerSession.onAccount("a")
+        MiniPlayerSession.show(MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null))
+
+        MiniPlayerSession.onAccount(null)
+
+        assertNull(MiniPlayerSession.item.value)
+    }
+
+    /** The first value is the account the app started with, signed in or not. */
+    @Test
+    fun theFirstAccountOnlyRecordsIt() {
+        val item = MiniPlayerItem(launch, positionMs = 120_000L, durationMs = null)
+        MiniPlayerSession.show(item)
+        MiniPlayerSession.onAccount("b")
+        assertEquals(item, MiniPlayerSession.item.value)
+
+        MiniPlayerSession.forgetAccount()
+        MiniPlayerSession.onAccount(null)
+        assertEquals(item, MiniPlayerSession.item.value)
+    }
+
+    /** The account changed while the player was still closing from the user's back. */
+    @Test
+    fun anAccountChangeDropsAPendingBack() {
+        val launchId = PlayerLaunchStore.put(launch)
+        MiniPlayerSession.onAccount("a")
+
+        MiniPlayerSession.markUserBack(launchId)
+        MiniPlayerSession.onAccount("b")
+        MiniPlayerSession.onPlayerExit(launchId) { progress(positionMs = 200_000L, durationMs = 600_000L) }
+
+        assertNull(MiniPlayerSession.item.value)
     }
 }

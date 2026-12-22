@@ -29,6 +29,8 @@ internal expect object PlayerSettingsStorage {
     fun saveResizeMode(mode: String)
     fun loadFoldPlaybackMemory(): String?
     fun saveFoldPlaybackMemory(value: String)
+    fun loadSubtitleSizeByClass(): String?
+    fun saveSubtitleSizeByClass(value: String)
     fun loadHoldToSpeedEnabled(): Boolean?
     fun saveHoldToSpeedEnabled(enabled: Boolean)
     fun loadHoldToSpeedValue(): Float?

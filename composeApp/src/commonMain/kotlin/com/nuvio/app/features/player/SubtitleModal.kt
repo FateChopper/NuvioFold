@@ -227,10 +227,13 @@ fun SubtitleModal(
             ) {
                 // With Style below the lists, a short window shows only the Style rail's title. So the delay, the most
                 // used Style control, moves up beside the panel's title, in view without scrolling as in r011. It
-                // follows the title rather than sitting at the panel's end, under the player's lock and back.
+                // follows the title, 16 dp after it, and ends clear of the player's lock and back. The label takes the
+                // width left and wraps to a second line beside the 40 dp stepper, so "Subtitle Delay" reads whole at
+                // 640×360; only a label too long for two lines ellipsizes.
                 val delayBesideTitle = layout == SubtitleColumnsLayout.STYLE_BELOW
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = if (delayBesideTitle) Modifier.padding(end = LockAndBackClearance) else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(if (delayBesideTitle) 16.dp else 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -250,6 +253,9 @@ fun SubtitleModal(
                                     text = stringResource(Res.string.compose_player_subtitle_delay),
                                     color = Color.White,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
                                 SubtitleDelayControls(subtitleDelayMs, onSubtitleDelayChanged, onSubtitleDelayReset)
                             }
@@ -419,6 +425,12 @@ private val SubtitleSwatchPitch = SubtitleSwatchSize + SubtitleSwatchGap
 private val StyleRailMinWidth = SubtitleSwatchPitch * 5 - SubtitleSwatchGap
 private val SubtitleRailGap = 14.dp
 private val SubtitlePanelSidePadding = 52.dp
+
+/**
+ * How far before the panel's end the title row ends: the player's lock and back (48 dp each, 20 dp in from the window
+ * edge) sit over it, and the delay controls keep 8 dp clear of them.
+ */
+private val LockAndBackClearance = 48.dp * 2 + 20.dp + 8.dp - SubtitlePanelSidePadding
 
 /** Below this panel width (824 dp) the three rails don't fit in a row, so Style goes below the other two. */
 internal val SubtitleColumnsStackBelow =

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 
 /** What the mini player shows after the user backs out of the player. Part 1: a paused resume card, no live video. */
 internal data class MiniPlayerItem(
@@ -51,9 +52,28 @@ internal object MiniPlayerSession {
 
     /** Dismisses the card, and any pending user back, when its `launch.profileId` differs from [activeProfileId]. No-op when empty or equal. */
     fun onActiveProfile(activeProfileId: Int) {
-        if (mutableItem.value?.launch?.profileId.let { it != null && it != activeProfileId }) mutableItem.value = null
+        mutableItem.update { item -> item?.takeIf { it.launch.profileId == activeProfileId } }
         val backedLaunch = userBackedLaunchId?.let(PlayerLaunchStore::get)
         if (backedLaunch != null && backedLaunch.profileId != activeProfileId) userBackedLaunchId = null
+    }
+
+    private var accountRecorded = false
+    private var lastAccountId: String? = null
+
+    /**
+     * Dismisses the card and any pending user back when [accountId] differs from the last value passed (null = signed out).
+     * The first call only records it.
+     */
+    fun onAccount(accountId: String?) {
+        if (accountRecorded && accountId != lastAccountId) dismiss()
+        accountRecorded = true
+        lastAccountId = accountId
+    }
+
+    /** Test seam: forgets the recorded account, so the next [onAccount] is a first call again. */
+    internal fun forgetAccount() {
+        accountRecorded = false
+        lastAccountId = null
     }
 
     /** Puts `launch.copy(initialPositionMs = positionMs)` into `PlayerLaunchStore`, clears [item] and returns the route to open. Null when empty. */

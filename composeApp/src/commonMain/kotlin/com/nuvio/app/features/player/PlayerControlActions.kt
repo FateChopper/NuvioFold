@@ -264,7 +264,7 @@ internal fun playerControlActions(
         },
         PlayerControlAction(
             stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
-            painter = appIconPainter(AppIconResource.PlayerSubtitles),
+            painter = appIconPainter(AppIconResource.PlayerSubtitles), role = PlayerControlRole.Subtitles,
         ),
         PlayerControlAction(
             stringResource(Res.string.compose_player_audio), onAudioClick,
@@ -323,6 +323,9 @@ internal fun playerControlActions(
         },
     )
 
+/** What an action duplicates on screen, so a layout that already shows it can leave it out of a menu. */
+internal enum class PlayerControlRole { Other, Subtitles, Back }
+
 internal data class PlayerControlAction(
     val description: String,
     val onClick: () -> Unit,
@@ -331,4 +334,5 @@ internal data class PlayerControlAction(
     val iconSize: Dp = 24.dp,
     /** Short visible label for tiles; [description] stays the accessibility text. */
     val label: String = description,
+    val role: PlayerControlRole = PlayerControlRole.Other,
 )

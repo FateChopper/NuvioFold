@@ -44,12 +44,14 @@ internal fun StyledSubtitleOverlay(
     style: SubtitleStyleState,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
+    userScale: Float = 1f,
 ) {
     val fontFamily = rememberSubtitleFontFamily(style.appearance.fontId)
     if (cues.isEmpty) return
     BoxWithConstraints(modifier.fillMaxSize()) {
         // A window at [scale] of the full size (PiP) shows the text as the full-size window would, scaled down.
-        val textScale = scale * (maxHeight / scale / 360.dp).coerceAtMost(1f)
+        // The user's "Size on this screen" [userScale] applies after that cap, so 120 % shows on a 360 dp player too.
+        val textScale = scale * (maxHeight / scale / 360.dp).coerceAtMost(1f) * userScale
         val bottomInset = maxHeight * (0.0533f + style.bottomOffset.coerceIn(0, 200) / 1000f)
         val topInset = maxHeight * TOP_SUBTITLE_INSET_FRACTION
         val sideInset = maxWidth * SIDE_SUBTITLE_INSET_FRACTION

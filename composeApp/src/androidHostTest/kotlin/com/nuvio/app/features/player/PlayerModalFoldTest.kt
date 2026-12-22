@@ -4,11 +4,14 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -17,7 +20,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -32,7 +37,13 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -46,13 +57,18 @@ import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.ProvideFoldPosture
 import com.nuvio.app.foldable.ScrollEndFadeTag
+import com.nuvio.app.foldable.SubtitleSizeByClass
+import com.nuvio.app.foldable.SubtitleSizeClass
+import com.nuvio.app.foldable.SubtitleSizeControlTag
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -180,6 +196,64 @@ class PlayerModalFoldTest {
         show(orientation = null) { FixtureSubtitleModal() }
         assertShortLandscapeLayout(Rect(0f, 0f, 640f, 360f))
     }
+
+    /** Beside the title the English delay label is read whole, not "Subtitle …", and Reset still clears the lock. */
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `phone landscape shows the English delay label whole beside the title, Reset clear of the lock`() {
+        show(orientation = null) {
+            Box(Modifier.fillMaxSize()) {
+                FixtureSubtitleModal()
+                PlayerToolbar(
+                    isLocked = false, onLockToggle = {}, onBack = {},
+                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 20.dp).width(IntrinsicSize.Max),
+                )
+            }
+        }
+        val label = compose.onAllNodesWithText("Subtitle Delay", useUnmergedTree = true).fetchSemanticsNodes()
+            .minBy { it.boundsInRoot.top }
+        val layouts = mutableListOf<TextLayoutResult>()
+        label.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        assertFalse(layouts.single().hasVisualOverflow, "the delay label is cut at ${label.boundsInRoot.width} dp")
+        val reset = compose.onAllNodesWithText("Reset").fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
+        val lock = compose.onNodeWithContentDescription("Lock player controls").fetchSemanticsNode().boundsInRoot
+        assertTrue(reset.right <= lock.left - 8f, "Reset ends at ${reset.right} dp, the lock starts at ${lock.left} dp")
+    }
+
+    /** Bulgarian has the longest delay label (24 characters); the player's lock and back sit as the player places them. */
+    @Test
+    @Config(qualifiers = "bg-w640dp-h360dp-mdpi")
+    fun `phone landscape ends a long delay label's Reset 8 dp before the player's lock`() {
+        show(orientation = null) {
+            Box(Modifier.fillMaxSize()) {
+                FixtureSubtitleModal()
+                PlayerToolbar(
+                    isLocked = false, onLockToggle = {}, onBack = {},
+                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 20.dp).width(IntrinsicSize.Max),
+                )
+            }
+        }
+        compose.onNodeWithText("Закъснение на субтитрите").assertExists()
+        val reset = compose.onAllNodesWithText("Нулиране").fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
+        val lock = compose.onNodeWithContentDescription("Заключи контролите на плейъра").fetchSemanticsNode().boundsInRoot
+        assertTrue(reset.right <= lock.left - 8f, "Reset ends at ${reset.right} dp, the lock starts at ${lock.left} dp")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `on the cover the size control steps the cover's subtitle size only`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        val control = compose.onNodeWithTag(SubtitleSizeControlTag, useUnmergedTree = true).performScrollTo()
+        compose.onNodeWithText("Size on this screen (Cover)", useUnmergedTree = true).assertIsDisplayed()
+        repeat(2) { control.onChildren().filter(hasClickAction())[1].performClick() }
+        compose.waitForIdle()
+        assertEquals(1.2f, SubtitleSizeByClass.scale(SubtitleSizeClass.COVER))
+        assertEquals(1f, SubtitleSizeByClass.scale(SubtitleSizeClass.INNER))
+        compose.onNodeWithText("120%", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @AfterTest
+    fun resetSubtitleSize() = SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, 1f)
 
     @Test
     fun `the rails stack only below the width of Languages and Subtitles side by side`() {
