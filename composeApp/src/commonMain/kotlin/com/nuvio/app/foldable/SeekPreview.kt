@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
+import com.nuvio.app.core.ui.Fold
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.features.player.formatPlaybackTime
@@ -40,7 +42,7 @@ import kotlin.math.roundToInt
 
 /** Supplies preview frames for the scrubber. Called only while the user is scrubbing. */
 internal fun interface SeekPreviewFrames {
-    /** A frame near [positionMs], scaled to fit 160 × 90 dp, or null when none can be had. */
+    /** A frame near [positionMs], scaled to fit [seekPreviewFrameSize], or null when none can be had. */
     suspend fun frameAt(positionMs: Long): ImageBitmap?
 }
 
@@ -50,6 +52,22 @@ internal val LocalSeekPreviewFrames = staticCompositionLocalOf<SeekPreviewFrames
 internal const val SeekPreviewTag = "seek-preview"
 internal val SeekPreviewFrameWidth = 160.dp
 internal val SeekPreviewFrameHeight = 90.dp
+
+/**
+ * The size frames are decoded at: the bubble's, or in tabletop ([fold]) the 16:9 frame that fits the top pane of a
+ * [windowWidth] window, capped at twice the bubble's so the cache stays small.
+ */
+internal fun seekPreviewFrameSize(fold: Fold?, windowWidth: Dp): DpSize {
+    val bubble = DpSize(SeekPreviewFrameWidth, SeekPreviewFrameHeight)
+    if (fold == null) return bubble
+    val pane = topPaneFrameBounds(fold.top, windowWidth)
+    val scale = minOf(pane.width / bubble.width, pane.height / bubble.height).coerceIn(1f, 2f)
+    return bubble * scale
+}
+
+/** The most room the large tabletop frame may take: the top pane above [hingeTop], [HingeClearance] inside it. */
+private fun topPaneFrameBounds(hingeTop: Dp, windowWidth: Dp) =
+    DpSize(windowWidth - HingeClearance * 2, hingeTop - HingeClearance * 2)
 
 /** Start of the cache bucket holding [positionMs]. Bucket size: (durationMs / 200).coerceIn(2_000, 10_000). */
 internal fun seekPreviewBucketMs(positionMs: Long, durationMs: Long): Long {
@@ -122,8 +140,7 @@ private val BubbleShape = RoundedCornerShape(8.dp)
 @Composable
 private fun TopPaneSeekFrame(frame: ImageBitmap, hingeTop: Dp) {
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val maxHeight = hingeTop - HingeClearance * 2
-    val maxWidth = windowWidth - HingeClearance * 2
+    val (maxWidth, maxHeight) = topPaneFrameBounds(hingeTop, windowWidth)
     if (maxHeight <= 0.dp || maxWidth <= 0.dp) return
     val hingeTopPx = with(LocalDensity.current) { hingeTop.roundToPx() }
     val position = remember(hingeTopPx) { TopPaneFramePosition(hingeTopPx) }

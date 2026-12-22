@@ -20,6 +20,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -155,6 +156,21 @@ class SeekPreviewTest {
         assertTrue(frame.width > SeekPreviewFrameWidth, "The tabletop frame is not large: ${frame.width}")
         compose.onNodeWithText(":", substring = true).assertExists()
         compose.onNodeWithContentDescription("Playback position").performTouchInput { up() }
+    }
+
+    @Test
+    fun `in tabletop frames are decoded for the top pane, at most twice the bubble`() {
+        val flat = seekPreviewFrameSize(fold = null, windowWidth = 900.dp)
+        assertEquals(DpSize(SeekPreviewFrameWidth, SeekPreviewFrameHeight), flat)
+
+        val tabletop = seekPreviewFrameSize(Fold(top = 400.dp, bottom = 420.dp), windowWidth = 900.dp)
+        assertTrue(tabletop.width > SeekPreviewFrameWidth, "The tabletop request is ${tabletop.width} wide")
+        assertEquals(DpSize(SeekPreviewFrameWidth * 2, SeekPreviewFrameHeight * 2), tabletop)
+
+        // A short top pane (Flip tabletop): the 16:9 frame that fits above the hinge, never below the bubble.
+        val flip = seekPreviewFrameSize(Fold(top = 160.dp, bottom = 180.dp), windowWidth = 412.dp)
+        assertEquals(136f, flip.height.value, 0.01f)
+        assertEquals(SeekPreviewFrameWidth, seekPreviewFrameSize(Fold(top = 20.dp, bottom = 40.dp), 412.dp).width)
     }
 
     @Test

@@ -159,7 +159,8 @@ internal fun sleepTimerLabel(timer: SleepTimer): String? {
     return when (val choice = timer.choice) {
         SleepTimerChoice.Off -> null
         SleepTimerChoice.EndOfEpisode -> stringResource(Res.string.fold_sleep_episode_end_short)
-        is SleepTimerChoice.Minutes -> lastSeconds?.let { "0:${it.toString().padStart(2, '0')}" }
+        // "0:05" rather than "00:05", to read as short as the minutes label.
+        is SleepTimerChoice.Minutes -> lastSeconds?.let { formatPlaybackTime(it * 1_000L).removePrefix("0") }
             ?: stringResource(Res.string.fold_sleep_minutes_short, minutesLeft ?: choice.minutes)
     }
 }
@@ -264,10 +265,9 @@ internal fun HoldAutoPlayForEndOfEpisode(timer: SleepTimer, held: Boolean, hold:
 
 /**
  * Runs [timer] while it is on. In its last 10 s it dims everything below it (in tabletop, the video pane) and fades
- * the sound: through
- * [controller]'s output gain when it has one, otherwise through the system [volume]. A touch then adds five minutes
- * and undoes both at once. At 0, or for the end of an episode once [autoPlayStarting], it calls [pause], turns
- * itself off and shows a one-line notice. Stops with the composition.
+ * the sound: through [controller]'s output gain when it has one, otherwise through the system [volume]. A touch then
+ * adds five minutes and undoes both at once. At 0, or for the end of an episode once [autoPlayStarting], it calls
+ * [pause], turns itself off and shows a one-line notice. Stops with the composition.
  */
 @Composable
 internal fun SleepTimerHost(
@@ -365,21 +365,23 @@ internal fun SleepTimerHost(
 private class VolumeFade(private val volume: PlayerGestureController?, controller: PlayerEngineController?) {
     private val gain = controller?.takeIf { it.supportsOutputGain }
     private var base: Float? = null
+    private var fading = false
 
     fun apply(factor: Float) {
         if (factor >= 1f) return restore()
         if (gain != null) {
             gain.setOutputGain(factor)
-            base = 1f
-            return
+        } else {
+            val level = base ?: volume?.currentVolume()?.fraction?.also { base = it } ?: return
+            volume?.setVolume(level * factor)
         }
-        val level = base ?: volume?.currentVolume()?.fraction?.also { base = it } ?: return
-        volume?.setVolume(level * factor)
+        fading = true
     }
 
     fun restore() {
-        val level = base ?: return
-        if (gain != null) gain.setOutputGain(1f) else volume?.setVolume(level)
+        if (!fading) return
+        gain?.setOutputGain(1f) ?: base?.let { volume?.setVolume(it) }
+        fading = false
         base = null
     }
 }

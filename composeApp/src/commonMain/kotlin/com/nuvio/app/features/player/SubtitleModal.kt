@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
+import com.nuvio.app.foldable.fadeScrollEnd
 import com.nuvio.app.foldable.fadingVerticalScroll
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.addon_title
@@ -170,10 +171,19 @@ fun SubtitleModal(
         visible = visible,
         onDismiss = onDismiss,
         modifier = modifier,
-        contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp),
+        contentPadding = PaddingValues(
+            start = SubtitlePanelSidePadding,
+            end = SubtitlePanelSidePadding,
+            top = 36.dp,
+            bottom = 76.dp,
+        ),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val railMaxHeight = (maxHeight - 72.dp).coerceAtLeast(120.dp)
+            val stacked = maxWidth + SubtitlePanelSidePadding * 2 < SubtitleColumnsStackBelow
+            // A row a little too wide narrows the Style rail rather than cut its end (the Font row's chevron).
+            val spareWidth = maxWidth - 200.dp - 300.dp - SubtitleRailGap * 2
+            val styleRailWidth = if (spareWidth in 248.dp..280.dp) spareWidth else 280.dp
 
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
@@ -186,14 +196,11 @@ fun SubtitleModal(
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
 
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
+                SubtitleColumns(stacked = stacked) {
                     SubtitleRail(
                         title = stringResource(Res.string.compose_player_languages),
                         width = 200.dp,
+                        stacked = stacked,
                     ) {
                         LazyColumn(
                             state = languageListState,
@@ -227,6 +234,7 @@ fun SubtitleModal(
                     SubtitleRail(
                         title = stringResource(Res.string.compose_player_subtitles),
                         width = 300.dp,
+                        stacked = stacked,
                     ) {
                         when {
                             options.isEmpty() -> {
@@ -293,12 +301,16 @@ fun SubtitleModal(
                     ) {
                         SubtitleRail(
                             title = stringResource(Res.string.compose_player_style),
-                            width = 280.dp,
+                            width = styleRailWidth,
+                            stacked = stacked,
                         ) {
+                            // Stacked, the panel's column scrolls the style controls with the rest.
                             Column(
-                                modifier = Modifier
-                                    .heightIn(max = railMaxHeight)
-                                    .fadingVerticalScroll(),
+                                modifier = if (stacked) {
+                                    Modifier
+                                } else {
+                                    Modifier.heightIn(max = railMaxHeight).fadingVerticalScroll()
+                                },
                             ) {
                                 SubtitleStylePanel(
                                     style = subtitleStyle,
@@ -331,16 +343,41 @@ fun SubtitleModal(
     }
 }
 
+/** Below this panel width (a book pane, a Flip tabletop, the cover held upright) the subtitle rails stack. */
+internal val SubtitleColumnsStackBelow = 600.dp
+private val SubtitlePanelSidePadding = 52.dp
+private val SubtitleRailGap = 14.dp
+
+/** The Languages, Subtitles and Style rails: in a row that scrolls sideways, or [stacked] in one scrolling column. */
+@Composable
+private fun SubtitleColumns(stacked: Boolean, content: @Composable () -> Unit) {
+    if (stacked) {
+        Column(Modifier.fadingVerticalScroll(), verticalArrangement = Arrangement.spacedBy(SubtitleRailGap)) {
+            content()
+        }
+    } else {
+        val rowState = rememberScrollState()
+        Row(
+            modifier = Modifier.fadeScrollEnd(rowState).horizontalScroll(rowState),
+            horizontalArrangement = Arrangement.spacedBy(SubtitleRailGap),
+            verticalAlignment = Alignment.Top,
+        ) {
+            content()
+        }
+    }
+}
+
 @Composable
 private fun SubtitleRail(
     title: String,
     width: Dp,
+    stacked: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
 
     Column(
-        modifier = Modifier.width(width),
+        modifier = if (stacked) Modifier.fillMaxWidth() else Modifier.width(width),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(

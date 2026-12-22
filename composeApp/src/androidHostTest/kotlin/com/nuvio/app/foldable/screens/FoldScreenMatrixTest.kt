@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performSemanticsAction
+import com.nuvio.app.foldable.ScrollEndFadeLength
+import com.nuvio.app.foldable.ScrollEndFadeTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
@@ -61,8 +69,12 @@ import com.nuvio.app.features.player.SubtitleModal
 import com.nuvio.app.features.player.SubtitleStyleState
 import com.nuvio.app.features.player.SubtitleTrack
 import com.nuvio.app.features.player.TabletopPostureSplit
+import com.nuvio.app.features.player.bookPostureOrNull
 import com.nuvio.app.features.player.sleepTimerLabel
 import com.nuvio.app.features.profiles.PROFILE_COLORS
+import com.nuvio.app.features.profiles.PinEntryDialog
+import com.nuvio.app.features.profiles.PinVerifyResult
+import com.nuvio.app.features.profiles.ProfileEditScreen
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.ProfileSelectionScreen
 import com.nuvio.app.features.profiles.ProfileStorage
@@ -143,6 +155,30 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     /** Saved titles in the grid layout, which FoldGrid splits at the hinge. */
     @Test
     fun libraryGrid() = withSavedLibrary(LibraryLayoutMode.VERTICAL) { app(screen = "library-grid", tab = "Library") }
+
+    /**
+     * The grid's two chip rows (r011 E1): at rest, a `chip-rest:` line lists any chip that crosses the start of its
+     * row's end fade; then each row that scrolls is moved halfway along, where the chip gaps must stay even.
+     */
+    @Test
+    fun libraryGridChipsScrolled() {
+        assumeTrue("$device is not a chip-row window", device in CHIP_ROW_WINDOWS)
+        withSavedLibrary(LibraryLayoutMode.VERTICAL) {
+            onDevice {
+                showApp(tab = "Library")
+                println("chip-rest: $device chips across the fade start: ${chipsAcrossFadeStart()}")
+                compose.mainClock.autoAdvance = true // scroll actions animate
+                val rows = compose.onAllNodes(scrollingChipRow)
+                rows.fetchSemanticsNodes().forEachIndexed { index, row ->
+                    val range = row.config[SemanticsProperties.HorizontalScrollAxisRange]
+                    rows[index].performSemanticsAction(SemanticsActions.ScrollBy) { it(range.maxValue() / 2, 0f) }
+                }
+                compose.mainClock.autoAdvance = false
+                advance(500)
+                capture("library-grid-chips-scrolled")
+            }
+        }
+    }
 
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
@@ -319,20 +355,31 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) { FixtureSubtitlePanel() }
 
     /**
+     * The subtitle panel with a release's 14 languages (r011 review #4): stacked in narrow panes, the Languages list
+     * should still let the Subtitles rail peek into view. Also shot on the upright window where the player is rotated
+     * (a portrait split screen keeps it upright).
+     */
+    @Test
+    fun playerSubtitlesLong() {
+        playerPanel("player-subtitles-long", LONG_SUBTITLE_TEXTS) { FixtureSubtitlePanel(LONG_SUBTITLE_TRACKS) }
+        if (device.playerWindow != device.window) {
+            playerPanel("player-subtitles-long-upright", LONG_SUBTITLE_TEXTS, device.window) {
+                FixtureSubtitlePanel(LONG_SUBTITLE_TRACKS)
+            }
+        }
+    }
+
+    /**
      * A signed-in start on a PIN profile opens "Enter PIN" over "Who's watching?". Fails if the title or a key lies
-     * across a tabletop hinge. Book posture is shot but not asserted: the dialog box stays centred over the hinge
-     * until core/ui/Dialog.kt can place it (r010 review, carried to r011).
+     * across a bent hinge: in book posture the dialog sits in the end pane, in tabletop in the top pane (r011 U3).
      *
-     * Then a tap low on the screen, outside the dialog, is logged as a `pin-dismiss:` line. On tabletop the dialog
-     * reports the full window height to stay in the top pane, which may swallow that tap (r010 review #8); the flat
-     * and cover windows show what the tap does elsewhere. Book posture is left open, as its shot.
+     * Then a tap outside the dialog, low on the screen (in the start pane in book posture), is logged as a
+     * `pin-dismiss:` line: it should close the dialog in every posture (r010 review #8).
      */
     @Test
     fun profilePin() {
         assumeTrue("$device is not a profile-picker window", device in PROFILE_PICKER_WINDOWS)
-        asGuest {
-            ProfileStorage.savePayload(PIN_PROFILES_PAYLOAD)
-            ProfileRepository.loadCachedProfiles()
+        withPinProfile {
             onDevice {
                 show {
                     AppEnvironment {
@@ -349,11 +396,40 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
                 }
                 advance(2_000)
                 capture("profiles-pin")
-                if (device.posture != Posture.Book) assertClearOfHinge(ENTER_PIN, *PIN_KEYS)
-                if (device.posture != Posture.Book) {
-                    tapTopWindowAt(xFraction = 0.5f, yFraction = OUTSIDE_PIN_DIALOG_Y)
-                    println("pin-dismiss: $device a tap outside the dialog closes it=${!hasText(ENTER_PIN)}")
+                assertClearOfHinge(ENTER_PIN, *PIN_KEYS)
+                val outsideX = if (device.posture == Posture.Book) START_PANE_X else 0.5f
+                tapTopWindowAt(xFraction = outsideX, yFraction = OUTSIDE_PIN_DIALOG_Y)
+                println("pin-dismiss: $device a tap outside the dialog closes it=${!hasText(ENTER_PIN)}")
+            }
+        }
+    }
+
+    /**
+     * Edit Profile with its "Remove PIN Lock" dialog open (r011 review #6). Fails if the title or a key lies across a
+     * bent hinge. The Security card needs a signed-in account (a guest cannot use a PIN), so the dialog is opened
+     * here as ProfileEditScreen opens it.
+     */
+    @Test
+    fun profileEditPin() {
+        assumeTrue("$device is not a profile-picker window", device in PROFILE_PICKER_WINDOWS)
+        withPinProfile {
+            val profile = ProfileRepository.state.value.profiles.first { it.pinEnabled }
+            onDevice {
+                show {
+                    AppEnvironment {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            ProfileEditScreen(profile = profile, onBack = {}, onSaved = {})
+                        }
+                        PinEntryDialog(
+                            profileName = REMOVE_PIN_TITLE,
+                            onVerify = { PinVerifyResult(unlocked = false) },
+                            onDismiss = {},
+                        )
+                    }
                 }
+                advance(2_000)
+                capture("profiles-edit-pin")
+                assertClearOfHinge(REMOVE_PIN_TITLE, *PIN_KEYS)
             }
         }
     }
@@ -390,6 +466,13 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         }
     }
 
+    /** A signed-in start whose cached profile "Viewer 1" is PIN-locked, as ProfileSelectionFoldTest sets it up. */
+    private fun withPinProfile(block: () -> Unit) = asGuest {
+        ProfileStorage.savePayload(PIN_PROFILES_PAYLOAD)
+        ProfileRepository.loadCachedProfiles()
+        block()
+    }
+
     private fun app(screen: String, route: AppRoute = TabsRoute, tab: String? = null) = onDevice {
         showApp(route = route, tab = tab)
         capture(screen)
@@ -421,9 +504,13 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         tapText(page)
     }
 
-    /** [panel] open over S1E8 on every player window; [texts] are checked against a bent hinge. */
-    private fun playerPanel(screen: String, texts: List<String>, panel: @Composable () -> Unit) =
-        onDevice(device.playerWindow) {
+    /** [panel] open over S1E8 on [window], the player's by default; [texts] are checked against a bent hinge. */
+    private fun playerPanel(
+        screen: String,
+        texts: List<String>,
+        window: DeviceWindow = device.playerWindow,
+        panel: @Composable () -> Unit,
+    ) = onDevice(window) {
             show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = panel) } }
             advance(1_000)
             capture(screen)
@@ -448,6 +535,31 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         advance(1_000)
         capture(screen)
     }
+
+    /** A chip row whose end fade is showing: it can still scroll forward. */
+    private val scrollingChipRow = hasTestTag(ScrollEndFadeTag) and SemanticsMatcher("can scroll forward") { node ->
+        val range = node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+        range != null && range.value() < range.maxValue()
+    }
+
+    /** The texts of chips that start before their row's fade band and end inside it, as LibraryChipRowTest checks. */
+    private fun chipsAcrossFadeStart(): List<String> {
+        val chips = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        return compose.onAllNodes(scrollingChipRow).fetchSemanticsNodes().flatMap { row ->
+            val bandStart = row.boundsInRoot.right - ScrollEndFadeLength.value * density
+            chips.filter { chip ->
+                val bounds = chip.boundsInRoot
+                bounds.top >= row.boundsInRoot.top && bounds.bottom <= row.boundsInRoot.bottom &&
+                    bounds.left < bandStart && bounds.right > bandStart
+            }.map { chip ->
+                chip.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: chip.children.flatMap {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                }.joinToString()
+            }
+        }
+    }
+
+    private val density get() = RuntimeEnvironment.getApplication().resources.displayMetrics.density
 
     private fun onDevice(window: DeviceWindow = device.window, block: FoldWindow.() -> Unit) =
         FoldWindow(compose, publisher, device, window).use(block)
@@ -487,9 +599,20 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         )
         private val AUDIO_PANEL_TEXTS = listOf("English · E-AC3 5.1 Atmos", "Español (Latinoamérica) · AAC 2.0", "Audio Delay")
         private val SUBTITLE_PANEL_TEXTS = listOf("English", "English SDH", "Deutsch")
+        private val LONG_SUBTITLE_LANGUAGES = listOf(
+            "en", "de", "es", "fr", "it", "pt", "nl", "sv", "da", "fi", "pl", "cs", "ja", "ko",
+        )
+        private val LONG_SUBTITLE_TRACKS = LONG_SUBTITLE_LANGUAGES.mapIndexed { index, language ->
+            SubtitleTrack(index = index, id = "l$index", label = "Track ${index + 1}", language = language, isSelected = index == 0)
+        }
+        private val LONG_SUBTITLE_TEXTS = listOf("Track 1")
+        /** The inner screen in book posture and flat, where the grid's chip rows overflow. */
+        private val CHIP_ROW_WINDOWS = setOf(FoldDevice.FoldInnerBook, FoldDevice.FoldInnerFlat)
         private const val ENTER_PIN = "Enter PIN"
         private val PIN_KEYS = arrayOf("1", "3", "7", "0")
         private const val OUTSIDE_PIN_DIALOG_Y = 0.97f // below the keypad on every window, in a tabletop bottom pane
+        private const val START_PANE_X = 0.25f // book posture puts the dialog in the end pane
+        private const val REMOVE_PIN_TITLE = "Remove PIN for Viewer 1"
         private const val PIN_PROFILES_PAYLOAD =
             """{"userId":"pin-user","profiles":[{"profile_index":1,"name":"Viewer 1","pin_enabled":true}]}"""
         private const val WHO_IS_WATCHING = "Who's watching?"
@@ -667,6 +790,7 @@ private fun PlayerFrame(
             modifier = if (controlsFolded) tabletopSplit.controlsModifier else Modifier.fillMaxSize(),
             sleepTimerLabel = sleepTimer?.let { sleepTimerLabel(it) },
             onSleepTimerClick = sleepTimer?.let { { sleepSheetOpen = true } },
+            modalOpen = modals != null && bookPostureOrNull() == null,
         )
         if (sleepTimer != null) {
             SleepTimerHost(
@@ -680,7 +804,8 @@ private fun PlayerFrame(
         }
     }
     split.SidePane(sidePanel)
-    split.ModalPane(tabletopFold = fold, open = modals != null) { modals?.invoke() }
+    val panelModifier = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()
+    split.ModalPane(modifier = panelModifier, open = modals != null) { modals?.invoke() }
     if (sleepTimer != null && sleepSheetOpen) {
         SleepTimerSheet(
             current = sleepTimer.choice,
@@ -712,14 +837,17 @@ private fun FixtureAudioPanel() = AudioTrackModal(
 )
 
 /** Three built-in tracks, English selected, as PlayerModalFoldTest opens the panel. */
+private val FIXTURE_SUBTITLE_TRACKS = listOf(
+    SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
+    SubtitleTrack(index = 1, id = "s1", label = "English SDH", language = "en"),
+    SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
+)
+
+/** The subtitle panel over [tracks], the first selected. */
 @Composable
-private fun FixtureSubtitlePanel() = SubtitleModal(
+private fun FixtureSubtitlePanel(tracks: List<SubtitleTrack> = FIXTURE_SUBTITLE_TRACKS) = SubtitleModal(
     visible = true,
-    subtitleTracks = listOf(
-        SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
-        SubtitleTrack(index = 1, id = "s1", label = "English SDH", language = "en"),
-        SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
-    ),
+    subtitleTracks = tracks,
     selectedSubtitleIndex = 0,
     addonSubtitles = emptyList(),
     selectedAddonSubtitleId = null,

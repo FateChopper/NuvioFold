@@ -2,13 +2,16 @@ package com.nuvio.app.features.profiles
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -22,6 +25,7 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthStorage
 import com.nuvio.app.core.network.ServerConfigurationStorage
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.ProvideFoldPosture
 import com.russhwolf.settings.SettingsInitializer
 import kotlinx.coroutines.runBlocking
@@ -33,6 +37,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -89,8 +94,46 @@ class ProfileSelectionFoldTest {
         val dialog = showPinDialog(Orientation.HORIZONTAL)
         dialog.forEach { (label, bounds) ->
             assertTrue(bounds.top >= 0f, "$label starts at ${bounds.top}, above the window")
-            assertTrue(bounds.bottom <= HingeStart.value - 12f, "$label ends at ${bounds.bottom}, inside the hinge clearance")
+            assertTrue(bounds.bottom <= HingeStart.value - HingeClearance.value, "$label ends at ${bounds.bottom}, inside the hinge clearance")
         }
+    }
+
+    @Test
+    @Config(qualifiers = BOOK)
+    fun `book opens the PIN dialog in the end pane`() {
+        val dialog = showPinDialog(Orientation.VERTICAL)
+        dialog.forEach { (label, bounds) ->
+            assertTrue(bounds.left >= HingeEnd.value + HingeClearance.value, "$label starts at ${bounds.left}, inside the hinge clearance")
+            assertTrue(bounds.right <= 840f, "$label ends at ${bounds.right}, past the window")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = TABLETOP)
+    fun `tabletop dismisses the PIN dialog on a tap in the bottom pane, not on the dialog`() {
+        var dismissals = 0
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                ProvideFoldPosture {
+                    PinEntryDialog(
+                        profileName = "Viewer 1",
+                        onVerify = { PinVerifyResult(unlocked = false) },
+                        onDismiss = { dismissals++ },
+                    )
+                }
+            }
+        }
+        val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = Orientation.HORIZONTAL)
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        settle()
+
+        compose.onNodeWithText(PIN_TITLE).performClick()
+        settle()
+        assertEquals(0, dismissals, "a tap on the dialog dismissed it")
+
+        compose.onAllNodes(isRoot())[1].performTouchInput { click(Offset(centerX, HingeEnd.value + 200f)) }
+        settle()
+        assertEquals(1, dismissals)
     }
 
     /**
@@ -119,7 +162,7 @@ class ProfileSelectionFoldTest {
         publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
         settle()
         val activityOrigin = compose.onAllNodes(isRoot())[0].fetchSemanticsNode().positionOnScreen
-        return listOf(PIN_TITLE, "1", "3", "7", "0").associateWith { text ->
+        return listOf(PIN_TITLE, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0").associateWith { text ->
             val node = compose.onNode(hasText(text)).fetchSemanticsNode()
             Rect(node.positionOnScreen - activityOrigin, node.size.toSize())
         }
@@ -129,7 +172,7 @@ class ProfileSelectionFoldTest {
         val names = show(profiles, Orientation.VERTICAL)
         forBothModes(names) { content, _ ->
             content.forEach { (label, bounds) ->
-                assertTrue(bounds.left >= HingeEnd + 12.dp, "$label starts at ${bounds.left}, inside the hinge clearance")
+                assertTrue(bounds.left >= HingeEnd + HingeClearance, "$label starts at ${bounds.left}, inside the hinge clearance")
                 assertTrue(bounds.right <= 840.dp, "$label ends at ${bounds.right}, past the window")
             }
         }

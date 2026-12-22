@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.nuvio.app.core.ui.LocalFold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,11 +26,13 @@ import kotlin.math.roundToInt
 @Composable
 internal actual fun rememberSeekPreviewFrames(url: String, headers: Map<String, String>): SeekPreviewFrames? {
     val density = LocalDensity.current
-    val frames = remember(url) {
+    val windowWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val size = with(density) { seekPreviewFrameSize(LocalFold.current, windowWidth).toSize() }
+    val frames = remember(url, size) {
         if (!canPreviewFramesOf(url)) return@remember null
         RetrieverSeekPreviewFrames(
-            widthPx = with(density) { SeekPreviewFrameWidth.roundToPx() },
-            heightPx = with(density) { SeekPreviewFrameHeight.roundToPx() },
+            widthPx = size.width.roundToInt(),
+            heightPx = size.height.roundToInt(),
             open = { MediaMetadataRetriever().apply { setDataSource(url, headers) } },
         )
     }
