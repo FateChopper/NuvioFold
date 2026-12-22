@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -168,14 +169,14 @@ class PlayerModalFoldTest {
 
     @Test
     @Config(qualifiers = "w800dp-h360dp-mdpi")
-    fun `cover landscape keeps Languages beside Subtitles with None in view and Style below, delay and font whole`() {
+    fun `cover landscape shows None, English and the delay at scroll 0, with Languages beside Subtitles`() {
         show(orientation = null) { FixtureSubtitleModal() }
         assertShortLandscapeLayout(Rect(0f, 0f, 800f, 360f))
     }
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
-    fun `phone landscape keeps Languages beside Subtitles with None in view and Style below, delay and font whole`() {
+    fun `phone landscape shows None, English and the delay at scroll 0, with Languages beside Subtitles`() {
         show(orientation = null) { FixtureSubtitleModal() }
         assertShortLandscapeLayout(Rect(0f, 0f, 640f, 360f))
     }
@@ -208,6 +209,21 @@ class PlayerModalFoldTest {
     }
 
     @Test
+    @Config(qualifiers = "w900dp-h760dp-mdpi")
+    fun `fold and pixel fold flat fade the end of the swatch rows, as more colours follow`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        val rows = compose.onAllNodes(swatch, useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { it.parent }
+            .distinctBy { it.id }
+        assertTrue(rows.isNotEmpty(), "no swatch row")
+        rows.forEach { row ->
+            assertEquals(ScrollEndFadeTag, row.config.getOrNull(SemanticsProperties.TestTag), "the row has no end fade")
+            val range = row.config[SemanticsProperties.HorizontalScrollAxisRange]
+            assertTrue(range.value() < range.maxValue(), "the row does not overflow, so it should not fade")
+        }
+    }
+
+    @Test
     @Config(qualifiers = "w841dp-h673dp-mdpi")
     fun `portrait medium rotated shows only whole colour swatches in the Style rail`() {
         show(orientation = null) { FixtureSubtitleModal() }
@@ -223,9 +239,6 @@ class PlayerModalFoldTest {
         val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(languages.top, style.top, "the Style rail is beside Languages")
 
-        val swatch = SemanticsMatcher("a colour swatch") { node ->
-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { " #" in it }
-        }
         // Rows below the Style rail's viewport are empty; every row has the rail's width, so the rows in view tell.
         val rows = compose.onAllNodes(swatch, useUnmergedTree = true).fetchSemanticsNodes()
             .groupBy { it.config[SemanticsProperties.ContentDescription].first().substringBefore(" #") }
@@ -243,8 +256,9 @@ class PlayerModalFoldTest {
     }
 
     /**
-     * On a short landscape window, Languages and Subtitles sit side by side, the Languages list opens with "None" whole
-     * at its top (r011), the Style title shows below them, and its delay and font controls scroll in whole.
+     * On a short landscape window, Languages and Subtitles sit side by side. Before any scroll, "None", English (the
+     * language and its track) and the Subtitle Delay −, value and + are whole (r011 showed them). The Style rail
+     * follows below the lists, and its font control scrolls in whole.
      */
     private fun assertShortLandscapeLayout(pane: Rect) {
         val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode()
@@ -252,9 +266,19 @@ class PlayerModalFoldTest {
         assertEquals(languages.boundsInRoot.top, subtitles.boundsInRoot.top, "the Subtitles rail is beside Languages")
         assertTrue(subtitles.boundsInRoot.left > languages.boundsInRoot.right, "Subtitles is right of Languages")
         assertWhole(compose.onNodeWithText("None", useUnmergedTree = true).fetchSemanticsNode(), pane)
+        compose.onAllNodesWithText("English", useUnmergedTree = true).fetchSemanticsNodes().forEach { assertWhole(it, pane) }
+        val value = compose.onNodeWithText("+0.000s", useUnmergedTree = true).fetchSemanticsNode()
+        assertWhole(value, pane)
+        val valueY = value.positionInRoot.y + value.size.height / 2
+        val (minus, plus) = compose.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { valueY in it.positionInRoot.y..it.positionInRoot.y + it.size.height }
+            .sortedBy { it.positionInRoot.x }
+            .partition { it.positionInRoot.x < value.positionInRoot.x }
+            .let { (before, after) -> before.last() to after.first() }
+        assertWhole(minus, pane)
+        assertWhole(plus, pane)
         val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode()
-        assertWhole(style, pane)
-        assertTrue(style.boundsInRoot.top > languages.boundsInRoot.bottom, "the Style rail is below the lists")
+        assertTrue(style.positionInRoot.y > languages.boundsInRoot.bottom, "the Style rail is below the lists")
         assertStyleControlsWhole(pane)
     }
 
@@ -277,7 +301,8 @@ class PlayerModalFoldTest {
             valueY in it.positionInRoot.y..it.positionInRoot.y + it.size.height && it.positionInRoot.x > value.positionInRoot.x
         }.id
         val plus = compose.onNode(SemanticsMatcher("the delay +") { it.id == plusId }, useUnmergedTree = true)
-        plus.performScrollTo()
+        // Beside the panel's title (Style below the lists), the delay does not scroll.
+        if (hasAnyAncestor(hasScrollAction()).matches(plus.fetchSemanticsNode())) plus.performScrollTo()
         compose.waitForIdle()
         assertEquals(40, plus.fetchSemanticsNode().size.width, "the delay + is narrowed")
         assertWhole(plus.fetchSemanticsNode(), pane)
@@ -364,6 +389,9 @@ class PlayerModalFoldTest {
         const val MODAL = "modal"
         val hasTextValue = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
         val scrollsVertically = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        val swatch = SemanticsMatcher("a colour swatch") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { " #" in it }
+        }
     }
 }
 

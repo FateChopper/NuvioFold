@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.foldable.CompactTallMinHeight
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -142,11 +143,32 @@ class PlayerControlsTest {
 
     @Test
     @Config(qualifiers = "w280dp-h900dp-mdpi")
-    fun `a 280 dp window gets one row of transport controls, each whole and at least 48 dp`() = assertCompactRow()
+    fun `a tall 280 dp window gets the title line, a full-width timeline with times, and CC beside the transport`() =
+        assertTallCompact()
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the Fold cover split (360 x 800) gets the title line, a full-width timeline with times, and CC`() =
+        assertTallCompact()
 
     @Test
     @Config(qualifiers = "w360dp-h900dp-mdpi")
-    fun `a 360 dp window gets one row of transport controls, each whole and at least 48 dp`() = assertCompactRow()
+    fun `a tall 360 dp window gets the title line, a full-width timeline with times, and CC beside the transport`() =
+        assertTallCompact()
+
+    @Test
+    @Config(qualifiers = "w360dp-h391dp-mdpi")
+    fun `a compact window just under the tall height keeps one row of transport controls`() = assertCompactRow()
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `an open panel puts a tall compact window back on one row, under the panel, with no title line`() =
+        assertCompactRow(modalOpen = true)
+
+    @Test
+    fun `tall compact starts at 392 dp, room for the controls around a 16 by 9 picture 412 dp wide`() {
+        assertEquals(391.75f, CompactTallMinHeight.value)
+    }
 
     @Test
     @Config(qualifiers = "w480dp-h900dp-mdpi")
@@ -158,7 +180,7 @@ class PlayerControlsTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h900dp-mdpi")
+    @Config(qualifiers = "w360dp-h391dp-mdpi")
     fun `the compact overflow menu holds the secondary actions and the top bar`() {
         var subtitlesOpened = false
         showControls(onSubtitleClick = { subtitlesOpened = true })
@@ -167,13 +189,30 @@ class PlayerControlsTest {
 
         compose.onNodeWithContentDescription(MORE).performClick()
         compose.waitForIdle()
-        listOf("Subtitles", "Audio", "Sleep timer", LOCK, "Close player").forEach {
+        listOf("Subtitles", "Audio", "Sleep timer", LOCK, CLOSE).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
         compose.onNodeWithText("Subtitles").performClick()
         compose.waitForIdle()
         assertTrue(subtitlesOpened, "the Subtitles item opens the subtitle panel")
         compose.onNodeWithText("Audio").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `tall compact opens subtitles and closes from direct buttons, and its menu leaves both out`() {
+        var subtitlesOpened = false
+        var closed = false
+        showControls(onSubtitleClick = { subtitlesOpened = true }, onBack = { closed = true })
+        compose.onNodeWithContentDescription(SUBTITLES).performClick()
+        compose.onNodeWithContentDescription(CLOSE).performClick()
+        assertTrue(subtitlesOpened && closed, "CC opened subtitles: $subtitlesOpened, back closed: $closed")
+
+        compose.onNodeWithContentDescription(MORE).performClick()
+        compose.waitForIdle()
+        listOf("Audio", "Sleep timer", LOCK).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Subtitles").assertDoesNotExist()
+        compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
     @Test
@@ -190,9 +229,36 @@ class PlayerControlsTest {
         assertControlsWholeAndTouchable()
     }
 
-    /** ⟲10, ⏸, ⟳10, the timeline and "more" share one row, and nothing else of the full layout is drawn. */
-    private fun assertCompactRow() {
+    /**
+     * Tall compact: back and the title (with S1 E8) on top; at the bottom a timeline at least the window less 48 dp
+     * wide, the elapsed and total times under it, then CC, ⟲10 ⏸ ⟳10 and ⋮ on one row. CC is not inside ⋮.
+     */
+    private fun assertTallCompact() {
         showControls()
+        assertControlsWholeAndTouchable()
+        val window = compose.onRoot().fetchSemanticsNode().size
+        val back = compose.onNodeWithContentDescription(CLOSE).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText(TITLE).assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.onNodeWithText("S1 E8").assertIsDisplayed()
+        assertTrue(title.left >= back.right && title.top < back.bottom && back.top <= 1.dp, "title line: $back, $title")
+
+        val timeline = compose.onNodeWithContentDescription(TIMELINE).getUnclippedBoundsInRoot()
+        val timelineWidth = timeline.right - timeline.left
+        assertTrue(timelineWidth.value >= window.width - 48, "the timeline is $timelineWidth of ${window.width} px")
+        val elapsed = compose.onNodeWithText("10:00").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val total = compose.onNodeWithText("48:00").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(elapsed.top >= timeline.bottom && total.top >= timeline.bottom, "times under the timeline")
+
+        val row = listOf(SUBTITLES, SEEK_BACK, PAUSE, SEEK_FORWARD, MORE)
+            .map { compose.onNodeWithContentDescription(it).assertIsDisplayed().getUnclippedBoundsInRoot() }
+        row.zipWithNext().forEach { (left, right) -> assertTrue(left.right <= right.left, "overlapping: $left, $right") }
+        row.forEach { assertTrue(it.top >= elapsed.bottom && it.top == row[2].top, "off the transport row: $it") }
+        compose.onNodeWithContentDescription(LOCK).assertDoesNotExist()
+    }
+
+    /** ⟲10, ⏸, ⟳10, the timeline and "more" share one row, and nothing else of the full layout is drawn. */
+    private fun assertCompactRow(modalOpen: Boolean = false) {
+        showControls(modalOpen = { modalOpen })
         assertControlsWholeAndTouchable()
         val row = listOf(SEEK_BACK, PAUSE, SEEK_FORWARD, TIMELINE, MORE)
             .map { compose.onNodeWithContentDescription(it).getUnclippedBoundsInRoot() }
@@ -221,6 +287,7 @@ class PlayerControlsTest {
         foldLayout: Boolean = false,
         modalOpen: () -> Boolean = { false },
         onSubtitleClick: () -> Unit = {},
+        onBack: () -> Unit = {},
     ) {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
@@ -244,7 +311,7 @@ class PlayerControlsTest {
                         resizeMode = PlayerResizeMode.Fit,
                         isLocked = false,
                         onLockToggle = {},
-                        onBack = {},
+                        onBack = onBack,
                         onTogglePlayback = {},
                         onSeekBack = {},
                         onSeekForward = {},
@@ -277,6 +344,8 @@ class PlayerControlsTest {
         const val TIMELINE = "Playback position"
         const val LOCK = "Lock player controls"
         const val MORE = "More controls"
+        const val CLOSE = "Close player"
+        const val SUBTITLES = "Subtitles"
         const val SEEK_BACK = "Seek backward 10 seconds"
         const val SEEK_FORWARD = "Seek forward 10 seconds"
     }

@@ -2,7 +2,8 @@
 <resources>
     <string name="fold_account_unavailable_error">This build has no Nuvio account server. Connect your own server to sign in.</string>
     <string name="fold_integration_unavailable_short">Not available in this build</string>
-    <string name="fold_integration_trakt_unavailable">Needs a Trakt app key, which this build doesn't include.</string>
+    <string name="fold_integration_trakt_unavailable">Add your own Trakt app keys below.</string>
+    <string name="fold_integration_trakt_sync_failed">Couldn't sync with Trakt. Try again later.</string>
     <string name="fold_integration_simkl_unavailable">Needs a Simkl app key, which this build doesn't include.</string>
     <string name="fold_integration_mdblist_unavailable">Account sign-in is not available in this build. Ratings still work with your own MDBList API key.</string>
     <string name="fold_integration_mdblist_key_required">Enter your MDBList API key to fetch ratings.</string>
@@ -19,5 +20,6 @@
     <string name="fold_trakt_keys_remove">Remove keys</string>
     <string name="fold_trakt_keys_save_failed">Couldn't save the keys on this device</string>
     <string name="fold_trakt_keys_disconnect_title">Disconnect Trakt?</string>
+    <string name="fold_trakt_keys_disconnecting">Disconnecting Trakt…</string>
     <string name="fold_trakt_keys_disconnect_message">Changing the app keys disconnects Trakt. Connect again afterwards.</string>
 </resources>

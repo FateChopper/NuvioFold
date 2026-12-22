@@ -684,6 +684,7 @@ private fun BoxScope.RenderPlaybackOverlays(
             onDismissError = {
                 flushWatchProgress()
                 args.onBack()
+                com.nuvio.app.foldable.MiniPlayerSession.dismiss() // a failed stream gets no resume card
             },
         )
     }

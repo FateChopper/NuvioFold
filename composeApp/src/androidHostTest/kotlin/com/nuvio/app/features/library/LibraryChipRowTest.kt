@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -30,6 +31,7 @@ import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.ProvideFoldPosture
 import com.nuvio.app.foldable.ScrollEndFadeTag
 import org.junit.Rule
@@ -100,25 +102,63 @@ class LibraryChipRowTest {
         compose.onAllNodes(fading).assertCountEquals(0)
     }
 
-    /** The Z Fold inner screen in book (hinge at x = 420 dp, 1x density), with the controls after the 88 dp rail. */
+    /** The cover's controls (360 dp less the screen's 16 dp sides): the two rows stack, further apart than lines. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `without a hinge the rows stack 12 dp apart`() {
+        showControls { Box(Modifier.width(328.dp)) { Controls() } }
+
+        val typeSortBottom = FirstRowChips.maxOf { chip(it).bottom }
+        val filterTop = SecondRowChips.minOf { chip(it).top }
+        assertEquals(12f, filterTop - typeSortBottom, absoluteTolerance = 1f)
+    }
+
     @Test
     @Config(qualifiers = "w840dp-h900dp-mdpi")
-    fun `in book every chip is whole and evenly spaced before the hinge, and nothing fades`() {
+    fun `in book Type and Sort keep to the start pane and the filters to the end pane, top-aligned`() =
+        assertRowsSplitAtHinge(State.HALF_OPENED)
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-mdpi")
+    fun `on the inner flat Type and Sort keep to the start pane and the filters to the end pane, top-aligned`() =
+        assertRowsSplitAtHinge(State.FLAT)
+
+    /**
+     * The Z Fold inner screen (1x density) with a 20 dp hinge at x = 410–430 dp, and the controls after the 88 dp rail.
+     * Each row stays [HingeClearance] clear of the hinge, with its chips evenly spaced, and nothing fades.
+     */
+    private fun assertRowsSplitAtHinge(state: State) {
         var start by mutableStateOf(0.dp)
         showControls {
             ProvideFoldPosture {
                 Box(Modifier.padding(start = start)) { Controls() }
             }
         }
-        val hinge = FoldingFeature(compose.activity, state = State.HALF_OPENED, orientation = Orientation.VERTICAL)
+        val hinge = FoldingFeature(compose.activity, size = 20, state = state, orientation = Orientation.VERTICAL)
         publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
 
         // 104 dp is the rail plus the Library screen's padding; the steps around it change where the chips wrap.
         (96..168 step 8).map { it.dp }.forEach { inset ->
             start = inset
             compose.waitForIdle()
-            assertWholeAndEven(rowStart = inset, rowEnd = 420.dp)
+            compose.onAllNodes(fading).assertCountEquals(0)
+            assertEven(FirstRowChips.map(::chip))
+            assertEven(SecondRowChips.map(::chip))
+            assertTrue(chip(FirstRowChips.first()).left >= inset.value, "At $inset, the first chip is cut")
+            FirstRowChips.forEach { text ->
+                assertTrue(chip(text).right <= 410f - HingeClearance.value, "At $inset, $text reaches the hinge")
+            }
+            SecondRowChips.forEach { text ->
+                val bounds = chip(text)
+                assertTrue(bounds.left >= 430f + HingeClearance.value, "At $inset, $text starts before the hinge")
+                assertTrue(bounds.right <= 840f, "At $inset, $text is cut")
+            }
+            assertEquals(chip(FirstRowChips.first()).top, chip(SecondRowChips.first()).top, absoluteTolerance = 1f)
         }
+    }
+
+    private fun chip(text: String) = compose.onNodeWithText(text).getBoundsInRoot().let {
+        Rect(it.left.value, it.top.value, it.right.value, it.bottom.value)
     }
 
     /** Every chip lies inside the row, consecutive chips on a line are 8 dp apart, and no row fades. */
@@ -130,6 +170,11 @@ class LibraryChipRowTest {
             val inside = chip.left >= rowStart.value && chip.right <= rowEnd.value
             assertTrue(inside, "In $rowStart–$rowEnd, $chip is cut")
         }
+        assertEven(chips)
+    }
+
+    /** Consecutive chips on a line are 8 dp apart. */
+    private fun assertEven(chips: List<Rect>) {
         chips.groupBy { it.top }.values.forEach { line ->
             line.sortedBy { it.left }.zipWithNext { before, after ->
                 assertEquals(8f, after.left - before.right, absoluteTolerance = 1f, message = "Gap in $line")
@@ -170,5 +215,10 @@ class LibraryChipRowTest {
                 onSortSelected = {},
             )
         }
+    }
+
+    private companion object {
+        val FirstRowChips = listOf("Saved", "All Types", "Recently Added")
+        val SecondRowChips = listOf("Genre: All", "Year: All", "Watched: All")
     }
 }

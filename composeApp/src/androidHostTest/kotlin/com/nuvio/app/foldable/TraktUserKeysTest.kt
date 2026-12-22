@@ -67,7 +67,7 @@ class TraktUserKeysTest {
     }
 
     @Test
-    fun `keys read before initialize come from the storage once it is initialized`() {
+    fun `a payload stored before initialize is read by initialize`() {
         val payload = SealingCipher.encrypt("""{"clientId":"id","clientSecret":"secret"}""")
         stored.edit().putString(PAYLOAD, payload).commit()
         assertEquals(TraktConfig.CLIENT_ID, TraktCredentials.clientId)

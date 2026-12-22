@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -1385,6 +1386,8 @@ internal fun MainAppContent(
             selectedContinueWatchingForActions = item
         }
 
+        // The tabs' bottom bar height, for the mini player (0 dp with a rail or off the tabs).
+        val foldBottomBarHeight = remember { mutableStateOf(0.dp) }
         AppUpdaterHost(
             controller = appUpdaterController,
             modifier = Modifier.fillMaxSize(),
@@ -1415,6 +1418,7 @@ internal fun MainAppContent(
                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
                     LocalVerticalBarPadding provides if (drawsUnderVerticalBar) verticalBarPadding else PaddingValues(),
                     LocalLibraryMembershipLookup provides libraryMembershipLookup,
+                    com.nuvio.app.foldable.LocalFoldBottomBarHeight provides foldBottomBarHeight,
                 ) {
                 NavDisplay(
                     backStack = navBackStack,
@@ -2214,6 +2218,14 @@ internal fun MainAppContent(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .zIndex(15f),
+            )
+
+            com.nuvio.app.foldable.FoldMiniPlayerHost(
+                hidden = currentRoute is PlayerRoute || currentRoute is StreamRoute || currentRoute is PartyRoute ||
+                    resumePromptItem != null,
+                onRestore = { navController.navigate(it) },
+                modifier = Modifier.zIndex(16f),
+                bottomBarHeight = foldBottomBarHeight.value,
             )
 
             NuvioToastHost(

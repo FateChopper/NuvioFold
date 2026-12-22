@@ -1,0 +1,194 @@
+package com.nuvio.app.foldable
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.nuvioBottomNavigationBarInsets
+import com.nuvio.app.navigation.PlayerRoute
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_close
+import nuvio.composeapp.generated.resources.compose_player_episode_code_full
+import nuvio.composeapp.generated.resources.resume_prompt_action
+import org.jetbrains.compose.resources.stringResource
+
+internal val FoldMiniPlayerMaxWidth = 360.dp
+
+/** The docked card's test tag (on the card itself, not the window-filling host). */
+internal const val FoldMiniPlayerTag = "fold-mini-player"
+
+/** Space between the card and whatever is below it: the bottom bar, or the window's (safe) bottom edge. */
+internal val FoldMiniPlayerGap = 8.dp
+
+/**
+ * How far the bottom tab bar reaches up from the window's bottom edge, safe-area inset included; 0 dp when no bottom bar
+ * shows (a nav rail, a top bar, or a route outside the tabs). The tabs destination writes it; the mini player reads it.
+ */
+internal val LocalFoldBottomBarHeight = staticCompositionLocalOf<MutableState<Dp>> { mutableStateOf(0.dp) }
+
+/** Publishes [height] to [LocalFoldBottomBarHeight] while this is composed; 0 dp once it leaves. */
+@Composable
+internal fun ReportFoldBottomBarHeight(height: Dp) {
+    val target = LocalFoldBottomBarHeight.current
+    DisposableEffect(target, height) {
+        target.value = height
+        onDispose { target.value = 0.dp }
+    }
+}
+
+/** The card's bottom padding: [FoldMiniPlayerGap] above the bottom bar, or above the safe bottom inset without one. */
+internal fun foldMiniPlayerBottomPadding(bottomBarHeight: Dp, safeBottomInset: Dp): Dp =
+    maxOf(bottomBarHeight, safeBottomInset) + FoldMiniPlayerGap
+
+/**
+ * The app's mini player: [MiniPlayerSession]'s item, docked bottom-end [FoldMiniPlayerGap] above the bottom bar (or the
+ * window's safe bottom edge when there is none), where the resume prompt sits. Hidden while [hidden] (a playback route
+ * or the resume prompt is showing). ▶ opens the route [onRestore] gets.
+ */
+@Composable
+internal fun FoldMiniPlayerHost(
+    hidden: Boolean,
+    onRestore: (PlayerRoute) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomBarHeight: Dp = 0.dp,
+) {
+    val item by MiniPlayerSession.item.collectAsStateWithLifecycle()
+    val shown = item?.takeUnless { hidden } ?: return
+    val bottom = foldMiniPlayerBottomPadding(
+        bottomBarHeight = bottomBarHeight,
+        safeBottomInset = nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding(),
+    )
+    FoldMiniPlayer(
+        item = shown,
+        onRestore = { MiniPlayerSession.restore()?.let(onRestore) },
+        onDismiss = MiniPlayerSession::dismiss,
+        modifier = modifier
+            .padding(start = MaterialTheme.nuvio.spacing.screenHorizontal, end = MaterialTheme.nuvio.spacing.screenHorizontal, bottom = bottom)
+            .foldMiniPlayerPane()
+            .testTag(FoldMiniPlayerTag),
+    )
+}
+
+/** The docked resume card: artwork, title (+ SxEy), a progress bar, ▶ (restore) and ×. Every target is ≥ 48 dp. */
+@Composable
+internal fun FoldMiniPlayer(item: MiniPlayerItem, onRestore: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val tokens = MaterialTheme.nuvio
+    val launch = item.launch
+    Surface(
+        modifier = modifier.widthIn(max = FoldMiniPlayerMaxWidth).fillMaxWidth(),
+        shape = tokens.shapes.card,
+        color = tokens.colors.surfacePopover,
+        shadowElevation = tokens.elevation.modal,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(width = 40.dp, height = 56.dp).clip(tokens.shapes.compactCard).background(tokens.colors.surfaceCard)) {
+                    (launch.poster ?: launch.background)?.let {
+                        AsyncImage(model = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = launch.title,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = tokens.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (launch.seasonNumber != null && launch.episodeNumber != null) {
+                        Text(
+                            text = stringResource(Res.string.compose_player_episode_code_full, launch.seasonNumber, launch.episodeNumber),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.colors.textMuted,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                IconButton(onClick = onRestore, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Rounded.PlayArrow, stringResource(Res.string.resume_prompt_action), tint = tokens.colors.textPrimary)
+                }
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Rounded.Close, stringResource(Res.string.action_close), tint = tokens.colors.textMuted)
+                }
+            }
+            item.durationMs?.let { durationMs ->
+                Box(
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().height(3.dp)
+                        .clip(CircleShape).background(tokens.colors.playerTimelineTrack),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth((item.positionMs.toFloat() / durationMs).coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(tokens.colors.accent),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bottom-end of the host. Book: inside the end pane. Tabletop: wholly below the hinge. Each is [HingeClearance] clear.
+ * Flat/cover: no change. The layout takes the host's whole size (it takes no touches) to see where the hinge crosses it.
+ */
+@Composable
+internal fun Modifier.foldMiniPlayerPane(): Modifier {
+    val hinge = rememberHingeSpan(halfOpenedOnly = true)
+    return then(hinge.modifier).layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val clearance = HingeClearance.roundToPx()
+        val vertical = with(hinge) { verticalIn(width) }
+        val horizontal = with(hinge) { horizontalIn(height) }
+        val paneWidth = when {
+            vertical == null -> width
+            layoutDirection == LayoutDirection.Ltr -> width - vertical.end - clearance
+            else -> vertical.first - clearance
+        }
+        val paneHeight = if (horizontal == null) height else height - horizontal.end - clearance
+        val placeable = measurable.measure(Constraints(maxWidth = paneWidth.coerceAtLeast(0), maxHeight = paneHeight.coerceAtLeast(0)))
+        layout(width, height) { placeable.placeRelative(width - placeable.width, height - placeable.height) }
+    }
+}

@@ -42,7 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,9 +64,11 @@ import nuvio.composeapp.generated.resources.compose_player_languages
 import nuvio.composeapp.generated.resources.compose_player_none
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitles
+import nuvio.composeapp.generated.resources.fold_player_delay
 import nuvio.composeapp.generated.resources.settings_playback_option_forced
 import nuvio.composeapp.generated.resources.subtitle_language_unknown
 import org.jetbrains.compose.resources.stringResource
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun SubtitleModal(
@@ -223,12 +225,37 @@ fun SubtitleModal(
                 modifier = Modifier.align(Alignment.TopStart),
                 verticalArrangement = Arrangement.Top,
             ) {
-                Text(
-                    text = stringResource(Res.string.compose_player_subtitles),
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
+                // With Style below the lists, a short window shows only the Style rail's title. So the delay, the most
+                // used Style control, moves up beside the panel's title, in view without scrolling as in r011. It
+                // follows the title rather than sitting at the panel's end, under the player's lock and back.
+                val delayBesideTitle = layout == SubtitleColumnsLayout.STYLE_BELOW
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.compose_player_subtitles),
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                    if (delayBesideTitle) {
+                        AnimatedVisibility(visible = styleVisible, enter = fadeIn(), exit = fadeOut()) {
+                            Row(
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.fold_player_delay),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                SubtitleDelayControls(subtitleDelayMs, onSubtitleDelayChanged, onSubtitleDelayReset)
+                            }
+                        }
+                    }
+                }
 
                 SubtitleColumns(layout = layout, style = {
                     AnimatedVisibility(
@@ -257,6 +284,7 @@ fun SubtitleModal(
                                     isCompact = railMaxHeight < 420.dp,
                                     showHeader = false,
                                     supportsAssStyleCustomization = supportsAssStyleCustomization,
+                                    showDelay = !delayBesideTitle,
                                     onStyleChanged = onStyleChanged,
                                     onSubtitleDelayChanged = onSubtitleDelayChanged,
                                     onSubtitleDelayReset = onSubtitleDelayReset,
@@ -709,8 +737,7 @@ private fun SubtitleRailEmptyState(text: String) {
 
 /** After the list's first layout, brings [targetIndex] to the top as a whole row unless it is already wholly in view. */
 private suspend fun LazyListState.scrollItemIntoViewIfNeeded(targetIndex: Int) {
-    // Waits on frames, not on layoutInfo: a scroll resumed from inside the list's measure pass would remeasure it.
-    while (layoutInfo.totalItemsCount == 0) withFrameNanos {}
+    snapshotFlow { layoutInfo.totalItemsCount }.first { it > 0 }
     val layout = layoutInfo
     val item = layout.visibleItemsInfo.firstOrNull { it.index == targetIndex }
     if (item != null && item.offset >= layout.viewportStartOffset && item.offset + item.size <= layout.viewportEndOffset) {

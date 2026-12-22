@@ -71,6 +71,8 @@ fun SubtitleStylePanel(
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
     supportsAssStyleCustomization: Boolean = false,
+    /** False when the caller shows [SubtitleDelayControls] elsewhere. */
+    showDelay: Boolean = true,
 ) {
     val sectionGap = if (isCompact) 12.dp else 16.dp
 
@@ -86,24 +88,10 @@ fun SubtitleStylePanel(
             )
         }
 
-        SubtitleStyleSection(title = stringResource(Res.string.compose_player_subtitle_delay)) {
-            SubtitleStyleStepper(
-                value = formatSubtitleDelay(subtitleDelayMs),
-                onDecrease = {
-                    onSubtitleDelayChanged(
-                        (subtitleDelayMs - SUBTITLE_DELAY_STEP_MS).coerceAtLeast(SUBTITLE_DELAY_MIN_MS),
-                    )
-                },
-                onIncrease = {
-                    onSubtitleDelayChanged(
-                        (subtitleDelayMs + SUBTITLE_DELAY_STEP_MS).coerceAtMost(SUBTITLE_DELAY_MAX_MS),
-                    )
-                },
-            )
-            SubtitleTextAction(
-                label = stringResource(Res.string.compose_player_reset),
-                onClick = onSubtitleDelayReset,
-            )
+        if (showDelay) {
+            SubtitleStyleSection(title = stringResource(Res.string.compose_player_subtitle_delay)) {
+                SubtitleDelayControls(subtitleDelayMs, onSubtitleDelayChanged, onSubtitleDelayReset)
+            }
         }
 
         SubtitleAppearanceControls(
@@ -130,6 +118,17 @@ fun SubtitleStylePanel(
             style = MaterialTheme.typography.bodyMedium,
         )
     }
+}
+
+/** The subtitle delay's ± stepper and Reset, placed by the caller's layout. */
+@Composable
+internal fun SubtitleDelayControls(delayMs: Int, onDelayChanged: (Int) -> Unit, onReset: () -> Unit) {
+    SubtitleStyleStepper(
+        value = formatSubtitleDelay(delayMs),
+        onDecrease = { onDelayChanged((delayMs - SUBTITLE_DELAY_STEP_MS).coerceAtLeast(SUBTITLE_DELAY_MIN_MS)) },
+        onIncrease = { onDelayChanged((delayMs + SUBTITLE_DELAY_STEP_MS).coerceAtMost(SUBTITLE_DELAY_MAX_MS)) },
+    )
+    SubtitleTextAction(label = stringResource(Res.string.compose_player_reset), onClick = onReset)
 }
 
 @Composable

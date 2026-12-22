@@ -142,6 +142,9 @@ class FoldWindow(
         advance(PAGE_SETTLE_MS)
     }
 
+    /** The hinge's bounds in the window while it is bent, else null. */
+    val bentHinge: Rect? get() = hinge?.takeIf { hingeState == State.HALF_OPENED }
+
     fun hasText(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
     /** Fails if any element showing one of [texts] lies across a bent hinge (a flat or missing hinge passes). */

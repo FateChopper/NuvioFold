@@ -147,7 +147,6 @@ class FoldSheetTest {
         assertCentredSheet()
     }
 
-    /** Material's 640 dp sheet, centred in 840 dp, minus the column's 10 dp margin: as in r007. */
     @Test
     fun `a dialog fills the window only while the fold is bent, so its pane can place it`() {
         val hinge = DpRect(HingeLeft, 0.dp, HingeRight, 900.dp)
@@ -167,6 +166,7 @@ class FoldSheetTest {
         assertFalse(fillsWindow, "flat")
     }
 
+    /** Material's 640 dp sheet, centred in 840 dp, minus the column's 10 dp margin: as in r007. */
     private fun assertCentredSheet() {
         val content = contentBounds()
         assertEquals(110.dp, content.left)

@@ -15,15 +15,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
+import com.nuvio.app.core.ui.nuvioBottomNavigationBarInsets
+import com.nuvio.app.core.ui.nuvioPlatformExtraBottomPadding
 import com.nuvio.app.core.ui.LocalNuvioNavBarScrollState
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.NuvioNavBarScrollState
@@ -39,6 +45,7 @@ import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.foldable.FoldNavigationRail
 import com.nuvio.app.foldable.FoldWidthClass
 import com.nuvio.app.foldable.LocalFoldNavigationRailShown
+import com.nuvio.app.foldable.ReportFoldBottomBarHeight
 import com.nuvio.app.foldable.foldNavigationRailPadding
 import com.nuvio.app.foldable.of
 import dev.chrisbanes.haze.hazeSource
@@ -85,6 +92,8 @@ internal fun MainTabsDestination(
         val drawsUnderRail = selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
         val tabsRouteActive = rootRouteActive
         val navBarScrollState = rememberNuvioNavBarScrollState()
+        val density = LocalDensity.current
+        var floatingBarHeight by remember { mutableStateOf(0.dp) }
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
@@ -166,9 +175,22 @@ internal fun MainTabsDestination(
                 }
             },
         ) { innerPadding ->
+            val showFloatingBottomBar = !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
+            val bottomOverlay = if (useNativeBottomTabs) 49.dp else if (showFloatingBottomBar) 72.dp else 0.dp
+            // The bottom bar's reach from the window bottom, for the mini player: the floating bar as measured, the
+            // native tabs as overlaid, the classic bar as the Scaffold's (inset included). A rail or top bar: 0 dp.
+            ReportFoldBottomBarHeight(
+                when {
+                    !rootRouteActive -> 0.dp
+                    showFloatingBottomBar -> floatingBarHeight
+                    useNativeBottomTabs -> nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding()
+                        .coerceAtLeast(nuvioPlatformExtraBottomPadding) + bottomOverlay
+                    else -> innerPadding.calculateBottomPadding()
+                },
+            )
             Box(modifier = Modifier.fillMaxSize()) {
                 CompositionLocalProvider(
-                    LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp,
+                    LocalNuvioBottomNavigationOverlayPadding provides bottomOverlay,
                     LocalNuvioNavBarScrollState provides navBarScrollState,
                     LocalFoldNavigationRailShown provides showRail,
                     LocalVerticalBarPadding provides (railPadding?.takeIf { drawsUnderRail } ?: LocalVerticalBarPadding.current),
@@ -211,14 +233,16 @@ internal fun MainTabsDestination(
                     )
                 }
 
-                if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
+                if (showFloatingBottomBar) {
                     when (navBarStyleSetting) {
                         NavBarStyle.EXPANDED -> navBarScrollState.expand()
                         NavBarStyle.COMPACT -> navBarScrollState.collapse()
                         else -> {}
                     }
                     FloatingNavigationBar(
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } },
                         scrollState = navBarScrollState,
                         hazeState = navBarHazeState,
                         items = floatingNavigationItems,

@@ -3137,8 +3137,6 @@ private fun PlayerView.releaseLibassOverlay() {
     setTag(R.id.libass_overlay_bound_player, null)
 }
 
-private const val PIP_FALLBACK_SUBTITLE_SCALE = 0.4f
-
 /** The styled overlay's [subtitleWindowScale] in PiP, for a video [pipVideoHeightPx] tall outside it; 1 if null. */
 @Composable
 private fun pipSubtitleScale(pipVideoHeightPx: Float?): Float {
@@ -3284,7 +3282,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                     pipVideoHeightPx,
             )
             // Full-screen size unknown: fall back to a fixed PiP scale.
-            else -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp * PIP_FALLBACK_SUBTITLE_SCALE)
+            else -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp * com.nuvio.app.foldable.UnknownSizeSubtitleWindowScale)
         }
     }
 }

@@ -1,17 +1,12 @@
 package com.nuvio.app.foldable.screens
 
-import com.nuvio.app.features.addons.AddonHttpClientProvider
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.trakt.TraktAuthRepository
 import com.nuvio.app.features.trakt.TraktAuthStorage
 import com.nuvio.app.foldable.PayloadCipher
 import com.nuvio.app.foldable.TraktUserKeyStorage
 import com.nuvio.app.foldable.TraktUserKeys
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
+import kotlinx.coroutines.CompletableDeferred
 import org.robolectric.RuntimeEnvironment
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -53,50 +48,28 @@ internal fun connectTraktWithFakeToken() {
 }
 
 /**
- * Answers Trakt's token revoke locally and holds it until [release], so a screenshot can show the card waiting for
- * it. Every other request goes through. As in TraktKeysCardTest, the client is swapped by reflection: the provider
- * has no test hook (code review r012 R1-1).
+ * Stands in for the Trakt disconnect (provide [disconnectAndAwait] as `LocalTraktDisconnect`) and holds it until
+ * [release], so a screenshot can show the card waiting for it. No request is sent.
  */
-internal class HeldTraktRevoke : AutoCloseable {
-    private val sent = CountDownLatch(1)
-    private val released = CountDownLatch(1)
-    private val real = AddonHttpClientProvider.get()
+internal class HeldTraktDisconnect : AutoCloseable {
+    private val started = CountDownLatch(1)
+    private val released = CompletableDeferred<Unit>()
 
-    init {
-        useHttpClient(
-            real.newBuilder().addInterceptor { chain ->
-                val request = chain.request()
-                if (request.url.encodedPath != REVOKE_PATH) return@addInterceptor chain.proceed(request)
-                sent.countDown()
-                released.await(HOLD_LIMIT_S, TimeUnit.SECONDS)
-                Response.Builder()
-                    .request(request)
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(200)
-                    .message("OK")
-                    .body("{}".toResponseBody("application/json".toMediaType()))
-                    .build()
-            }.build(),
-        )
+    suspend fun disconnectAndAwait() {
+        started.countDown()
+        released.await()
     }
 
-    /** Waits until the app has sent the revoke. */
-    fun awaitSent(): Boolean = sent.await(HOLD_LIMIT_S, TimeUnit.SECONDS)
+    /** Waits until the card has started the disconnect. */
+    fun awaitStarted(): Boolean = started.await(HOLD_LIMIT_S, TimeUnit.SECONDS)
 
-    fun release() = released.countDown()
-
-    override fun close() {
-        release()
-        useHttpClient(real)
+    fun release() {
+        released.complete(Unit)
     }
 
-    private fun useHttpClient(client: OkHttpClient) {
-        AddonHttpClientProvider::class.java.getDeclaredField("client").apply { isAccessible = true }
-            .set(AddonHttpClientProvider, client)
-    }
+    override fun close() = release()
 
     private companion object {
-        const val REVOKE_PATH = "/oauth/revoke"
         const val HOLD_LIMIT_S = 10L
     }
 }
