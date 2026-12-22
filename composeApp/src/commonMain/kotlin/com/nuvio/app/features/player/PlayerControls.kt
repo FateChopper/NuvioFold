@@ -1,7 +1,10 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -186,6 +191,17 @@ internal fun PlayerControlsShell(
     }
     val density = LocalDensity.current
     var timelineHeight by remember { mutableStateOf(0.dp) }
+    // While the user drags the timeline, the centre controls and the title make way for the seek preview.
+    var scrubbing by remember { mutableStateOf(false) }
+    val titleAlpha by animateFloatAsState(if (scrubbing) 0f else 1f, tween(ScrubFadeMillis), label = "scrubTitleAlpha")
+    val scrubChange: (Long) -> Unit = {
+        scrubbing = true
+        onScrubChange(it)
+    }
+    val scrubFinished: (Long) -> Unit = {
+        scrubbing = false
+        onScrubFinished(it)
+    }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val centerControlHeight = metrics.playIconSize + maxOf(metrics.playButtonPadding, metrics.sideButtonPadding) * 2
         val centerBottomPadding = if (useLegacyLayout) metrics.centerLift else maxOf(
@@ -252,6 +268,7 @@ internal fun PlayerControlsShell(
                     onBack = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
+                        .graphicsLayer { alpha = titleAlpha }
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
                         .padding(
@@ -261,34 +278,36 @@ internal fun PlayerControlsShell(
                         ),
                 )
             } else {
-                if (showPlaybackControls && onSleepTimerClick != null && !showParentalGuide) {
-                    SleepTimerButton(
-                        label = sleepTimerLabel,
-                        onClick = {
-                            onInteraction()
-                            onSleepTimerClick()
-                        },
-                        size = 48.dp,
-                        iconSize = 24.dp,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
-                            .padding(horizontal = metrics.horizontalPadding, vertical = metrics.verticalPadding / 4),
-                    )
-                }
                 if (showPlaybackControls) {
-                    PlayerToolbar(
-                        isLocked = isLocked,
-                        onLockToggle = onLockToggle,
-                        onBack = onBack,
-                        onPartyClick = onPartyClick,
-                        partyActive = partyActive,
-                        onSwitchEngineClick = onSwitchEngineClick,
+                    // The sleep timer sits with lock and back, which keep to their own width.
+                    Row(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
                             .padding(horizontal = metrics.horizontalPadding, vertical = metrics.verticalPadding / 4),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (onSleepTimerClick != null) {
+                            SleepTimerButton(
+                                label = sleepTimerLabel,
+                                onClick = {
+                                    onInteraction()
+                                    onSleepTimerClick()
+                                },
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                            )
+                        }
+                        PlayerToolbar(
+                            isLocked = isLocked,
+                            onLockToggle = onLockToggle,
+                            onBack = onBack,
+                            onPartyClick = onPartyClick,
+                            partyActive = partyActive,
+                            onSwitchEngineClick = onSwitchEngineClick,
+                            modifier = Modifier.width(IntrinsicSize.Max),
+                        )
+                    }
                 }
                 ParentalGuideOverlay(
                     warnings = parentalWarnings,
@@ -299,12 +318,15 @@ internal fun PlayerControlsShell(
                 )
             }
 
-            if (showPlaybackControls) {
-                ClearOfBookHinge(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(bottom = centerBottomPadding),
-                ) {
+            AnimatedVisibility(
+                visible = showPlaybackControls && !scrubbing,
+                enter = fadeIn(tween(ScrubFadeMillis)),
+                exit = fadeOut(tween(ScrubFadeMillis)),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(bottom = centerBottomPadding),
+            ) {
+                ClearOfBookHinge {
                     CompositionLocalProvider(
                         LocalLayoutDirection provides if (useLegacyLayout) LocalLayoutDirection.current else LayoutDirection.Ltr,
                     ) {
@@ -334,8 +356,8 @@ internal fun PlayerControlsShell(
                     displayedPositionMs = displayedPositionMs,
                     metrics = metrics,
                     resizeMode = resizeMode,
-                    onScrubChange = onScrubChange,
-                    onScrubFinished = onScrubFinished,
+                    onScrubChange = scrubChange,
+                    onScrubFinished = scrubFinished,
                     onResizeModeClick = onResizeModeClick,
                     onSpeedClick = onSpeedClick,
                     onSubtitleClick = onSubtitleClick,
@@ -361,24 +383,26 @@ internal fun PlayerControlsShell(
                         .padding(horizontal = metrics.horizontalPadding),
                 ) {
                     if (!hideDetails) {
-                        PlayerTimelineDetails(
-                            title = title,
-                            seasonNumber = seasonNumber,
-                            episodeNumber = episodeNumber,
-                            episodeTitle = episodeTitle,
-                            releaseInfo = releaseInfo,
-                            metrics = metrics,
-                            badges = badges,
-                        )
+                        Box(Modifier.graphicsLayer { alpha = titleAlpha }) {
+                            PlayerTimelineDetails(
+                                title = title,
+                                seasonNumber = seasonNumber,
+                                episodeNumber = episodeNumber,
+                                episodeTitle = episodeTitle,
+                                releaseInfo = releaseInfo,
+                                metrics = metrics,
+                                badges = badges,
+                            )
+                        }
                     }
                     PlayerChapterTitle(chapters = chapters, positionMs = displayedPositionMs)
                     PlayerTimeline(
                         snapshot = playbackSnapshot,
                         displayedPositionMs = displayedPositionMs,
-                        onScrubChange = onScrubChange,
+                        onScrubChange = scrubChange,
                         onScrubFinished = {
                             onInteraction()
-                            onScrubFinished(it)
+                            scrubFinished(it)
                         },
                         chapters = chapters,
                     )
@@ -1085,3 +1109,6 @@ private fun PlayerActionPillButton(
         )
     }
 }
+
+/** How fast the centre controls and the title fade out of the way of a timeline drag, and back. */
+internal const val ScrubFadeMillis = 150

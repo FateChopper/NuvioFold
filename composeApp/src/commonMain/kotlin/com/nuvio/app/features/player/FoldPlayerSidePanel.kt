@@ -1,8 +1,11 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -39,8 +43,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.nuvio.app.core.ui.Fold
 import com.nuvio.app.core.ui.FoldPosture
 import com.nuvio.app.core.ui.LocalFoldPosture
 import com.nuvio.app.core.ui.NuvioTokens
@@ -48,6 +54,7 @@ import com.nuvio.app.core.ui.nuvio
 import coil3.compose.AsyncImage
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.components.DetailMetaInfo
+import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.HingeSpan
 import com.nuvio.app.foldable.end
 
@@ -86,7 +93,7 @@ internal class BookPostureSplit {
     /** The side of the hinge the player leaves free, while in book posture. Fills the screen, like the player. */
     @Composable
     fun SidePane(content: @Composable () -> Unit) {
-        val book = LocalFoldPosture.current?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
+        val book = bookPostureOrNull()
         SideEffect { if (book != null) bookPosture.value = book }
         progress.Follow(target = if (book != null) 1f else 0f)
         if (book == null && !paneShown.value) return
@@ -100,6 +107,45 @@ internal class BookPostureSplit {
                 placeables.forEach { it.place(lerp(hiddenX, side.panelX, progress.value), 0) }
             }
         }
+    }
+
+    /**
+     * Holds the player's modals, which fill the screen when flat. In book posture they move over the side pane,
+     * [HingeClearance] clear of the hinge; in tabletop ([tabletopFold]) they stay in the pane below the hinge. There, an
+     * [open] modal gets an opaque backdrop, so neither the side pane nor the fold controls read through it.
+     */
+    @Composable
+    fun ModalPane(tabletopFold: Fold?, open: Boolean, content: @Composable () -> Unit) {
+        val folded = tabletopFold != null || bookPostureOrNull() != null
+        Box(if (tabletopFold != null) Modifier.fillMaxSize().padding(top = tabletopFold.bottom) else Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = open && folded,
+                modifier = sidePaneBackdrop,
+                enter = fadeIn(tween(ModalFadeInMillis)),
+                exit = fadeOut(tween(ModalFadeOutMillis)),
+            ) {
+                Box(Modifier.fillMaxSize().background(Color.Black))
+            }
+            Box(sidePaneContent.fillMaxSize()) { content() }
+        }
+    }
+
+    private val sidePaneBackdrop = sidePane(hingeGap = 0.dp)
+    private val sidePaneContent = sidePane(hingeGap = HingeClearance)
+
+    /** Moves a full-screen layer over the side pane, [hingeGap] clear of the hinge, along with [progress]. */
+    private fun sidePane(hingeGap: Dp): Modifier = Modifier.layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val side = sides(width)
+        val placeable = if (side == null) {
+            measurable.measure(constraints)
+        } else {
+            val paneWidth = lerp(width, side.panelWidth - hingeGap.roundToPx(), progress.value)
+            measurable.measure(constraints.copy(minWidth = paneWidth, maxWidth = paneWidth))
+        }
+        // A pane right of the hinge starts after the gap; a pane left of it ends before the gap.
+        val paneX = side?.let { if (it.panelX == 0) 0 else it.panelX + hingeGap.roundToPx() } ?: 0
+        layout(width, placeable.height) { placeable.place(lerp(0, paneX, progress.value), 0) }
     }
 
     /** Where the player and the panel go in a [width] px wide screen, or null if no book hinge crosses it. */
@@ -142,6 +188,15 @@ internal class PostureProgress {
 }
 
 private const val PostureTransitionMillis = 300
+
+// The modals' own fade (PlayerOverlayScaffold), so the backdrop arrives and leaves with them.
+private const val ModalFadeInMillis = 250
+private const val ModalFadeOutMillis = 200
+
+@Composable
+@ReadOnlyComposable
+private fun bookPostureOrNull(): FoldPosture? =
+    LocalFoldPosture.current?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
 
 /** The book-posture side panel: the episode list for a series, what the movie is about otherwise. */
 @Composable

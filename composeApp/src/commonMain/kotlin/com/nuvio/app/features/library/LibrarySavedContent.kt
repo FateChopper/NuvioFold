@@ -30,6 +30,7 @@ import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.foldable.FoldGridState
 import com.nuvio.app.foldable.PosterGridHingeGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
+import com.nuvio.app.foldable.fadeScrollEnd
 import com.nuvio.app.foldable.hasVerticalHinge
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
@@ -271,11 +272,17 @@ private fun libraryFacetOptions(
 
 @Composable
 private fun LibraryChipRow(content: @Composable () -> Unit) {
+    val scrollState = rememberScrollState()
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = Modifier
+            .fadeScrollEnd(scrollState)
+            .horizontalScroll(scrollState)
+            .padding(end = LibraryChipRowEndPeek),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
+
+private val LibraryChipRowEndPeek = 16.dp
 
 /** With [stretch], the chips fill the row when they fit, otherwise scroll; without, they scroll at natural width. */
 @Composable
@@ -290,9 +297,10 @@ private fun LibraryFilterRow(
     }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val viewportWidth = constraints.maxWidth
+        val scrollState = rememberScrollState()
         Layout(
             content = content,
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fadeScrollEnd(scrollState).horizontalScroll(scrollState),
         ) { measurables, _ ->
             val count = measurables.size
             val spacing = 8.dp.roundToPx()
@@ -317,7 +325,8 @@ private fun LibraryFilterRow(
                 measurable.measure(Constraints.fixedWidth(widths[index]))
             }
             val height = placeables.maxOfOrNull { it.height } ?: 0
-            val width = placeables.sumOf { it.width } + totalSpacing
+            val chipsWidth = placeables.sumOf { it.width } + totalSpacing
+            val width = if (chipsWidth > viewportWidth) chipsWidth + LibraryChipRowEndPeek.roundToPx() else chipsWidth
             layout(width, height) {
                 var x = 0
                 placeables.forEach { placeable ->

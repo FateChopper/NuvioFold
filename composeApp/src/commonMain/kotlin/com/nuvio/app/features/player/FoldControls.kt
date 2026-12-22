@@ -162,6 +162,9 @@ internal fun FoldControls(
         animationSpec = tween(durationMillis = if (dimmed) 700 else 150),
         label = "foldControlsAlpha",
     )
+    // While the user drags the timeline, the title and the transport row make way for the seek preview, in place.
+    var scrubbing by remember { mutableStateOf(false) }
+    val scrubAlpha by animateFloatAsState(if (scrubbing) 0f else 1f, tween(ScrubFadeMillis), label = "foldScrubAlpha")
     val actions = playerControlActions(
         playbackSnapshot = playbackSnapshot,
         resizeMode = resizeMode,
@@ -229,7 +232,7 @@ internal fun FoldControls(
                 episodeNumber = episodeNumber,
                 episodeTitle = episodeTitle,
                 onNextEpisodeClick = onNextEpisodeClick?.let(interact),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = scrubAlpha },
             )
             if (onSleepTimerClick != null) {
                 Tile(onClick = interact(onSleepTimerClick), modifier = Modifier.height(RowHeight).widthIn(min = RowHeight)) {
@@ -252,7 +255,11 @@ internal fun FoldControls(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 72.dp, max = 132.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .heightIn(min = 72.dp, max = 132.dp)
+                .graphicsLayer { alpha = scrubAlpha },
             horizontalArrangement = Arrangement.spacedBy(TileGap),
         ) {
             if (gestureController != null) {
@@ -323,8 +330,12 @@ internal fun FoldControls(
                     playbackSnapshot = playbackSnapshot,
                     displayedPositionMs = displayedPositionMs,
                     showRemainingTime = showRemainingTime,
-                    onScrubChange = onScrubChange,
+                    onScrubChange = {
+                        scrubbing = true
+                        onScrubChange(it)
+                    },
                     onScrubFinished = {
+                        scrubbing = false
                         onInteraction()
                         onScrubFinished(it)
                     },

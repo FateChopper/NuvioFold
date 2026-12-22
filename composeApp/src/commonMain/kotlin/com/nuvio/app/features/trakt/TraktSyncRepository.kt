@@ -225,8 +225,8 @@ internal object TraktSyncRepository : TrackingProfileStore {
             else -> withContext(Dispatchers.Default) { _projection.value.withUpdatedPlayback(next) }
         }
 
-    @OptIn(ExperimentalUuidApi::class)
     /** Persists [next] for [profileId]; the disk write is skipped if a reset made [generation] stale meanwhile. */
+    @OptIn(ExperimentalUuidApi::class)
     private suspend fun store(
         profileId: Int,
         generation: Long,

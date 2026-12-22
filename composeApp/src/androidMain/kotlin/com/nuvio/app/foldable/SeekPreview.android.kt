@@ -53,7 +53,6 @@ internal class RetrieverSeekPreviewFrames(
             maxOf(value.asAndroidBitmap().allocationByteCount, MAX_CACHE_BYTES / MAX_CACHED_FRAMES)
     }
     private var retriever: MediaMetadataRetriever? = null
-    private var durationMs = 0L
     private var unavailable = false
 
     override suspend fun frameAt(positionMs: Long): ImageBitmap? = withContext(Dispatchers.IO) {
@@ -61,8 +60,7 @@ internal class RetrieverSeekPreviewFrames(
             ensureActive()
             if (unavailable) return@withLock null
             val source = retriever ?: openOrNull() ?: return@withLock null
-            val bucketMs = seekPreviewBucketMs(positionMs, durationMs)
-            cache.get(bucketMs) ?: source.scaledFrame(bucketMs * 1_000)?.asImageBitmap()?.also { cache.put(bucketMs, it) }
+            cache.get(positionMs) ?: source.scaledFrame(positionMs * 1_000)?.asImageBitmap()?.also { cache.put(positionMs, it) }
         }
     }
 
@@ -82,7 +80,6 @@ internal class RetrieverSeekPreviewFrames(
             unavailable = true
             return null
         }
-        durationMs = opened.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         retriever = opened
         return opened
     }

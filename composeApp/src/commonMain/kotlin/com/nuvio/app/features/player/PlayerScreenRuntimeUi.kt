@@ -356,6 +356,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             modal = !dockPartyPanel,
             panelVisible = showPartyPanel && !isInPip,
         )
+    }
+    val modalOpen = showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
+        showSourcesPanel || showEpisodesPanel || (showChaptersPanel && chapters.isNotEmpty())
+    bookPostureSplit.ModalPane(tabletopFold = fold, open = modalOpen) {
         RenderPlayerModals(displayedPositionMs = displayedPositionMs)
     }
 }
@@ -580,6 +584,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             cancelNextEpisodeAutoPlay()
             setPlaybackPlaying(false)
         },
+        controller = playerController,
     )
     if (showSleepTimerSheet) {
         SleepTimerSheet(
