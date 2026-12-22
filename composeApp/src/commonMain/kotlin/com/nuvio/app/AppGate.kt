@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.auth.DeviceSessionRegistration
+import com.nuvio.app.core.auth.isAnonymous
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.sync.SyncManager
@@ -52,6 +53,7 @@ import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.settings.rememberPreloadedWordmark
 import com.nuvio.app.navigation.AppRoute
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 private enum class AppGateScreen {
@@ -318,9 +320,29 @@ internal fun AppGate(
         return true
     }
 
+    var guestProfileJob by remember { mutableStateOf<Job?>(null) }
+
     fun enterProfileGate(profiles: List<NuvioProfile>, syncOnEnter: Boolean) {
+        if (guestProfileJob?.isActive == true) return
         profileSelectionLoading = false
         if (profiles.isEmpty()) {
+            if (authState.isAnonymous) {
+                // A guest goes straight to Home with a default local profile; never flash "Who's watching?".
+                gateScreen = AppGateScreen.Loading.name
+                guestProfileJob = scope.launch {
+                    val guestProfile = runCatching { ProfileRepository.ensureGuestDefaultProfile() }.getOrNull()
+                    ensureActive()
+                    if (gateScreen != AppGateScreen.Loading.name) return@launch
+                    if (guestProfile != null) {
+                        selectProfile(guestProfile, sync = false)
+                        gateScreen = AppGateScreen.Main.name
+                    } else {
+                        autoSkipProfileSelection = true
+                        gateScreen = AppGateScreen.ProfileSelection.name
+                    }
+                }
+                return
+            }
             autoSkipProfileSelection = true
             gateScreen = AppGateScreen.ProfileSelection.name
             return

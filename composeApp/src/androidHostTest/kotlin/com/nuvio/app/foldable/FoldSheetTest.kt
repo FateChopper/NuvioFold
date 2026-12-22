@@ -1,0 +1,130 @@
+package com.nuvio.app.foldable
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.window.layout.FoldingFeature.Orientation
+import androidx.window.layout.FoldingFeature.State
+import androidx.window.testing.layout.FoldingFeature
+import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.core.ui.NuvioModalBottomSheet
+import com.nuvio.app.core.ui.NuvioTheme
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * An 840 × 900 dp window at 1x density; a 20 px window-testing hinge spans x = 410–430 dp. The sheet column has a
+ * 10 dp margin, so its content sits 10 dp inside the column.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w840dp-h900dp-mdpi")
+class FoldSheetTest {
+    @get:Rule
+    val publisher = WindowLayoutInfoPublisherRule()
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `book posture puts the sheet in the end pane, clear of the hinge`() {
+        showSheet()
+        publishHinge(State.HALF_OPENED)
+
+        val content = contentBounds()
+        assertTrue(content.left >= HingeRight + HingeClearance, "content starts at ${content.left}")
+        assertEquals(830.dp, content.right)
+    }
+
+    /** On the modifier alone: the dialog window follows the app's RTL support, which the host test app lacks. */
+    @Test
+    fun `book posture in RTL uses the physical left pane`() {
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                ProvideFoldPosture {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.foldSheetPane().fillMaxWidth().height(200.dp).testTag(CONTENT))
+                    }
+                }
+            }
+        }
+        publishHinge(State.HALF_OPENED)
+
+        val content = contentBounds()
+        assertEquals(0.dp, content.left)
+        assertEquals(HingeLeft - HingeClearance, content.right)
+    }
+
+    @Test
+    fun `a flat crease keeps the centred sheet`() {
+        showSheet()
+        publishHinge(State.FLAT)
+
+        assertCentredSheet()
+    }
+
+    @Test
+    fun `no hinge keeps the centred sheet`() {
+        showSheet()
+
+        assertCentredSheet()
+    }
+
+    /** Material's 640 dp sheet, centred in 840 dp, minus the column's 10 dp margin: as in r007. */
+    private fun assertCentredSheet() {
+        val content = contentBounds()
+        assertEquals(110.dp, content.left)
+        assertEquals(730.dp, content.right)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun showSheet() {
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                ProvideFoldPosture {
+                    NuvioModalBottomSheet(
+                        onDismissRequest = {},
+                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(200.dp).testTag(CONTENT))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun publishHinge(state: State) {
+        val feature = FoldingFeature(compose.activity, size = 20, state = state, orientation = Orientation.VERTICAL)
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        compose.waitForIdle()
+    }
+
+    private fun contentBounds(): DpRect = compose.onNodeWithTag(CONTENT).getUnclippedBoundsInRoot()
+
+    private companion object {
+        const val CONTENT = "sheet-content"
+        val HingeLeft = 410.dp
+        val HingeRight = 430.dp
+    }
+}

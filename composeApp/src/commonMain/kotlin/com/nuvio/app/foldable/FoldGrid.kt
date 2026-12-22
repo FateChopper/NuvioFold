@@ -32,7 +32,7 @@ fun foldGridColumns(
 ): Int = (width / targetItemWidth).toInt().coerceIn(minColumns, maxColumns)
 
 /** How far poster grid cells stay clear of a hinge. A chip row above that ends this far before it lines up. */
-val PosterGridHalfGap = HingeClearance
+val PosterGridHingeGap = HingeClearance
 
 /** Target cell width on each side of a hinge. Smaller than [foldGridColumns]' default, as each side is narrower. */
 private val HingeSideItemWidth = 150.dp

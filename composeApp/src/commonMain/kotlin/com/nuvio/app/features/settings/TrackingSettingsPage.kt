@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.library.LibrarySourceMode
@@ -45,6 +46,7 @@ import com.nuvio.app.features.tracking.TrackingSettingsUiState
 import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.tracking.effectiveLibrarySourceMode
 import com.nuvio.app.features.tracking.effectiveWatchProgressSource
+import com.nuvio.app.features.tracking.providerId
 import com.nuvio.app.features.trakt.MoreLikeThisSourcePreference
 import com.nuvio.app.features.trakt.TRAKT_CONTINUE_WATCHING_DAYS_CAP_ALL
 import com.nuvio.app.features.trakt.TraktAuthUiState
@@ -52,6 +54,8 @@ import com.nuvio.app.features.trakt.TraktConnectionMode
 import com.nuvio.app.features.trakt.TraktContinueWatchingDaysOptions
 import com.nuvio.app.features.trakt.normalizeTraktContinueWatchingDaysCap
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
+import com.nuvio.app.foldable.canConnectInThisBuild
+import com.nuvio.app.foldable.supportsAccountSignIn
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.tracking_source_mdblist
@@ -80,6 +84,8 @@ import nuvio.composeapp.generated.resources.settings_tracking_services
 import nuvio.composeapp.generated.resources.settings_tracking_simkl_library_description
 import nuvio.composeapp.generated.resources.settings_tracking_simkl_progress_description
 import nuvio.composeapp.generated.resources.settings_tracking_simkl_recommendations_description
+import nuvio.composeapp.generated.resources.fold_integration_source_guest
+import nuvio.composeapp.generated.resources.fold_integration_source_on_device
 import nuvio.composeapp.generated.resources.settings_tracking_source_fallback
 import nuvio.composeapp.generated.resources.settings_tracking_tmdb_recommendations_description
 import nuvio.composeapp.generated.resources.settings_tracking_trakt_library_description
@@ -257,19 +263,19 @@ private fun TrackingDataSources(
         provider in connectedProviders
     }
     val libraryFallback = if (effectiveLibrarySource != settingsUiState.librarySourceMode) {
-        stringResource(
-            Res.string.settings_tracking_source_fallback,
-            librarySourceModeLabel(settingsUiState.librarySourceMode),
-            librarySourceModeLabel(effectiveLibrarySource),
+        trackingSourceFallback(
+            provider = settingsUiState.librarySourceMode.providerId,
+            selectedLabel = librarySourceModeLabel(settingsUiState.librarySourceMode),
+            effectiveLabel = librarySourceModeLabel(effectiveLibrarySource),
         )
     } else {
         null
     }
     val progressFallback = if (effectiveProgressSource != settingsUiState.watchProgressSource) {
-        stringResource(
-            Res.string.settings_tracking_source_fallback,
-            watchProgressSourceLabel(settingsUiState.watchProgressSource),
-            watchProgressSourceLabel(effectiveProgressSource),
+        trackingSourceFallback(
+            provider = settingsUiState.watchProgressSource.providerId,
+            selectedLabel = watchProgressSourceLabel(settingsUiState.watchProgressSource),
+            effectiveLabel = watchProgressSourceLabel(effectiveProgressSource),
         )
     } else {
         null
@@ -700,6 +706,17 @@ private fun trackingUnavailableReason(
 } else {
     stringResource(Res.string.settings_tracking_connect_first, brand.displayName)
 }
+
+/** Why another source is in use; a provider this build can never connect is not promised to come back. */
+@Composable
+private fun trackingSourceFallback(provider: TrackingProviderId?, selectedLabel: String, effectiveLabel: String): String =
+    when {
+        provider?.canConnectInThisBuild() != false ->
+            stringResource(Res.string.settings_tracking_source_fallback, selectedLabel, effectiveLabel)
+        ServerConfigurationRepository.active.value.supportsAccountSignIn() ->
+            stringResource(Res.string.fold_integration_source_on_device, effectiveLabel)
+        else -> stringResource(Res.string.fold_integration_source_guest)
+    }
 
 @Composable
 private fun librarySourceModeLabel(source: LibrarySourceMode): String = when (source) {

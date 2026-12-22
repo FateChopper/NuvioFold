@@ -29,7 +29,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.foldable.FoldGridState
-import com.nuvio.app.foldable.PosterGridHalfGap
+import com.nuvio.app.foldable.PosterGridHingeGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
 import com.nuvio.app.foldable.hasVerticalHinge
 import nuvio.composeapp.generated.resources.Res
@@ -76,7 +76,7 @@ internal fun LibrarySavedControls(
     val fillChips = !wrapChips
 
     Column(
-        modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHalfGap),
+        modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHingeGap),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LibraryChipRow(wrap = wrapChips) {

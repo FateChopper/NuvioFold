@@ -6,6 +6,7 @@ import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.MemberAssetStorage
+import com.nuvio.app.foldable.supportsAccountSignIn
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.storage.storage
@@ -93,6 +94,7 @@ object AvatarRepository {
     }
 
     suspend fun fetchAvatars() {
+        if (!ServerConfigurationRepository.active.value.supportsAccountSignIn()) return
         hydrateFromCacheIfNeeded()
         ensureMemberAccessObserver()
         if (standardLoaded && standardCatalog.isNotEmpty()) {
@@ -103,6 +105,7 @@ object AvatarRepository {
     }
 
     suspend fun refreshAvatars(force: Boolean = false) {
+        if (!ServerConfigurationRepository.active.value.supportsAccountSignIn()) return
         hydrateFromCacheIfNeeded()
         ensureMemberAccessObserver()
         if (force || isRefreshDue(lastStandardRefresh)) {

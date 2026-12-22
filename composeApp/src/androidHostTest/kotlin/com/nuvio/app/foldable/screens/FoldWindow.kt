@@ -118,8 +118,11 @@ class FoldWindow(
         if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
             // Not composed yet: a lazy list composes it on the way.
             compose.mainClock.autoAdvance = true
-            compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(matcher)
-            compose.mainClock.autoAdvance = false
+            try {
+                compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(matcher)
+            } finally {
+                compose.mainClock.autoAdvance = false // also when nothing matches, for callers checking absence
+            }
         }
         val node = compose.onAllNodes(matcher)[0]
         val ancestors = generateSequence(node.fetchSemanticsNode().parent) { it.parent }

@@ -67,8 +67,9 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
     }
 
     /**
-     * Continue without account → (a first profile, if the app asks for one) → Home → the fixture addon →
-     * a title's details → Add to library → Library → Settings → Watch party.
+     * Continue without account → Home, with no profile step → the fixture addon →
+     * a title's details → More actions → Add to library → Library → Settings, where a guest finds no Watch party →
+     * Account (Reset this device) → Switch Profile → Manage Profiles → Add Profile.
      */
     @Test
     fun guestSmoke() {
@@ -78,7 +79,8 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
             advance(HOME_SETTLE_MS)
             capture("guest-first-screen")
             log("after-continue", "whoIsWatching=${hasText(WHO_IS_WATCHING)}")
-            if (hasText(WHO_IS_WATCHING)) createFirstProfile()
+            // r008 E1: the guest gets a profile of their own and lands on Home, never on an empty "Who's watching?".
+            assertFalse(hasText(WHO_IS_WATCHING), "\"$CONTINUE\" led to \"$WHO_IS_WATCHING\"")
 
             capture("guest-home-first")
             log("home-first", "noSources=${hasText(NO_CONTENT_SOURCES)}")
@@ -88,6 +90,7 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
             tapLabel(SAVED_TITLE)
             advance(HOME_SETTLE_MS)
             tapLabel(MORE_ACTIONS)
+            capture("guest-details-actions") // the expanded action row (on these windows More actions opens no sheet)
             tapLabel(ADD_TO_LIBRARY)
             capture("guest-details-saved")
             assertTrue(LibraryRepository.isSaved(SAVED_ID, "movie"), "$SAVED_TITLE was not saved")
@@ -102,37 +105,52 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
             tap(PROFILE_TAB)
             advance(TAB_SETTLE_MS)
             capture("guest-settings")
+            // r008 E2: a build without an account server offers a guest no Watch party, neither as a row nor in "You".
+            assertFalse(offersSomewhere(WATCH_PARTY), "Settings offers $WATCH_PARTY to a guest")
+            if (hasText(YOU_CATEGORY)) { // wide windows group the pages by category
+                tapText(YOU_CATEGORY)
+                capture("guest-settings-you")
+                assertFalse(offersSomewhere(WATCH_PARTY), "Settings → $YOU_CATEGORY offers $WATCH_PARTY to a guest")
+            }
             log("settings")
-            if (!hasText(WATCH_PARTY)) tapText(YOU_CATEGORY) // wide windows group the pages by category
-            tapText(WATCH_PARTY)
-            capture("guest-watch-party")
-            log("watch-party")
-            LibraryRepository.remove(SAVED_ID)
+
+            tapText(ACCOUNT)
+            capture("guest-account")
+            assertTrue(hasText(RESET_DEVICE), "the guest Account page has no \"$RESET_DEVICE\"")
+            assertFalse(hasText(SIGN_OUT), "the guest Account page offers \"$SIGN_OUT\"")
+            back()
+            if (!offersSomewhere(SWITCH_PROFILE)) tapText(YOU_CATEGORY) // wide windows: back to the "You" pages
+            addSecondProfile()
         }
     }
 
-    /** "Who's watching?" with nobody yet: Manage Profiles → Add Profile → name → Create → Done → the new profile. */
-    private fun FoldWindow.createFirstProfile() {
+    /**
+     * Settings → Switch Profile, which now lists the guest's own profile → Manage Profiles → Add Profile with a name,
+     * the form that crossed the hinge in book posture in r007 (T5). Stops before Create.
+     */
+    private fun FoldWindow.addSecondProfile() {
+        tapText(SWITCH_PROFILE)
+        capture("guest-switch-profile")
+        log("switch-profile", "profiles=${ProfileRepository.state.value.profiles.map { it.name }}")
         tapText(MANAGE_PROFILES)
         capture("guest-profiles-manage")
         tapText(ADD_PROFILE)
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(PROFILE_NAME)
         advance(TAB_SETTLE_MS)
         capture("guest-profile-new")
-        tapText(CREATE_PROFILE)
-        advance(TAB_SETTLE_MS)
-        capture("guest-profile-created")
-        log("profile-created", "profiles=${ProfileRepository.state.value.profiles.map { it.name }} done=${hasText(DONE)}")
-        // A single profile without a PIN is entered automatically; otherwise pick it.
-        if (hasText(DONE)) tapText(DONE)
-        if (hasText(PROFILE_NAME)) tapText(PROFILE_NAME)
-        advance(HOME_SETTLE_MS)
+        capture("profile-edit-guest") // the same form under the name the r008 brief asks for
+        assertFalse(hasText(LOADING_AVATARS), "a guest without a server waits on \"$LOADING_AVATARS\"")
     }
 
-    /** Opens the app as a fresh install on the device window, records toasts, and checks no account client is made. */
+    /** Whether [text] shows on screen or in a scrolling list, where a lazy row may not be composed yet. */
+    private fun FoldWindow.offersSomewhere(text: String): Boolean = hasText(text) || runCatching { scrollTo(text) }.isSuccess
+
+    /** Opens the app as a fresh install on the device window, records toasts, and checks nothing asks for an account client. */
     private fun firstRun(block: FoldWindow.() -> Unit) = FoldWindow(compose, publisher, device).use { window ->
         freshInstall()
+        val clientRequests = SupabaseProvider.clientRequestCount
         initializeAppPlatforms()
+        LibraryRepository.remove(SAVED_ID) // a run that failed mid-flow must not leave the title saved for the next
         installFixtureAddon()
         ToastRecorder().use { toasts ->
             try {
@@ -142,9 +160,11 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
                 window.advance(TOAST_WINDOW_MS)
             } finally {
                 window.log("end", "toasts=${toasts.messages}")
+                LibraryRepository.remove(SAVED_ID)
                 freshInstall()
             }
             assertEquals(emptyList(), toasts.messages.filter { it == SERVERS_UNREACHABLE }, "server toast shown")
+            assertEquals(clientRequests, SupabaseProvider.clientRequestCount, "something asked for an account client")
             assertFalse(SupabaseProvider.isClientCreated, "an account client was created")
         }
     }
@@ -184,8 +204,11 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
         private const val WHO_IS_WATCHING = "Who's watching?"
         private const val MANAGE_PROFILES = "Manage Profiles"
         private const val ADD_PROFILE = "Add Profile"
-        private const val CREATE_PROFILE = "Create Profile"
-        private const val DONE = "Done"
+        private const val SWITCH_PROFILE = "Switch Profile"
+        private const val ACCOUNT = "Account"
+        private const val RESET_DEVICE = "Reset this device"
+        private const val SIGN_OUT = "Sign Out"
+        private const val LOADING_AVATARS = "Loading avatars..."
         private const val PROFILE_NAME = "Fold Tester"
         private val SignInLabels = listOf("Email", "Password", "Sign In", "Sign Up", "Sign In with Link")
 
@@ -196,8 +219,13 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
         /** Long enough for the first network probe to land and any toast it raises to show. */
         private const val TOAST_WINDOW_MS = 3_000L
 
-        /** Windows for the multi-step flows: the inner screen flat and in book posture, and the cover screen. */
-        private val FLOW_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerBook, FoldDevice.FoldCover)
+        /** Windows for the multi-step flows: the cover screen, and the inner screen flat, in book and in tabletop. */
+        private val FLOW_WINDOWS = setOf(
+            FoldDevice.FoldCover,
+            FoldDevice.FoldInnerFlat,
+            FoldDevice.FoldInnerBook,
+            FoldDevice.FoldInnerTabletop,
+        )
 
         @JvmStatic
         @Parameters(name = "{0}")

@@ -34,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.nuvio.app.core.ui.FoldPosture
 import com.nuvio.app.core.ui.LocalFoldPosture
+import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import coil3.compose.AsyncImage
 import com.nuvio.app.features.details.MetaDetails
@@ -178,7 +180,7 @@ internal fun PlayerScreenRuntime.BookPostureSidePanel() {
 internal fun PlayerMovieInfo(title: String, facts: String?, synopsis: String?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.nuvio.colors
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text(text = title, color = colors.textPrimary, style = MaterialTheme.typography.headlineSmall)
+        Text(text = title, color = colors.textPrimary, style = movieTitleStyle())
         if (facts != null) {
             Spacer(Modifier.height(8.dp))
             Text(text = facts, color = colors.textSecondary, style = MaterialTheme.typography.labelLarge)
@@ -213,7 +215,7 @@ internal fun PlayerMovieDetails(meta: MetaDetails, modifier: Modifier = Modifier
                 Text(
                     text = meta.name,
                     color = colors.textPrimary,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = movieTitleStyle(),
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
@@ -230,6 +232,15 @@ internal fun PlayerMovieDetails(meta: MetaDetails, modifier: Modifier = Modifier
         }
     }
 }
+
+/** The details page's title face, sized for the pane. */
+@Composable
+private fun movieTitleStyle() = MaterialTheme.typography.displayLarge.copy(
+    fontSize = NuvioTokens.Type.displaySm,
+    lineHeight = NuvioTokens.LineHeight.displaySm,
+    fontWeight = FontWeight.ExtraBold,
+    letterSpacing = NuvioTokens.LetterSpacing.none,
+)
 
 /** Darkens the artwork's lower half into [background], so the title over it stays legible. */
 private fun Modifier.fadeIntoBelow(background: Color): Modifier = drawWithCache {

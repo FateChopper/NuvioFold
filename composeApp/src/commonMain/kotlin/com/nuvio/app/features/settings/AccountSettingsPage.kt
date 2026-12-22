@@ -46,6 +46,9 @@ import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.compose_settings_page_account
 import nuvio.composeapp.generated.resources.fold_account_connect_own_server
 import nuvio.composeapp.generated.resources.fold_account_guest_card
+import nuvio.composeapp.generated.resources.fold_account_reset_device
+import nuvio.composeapp.generated.resources.fold_account_reset_device_confirm_message
+import nuvio.composeapp.generated.resources.fold_account_reset_device_confirm_title
 import nuvio.composeapp.generated.resources.auth_account_deletion_failed
 import nuvio.composeapp.generated.resources.settings_account_delete_account
 import nuvio.composeapp.generated.resources.settings_account_delete_account_description
@@ -80,7 +83,8 @@ private fun AccountSettingsBody(
     var isDeletingAccount by remember { mutableStateOf(false) }
     var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
     val deleteAccountFallbackMessage = stringResource(Res.string.auth_account_deletion_failed)
-    val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated
+    val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled &&
+        authState is AuthState.Authenticated && !authState.isAnonymous
     val serverConnectionState by ServerConnectionController.state.collectAsStateWithLifecycle()
     val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
     val guestWithoutServer = authState.isAnonymous && !activeServer.supportsAccountSignIn()
@@ -133,10 +137,14 @@ private fun AccountSettingsBody(
             }
         }
 
-        NuvioPrimaryButton(
-            text = stringResource(Res.string.settings_account_sign_out),
-            onClick = { showSignOutConfirm = true },
-        )
+        if (guestWithoutServer) {
+            ResetDeviceButton(onClick = { showSignOutConfirm = true })
+        } else {
+            NuvioPrimaryButton(
+                text = stringResource(Res.string.settings_account_sign_out),
+                onClick = { showSignOutConfirm = true },
+            )
+        }
 
         if (canDeleteAccount) {
             DeleteAccountCard(
@@ -159,10 +167,23 @@ private fun AccountSettingsBody(
     )
 
     NuvioStatusModal(
-        title = stringResource(Res.string.settings_account_sign_out_confirm_title),
-        message = stringResource(Res.string.settings_account_sign_out_confirm_message),
+        title = if (guestWithoutServer) {
+            stringResource(Res.string.fold_account_reset_device_confirm_title)
+        } else {
+            stringResource(Res.string.settings_account_sign_out_confirm_title)
+        },
+        message = if (guestWithoutServer) {
+            stringResource(Res.string.fold_account_reset_device_confirm_message)
+        } else {
+            stringResource(Res.string.settings_account_sign_out_confirm_message)
+        },
         isVisible = showSignOutConfirm,
-        confirmText = stringResource(Res.string.settings_account_sign_out),
+        destructive = guestWithoutServer,
+        confirmText = if (guestWithoutServer) {
+            stringResource(Res.string.fold_account_reset_device)
+        } else {
+            stringResource(Res.string.settings_account_sign_out)
+        },
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             showSignOutConfirm = false
@@ -215,20 +236,30 @@ private fun GuestWithoutServerNote(onConnectServer: () -> Unit) {
     )
     if (AppFeaturePolicy.customServerConnectionsEnabled) {
         Spacer(modifier = Modifier.height(14.dp))
-        OutlinedButton(
+        NuvioPrimaryButton(
+            text = stringResource(Res.string.fold_account_connect_own_server),
             onClick = onConnectServer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(NuvioTokens.Space.s48),
-            shape = tokens.shapes.button,
-            border = BorderStroke(1.dp, tokens.colors.borderDefault),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.colors.textPrimary),
-        ) {
-            Text(
-                text = stringResource(Res.string.fold_account_connect_own_server),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
+        )
+    }
+}
+
+/** A guest's sign-out: it wipes this device's data, so it is secondary and reads as destructive. */
+@Composable
+private fun ResetDeviceButton(onClick: () -> Unit) {
+    val tokens = MaterialTheme.nuvio
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4),
+        shape = tokens.shapes.button,
+        border = BorderStroke(1.dp, tokens.colors.danger.copy(alpha = 0.5f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.colors.danger),
+    ) {
+        Text(
+            text = stringResource(Res.string.fold_account_reset_device),
+            style = MaterialTheme.typography.titleMedium,
+        )
     }
 }
 

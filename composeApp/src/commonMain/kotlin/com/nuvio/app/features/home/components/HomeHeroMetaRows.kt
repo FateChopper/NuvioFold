@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -13,16 +14,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.i18n.localizedMediaStatusLabel
@@ -56,8 +55,6 @@ internal fun HomeHeroMetaRows(
         else -> item.type.replaceFirstChar(Char::uppercase)
     }
     val genre = item.genres.firstOrNull()?.takeIf { it.isNotBlank() }
-    // Where the row is too short for the genre (a pane beside the hinge), the type label goes first.
-    var showTypeLabel by remember(item.id) { mutableStateOf(true) }
     val runtime = formatRuntimeForDisplay(item.runtime)?.takeIf { it.isNotBlank() }
     val release = item.releaseInfo?.takeIf { it.isNotBlank() }?.let(::formatReleaseDateForDisplay)
     val status = item.status?.trim()?.takeIf { it.isNotBlank() }
@@ -73,26 +70,26 @@ internal fun HomeHeroMetaRows(
     val primaryImdbRating = imdbRating?.takeIf { !isSeries && badges.isEmpty() }
     val secondaryImdbRating = imdbRating?.takeIf { primaryImdbRating == null }
     val horizontalAlignment = if (isTablet) Alignment.Start else Alignment.CenterHorizontally
-    val rowArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment)
+    val rowArrangement = Arrangement.spacedBy(HeroMetaGap, horizontalAlignment)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = horizontalAlignment,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = rowArrangement,
-            verticalAlignment = Alignment.CenterVertically,
+        // Where the row is too short for the genre (a pane beside the hinge), the type label goes first.
+        OptionalLeadRow(
+            horizontalAlignment = horizontalAlignment,
+            keepLead = genre == null,
+            lead = {
+                Row(horizontalArrangement = rowArrangement, verticalAlignment = Alignment.CenterVertically) {
+                    HeroMetaText(text = typeLabel)
+                    if (genre != null) HeroMetaDot()
+                }
+            },
         ) {
-            if (showTypeLabel || genre == null) HeroMetaText(text = typeLabel)
             genre?.let {
-                if (showTypeLabel) HeroMetaDot()
-                HeroMetaText(
-                    text = it,
-                    modifier = Modifier.weight(1f, fill = false),
-                    onTextLayout = { layout -> if (layout.hasVisualOverflow) showTypeLabel = false },
-                )
+                HeroMetaText(text = it, modifier = Modifier.weight(1f, fill = false))
             }
             runtime?.let {
                 HeroMetaDot()
@@ -142,6 +139,48 @@ internal fun HomeHeroMetaRows(
     }
 }
 
+/**
+ * One line: [lead], a [HeroMetaGap], then [content] (a row, so its weighted items work). [lead] is left out when the
+ * line is too short for both at full width, unless [keepLead]. Decided from intrinsic widths in this layout pass.
+ */
+@Composable
+private fun OptionalLeadRow(
+    horizontalAlignment: Alignment.Horizontal,
+    keepLead: Boolean,
+    lead: @Composable () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val row = @Composable {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(HeroMetaGap),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+    Layout(contents = listOf(lead, row), modifier = Modifier.fillMaxWidth()) { (leadMeasurables, rowMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val gap = HeroMetaGap.roundToPx()
+        val leadMeasurable = leadMeasurables.single()
+        val rowMeasurable = rowMeasurables.single()
+        val showLead = keepLead ||
+            leadMeasurable.maxIntrinsicWidth(constraints.maxHeight) + gap +
+            rowMeasurable.maxIntrinsicWidth(constraints.maxHeight) <= width
+        val leadPlaceable = if (showLead) leadMeasurable.measure(Constraints(maxWidth = width)) else null
+        val rowPlaceable = rowMeasurable.measure(
+            Constraints(maxWidth = (width - (leadPlaceable?.width?.plus(gap) ?: 0)).coerceAtLeast(0)),
+        )
+        val rowX = if (leadPlaceable == null) 0 else leadPlaceable.width + if (rowPlaceable.width > 0) gap else 0
+        val height = maxOf(leadPlaceable?.height ?: 0, rowPlaceable.height)
+        val x = horizontalAlignment.align(rowX + rowPlaceable.width, width, LayoutDirection.Ltr)
+        layout(width, height) {
+            leadPlaceable?.placeRelative(x, (height - leadPlaceable.height) / 2)
+            rowPlaceable.placeRelative(x + rowX, (height - rowPlaceable.height) / 2)
+        }
+    }
+}
+
+private val HeroMetaGap = 8.dp
+
 @Composable
 private fun HeroImdbRating(rating: String) {
     val textStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
@@ -161,12 +200,10 @@ private fun HeroImdbRating(rating: String) {
 private fun HeroMetaText(
     text: String,
     modifier: Modifier = Modifier,
-    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     Text(
         text = text,
         modifier = modifier,
-        onTextLayout = onTextLayout,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onBackground,
         fontWeight = FontWeight.SemiBold,

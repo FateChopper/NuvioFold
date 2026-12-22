@@ -50,6 +50,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.foldable.officialAccountsConfigured
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
@@ -215,7 +216,10 @@ internal fun ServerConnectionSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.isDiscovering,
                 singleLine = true,
-                placeholder = { Text(stringResource(Res.string.server_connect_url_placeholder)) },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                placeholder = {
+                    Text(stringResource(Res.string.server_connect_url_placeholder), style = MaterialTheme.typography.bodyLarge)
+                },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Done,
@@ -238,7 +242,7 @@ internal fun ServerConnectionSheet(
                 Spacer(modifier = Modifier.height(NuvioTokens.Space.s10))
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.nuvioTypeScale.bodySm,
                     color = tokens.colors.danger,
                 )
             }
@@ -264,10 +268,10 @@ internal fun ServerConnectionSheet(
                             modifier = Modifier.size(tokens.icons.sm),
                             color = tokens.colors.onAccent,
                         )
-                        Text(stringResource(Res.string.server_connect_checking))
+                        Text(stringResource(Res.string.server_connect_checking), style = MaterialTheme.typography.titleMedium)
                     }
                 } else {
-                    Text(stringResource(Res.string.server_connect_action))
+                    Text(stringResource(Res.string.server_connect_action), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

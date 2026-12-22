@@ -16,7 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.NuvioTokens
@@ -48,6 +47,8 @@ import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.features.watching.application.WatchingState
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.fold_details_episode_number
+import nuvio.composeapp.generated.resources.fold_details_jump
+import nuvio.composeapp.generated.resources.fold_details_jump_clear
 import nuvio.composeapp.generated.resources.fold_details_jump_go
 import nuvio.composeapp.generated.resources.fold_details_jump_to_episode
 import nuvio.composeapp.generated.resources.fold_details_unwatched_first
@@ -71,6 +72,15 @@ internal fun List<MetaVideo>.numbered(input: String): MetaVideo? {
     return firstOrNull { it.episode == number }
 }
 
+/** Episodes whose title contains [query], ignoring case; all of them for a blank query. */
+internal fun List<MetaVideo>.titled(query: String): List<MetaVideo> {
+    val text = query.trim()
+    return if (text.isEmpty()) this else filter { it.title.contains(text, ignoreCase = true) }
+}
+
+/** What the jump field's [input] filters by: its text, unless it is an episode number (or blank). */
+private fun titleQuery(input: String): String = input.trim().takeUnless { it.isEmpty() || it.all(Char::isDigit) }.orEmpty()
+
 internal fun MetaVideo.isWatched(
     metaType: String,
     metaId: String,
@@ -87,15 +97,20 @@ internal fun MetaVideo.isWatched(
         WatchingState.isEpisodeWatched(watchedKeys = watchedKeys, metaType = metaType, metaId = metaId, episode = this)
 }
 
-/** Above a season's episodes: an unwatched-first toggle, and a jump-to-number field behind a search button. */
+/**
+ * Above a season's episodes: an unwatched-first toggle, and a Jump chip that opens a field. A number there jumps to
+ * that episode; text filters the season by title through [onTitleQueryChange] ("" restores every episode).
+ */
 @Composable
 internal fun EpisodeNavigatorBar(
     order: EpisodeOrder,
     onOrderChange: (EpisodeOrder) -> Unit,
+    onTitleQueryChange: (String) -> Unit,
     onJump: (String) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var jumpOpen by rememberSaveable { mutableStateOf(false) }
+    val jumpDescription = stringResource(Res.string.fold_details_jump_to_episode)
     Row(
         modifier = modifier.fillMaxWidth().height(NuvioTokens.Space.s40),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,27 +124,42 @@ internal fun EpisodeNavigatorBar(
         )
         Spacer(Modifier.weight(1f))
         if (jumpOpen) {
-            EpisodeNumberField(onSubmit = { input -> onJump(input).also { jumped -> if (jumped) jumpOpen = false } })
+            EpisodeJumpField(
+                onInputChange = { onTitleQueryChange(titleQuery(it)) },
+                onSubmit = { input -> onJump(input).also { jumped -> if (jumped) jumpOpen = false } },
+                onClose = {
+                    onTitleQueryChange("")
+                    jumpOpen = false
+                },
+            )
         } else {
-            IconButton(onClick = { jumpOpen = true }) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = stringResource(Res.string.fold_details_jump_to_episode),
-                    tint = MaterialTheme.nuvio.colors.textSecondary,
-                )
-            }
+            Chip(
+                label = stringResource(Res.string.fold_details_jump),
+                selected = false,
+                onClick = { jumpOpen = true },
+                modifier = Modifier.semantics {
+                    contentDescription = jumpDescription
+                },
+            )
         }
     }
 }
 
-/** A short number field, focused as it opens; [onSubmit] returns whether the number named an episode. */
+/**
+ * A short number-or-title field, focused as it opens. [onSubmit] gets a number and returns whether it named an
+ * episode; the clear button closes the field.
+ */
 @Composable
-private fun EpisodeNumberField(onSubmit: (String) -> Boolean) {
+private fun EpisodeJumpField(
+    onInputChange: (String) -> Unit,
+    onSubmit: (String) -> Boolean,
+    onClose: () -> Unit,
+) {
     val tokens = MaterialTheme.nuvio
     val focusRequester = remember { FocusRequester() }
     var input by rememberSaveable { mutableStateOf("") }
     var notFound by remember { mutableStateOf(false) }
-    val submit = { notFound = !onSubmit(input) }
+    val submit = { notFound = titleQuery(input).isEmpty() && !onSubmit(input) }
     val label = stringResource(Res.string.fold_details_episode_number)
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -137,8 +167,9 @@ private fun EpisodeNumberField(onSubmit: (String) -> Boolean) {
         BasicTextField(
             value = input,
             onValueChange = { value ->
-                input = value.filter(Char::isDigit).take(MaxEpisodeDigits)
+                input = value.take(MaxInputLength)
                 notFound = false
+                onInputChange(input)
             },
             modifier = Modifier
                 .width(JumpFieldWidth)
@@ -151,7 +182,7 @@ private fun EpisodeNumberField(onSubmit: (String) -> Boolean) {
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = tokens.colors.textPrimary),
             cursorBrush = SolidColor(tokens.colors.textPrimary),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { submit() }),
             decorationBox = { innerTextField ->
                 Box(
@@ -181,8 +212,16 @@ private fun EpisodeNumberField(onSubmit: (String) -> Boolean) {
                 modifier = Modifier.size(NuvioTokens.Space.s20),
             )
         }
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(Res.string.fold_details_jump_clear),
+                tint = tokens.colors.textSecondary,
+                modifier = Modifier.size(NuvioTokens.Space.s20),
+            )
+        }
     }
 }
 
-private val JumpFieldWidth = 112.dp
-private const val MaxEpisodeDigits = 5
+private val JumpFieldWidth = 180.dp
+private const val MaxInputLength = 60
