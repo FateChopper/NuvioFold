@@ -1,21 +1,12 @@
 package com.nuvio.app.foldable
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.nuvio.app.core.ui.FoldPosture
-import com.nuvio.app.core.ui.LocalFoldPosture
-import kotlin.math.roundToInt
 
 /** Window width classes for fold layouts: Compact < 600 dp, Medium 600–839 dp, Expanded ≥ 840 dp. */
 enum class FoldWidthClass {
@@ -46,31 +37,28 @@ fun HingeSplit(
     end: @Composable () -> Unit,
     fallbackStartWidth: Dp,
 ) {
-    val hinge = LocalFoldPosture.current?.takeIf { it.orientation == FoldPosture.Orientation.Vertical }?.hinge
-    // Read only during measure, so moving this layout relayouts it without recomposing.
-    var rootX by remember { mutableFloatStateOf(0f) }
+    val hinge = rememberHingeSpan()
     Layout(
         contents = listOf(start, end),
-        modifier = modifier.onPlaced { rootX = it.positionInRoot().x },
+        modifier = modifier.then(hinge.modifier),
     ) { (startMeasurables, endMeasurables), constraints ->
         val width = constraints.maxWidth
-        val hingeLeft = hinge?.let { (it.left.toPx() - rootX).roundToInt() } ?: -1
-        val hingeRight = hinge?.let { (it.right.toPx() - rootX).roundToInt() } ?: -1
+        val span = with(hinge) { verticalIn(width) }
         val startWidth: Int
         val endX: Int
         when {
-            hingeLeft <= 0 || hingeRight >= width -> {
+            span == null -> {
                 startWidth = fallbackStartWidth.roundToPx().coerceAtMost(width)
                 endX = startWidth
             }
             layoutDirection == LayoutDirection.Ltr -> {
-                startWidth = hingeLeft
-                endX = hingeRight
+                startWidth = span.first
+                endX = span.end
             }
             // placeRelative mirrors x in RTL, so the start pane is the physical right side of the hinge.
             else -> {
-                startWidth = width - hingeRight
-                endX = width - hingeLeft
+                startWidth = width - span.end
+                endX = width - span.first
             }
         }
         val startPlaceables = startMeasurables.map { it.measure(constraints.fixedWidth(startWidth)) }

@@ -3,14 +3,18 @@ package com.nuvio.app.features.home.components
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioShelfSection
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
+import com.nuvio.app.core.ui.landscapePosterWidth
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.watching.application.WatchingState
 
@@ -68,6 +72,15 @@ private fun HomeCatalogRowSectionContent(
     onPosterLongClick: ((MetaPreview) -> Unit)?,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
+    val rowState = rememberLazyListState()
+    val landscapeCards = posterCardStyle.catalogLandscapeModeEnabled ||
+        entries.firstOrNull()?.posterShape == PosterShape.Landscape
+    val hingeRow = rememberHingeAlignedRow(
+        state = rowState,
+        baseCardWidth = if (landscapeCards) landscapePosterWidth(posterCardStyle.widthDp) else posterCardStyle.widthDp.dp,
+        baseSpacing = RowItemSpacing,
+        contentPadding = sectionPadding,
+    )
 
     NuvioShelfSection(
         title = section.title,
@@ -75,12 +88,16 @@ private fun HomeCatalogRowSectionContent(
         modifier = modifier,
         headerHorizontalPadding = sectionPadding,
         rowContentPadding = PaddingValues(horizontal = sectionPadding),
+        rowModifier = hingeRow?.rowModifier ?: Modifier,
+        itemSpacing = hingeRow?.spacing ?: RowItemSpacing,
+        state = rowState,
         onViewAllClick = onViewAllClick,
         viewAllPillSize = NuvioViewAllPillSize.Compact,
         key = { item -> item.stableKey() },
     ) { item ->
         HomePosterCard(
             item = item,
+            modifier = hingeRow?.cardModifier ?: Modifier,
             useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
             isWatched = WatchingState.isPosterWatched(
                 watchedKeys = watchedKeys,
@@ -92,3 +109,5 @@ private fun HomeCatalogRowSectionContent(
         )
     }
 }
+
+private val RowItemSpacing = 10.dp

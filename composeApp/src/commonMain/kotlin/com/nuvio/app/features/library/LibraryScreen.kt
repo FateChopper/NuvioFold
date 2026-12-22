@@ -88,12 +88,10 @@ import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.home.components.HomePosterCard
 import com.nuvio.app.features.home.components.HomeSkeletonRow
-import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watching.application.WatchingState
-import com.nuvio.app.foldable.hasVerticalHinge
 import com.nuvio.app.foldable.rememberFoldGridState
 import com.nuvio.app.core.poster.CustomPosterScreen
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
@@ -316,9 +314,8 @@ fun LibraryScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val splitByHinge = hasVerticalHinge()
-        val gridColumns = remember(maxWidth, splitByHinge) { posterGridColumnCountForWidth(maxWidth, splitByHinge) }
-        val gridState = rememberFoldGridState()
+        val gridState = rememberFoldGridState(maxWidth)
+        val gridColumns = gridState.columns
 
         NuvioScreen(
             modifier = Modifier.fillMaxSize(),

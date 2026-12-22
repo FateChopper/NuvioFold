@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.ui.NuvioInputField
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
@@ -62,9 +64,8 @@ import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.HomeSkeletonRow
-import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
 import com.nuvio.app.features.watched.WatchedRepository
-import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.HingeStack
 import com.nuvio.app.foldable.rememberFoldGridState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -235,90 +236,55 @@ fun SearchScreen(
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
     ) {
-        val splitByHinge = hasVerticalHinge()
-        val discoverColumns = remember(maxWidth, splitByHinge) {
-            posterGridColumnCountForWidth(maxWidth, splitByHinge)
-        }
-        val discoverGridState = rememberFoldGridState()
+        val discoverGridState = rememberFoldGridState(maxWidth)
+        val discoverColumns = discoverGridState.columns
         val homeSectionPadding = remember(maxWidth) {
             homeSectionHorizontalPaddingForWidth(maxWidth.value)
         }
+        val tabletop = LocalFold.current != null
         val headerTitle = when {
             query.isNotBlank() -> stringResource(Res.string.compose_nav_search)
-            discoverInFocus -> stringResource(Res.string.compose_search_discover_title)
+            discoverInFocus && !tabletop -> stringResource(Res.string.compose_search_discover_title)
             else -> stringResource(Res.string.compose_nav_search)
         }
+        val header: @Composable () -> Unit = {
+            SearchHeader(
+                title = headerTitle,
+                query = query,
+                onQueryChange = { query = it },
+                focusRequester = focusRequester,
+                onFocusChanged = { isSearchFocused = it },
+            )
+        }
 
-        NuvioScreen(
-            horizontalPadding = 0.dp,
-            listState = listState,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-        stickyHeader {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(MaterialTheme.colorScheme.background)
-                        .nuvioConsumePointerEvents(),
-                )
-                androidx.compose.foundation.layout.Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    NuvioScreenHeader(
-                        title = headerTitle,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(6.dp))
-                    androidx.compose.foundation.layout.Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        NuvioInputField(
-                            value = query,
-                            onValueChange = { query = it },
-                            placeholder = stringResource(Res.string.compose_search_placeholder),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                            shape = RoundedCornerShape(NuvioTokens.Radius.xl),
-                            modifier = Modifier
-                                .focusRequester(focusRequester)
-                                .onFocusChanged { isSearchFocused = it.isFocused },
-                            trailingContent = if (query.isNotBlank()) {
-                                {
-                                    IconButton(onClick = { query = "" }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(Res.string.compose_search_clear),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            } else {
-                                null
-                            },
+        val headerItems: LazyListScope.() -> Unit = {
+            if (query.isBlank()) {
+                if (isSearchFocused && recentSearches.isNotEmpty()) {
+                    item(key = "recent_searches") {
+                        SearchRecentSection(
+                            recentSearches = recentSearches,
+                            onSearchPress = { recentQuery -> query = recentQuery },
+                            onRemoveSearch = SearchHistoryRepository::removeSearch,
                         )
                     }
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(14.dp))
                 }
+                discoverHeader(
+                    state = discoverUiState,
+                    onTypeSelected = SearchRepository::selectDiscoverType,
+                    onCatalogSelected = SearchRepository::selectDiscoverCatalog,
+                    onGenreSelected = SearchRepository::selectDiscoverGenre,
+                )
             }
         }
 
-        if (query.isBlank()) {
-            if (isSearchFocused && recentSearches.isNotEmpty()) {
-                item(key = "recent_searches") {
-                    SearchRecentSection(
-                        recentSearches = recentSearches,
-                        onSearchPress = { recentQuery -> query = recentQuery },
-                        onRemoveSearch = SearchHistoryRepository::removeSearch,
-                    )
-                }
-            }
-                discoverContent(
+        val resultItems: LazyListScope.() -> Unit = {
+            if (query.isBlank()) {
+                discoverGrid(
                     state = discoverUiState,
                     isSourceLoading = addonManifestsLoading,
                     columns = discoverColumns,
                     gridState = discoverGridState,
                     networkCondition = networkStatusUiState.condition,
-                    onTypeSelected = SearchRepository::selectDiscoverType,
-                    onCatalogSelected = SearchRepository::selectDiscoverCatalog,
-                    onGenreSelected = SearchRepository::selectDiscoverGenre,
                     onRetry = {
                         NetworkStatusRepository.requestRefresh(force = true)
                         if (addonsUiState.addons.firstEnabledManifestError() != null) {
@@ -405,6 +371,87 @@ fun SearchScreen(
                     }
                 }
             }
+        }
+
+        if (tabletop) {
+            // Tabletop: the field and filters above the hinge, the results below it, each scrolling on its own.
+            HingeStack(
+                modifier = Modifier.fillMaxSize(),
+                top = {
+                    NuvioScreen(horizontalPadding = 0.dp, listState = rememberLazyListState()) {
+                        item { header() }
+                        headerItems()
+                    }
+                },
+                bottom = {
+                    NuvioScreen(horizontalPadding = 0.dp, topPadding = NuvioTokens.Space.s16, listState = listState) {
+                        resultItems()
+                    }
+                },
+            )
+        } else {
+            NuvioScreen(
+                horizontalPadding = 0.dp,
+                listState = listState,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                stickyHeader { header() }
+                headerItems()
+                resultItems()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHeader(
+    title: String,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    onFocusChanged: (Boolean) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(MaterialTheme.colorScheme.background)
+                .nuvioConsumePointerEvents(),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            NuvioScreenHeader(
+                title = title,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                NuvioInputField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = stringResource(Res.string.compose_search_placeholder),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                    shape = RoundedCornerShape(NuvioTokens.Radius.xl),
+                    modifier = Modifier
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { onFocusChanged(it.isFocused) },
+                    trailingContent = if (query.isNotBlank()) {
+                        {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(Res.string.compose_search_clear),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

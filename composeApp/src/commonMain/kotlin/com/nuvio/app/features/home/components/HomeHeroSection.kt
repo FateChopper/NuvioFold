@@ -300,7 +300,8 @@ fun HomeHeroSection(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(layout.contentWidthFraction)
-                            .widthIn(max = layout.contentMaxWidth),
+                            .widthIn(max = layout.contentMaxWidth)
+                            .endBeforeVerticalHinge(),
                         contentAlignment = Alignment.BottomStart,
                     ) {
                         visiblePages.forEach { layer ->
@@ -348,6 +349,7 @@ fun HomeHeroSection(
                     if (items.size > 1) {
                         Spacer(modifier = Modifier.height(if (layout.isTablet) 14.dp else 12.dp))
                         Row(
+                            modifier = Modifier.endBeforeVerticalHinge(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

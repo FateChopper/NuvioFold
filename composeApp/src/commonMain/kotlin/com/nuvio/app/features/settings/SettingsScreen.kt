@@ -40,8 +40,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.foldable.FoldWidthClass
@@ -395,6 +397,7 @@ fun SettingsScreen(
             pageStateHolder.SaveableStateProvider("content") {
                 if (LocalFoldNavigationRailShown.current || FoldWidthClass.of(maxWidth) != FoldWidthClass.Compact) {
                     TabletSettingsScreen(
+                        width = maxWidth,
                         page = page,
                         scrollToTopRequests = scrollToTopRequests,
                         onPageChange = ::openPage,
@@ -871,6 +874,7 @@ private fun rememberSettingsRootSearchRevealConnection(
 
 @Composable
 private fun TabletSettingsScreen(
+    width: Dp,
     page: SettingsPage,
     scrollToTopRequests: Flow<Unit>,
     onPageChange: (SettingsPage) -> Unit,
@@ -939,7 +943,7 @@ private fun TabletSettingsScreen(
 
     HingeSplit(
         modifier = Modifier.fillMaxSize(),
-        fallbackStartWidth = 280.dp,
+        fallbackStartWidth = min(240.dp, width * 0.4f),
         start = {
             Surface(
                 modifier = Modifier.fillMaxSize(),

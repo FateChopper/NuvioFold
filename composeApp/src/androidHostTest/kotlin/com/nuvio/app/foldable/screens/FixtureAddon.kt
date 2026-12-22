@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.library.LibraryItem
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -29,6 +31,33 @@ class FixtureAddon : AutoCloseable {
     val manifestUrl: String = server.url("/manifest.json").toString()
 
     private fun url(path: String) = server.url(path).toString()
+
+    /** The first [count] titles as saved-library entries, with artwork served by this addon. */
+    fun libraryItems(count: Int = 8): List<LibraryItem> = TITLES.take(count).map {
+        LibraryItem(
+            id = it.id,
+            type = it.type,
+            name = it.name,
+            poster = url("/art/poster/${it.id}.png"),
+            banner = url("/art/backdrop/${it.id}.png"),
+            description = it.description,
+            releaseInfo = it.year.toString(),
+            imdbRating = it.rating,
+            genres = it.genres,
+            addonBaseUrl = url("/"),
+            savedAtEpochMs = 0L,
+        )
+    }
+
+    /** What the player's movie panel shows for title [id]. */
+    fun movieInfo(id: String): MovieInfo = title(id).let { MovieInfo(it.name, "${it.year} · ${it.runtime}", it.description) }
+
+    class MovieInfo(val title: String, val facts: String, val synopsis: String)
+
+    /** The episodes of series [id], as the player receives them. */
+    fun episodes(id: String): List<MetaVideo> = title(id).episodes()
+
+    private fun title(id: String) = TITLES.first { it.id == id }
 
     private fun respond(path: String): MockResponse {
         val route = path.substringBefore('?')
@@ -66,13 +95,24 @@ class FixtureAddon : AutoCloseable {
         append('}')
     }
 
-    private fun Title.episodesJson(): String = (1..2).flatMap { season ->
+    private fun Title.episodes(): List<MetaVideo> = (1..2).flatMap { season ->
         (1..6).map { episode ->
-            """{"id":"$id:$season:$episode","title":"Chapter $episode","season":$season,"episode":$episode,""" +
-                """"released":"2024-0$season-1${episode}T00:00:00.000Z","overview":"$description",""" +
-                """"thumbnail":"${url("/art/backdrop/$id-$season-$episode.png")}"}"""
+            MetaVideo(
+                id = "$id:$season:$episode",
+                title = "Chapter $episode",
+                released = "2024-0$season-1${episode}T00:00:00.000Z",
+                thumbnail = url("/art/backdrop/$id-$season-$episode.png"),
+                season = season,
+                episode = episode,
+                overview = description,
+            )
         }
-    }.joinToString(",")
+    }
+
+    private fun Title.episodesJson(): String = episodes().joinToString(",") {
+        """{"id":"${it.id}","title":"${it.title}","season":${it.season},"episode":${it.episode},""" +
+            """"released":"${it.released}","overview":"${it.overview}","thumbnail":"${it.thumbnail}"}"""
+    }
 
     private fun image(route: String): MockResponse {
         val isPoster = route.startsWith("/art/poster/")

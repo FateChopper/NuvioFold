@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -63,11 +67,12 @@ class FoldGridTest {
     }
 
     @Test
-    fun `a vertical hinge rounds the columns up to an even count`() {
-        assertEquals(4, foldGridColumns(360.dp, splitByHinge = true))
-        assertEquals(4, foldGridColumns(752.dp, splitByHinge = true))
-        assertEquals(6, foldGridColumns(840.dp, splitByHinge = true))
-        assertEquals(6, foldGridColumns(900.dp, splitByHinge = true))
+    fun `each side of a hinge gets its own column count`() {
+        val density = Density(1f)
+        // Fold inner and Pixel Fold inner beside the rail: the start side is the narrower one.
+        assertEquals(HingeColumns(before = 2, after = 3), density.hingeColumns(width = 720, hinge = 316 until 316))
+        assertEquals(HingeColumns(before = 2, after = 3), density.hingeColumns(width = 780, hinge = 346 until 346))
+        assertEquals(HingeColumns(before = 1, after = 1), density.hingeColumns(width = 100, hinge = 10 until 20))
     }
 
     @Test
@@ -75,22 +80,36 @@ class FoldGridTest {
         showRow()
 
         val cells = cellBounds()
+        assertEquals(4, cells.size)
         assertEquals(104.dp, cells.first().left)
         assertEquals(824.dp, cells.last().right)
         cells.forEach { assertEquals(171.dp, it.width) }
     }
 
+    /** The search grid on a Z Fold inner screen beside the rail: 316 dp left of the crease, 404 dp right of it. */
     @Test
-    fun `the crease of a flat inner screen falls between the middle columns`() {
+    fun `each side of the crease fills up to the gutter`() {
         showRow()
         publishHinge(State.FLAT)
 
         val cells = cellBounds()
-        cells.forEach { assertEquals(149.dp, it.width) }
-        assertTrue(cells[1].right <= 414.dp, "Left half ends before the crease, was ${cells[1]}")
-        assertTrue(cells[2].left >= 426.dp, "Right half starts after the crease, was ${cells[2]}")
+        assertEquals(5, cells.size)
+        assertGutter(cells, before = 2, hingeLeft = 420.dp, hingeRight = 420.dp)
         assertEquals(104.dp, cells.first().left)
         assertEquals(824.dp, cells.last().right)
+        assertEquals(149.dp, cells.first().width)
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h760dp-mdpi")
+    fun `the Pixel Fold crease also gets a gutter without wasted space`() {
+        showRow()
+        publishHinge(State.FLAT)
+
+        val cells = cellBounds()
+        assertEquals(5, cells.size)
+        assertGutter(cells, before = 2, hingeLeft = 450.dp, hingeRight = 450.dp)
+        assertEquals(884.dp, cells.last().right)
     }
 
     @Test
@@ -98,8 +117,7 @@ class FoldGridTest {
         showRow()
         publishHinge(State.HALF_OPENED, sizePx = 20)
 
-        val cells = cellBounds()
-        assertTrue(cells[1].right <= 410.dp && cells[2].left >= 430.dp, "Gutter must cover 410–430, was $cells")
+        assertGutter(cellBounds(), before = 2, hingeLeft = 410.dp, hingeRight = 430.dp)
     }
 
     @Test
@@ -107,10 +125,12 @@ class FoldGridTest {
         showRow()
         publishHinge(State.HALF_OPENED, Orientation.HORIZONTAL)
 
-        cellBounds().forEach { assertEquals(171.dp, it.width) }
+        val cells = cellBounds()
+        assertEquals(4, cells.size)
+        cells.forEach { assertEquals(171.dp, it.width) }
     }
 
-    /** In RTL the 104 dp start padding is on the right, so the row spans 16–736 dp. */
+    /** In RTL the 104 dp start padding is on the right, so the row spans 16–736 dp and the wider side is the left. */
     @Test
     fun `right-to-left rows put the first item on the right of the hinge`() {
         showRow(LayoutDirection.Rtl)
@@ -118,7 +138,7 @@ class FoldGridTest {
 
         val cells = cellBounds()
         assertEquals(736.dp, cells.first().right)
-        assertTrue(cells[1].left >= 426.dp && cells[2].right <= 414.dp, "Gutter must cover the crease, was $cells")
+        assertGutter(cells.reversed(), before = 3, hingeLeft = 420.dp, hingeRight = 420.dp)
     }
 
     /** Rows that scroll into a lazy grid are measured before they are placed, so they must not need their own x. */
@@ -126,13 +146,16 @@ class FoldGridTest {
     fun `a row scrolled into a lazy grid avoids the crease on its first frame`() {
         val listState = LazyListState()
         val firstCellWidths = mutableMapOf<Int, Int>()
+        val columnHistory = mutableListOf<Int>()
         compose.setContent {
             ProvideFoldPosture {
-                val gridState = rememberFoldGridState()
+                val gridState = rememberFoldGridState(752.dp)
+                val columns = gridState.columns
+                SideEffect { if (columnHistory.lastOrNull() != columns) columnHistory += columns }
                 LazyColumn(state = listState, modifier = Modifier.height(300.dp).padding(start = 104.dp, end = 16.dp)) {
                     items(count = 30) { row ->
-                        FoldGridRow(columns = COLUMNS, spacing = 12.dp, state = gridState) { cellModifier ->
-                            repeat(COLUMNS) { column ->
+                        FoldGridRow(columns = columns, spacing = 12.dp, state = gridState) { cellModifier ->
+                            repeat(columns) { column ->
                                 Box(
                                     cellModifier
                                         .layout { measurable, constraints ->
@@ -150,25 +173,43 @@ class FoldGridTest {
         }
         publishHinge(State.FLAT)
 
+        compose.mainClock.autoAdvance = false
         compose.runOnUiThread { runBlocking { listState.scrollToItem(20) } }
+        compose.mainClock.advanceTimeByFrame()
         compose.waitForIdle()
 
         val newRows = firstCellWidths.filterKeys { it >= 20 }
         assertTrue(newRows.isNotEmpty(), "Scrolling must compose new rows")
         newRows.forEach { (row, width) -> assertEquals(149, width, "First measured cell width of row $row") }
+        assertEquals(listOf(4, 5), columnHistory, "Columns settle once, when the first row is placed, and not on scroll")
+    }
+
+    /**
+     * Cells [0, before) end at least half a 12 dp gap before the hinge, the rest start at least that far after it,
+     * neither side leaves more than 24 dp beyond that empty, and the two sides' cell widths are within 20 %.
+     */
+    private fun assertGutter(cells: List<DpRect>, before: Int, hingeLeft: Dp, hingeRight: Dp) {
+        val left = cells[before - 1]
+        val right = cells[before]
+        assertTrue(left.right <= hingeLeft - 6.dp && left.right >= hingeLeft - 30.dp, "Left side ends at the gutter: $cells")
+        assertTrue(right.left >= hingeRight + 6.dp && right.left <= hingeRight + 30.dp, "Right side starts at it: $cells")
+        val widths = cells.map { it.width }
+        assertTrue(widths.min() >= widths.max() * 0.8f, "Side widths within 20 %: $widths")
     }
 
     private fun showRow(layoutDirection: LayoutDirection = LayoutDirection.Ltr) {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
                 ProvideFoldPosture {
+                    val state = rememberFoldGridState(752.dp)
+                    val columns = state.columns
                     FoldGridRow(
-                        columns = COLUMNS,
+                        columns = columns,
                         spacing = 12.dp,
-                        state = rememberFoldGridState(),
+                        state = state,
                         modifier = Modifier.padding(start = 104.dp, end = 16.dp),
                     ) { cellModifier ->
-                        repeat(COLUMNS) { Box(cellModifier.aspectRatio(0.68f).testTag("cell$it")) }
+                        repeat(columns) { Box(cellModifier.aspectRatio(0.68f).testTag("cell$it")) }
                     }
                 }
             }
@@ -182,10 +223,9 @@ class FoldGridTest {
         compose.waitForIdle()
     }
 
-    private fun cellBounds(): List<DpRect> =
-        List(COLUMNS) { compose.onNodeWithTag("cell$it").getUnclippedBoundsInRoot() }
-
-    private companion object {
-        const val COLUMNS = 4
-    }
+    private fun cellBounds(): List<DpRect> = generateSequence(0) { it + 1 }
+        .map { "cell$it" }
+        .takeWhile { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
+        .map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        .toList()
 }

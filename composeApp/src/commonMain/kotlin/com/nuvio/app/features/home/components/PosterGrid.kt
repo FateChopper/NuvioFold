@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
@@ -36,10 +35,6 @@ import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.foldable.FoldGridRow
 import com.nuvio.app.foldable.FoldGridState
-import com.nuvio.app.foldable.foldGridColumns
-
-internal fun posterGridColumnCountForWidth(screenWidth: Dp, splitByHinge: Boolean = false): Int =
-    foldGridColumns(screenWidth, splitByHinge = splitByHinge)
 
 @Composable
 internal fun PosterGridRow(
