@@ -2464,6 +2464,7 @@
     <string name="compose_settings_page_layout">Diseño</string>
     <string name="compose_settings_root_layout_description">Inicio, tarjetas, detalles, fuentes y navegación</string>
     <string name="compose_settings_root_about_description">Información de la app, actualizaciones y agradecimientos</string>
+    <string name="compose_settings_root_about_description_no_updates">Información de la app y agradecimientos</string>
     <string name="settings_playback_page_player">Reproductor</string>
     <string name="settings_playback_page_player_description">Reproductor predeterminado y motor de reproducción</string>
     <string name="settings_playback_page_stream_selection">Selección de fuentes</string>

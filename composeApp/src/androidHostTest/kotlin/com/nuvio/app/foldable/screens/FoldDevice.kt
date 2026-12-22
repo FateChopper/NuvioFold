@@ -32,11 +32,35 @@ enum class FoldDevice(
     Phone(360, 640, Posture.None),
     ;
 
-    /** Robolectric resource qualifiers for this window, rendered at 2x so text stays legible in the PNGs. */
-    val qualifiers: String
-        get() = "w${widthDp}dp-h${heightDp}dp-${if (widthDp > heightDp) "land" else "port"}-xhdpi"
+    /** The window as the app first lays it out. */
+    val window: DeviceWindow
+        get() = DeviceWindow(widthDp, heightDp, hinge)
+
+    /**
+     * The window the player gets: LockPlayerToLandscape forces landscape unless the device is half-opened, so
+     * portrait windows that are not half-opened are turned sideways (and their hinge with them).
+     */
+    val playerWindow: DeviceWindow
+        get() = if (posture.state != State.HALF_OPENED && heightDp > widthDp) window.rotated() else window
 
     /** Kebab-case name used in screenshot file names, e.g. `fold-inner-tabletop`. */
     val fileName: String
         get() = name.replace(Regex("(?<=[a-z])(?=[A-Z])"), "-").lowercase()
+}
+
+/** A window size in dp and its hinge axis, if any. */
+data class DeviceWindow(val widthDp: Int, val heightDp: Int, val hinge: Orientation?) {
+    /** Robolectric resource qualifiers for this window, rendered at 2x so text stays legible in the PNGs. */
+    val qualifiers: String
+        get() = "w${widthDp}dp-h${heightDp}dp-${if (widthDp > heightDp) "land" else "port"}-xhdpi"
+
+    fun rotated() = DeviceWindow(
+        widthDp = heightDp,
+        heightDp = widthDp,
+        hinge = when (hinge) {
+            Orientation.VERTICAL -> Orientation.HORIZONTAL
+            Orientation.HORIZONTAL -> Orientation.VERTICAL
+            else -> null
+        },
+    )
 }

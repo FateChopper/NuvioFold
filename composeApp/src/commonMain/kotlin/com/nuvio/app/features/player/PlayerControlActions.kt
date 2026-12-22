@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,46 +140,49 @@ internal fun PlayerControlActions(
         onStreamInfoClick = onStreamInfoClick,
         onSubmitIntroClick = onSubmitIntroClick,
     )
-    val hasOverflow = actions.size > 5
-    var expanded by remember(hasOverflow) { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val startOffset = if (onNextEpisodeClick != null) (-13).dp else (-12).dp
-    LaunchedEffect(expanded, scrollState.maxValue) {
-        if (expanded) scrollState.animateScrollTo(scrollState.maxValue) else scrollState.scrollTo(0)
-    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerTimelineContentInset),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f).offset(x = startOffset).horizontalScroll(scrollState),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                actions.take(if (expanded) actions.size else 5).forEach { action ->
-                    PlayerAction(
-                        description = action.description,
-                        onClick = {
-                            onInteraction()
-                            action.onClick()
-                        },
-                        icon = action.icon,
-                        painter = action.painter,
-                        iconSize = action.iconSize,
-                    )
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val collapsedCount = collapsedActionCount(actions.size, slots = ((maxWidth - startOffset) / PlayerActionSize).toInt())
+                val hasOverflow = actions.size > collapsedCount
+                var expanded by remember(hasOverflow) { mutableStateOf(false) }
+                LaunchedEffect(expanded, scrollState.maxValue) {
+                    if (expanded) scrollState.animateScrollTo(scrollState.maxValue) else scrollState.scrollTo(0)
                 }
-                if (hasOverflow) {
-                    PlayerAction(
-                        description = stringResource(
-                            if (expanded) Res.string.compose_player_fewer_actions else Res.string.compose_player_more_actions,
-                        ),
-                        onClick = {
-                            expanded = !expanded
-                            onInteraction()
-                        },
-                        icon = if (expanded) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    )
+                Row(
+                    modifier = Modifier.offset(x = startOffset).horizontalScroll(scrollState),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    actions.take(if (expanded) actions.size else collapsedCount).forEach { action ->
+                        PlayerAction(
+                            description = action.description,
+                            onClick = {
+                                onInteraction()
+                                action.onClick()
+                            },
+                            icon = action.icon,
+                            painter = action.painter,
+                            iconSize = action.iconSize,
+                        )
+                    }
+                    if (hasOverflow) {
+                        PlayerAction(
+                            description = stringResource(
+                                if (expanded) Res.string.compose_player_fewer_actions else Res.string.compose_player_more_actions,
+                            ),
+                            onClick = {
+                                expanded = !expanded
+                                onInteraction()
+                            },
+                            icon = if (expanded) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        )
+                    }
                 }
             }
             Box(
@@ -205,6 +209,17 @@ internal fun PlayerControlActions(
     }
 }
 
+private val PlayerActionSize = 48.dp
+private const val MAX_COLLAPSED_ACTIONS = 5
+
+/** How many of [actionCount] actions show before the "more" toggle: at most five, and never more than [slots] fit. */
+internal fun collapsedActionCount(actionCount: Int, slots: Int): Int =
+    if (actionCount <= minOf(MAX_COLLAPSED_ACTIONS, slots)) {
+        actionCount
+    } else {
+        minOf(MAX_COLLAPSED_ACTIONS, slots - 1).coerceAtLeast(1)
+    }
+
 @Composable
 private fun PlayerAction(
     description: String,
@@ -214,7 +229,7 @@ private fun PlayerAction(
     iconSize: Dp = 24.dp,
     tint: Color = Color.White,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(PlayerActionSize)) {
         if (painter != null) {
             Icon(painter, description, tint = tint, modifier = Modifier.size(iconSize))
         } else if (icon != null) {
@@ -273,10 +288,13 @@ internal fun playerControlActions(
                 painter = appIconPainter(AppIconResource.PlayerEpisodes),
             )
         },
-        PlayerControlAction(
-            "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
-            onSpeedClick, icon = Icons.Rounded.Speed,
-        ),
+        formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed).let { speed ->
+            PlayerControlAction(
+                "${stringResource(Res.string.compose_player_speed)} $speed",
+                onSpeedClick, icon = Icons.Rounded.Speed,
+                label = stringResource(Res.string.fold_player_speed_label, speed),
+            )
+        },
         PlayerControlAction(
             stringResource(resizeMode.labelRes), onResizeModeClick,
             painter = appIconPainter(AppIconResource.PlayerAspectRatio),
@@ -311,4 +329,6 @@ internal data class PlayerControlAction(
     val icon: ImageVector? = null,
     val painter: Painter? = null,
     val iconSize: Dp = 24.dp,
+    /** Short visible label for tiles; [description] stays the accessibility text. */
+    val label: String = description,
 )

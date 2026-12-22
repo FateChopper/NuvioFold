@@ -2570,6 +2570,7 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="compose_settings_page_layout">Düzen</string>
     <string name="compose_settings_root_layout_description">Ana sayfa, kartlar, ayrıntılar, kaynaklar ve gezinme</string>
     <string name="compose_settings_root_about_description">Uygulama bilgisi, güncellemeler ve teşekkürler</string>
+    <string name="compose_settings_root_about_description_no_updates">Uygulama bilgisi ve teşekkürler</string>
     <string name="settings_playback_page_player">Oynatıcı</string>
     <string name="settings_playback_page_player_description">Varsayılan oynatıcı ve oynatma motoru</string>
     <string name="settings_playback_page_stream_selection">Kaynak seçimi</string>

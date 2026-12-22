@@ -2510,6 +2510,7 @@
     <string name="compose_settings_page_layout">レイアウト</string>
     <string name="compose_settings_root_layout_description">ホーム、カード、詳細、ストリーム、ナビゲーション</string>
     <string name="compose_settings_root_about_description">アプリ情報、アップデート、謝辞</string>
+    <string name="compose_settings_root_about_description_no_updates">アプリ情報、謝辞</string>
     <string name="settings_playback_page_player">プレーヤー</string>
     <string name="settings_playback_page_player_description">デフォルトのプレーヤーと再生エンジン</string>
     <string name="settings_playback_page_stream_selection">ストリーム選択</string>

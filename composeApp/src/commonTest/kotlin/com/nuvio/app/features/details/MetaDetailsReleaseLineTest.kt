@@ -27,7 +27,7 @@ class MetaDetailsReleaseLineTest {
     @Test
     fun ongoingSeriesShowsOpenRange() {
         assertEquals(
-            "2025 -",
+            "2025–",
             formatMetaReleaseLineForDetails(
                 meta("series", "2025-01-10", status = "Returning Series", lastAirDate = "2025-03-01"),
             ),
@@ -37,7 +37,7 @@ class MetaDetailsReleaseLineTest {
     @Test
     fun endedSeriesShowsClosedRange() {
         assertEquals(
-            "2021 - 2028",
+            "2021–2028",
             formatMetaReleaseLineForDetails(
                 meta("series", "2021-09-01", status = "Ended", lastAirDate = "2028-05-20"),
             ),

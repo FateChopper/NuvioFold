@@ -22,8 +22,9 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 
 /**
- * A window shaped like [device]: launches an activity at its size, publishes its hinge through
- * [ProvideFoldPosture] (the same bridge the app uses), and saves PNGs with the hinge marked.
+ * A window shaped like [device] (or [window], when a screen sees the device rotated): launches an activity at its
+ * size, publishes its hinge through [ProvideFoldPosture] (the same bridge the app uses), and saves PNGs with the
+ * hinge marked.
  *
  * The compose clock is driven by hand so endless animations (shimmer, loaders) cannot stall a capture.
  */
@@ -31,12 +32,13 @@ class FoldWindow(
     private val compose: ComposeTestRule,
     private val publisher: WindowLayoutInfoPublisherRule,
     private val device: FoldDevice,
+    private val window: DeviceWindow = device.window,
 ) : AutoCloseable {
     private val scenario: ActivityScenario<ComponentActivity>
     private var hinge: Rect? = null
 
     init {
-        RuntimeEnvironment.setQualifiers(device.qualifiers)
+        RuntimeEnvironment.setQualifiers(window.qualifiers)
         scenario = ActivityScenario.launch(ComponentActivity::class.java)
         compose.mainClock.autoAdvance = false
     }
@@ -49,7 +51,7 @@ class FoldWindow(
 
     private fun publishHinge() {
         val state = device.posture.state ?: return
-        val orientation = checkNotNull(device.hinge) { "$device has a posture but no hinge axis" }
+        val orientation = checkNotNull(window.hinge) { "$device has a posture but no hinge axis" }
         scenario.onActivity { activity ->
             val feature = FoldingFeature(activity, state = state, orientation = orientation)
             hinge = feature.bounds

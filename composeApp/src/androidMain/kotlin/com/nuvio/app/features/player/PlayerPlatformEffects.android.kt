@@ -35,8 +35,8 @@ import kotlin.math.roundToInt
 actual fun LockPlayerToLandscape() {
     val activity = LocalContext.current.findActivity() ?: return
     if (!activity.shouldForceLandscapePlayer()) return
-    // Half-opened: follow the physical orientation, ignoring the user's rotation lock, so a
-    // tabletop hold keeps its horizontal hinge instead of snapping back to the natural orientation.
+    // Half-opened (tabletop or book): follow the physical orientation, ignoring the user's rotation
+    // lock, so the hold keeps its hinge axis instead of snapping back to the natural orientation.
     val target = if (LocalFoldPosture.current?.isHalfOpened == true) {
         ActivityInfo.SCREEN_ORIENTATION_SENSOR
     } else {

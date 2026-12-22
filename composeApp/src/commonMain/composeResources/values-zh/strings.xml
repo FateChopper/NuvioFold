@@ -2491,6 +2491,7 @@
     <string name="compose_settings_page_layout">布局</string>
     <string name="compose_settings_root_layout_description">首页、卡片、详情、播放源与导航</string>
     <string name="compose_settings_root_about_description">应用信息、更新与致谢</string>
+    <string name="compose_settings_root_about_description_no_updates">应用信息与致谢</string>
     <string name="settings_playback_page_player">播放器</string>
     <string name="settings_playback_page_player_description">默认播放器与播放引擎</string>
     <string name="settings_playback_page_stream_selection">播放源选择</string>

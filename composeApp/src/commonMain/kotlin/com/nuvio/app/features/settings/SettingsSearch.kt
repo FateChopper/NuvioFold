@@ -225,7 +225,7 @@ internal fun settingsSearchEntries(
         page = SettingsPage.About,
         key = "about",
         title = pageTitles.getValue(SettingsPage.About),
-        description = stringResource(Res.string.compose_settings_root_about_description),
+        description = stringResource(aboutPageDescription),
     )
     playbackSections.forEach { section ->
         addRow(

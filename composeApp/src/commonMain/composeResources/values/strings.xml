@@ -2621,6 +2621,7 @@
     <string name="compose_settings_page_layout">Layout</string>
     <string name="compose_settings_root_layout_description">Home, cards, details, streams, and navigation</string>
     <string name="compose_settings_root_about_description">App info, updates, and acknowledgements</string>
+    <string name="compose_settings_root_about_description_no_updates">App info and acknowledgements</string>
     <string name="settings_playback_page_player">Player</string>
     <string name="settings_playback_page_player_description">Default player and playback engine</string>
     <string name="settings_playback_page_stream_selection">Stream selection</string>

@@ -2559,6 +2559,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="compose_settings_page_layout">פריסה</string>
     <string name="compose_settings_root_layout_description">מסך הבית, כרטיסים, פרטים, מקורות וניווט</string>
     <string name="compose_settings_root_about_description">מידע על האפליקציה, עדכונים והוקרות</string>
+    <string name="compose_settings_root_about_description_no_updates">מידע על האפליקציה והוקרות</string>
     <string name="settings_playback_page_player">נגן</string>
     <string name="settings_playback_page_player_description">נגן ברירת מחדל ומנוע הפעלה</string>
     <string name="settings_playback_page_stream_selection">בחירת מקור</string>

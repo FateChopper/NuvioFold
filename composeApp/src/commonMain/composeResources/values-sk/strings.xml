@@ -2533,6 +2533,7 @@
     <string name="compose_settings_page_layout">Rozloženie</string>
     <string name="compose_settings_root_layout_description">Domovská obrazovka, karty, detaily, streamy a navigácia</string>
     <string name="compose_settings_root_about_description">Informácie o aplikácii, aktualizácie a poďakovania</string>
+    <string name="compose_settings_root_about_description_no_updates">Informácie o aplikácii a poďakovania</string>
     <string name="settings_playback_page_player">Prehrávač</string>
     <string name="settings_playback_page_player_description">Predvolený prehrávač a prehrávací engine</string>
     <string name="settings_playback_page_stream_selection">Výber streamu</string>
