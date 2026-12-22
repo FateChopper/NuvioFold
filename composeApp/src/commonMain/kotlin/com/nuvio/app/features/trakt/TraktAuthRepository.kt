@@ -10,6 +10,7 @@ import com.nuvio.app.features.tracking.TrackingCapability
 import com.nuvio.app.features.tracking.TrackingProviderDescriptor
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingProviderRegistry
+import com.nuvio.app.foldable.TraktCredentials
 import io.ktor.http.Url
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.CancellationException
@@ -114,7 +115,7 @@ object TraktAuthRepository : TrackingAuthProvider {
     }
 
     fun hasRequiredCredentials(): Boolean =
-        TraktConfig.CLIENT_ID.isNotBlank() && TraktConfig.CLIENT_SECRET.isNotBlank()
+        TraktCredentials.clientId.isNotBlank() && TraktCredentials.clientSecret.isNotBlank()
 
     fun onConnectRequested(profileId: Int = ProfileRepository.activeProfileId): String? {
         ensureLoaded(profileId)
@@ -193,7 +194,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
         return mapOf(
             "trakt-api-version" to API_VERSION,
-            "trakt-api-key" to TraktConfig.CLIENT_ID,
+            "trakt-api-key" to TraktCredentials.clientId,
             "Authorization" to "Bearer $accessToken",
         )
     }
@@ -293,8 +294,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktAuthorizationCodeRequest(
                 code = code,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = TraktCredentials.clientId,
+                clientSecret = TraktCredentials.clientSecret,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -356,8 +357,8 @@ object TraktAuthRepository : TrackingAuthProvider {
             val body = json.encodeToString(
                 TraktRevokeRequest(
                     token = token,
-                    clientId = TraktConfig.CLIENT_ID,
-                    clientSecret = TraktConfig.CLIENT_SECRET,
+                    clientId = TraktCredentials.clientId,
+                    clientSecret = TraktCredentials.clientSecret,
                 ),
             )
             runCatching {
@@ -395,8 +396,8 @@ object TraktAuthRepository : TrackingAuthProvider {
         val body = json.encodeToString(
             TraktRefreshTokenRequest(
                 refreshToken = refreshToken,
-                clientId = TraktConfig.CLIENT_ID,
-                clientSecret = TraktConfig.CLIENT_SECRET,
+                clientId = TraktCredentials.clientId,
+                clientSecret = TraktCredentials.clientSecret,
                 redirectUri = TraktConfig.REDIRECT_URI,
             ),
         )
@@ -522,7 +523,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
     private fun buildAuthorizationUrl(state: String): String {
         val responseType = "code"
-        val encodedClientId = TraktConfig.CLIENT_ID.encodeURLParameter()
+        val encodedClientId = TraktCredentials.clientId.encodeURLParameter()
         val encodedRedirectUri = TraktConfig.REDIRECT_URI.encodeURLParameter()
         val encodedState = state.encodeURLParameter()
         return "$AUTHORIZE_URL?response_type=$responseType&client_id=$encodedClientId&redirect_uri=$encodedRedirectUri&state=$encodedState"

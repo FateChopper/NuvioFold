@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -61,3 +62,18 @@ internal fun Modifier.fadeScrollEnd(
 @Composable
 internal fun Modifier.fadingVerticalScroll(state: ScrollState = rememberScrollState()): Modifier =
     fadeScrollEnd(state, Orientation.Vertical).verticalScroll(state)
+
+/**
+ * Start offsets for items of [widths] px, [spacing] px apart, in a row of [viewport] px that scrolls with
+ * [fadeScrollEnd]. When the row overflows, the item that would cross the start of the fade band at rest starts at
+ * the band instead, so each item at rest is either whole before the band or fading out inside it.
+ */
+internal fun Density.scrollEndFadeItemStarts(widths: List<Int>, spacing: Int, viewport: Int): List<Int> {
+    val overflows = widths.sum() + spacing * (widths.size - 1) > viewport
+    val bandStart = viewport - ScrollEndFadeLength.roundToPx()
+    var x = 0
+    return widths.mapIndexed { index, width ->
+        if (overflows && index > 0 && x < bandStart && x + width > bandStart) x = bandStart
+        x.also { x += width + spacing }
+    }
+}

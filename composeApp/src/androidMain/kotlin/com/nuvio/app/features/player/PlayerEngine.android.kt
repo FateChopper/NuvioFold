@@ -2596,13 +2596,13 @@ private class NuvioLibmpvView(
 
             private val volume = MpvVolume()
 
-            override fun setAudioAmplificationDb(db: Int) = setVolume(volume.withAmplification(db))
+            override fun setAudioAmplificationDb(db: Int) = setMpvVolume(volume.withAmplification(db))
 
             override val supportsOutputGain = true
 
-            override fun setOutputGain(gain: Float) = setVolume(volume.withGain(gain))
+            override fun setOutputGain(gain: Float) = setMpvVolume(volume.withGain(gain))
 
-            private fun setVolume(percent: Double) {
+            private fun setMpvVolume(percent: Double) {
                 executeMpv { mpv.setPropertyDouble("volume", percent) }
             }
         }

@@ -50,10 +50,11 @@ fun DialogSurface(
     title: String? = null,
     message: String? = null,
     properties: DialogProperties = DialogProperties(),
+    windowModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    BasicAlertDialog(onDismissRequest = onDismissRequest, properties = properties) {
+    BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = windowModifier, properties = properties) {
         Surface(
             modifier = modifier
                 .fillMaxWidth()

@@ -65,7 +65,6 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.settings.MemberBrandWordmark
 import com.nuvio.app.foldable.HingeSplit
-import com.nuvio.app.foldable.foldDialogPane
 import com.nuvio.app.foldable.foldToastPane
 import com.nuvio.app.foldable.HingeStack
 import kotlinx.coroutines.delay
@@ -371,7 +370,6 @@ fun ProfileSelectionScreen(
                 }
             },
             onDismiss = { pinDialogProfile = null },
-            modifier = Modifier.foldDialogPane(),
         )
     }
 }

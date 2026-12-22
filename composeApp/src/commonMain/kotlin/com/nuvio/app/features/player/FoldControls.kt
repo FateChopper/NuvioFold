@@ -133,8 +133,8 @@ internal fun FoldControls(
     onTogglePlayback: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
-    onScrubChange: (Long) -> Unit,
-    onScrubFinished: (Long) -> Unit,
+    scrub: ScrubTracking,
+    modalOpen: Boolean,
     onSubtitleClick: () -> Unit,
     onAudioClick: () -> Unit,
     onSourcesClick: (() -> Unit)?,
@@ -162,9 +162,12 @@ internal fun FoldControls(
         animationSpec = tween(durationMillis = if (dimmed) 700 else 150),
         label = "foldControlsAlpha",
     )
-    // While the user drags the timeline, the title and the transport row make way for the seek preview, in place.
-    var scrubbing by remember { mutableStateOf(false) }
-    val scrubAlpha by animateFloatAsState(if (scrubbing) 0f else 1f, tween(ScrubFadeMillis), label = "foldScrubAlpha")
+    // The title and the transport row make way, in place, for the seek preview while scrubbing and for an open panel.
+    val makeWayAlpha by animateFloatAsState(
+        if (scrub.scrubbing || modalOpen) 0f else 1f,
+        tween(ScrubFadeMillis),
+        label = "foldScrubAlpha",
+    )
     val actions = playerControlActions(
         playbackSnapshot = playbackSnapshot,
         resizeMode = resizeMode,
@@ -232,7 +235,7 @@ internal fun FoldControls(
                 episodeNumber = episodeNumber,
                 episodeTitle = episodeTitle,
                 onNextEpisodeClick = onNextEpisodeClick?.let(interact),
-                modifier = Modifier.weight(1f).graphicsLayer { alpha = scrubAlpha },
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = makeWayAlpha },
             )
             if (onSleepTimerClick != null) {
                 Tile(onClick = interact(onSleepTimerClick), modifier = Modifier.height(RowHeight).widthIn(min = RowHeight)) {
@@ -259,7 +262,7 @@ internal fun FoldControls(
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .heightIn(min = 72.dp, max = 132.dp)
-                .graphicsLayer { alpha = scrubAlpha },
+                .graphicsLayer { alpha = makeWayAlpha },
             horizontalArrangement = Arrangement.spacedBy(TileGap),
         ) {
             if (gestureController != null) {
@@ -330,14 +333,10 @@ internal fun FoldControls(
                     playbackSnapshot = playbackSnapshot,
                     displayedPositionMs = displayedPositionMs,
                     showRemainingTime = showRemainingTime,
-                    onScrubChange = {
-                        scrubbing = true
-                        onScrubChange(it)
-                    },
+                    onScrubChange = scrub.onChange,
                     onScrubFinished = {
-                        scrubbing = false
                         onInteraction()
-                        onScrubFinished(it)
+                        scrub.onFinished(it)
                     },
                     onRuntimeClick = interact(onRuntimeClick),
                 )

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -12,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
@@ -27,6 +31,7 @@ import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.ProvideFoldPosture
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -56,7 +61,7 @@ class PlayerModalFoldTest {
     fun `book keeps the audio panel over the side pane, clear of the hinge and opaque`() {
         show(Orientation.VERTICAL) { FixtureAudioModal() }
         // The side pane is the left one on a tie (Z Fold inner: 410 | hinge | 410).
-        assertModalInside(Rect(0f, 0f, 410f - 12f, 900f))
+        assertModalInside(Rect(0f, 0f, 410f - HingeClearance.value, 900f))
         assertOpaqueAt(x = 380, y = 880)
     }
 
@@ -64,7 +69,7 @@ class PlayerModalFoldTest {
     @Config(qualifiers = "w840dp-h900dp-mdpi")
     fun `book keeps the subtitle panel over the side pane, clear of the hinge and opaque`() {
         show(Orientation.VERTICAL) { FixtureSubtitleModal() }
-        assertModalInside(Rect(0f, 0f, 410f - 12f, 900f))
+        assertModalInside(Rect(0f, 0f, 410f - HingeClearance.value, 900f))
         assertOpaqueAt(x = 380, y = 880)
     }
 
@@ -107,6 +112,39 @@ class PlayerModalFoldTest {
         assertTrue(chip.height > 0f && pane.contains(chip.topLeft) && chip.bottom <= pane.bottom, "Strong is at $chip")
     }
 
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-mdpi")
+    fun `book stacks the subtitle rails, so delay and font scroll into the pane uncut`() {
+        show(Orientation.VERTICAL) { FixtureSubtitleModal() }
+        assertSubtitleRailsFit(Rect(0f, 0f, 410f - HingeClearance.value, 900f))
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h916dp-mdpi")
+    fun `flip tabletop stacks the subtitle rails, so delay and font scroll into the pane uncut`() {
+        show(Orientation.HORIZONTAL) { FixtureSubtitleModal() }
+        assertSubtitleRailsFit(Rect(0f, 468f, 412f, 916f))
+    }
+
+    /** Every text of the subtitle panel lies across [pane] uncut, and its last rail's rows scroll into it. */
+    private fun assertSubtitleRailsFit(pane: Rect) {
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag(MODAL)) and hasTextValue, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue(texts.size > 5, "the panel shows ${texts.size} texts")
+        texts.forEach { node ->
+            val left = node.layoutInfo.coordinates.positionInRoot().x
+            val right = left + node.size.width
+            assertTrue(left >= pane.left && right <= pane.right, "${node.config[SemanticsProperties.Text]} spans $left..$right")
+        }
+        listOf("Subtitle Delay", "Font").forEach { text ->
+            val node = compose.onNodeWithText(text, useUnmergedTree = true)
+            node.performScrollTo()
+            compose.waitForIdle()
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.height > 0f && pane.contains(bounds.topLeft) && bounds.bottom <= pane.bottom, "$text is at $bounds")
+        }
+    }
+
     private fun show(orientation: Orientation, modal: @Composable () -> Unit) {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
@@ -114,7 +152,9 @@ class PlayerModalFoldTest {
                     val split = remember { BookPostureSplit() }
                     Box(Modifier.fillMaxSize().then(split.playerModifier).background(Color.White))
                     split.SidePane { Box(Modifier.fillMaxSize().background(Color.White)) { Text("Chapter 9") } }
-                    split.ModalPane(tabletopFold = LocalFold.current, open = true) {
+                    val fold = LocalFold.current
+                    val pane = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()
+                    split.ModalPane(modifier = pane, open = true) {
                         Box(Modifier.testTag(MODAL)) { modal() }
                     }
                 }
@@ -148,6 +188,7 @@ class PlayerModalFoldTest {
 
     private companion object {
         const val MODAL = "modal"
+        val hasTextValue = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     }
 }
 

@@ -157,6 +157,20 @@ class SleepTimerTest {
     }
 
     @Test
+    fun `a timer turned off or left before its fade touches neither the gain nor the volume`() {
+        var shown by mutableStateOf(true)
+        showPlayer(controller = gain, shown = { shown })
+        select(SleepTimerChoice.Minutes(15))
+        advanceTo(5 * Minute)
+        select(SleepTimerChoice.Off)
+        compose.runOnIdle { shown = false }
+        tick()
+
+        assertEquals(emptyList<Float>(), gain.gains)
+        assertEquals(0, volume.writes)
+    }
+
+    @Test
     fun `end of episode pauses once the next episode would start playing`() {
         var autoPlayStarting = false
         showPlayer(durationMs = 45 * Minute, autoPlayStarting = { autoPlayStarting })

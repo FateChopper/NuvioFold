@@ -1,33 +1,45 @@
 package com.nuvio.app.features.player
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioTheme
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
-import kotlin.test.Test
-import kotlin.test.assertTrue
+import org.robolectric.annotation.GraphicsMode
 
-/** The classic player controls in the cover screen's landscape player window (800 × 360 dp). */
+/** The player controls, classic and fold, in the cover screen's landscape player window (800 × 360 dp). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w800dp-h360dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlayerControlsTest {
     @get:Rule
     val compose = createComposeRule()
@@ -51,6 +63,63 @@ class PlayerControlsTest {
     }
 
     @Test
+    fun `dragging the fold timeline fades the transport row and the title until release`() {
+        showControls(foldLayout = true)
+        compose.onNodeWithContentDescription(PAUSE).assertIsDisplayed()
+
+        val timeline = compose.onNodeWithContentDescription(TIMELINE)
+        timeline.performTouchInput {
+            down(centerLeft + Offset(width * 0.3f, 0f))
+            moveBy(Offset(width * 0.2f, 0f))
+        }
+        settle()
+        assertDrawn(transport = false, title = false)
+
+        timeline.performTouchInput { up() }
+        settle()
+        assertDrawn(transport = true, title = true)
+    }
+
+    @Test
+    fun `an open panel hides the centre controls and the title, and closing it brings them back`() =
+        panelMakesWay(foldLayout = false)
+
+    @Test
+    fun `an open panel fades the fold transport row and the title, and closing it brings them back`() =
+        panelMakesWay(foldLayout = true)
+
+    private fun panelMakesWay(foldLayout: Boolean) {
+        var modalOpen by mutableStateOf(false)
+        showControls(foldLayout = foldLayout, modalOpen = { modalOpen })
+        assertDrawn(transport = true, title = true)
+
+        modalOpen = true
+        settle()
+        assertDrawn(transport = false, title = false)
+        assertTrue(drawn(hasContentDescription(LOCK)), "the top bar stays")
+
+        modalOpen = false
+        settle()
+        assertDrawn(transport = true, title = true)
+    }
+
+    private fun assertDrawn(transport: Boolean, title: Boolean) {
+        assertEquals(transport, drawn(hasContentDescription(PAUSE)), "play/pause drawn")
+        assertEquals(title, drawn(hasText(TITLE)), "title drawn")
+    }
+
+    /**
+     * Whether a node matching [matcher] draws its white over the black frame. Semantics alone would not do: a node
+     * faded to alpha 0 still counts as displayed.
+     */
+    private fun drawn(matcher: SemanticsMatcher): Boolean {
+        val nodes = compose.onAllNodes(matcher)
+        if (nodes.fetchSemanticsNodes().isEmpty()) return false
+        val pixels = nodes[0].captureToImage().toPixelMap()
+        return (0 until pixels.width).any { x -> (0 until pixels.height).any { y -> pixels[x, y].luminance() > 0.5f } }
+    }
+
+    @Test
     fun `the sleep timer sits with lock and back`() {
         showControls(sleepTimerLabel = "30 m")
 
@@ -61,13 +130,17 @@ class PlayerControlsTest {
         assertTrue(abs((sleep.top + sleep.bottom - lock.top - lock.bottom).value) <= 2f, "on one row: $sleep, $lock")
     }
 
-    private fun showControls(sleepTimerLabel: String? = null) {
+    private fun showControls(
+        sleepTimerLabel: String? = null,
+        foldLayout: Boolean = false,
+        modalOpen: () -> Boolean = { false },
+    ) {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
                 var positionMs by remember { mutableLongStateOf(10 * 60_000L) }
-                BoxWithConstraints(Modifier.fillMaxSize()) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
                     PlayerControlsShell(
-                        title = "The Tabletop Society",
+                        title = TITLE,
                         streamTitle = "WEB-DL",
                         providerName = "Fold Fixtures",
                         seasonNumber = 1,
@@ -97,6 +170,8 @@ class PlayerControlsTest {
                         horizontalSafePadding = 0.dp,
                         sleepTimerLabel = sleepTimerLabel,
                         onSleepTimerClick = {},
+                        foldLayout = foldLayout,
+                        modalOpen = modalOpen(),
                     )
                 }
             }
@@ -110,6 +185,7 @@ class PlayerControlsTest {
     }
 
     private companion object {
+        const val TITLE = "The Tabletop Society"
         const val PAUSE = "Pause"
         const val TIMELINE = "Playback position"
         const val LOCK = "Lock player controls"

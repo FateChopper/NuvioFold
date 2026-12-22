@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.nuvio.app.core.ui.Fold
 import com.nuvio.app.core.ui.FoldPosture
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.LocalFoldPosture
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
@@ -110,14 +110,14 @@ internal class BookPostureSplit {
     }
 
     /**
-     * Holds the player's modals, which fill the screen when flat. In book posture they move over the side pane,
-     * [HingeClearance] clear of the hinge; in tabletop ([tabletopFold]) they stay in the pane below the hinge. There, an
-     * [open] modal gets an opaque backdrop, so neither the side pane nor the fold controls read through it.
+     * Holds the player's modals in [modifier] (the screen when flat, the pane below a tabletop hinge). In book posture
+     * they move over the side pane, [HingeClearance] clear of the hinge. When bent, an [open] modal gets an opaque
+     * backdrop, so neither the side pane nor the fold controls read through it.
      */
     @Composable
-    fun ModalPane(tabletopFold: Fold?, open: Boolean, content: @Composable () -> Unit) {
-        val folded = tabletopFold != null || bookPostureOrNull() != null
-        Box(if (tabletopFold != null) Modifier.fillMaxSize().padding(top = tabletopFold.bottom) else Modifier.fillMaxSize()) {
+    fun ModalPane(modifier: Modifier, open: Boolean, content: @Composable () -> Unit) {
+        val folded = LocalFold.current != null || bookPostureOrNull() != null
+        Box(modifier) {
             AnimatedVisibility(
                 visible = open && folded,
                 modifier = sidePaneBackdrop,
@@ -195,7 +195,7 @@ private const val ModalFadeOutMillis = 200
 
 @Composable
 @ReadOnlyComposable
-private fun bookPostureOrNull(): FoldPosture? =
+internal fun bookPostureOrNull(): FoldPosture? =
     LocalFoldPosture.current?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
 
 /** The book-posture side panel: the episode list for a series, what the movie is about otherwise. */

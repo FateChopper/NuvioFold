@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -32,6 +31,7 @@ import com.nuvio.app.foldable.PosterGridHingeGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
 import com.nuvio.app.foldable.fadeScrollEnd
 import com.nuvio.app.foldable.hasVerticalHinge
+import com.nuvio.app.foldable.scrollEndFadeItemStarts
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -271,30 +271,20 @@ private fun libraryFacetOptions(
         options.map { option -> NuvioDropdownOption(key = option.key, label = "${option.key} (${option.count})") }
 
 @Composable
-private fun LibraryChipRow(content: @Composable () -> Unit) {
-    val scrollState = rememberScrollState()
-    Row(
-        modifier = Modifier
-            .fadeScrollEnd(scrollState)
-            .horizontalScroll(scrollState)
-            .padding(end = LibraryChipRowEndPeek),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) { content() }
-}
+private fun LibraryChipRow(content: @Composable () -> Unit) = LibraryFilterRow(stretch = false, content = content)
 
 private val LibraryChipRowEndPeek = 16.dp
 
-/** With [stretch], the chips fill the row when they fit, otherwise scroll; without, they scroll at natural width. */
+/**
+ * With [stretch], the chips fill the row when they fit, otherwise scroll; without, they scroll at natural width. A
+ * row that scrolls rests with no chip cut where its end fade starts ([scrollEndFadeItemStarts]).
+ */
 @Composable
 private fun LibraryFilterRow(
     stretch: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (!stretch) {
-        LibraryChipRow(content = content)
-        return
-    }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val viewportWidth = constraints.maxWidth
         val scrollState = rememberScrollState()
@@ -309,29 +299,27 @@ private fun LibraryFilterRow(
             val naturalTotal = naturalWidths.sum() + totalSpacing
             val equalShare = if (count > 0) (viewportWidth - totalSpacing) / count else 0
             val widths = when {
-                count == 0 -> emptyList()
+                !stretch || naturalTotal > viewportWidth -> naturalWidths
                 naturalWidths.all { it <= equalShare } -> List(count) { index ->
                     if (index == count - 1) viewportWidth - totalSpacing - equalShare * (count - 1) else equalShare
                 }
-                naturalTotal <= viewportWidth -> {
+                else -> {
                     val extra = (viewportWidth - naturalTotal) / count
                     naturalWidths.mapIndexed { index, width ->
                         width + extra + if (index == count - 1) (viewportWidth - naturalTotal) - extra * count else 0
                     }
                 }
-                else -> naturalWidths
             }
             val placeables = measurables.mapIndexed { index, measurable ->
                 measurable.measure(Constraints.fixedWidth(widths[index]))
             }
+            val starts = scrollEndFadeItemStarts(widths, spacing, viewportWidth)
             val height = placeables.maxOfOrNull { it.height } ?: 0
-            val chipsWidth = placeables.sumOf { it.width } + totalSpacing
-            val width = if (chipsWidth > viewportWidth) chipsWidth + LibraryChipRowEndPeek.roundToPx() else chipsWidth
+            val chipsEnd = if (count > 0) starts.last() + widths.last() else 0
+            val width = if (chipsEnd > viewportWidth) chipsEnd + LibraryChipRowEndPeek.roundToPx() else chipsEnd
             layout(width, height) {
-                var x = 0
-                placeables.forEach { placeable ->
-                    placeable.placeRelative(x, (height - placeable.height) / 2)
-                    x += placeable.width + spacing
+                placeables.forEachIndexed { index, placeable ->
+                    placeable.placeRelative(starts[index], (height - placeable.height) / 2)
                 }
             }
         }

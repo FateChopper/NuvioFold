@@ -12,7 +12,7 @@ import com.nuvio.app.core.ui.LocalFoldPosture
  * kept in the top pane, [HingeClearance] above the hinge. No-op otherwise.
  */
 @Composable
-fun Modifier.foldToastPane(): Modifier {
+internal fun Modifier.foldToastPane(): Modifier {
     val posture = LocalFoldPosture.current?.takeIf { it.isHalfOpened } ?: return this
     if (posture.orientation == FoldPosture.Orientation.Vertical) return foldSheetPane()
     val hinge = rememberHingeSpan(halfOpenedOnly = true)

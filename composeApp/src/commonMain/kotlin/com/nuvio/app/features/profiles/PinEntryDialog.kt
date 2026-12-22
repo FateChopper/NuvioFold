@@ -46,8 +46,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.LocalFoldPosture
+import com.nuvio.app.foldable.foldDialogPane
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -162,9 +165,13 @@ fun PinEntryDialog(
         }
     }
 
+    // Bent, the window fills the screen and foldDialogPane places the box in one pane.
+    val bent = LocalFoldPosture.current?.isHalfOpened == true
     DialogSurface(
         onDismissRequest = onDismiss,
         modifier = modifier,
+        properties = DialogProperties(usePlatformDefaultWidth = !bent),
+        windowModifier = Modifier.foldDialogPane(onDismiss),
     ) {
         // Tabletop leaves the dialog only the pane above the hinge, too short for the keypad under the dots.
         if (LocalFold.current != null) {

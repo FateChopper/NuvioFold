@@ -1,5 +1,6 @@
 package com.nuvio.app.foldable
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -7,10 +8,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
@@ -70,37 +73,44 @@ internal fun Modifier.foldSheetPane(): Modifier {
 }
 
 /**
- * Moves a dialog's surface into the top pane in tabletop posture, [HingeClearance] clear of the hinge and of the
- * screen edges. Put it first on the surface's modifier. No-op otherwise: in book posture the dialog's box is capped
- * at 560dp around the screen centre, which never reaches far enough into a pane.
+ * Places a dialog's box in one pane while the fold is bent, [HingeClearance] clear of the hinge and of the screen
+ * edges: the end pane in book posture (as [foldSheetPane]), the top pane in tabletop. Pass it as `DialogSurface`'s
+ * `windowModifier` with `DialogProperties(usePlatformDefaultWidth = false)`. The box then reports the whole window, so
+ * the window grows to the screen, and a tap outside the placed box calls [onDismissRequest] as a tap outside a
+ * dialog does. No-op when flat.
  *
- * The surface reports the full available height so the window grows to the screen, then sits inside the pane.
+ * The hinge is in the activity's coordinates, which this takes to start at the screen origin (the app draws full
+ * screen); it is moved into the dialog window's coordinates by the window's position on screen.
  */
 @Composable
-fun Modifier.foldDialogPane(): Modifier {
-    val posture = LocalFoldPosture.current
-        ?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Horizontal } ?: return this
-    val screen = LocalWindowInfo.current.containerSize
-    var origin by remember { mutableStateOf<Offset?>(null) }
-    return onPlaced { origin = it.positionOnScreen() }.layout { measurable, constraints ->
-        if (!constraints.hasBoundedHeight) {
-            val placeable = measurable.measure(constraints)
-            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-        }
-        val (width, height) = constraints.maxWidth to constraints.maxHeight
-        val clearance = HingeClearance.toPx()
-        val pane = Rect(clearance, clearance, screen.width - clearance, posture.hinge.top.toPx() - clearance)
-        // Until placed, the window is where the platform centres it.
-        val at = origin ?: Offset((screen.width - width) / 2f, (screen.height - height) / 2f)
-        val local = pane.translate(-at).intersect(Rect(0f, 0f, width.toFloat(), height.toFloat()))
-        val placeable = measurable.measure(
-            Constraints(maxWidth = local.width.toInt().coerceAtLeast(0), maxHeight = local.height.toInt().coerceAtLeast(0)),
-        )
-        layout(width, height) {
-            placeable.place(
-                (local.left + (local.width - placeable.width) / 2).roundToInt(),
-                (local.top + (local.height - placeable.height) / 2).roundToInt(),
+internal fun Modifier.foldDialogPane(onDismissRequest: () -> Unit): Modifier {
+    val posture = LocalFoldPosture.current?.takeIf { it.isHalfOpened } ?: return this
+    val dismiss by rememberUpdatedState(onDismissRequest)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var box by remember { mutableStateOf(Rect.Zero) }
+    return onPlaced { origin = it.positionOnScreen() }
+        .pointerInput(Unit) { detectTapGestures { if (it !in box) dismiss() } }
+        .layout { measurable, constraints ->
+            if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
+                val placeable = measurable.measure(constraints)
+                return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            val (width, height) = constraints.maxWidth to constraints.maxHeight
+            val clearance = HingeClearance.toPx()
+            val hinge = posture.hinge.toRect().translate(-origin)
+            val ltr = layoutDirection == LayoutDirection.Ltr
+            val pane = when {
+                posture.orientation == FoldPosture.Orientation.Horizontal ->
+                    Rect(clearance, clearance, width - clearance, hinge.top - clearance)
+                ltr -> Rect(hinge.right + clearance, clearance, width - clearance, height - clearance)
+                else -> Rect(clearance, clearance, hinge.left - clearance, height - clearance)
+            }.intersect(Rect(0f, 0f, width.toFloat(), height.toFloat()))
+            val placeable = measurable.measure(
+                Constraints(maxWidth = pane.width.toInt().coerceAtLeast(0), maxHeight = pane.height.toInt().coerceAtLeast(0)),
             )
+            val x = (pane.left + (pane.width - placeable.width) / 2).roundToInt()
+            val y = (pane.top + (pane.height - placeable.height) / 2).roundToInt()
+            box = Rect(x.toFloat(), y.toFloat(), (x + placeable.width).toFloat(), (y + placeable.height).toFloat())
+            layout(width, height) { placeable.place(x, y) }
         }
-    }
 }

@@ -357,11 +357,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             panelVisible = showPartyPanel && !isInPip,
         )
     }
-    val modalOpen = showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
-        showSourcesPanel || showEpisodesPanel || (showChaptersPanel && chapters.isNotEmpty())
-    bookPostureSplit.ModalPane(tabletopFold = fold, open = modalOpen) {
-        RenderPlayerModals(displayedPositionMs = displayedPositionMs)
-    }
+    RenderPlayerModals(displayedPositionMs = displayedPositionMs, split = bookPostureSplit, modifier = panelModifier)
 }
 
 @Composable
@@ -558,6 +554,8 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             },
             sleepTimerLabel = sleepTimerLabel(sleepTimer),
             onSleepTimerClick = { showSleepTimerSheet = true },
+            // In book posture the panels open over the side pane, beside the controls.
+            modalOpen = isAnyModalOpen() && bookPostureOrNull() == null,
         )
     }
     AnimatedVisibility(
@@ -691,225 +689,232 @@ private fun BoxScope.RenderPlaybackOverlays(
     }
 }
 
+/** Whether [RenderPlayerModals] shows a panel. The intro and engine-switch dialogs open their own windows. */
+private fun PlayerScreenRuntime.isAnyModalOpen(): Boolean =
+    showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
+        showSourcesPanel || showEpisodesPanel || (showChaptersPanel && chapters.isNotEmpty())
+
 @Composable
-private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
-    PlayerChaptersPanel(
-        visible = showChaptersPanel && chapters.isNotEmpty(),
-        chapters = chapters,
-        positionMs = displayedPositionMs,
-        durationMs = playbackSnapshot.durationMs,
-        onChapterSelected = { selectChapter(it) },
-        onDismiss = {
-            showChaptersPanel = false
-            controlsVisible = true
-        },
-    )
-    PlayerScreenModalHosts(
-        pendingP2pSwitch = pendingP2pSwitch,
-        onPendingP2pSwitchChanged = { pendingP2pSwitch = it },
-        onP2pEpisodeStreamSelected = { stream, episode, isAutoPlay ->
-            switchToP2pEpisodeStream(stream, episode, isAutoPlay)
-        },
-        onP2pSourceStreamSelected = { stream -> switchToP2pSourceStream(stream) },
-        onNextEpisodeAutoPlaySearchingChanged = { nextEpisodeAutoPlaySearching = it },
-        onNextEpisodeAutoPlayCountdownChanged = { nextEpisodeAutoPlayCountdown = it },
-        onNextEpisodeAutoPlaySourceNameChanged = { nextEpisodeAutoPlaySourceName = it },
-        showAudioModal = showAudioModal,
-        audioTracks = serverAudioTracks.ifEmpty { audioTracks },
-        selectedAudioIndex = serverAudioTracks.firstOrNull { it.isSelected }?.index ?: selectedAudioIndex,
-        onAudioTrackSelected = { index ->
-            if (serverAudioTracks.isNotEmpty()) {
-                selectServerAudioTrack(index)
-            } else {
-                selectedAudioIndex = index
-                persistAudioPreference(audioTracks.firstOrNull { it.index == index })
-                playerController?.selectAudioTrack(index)
-            }
-            scope.launch {
-                kotlinx.coroutines.delay(200)
-                showAudioModal = false
-            }
-        },
-        onAudioModalDismissed = { showAudioModal = false },
-        showAudioDelay = playerController?.supportsAudioDelay == true,
-        supportsAssStyleCustomization = playerController?.supportsAssStyleCustomization == true,
-        audioDelayMs = audioDelayMs,
-        onAudioDelayChanged = { delayMs -> setAudioDelay(delayMs) },
-        showAudioAmplification = playerController?.supportsAudioAmplification == true,
-        audioAmplificationDb = audioAmplificationDb,
-        keepAudioAmplification = playerSettingsUiState.persistAudioAmplification,
-        onAudioAmplificationChanged = { db -> setAudioAmplification(db) },
-        onKeepAudioAmplificationChanged = { keep -> setKeepAudioAmplification(keep) },
-        showCenterMix = centerMixAvailable,
-        centerMixLevelDb = centerMixLevelDb,
-        onCenterMixLevelChanged = { db -> setCenterMixLevel(db) },
-        showNightMode = playerController?.supportsNightMode == true,
-        nightMode = playerSettingsUiState.nightMode,
-        onNightModeChanged = { mode -> setNightMode(mode) },
-        showSubtitleModal = showSubtitleModal,
-        subtitleTracks = serverSubtitleTracks.ifEmpty { subtitleTracks },
-        selectedSubtitleIndex = if (serverSubtitleTracks.isEmpty()) {
-            selectedSubtitleIndex
-        } else {
-            serverSubtitleTracks.firstOrNull { it.isSelected }?.index ?: -1
-        },
-        addonSubtitles = visibleAddonSubtitles,
-        selectedAddonSubtitleId = selectedAddonSubtitleId,
-        isLoadingAddonSubtitles = isLoadingAddonSubtitles,
-        subtitleStyle = activeSubtitleStyle,
-        subtitleDelayMs = subtitleDelayMs,
-        selectedAddonSubtitle = selectedAddonSubtitle,
-        subtitleAutoSyncState = subtitleAutoSyncState,
-        onBuiltInSubtitleTrackSelected = { index ->
-            if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
-                selectServerSubtitleTrack(index)
-            } else {
-                val wasCustom = useCustomSubtitles
-                isUserExplicitSubtitleSelection = true
-                preferredSubtitleSelectionApplied = true
-                selectedSubtitleIndex = index
-                selectedAddonSubtitleId = null
-                useCustomSubtitles = false
-                persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
-                if (wasCustom) {
-                    playerController?.clearExternalSubtitleAndSelect(index)
-                } else {
-                    playerController?.selectSubtitleTrack(index)
-                }
-                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
-            }
-        },
-        onAddonSubtitleSelected = { addon ->
-            isUserExplicitSubtitleSelection = true
-            selectedAddonSubtitleId = addon.selectionKey
-            selectedSubtitleIndex = -1
-            useCustomSubtitles = true
-            preferredSubtitleSelectionApplied = true
-            persistAddonSubtitlePreference(addon)
-            attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
-            if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
-        },
-        onSubtitleStyleChanged = { style ->
-            if (isAssSubtitleStyleActive) {
-                PlayerSettingsRepository.setAssSubtitleStyle(style)
-            } else {
-                PlayerSettingsRepository.setSubtitleStyle(style)
-            }
-        },
-        onSubtitleDelayChanged = { delayMs -> setSubtitleDelay(delayMs) },
-        onSubtitleDelayReset = { setSubtitleDelay(0) },
-        onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
-        onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
-        onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },
-        onSubtitleModalDismissed = { showSubtitleModal = false },
-        showVideoSettingsModal = showVideoSettingsModal,
-        playerSettings = playerSettingsUiState,
-        onVideoSettingsChanged = {
-            playerController?.configureIosVideoOutput(PlayerSettingsRepository.uiState.value)
-        },
-        onVideoSettingsModalDismissed = { showVideoSettingsModal = false },
-        showSourcesPanel = showSourcesPanel,
-        sourceStreamsState = sourceStreamsState,
-        contentTitle = title,
-        activeEpisodeTitle = activeEpisodeTitle,
-        currentStream = PlayerCurrentStream(
-            url = activeSourceUrl,
-            name = activeStreamTitle,
-            description = activeStreamSubtitle,
-            addonId = activeProviderAddonId,
-            infoHash = activeStream?.p2pInfoHash ?: activeTorrentInfoHash,
-            fileIdx = activeStream?.p2pFileIdx ?: activeTorrentFileIdx,
-            filename = activeSourceFilename,
-        ),
-        onSourceFilterSelected = PlayerStreamsRepository::selectSourceFilter,
-        onSourceStreamSelected = { stream -> switchToSource(stream) },
-        onReloadSources = {
-            val vid = activeVideoId
-            if (vid != null) {
-                PlayerStreamsRepository.loadSources(
-                    type = contentType ?: parentMetaType,
-                    parentMetaId = parentMetaId,
-                    videoId = vid,
-                    season = activeSeasonNumber,
-                    episode = activeEpisodeNumber,
-                    forceRefresh = true,
-                )
-            }
-        },
-        onSourcesPanelDismissed = {
-            showSourcesPanel = false
-            PlayerStreamsRepository.stopSourcesLoading()
-            controlsVisible = true
-        },
-        isSeries = isSeries,
-        showEpisodesPanel = showEpisodesPanel,
-        allEpisodes = playerMetaVideos,
-        parentMetaType = parentMetaType,
-        parentMetaId = parentMetaId,
-        activeSeasonNumber = activeSeasonNumber,
-        activeEpisodeNumber = activeEpisodeNumber,
-        watchProgressByVideoId = watchProgressUiState.byVideoIdForContent(parentMetaId),
-        watchedKeys = watchedUiState.watchedKeys,
-        blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
-        episodeStreamsPanelState = episodeStreamsPanelState,
-        episodeStreamsRepoState = episodeStreamsRepoState,
-        onEpisodeSelected = ::selectPanelEpisode,
-        onEpisodeStreamFilterSelected = PlayerStreamsRepository::selectEpisodeStreamsFilter,
-        onEpisodeStreamSelected = { stream, episode -> switchToEpisodeStream(stream, episode) },
-        onBackToEpisodes = ::backToPanelEpisodes,
-        onReloadEpisodeStreams = ::reloadPanelEpisodeStreams,
-        onEpisodesPanelDismissed = {
-            showEpisodesPanel = false
-            episodeStreamsPanelState = EpisodeStreamsPanelState()
-            PlayerStreamsRepository.clearEpisodeStreams()
-            controlsVisible = true
-        },
-        showSubmitIntroModal = showSubmitIntroModal,
-        activeVideoId = activeVideoId,
-        metaUiState = metaUiState,
-        displayedPositionMs = displayedPositionMs,
-        submitIntroSegmentType = submitIntroSegmentType,
-        onSubmitIntroSegmentTypeChanged = { submitIntroSegmentType = it },
-        submitIntroStartTimeStr = submitIntroStartTimeStr,
-        onSubmitIntroStartTimeChanged = { submitIntroStartTimeStr = it },
-        submitIntroEndTimeStr = submitIntroEndTimeStr,
-        onSubmitIntroEndTimeChanged = { submitIntroEndTimeStr = it },
-        onSubmitIntroDismissed = { showSubmitIntroModal = false },
-        onSubmitIntroSuccess = {
-            submitIntroStartTimeStr = "00:00"
-            submitIntroEndTimeStr = "00:00"
-            submitIntroSegmentType = "intro"
-            showSubmitIntroModal = false
-        },
-    )
-    StreamInfoOverlay(
-        visible = showStreamInfo,
-        addonName = activeProviderName,
-        addonLogo = activeAddonLogo,
-        streamName = activeStreamTitle,
-        streamDescription = activeStreamSubtitle,
-        playbackEngine = playerController?.playbackEngine,
-        serverPlayback = serverPlaybackSummary(),
-        mediaInfo = streamMediaInfo,
-        audioTrack = audioTracks.firstOrNull { it.index == selectedAudioIndex },
-        subtitleTrack = subtitleTracks.firstOrNull { it.index == selectedSubtitleIndex }.takeIf { !useCustomSubtitles },
-        addonSubtitle = selectedAddonSubtitle.takeIf { useCustomSubtitles },
-        onDismiss = { showStreamInfo = false },
-    )
-    val switchEngineTarget = playerController?.playbackEngine?.switchTarget
-    if (switchEngineTarget != null) {
-        NuvioStatusModal(
-            isVisible = showSwitchEngineConfirm,
-            title = stringResource(Res.string.player_engine_switch_title, switchEngineTarget.label),
-            message = stringResource(Res.string.player_engine_switch_message),
-            confirmText = stringResource(Res.string.action_switch),
-            dismissText = stringResource(Res.string.action_cancel),
-            onConfirm = {
-                showSwitchEngineConfirm = false
-                switchPlaybackEngine()
+private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long, split: BookPostureSplit, modifier: Modifier) {
+    split.ModalPane(modifier = modifier, open = isAnyModalOpen()) {
+        PlayerChaptersPanel(
+            visible = showChaptersPanel && chapters.isNotEmpty(),
+            chapters = chapters,
+            positionMs = displayedPositionMs,
+            durationMs = playbackSnapshot.durationMs,
+            onChapterSelected = { selectChapter(it) },
+            onDismiss = {
+                showChaptersPanel = false
+                controlsVisible = true
             },
-            onDismiss = { showSwitchEngineConfirm = false },
         )
+        PlayerScreenModalHosts(
+            pendingP2pSwitch = pendingP2pSwitch,
+            onPendingP2pSwitchChanged = { pendingP2pSwitch = it },
+            onP2pEpisodeStreamSelected = { stream, episode, isAutoPlay ->
+                switchToP2pEpisodeStream(stream, episode, isAutoPlay)
+            },
+            onP2pSourceStreamSelected = { stream -> switchToP2pSourceStream(stream) },
+            onNextEpisodeAutoPlaySearchingChanged = { nextEpisodeAutoPlaySearching = it },
+            onNextEpisodeAutoPlayCountdownChanged = { nextEpisodeAutoPlayCountdown = it },
+            onNextEpisodeAutoPlaySourceNameChanged = { nextEpisodeAutoPlaySourceName = it },
+            showAudioModal = showAudioModal,
+            audioTracks = serverAudioTracks.ifEmpty { audioTracks },
+            selectedAudioIndex = serverAudioTracks.firstOrNull { it.isSelected }?.index ?: selectedAudioIndex,
+            onAudioTrackSelected = { index ->
+                if (serverAudioTracks.isNotEmpty()) {
+                    selectServerAudioTrack(index)
+                } else {
+                    selectedAudioIndex = index
+                    persistAudioPreference(audioTracks.firstOrNull { it.index == index })
+                    playerController?.selectAudioTrack(index)
+                }
+                scope.launch {
+                    kotlinx.coroutines.delay(200)
+                    showAudioModal = false
+                }
+            },
+            onAudioModalDismissed = { showAudioModal = false },
+            showAudioDelay = playerController?.supportsAudioDelay == true,
+            supportsAssStyleCustomization = playerController?.supportsAssStyleCustomization == true,
+            audioDelayMs = audioDelayMs,
+            onAudioDelayChanged = { delayMs -> setAudioDelay(delayMs) },
+            showAudioAmplification = playerController?.supportsAudioAmplification == true,
+            audioAmplificationDb = audioAmplificationDb,
+            keepAudioAmplification = playerSettingsUiState.persistAudioAmplification,
+            onAudioAmplificationChanged = { db -> setAudioAmplification(db) },
+            onKeepAudioAmplificationChanged = { keep -> setKeepAudioAmplification(keep) },
+            showCenterMix = centerMixAvailable,
+            centerMixLevelDb = centerMixLevelDb,
+            onCenterMixLevelChanged = { db -> setCenterMixLevel(db) },
+            showNightMode = playerController?.supportsNightMode == true,
+            nightMode = playerSettingsUiState.nightMode,
+            onNightModeChanged = { mode -> setNightMode(mode) },
+            showSubtitleModal = showSubtitleModal,
+            subtitleTracks = serverSubtitleTracks.ifEmpty { subtitleTracks },
+            selectedSubtitleIndex = if (serverSubtitleTracks.isEmpty()) {
+                selectedSubtitleIndex
+            } else {
+                serverSubtitleTracks.firstOrNull { it.isSelected }?.index ?: -1
+            },
+            addonSubtitles = visibleAddonSubtitles,
+            selectedAddonSubtitleId = selectedAddonSubtitleId,
+            isLoadingAddonSubtitles = isLoadingAddonSubtitles,
+            subtitleStyle = activeSubtitleStyle,
+            subtitleDelayMs = subtitleDelayMs,
+            selectedAddonSubtitle = selectedAddonSubtitle,
+            subtitleAutoSyncState = subtitleAutoSyncState,
+            onBuiltInSubtitleTrackSelected = { index ->
+                if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
+                    selectServerSubtitleTrack(index)
+                } else {
+                    val wasCustom = useCustomSubtitles
+                    isUserExplicitSubtitleSelection = true
+                    preferredSubtitleSelectionApplied = true
+                    selectedSubtitleIndex = index
+                    selectedAddonSubtitleId = null
+                    useCustomSubtitles = false
+                    persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
+                    if (wasCustom) {
+                        playerController?.clearExternalSubtitleAndSelect(index)
+                    } else {
+                        playerController?.selectSubtitleTrack(index)
+                    }
+                    if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
+                }
+            },
+            onAddonSubtitleSelected = { addon ->
+                isUserExplicitSubtitleSelection = true
+                selectedAddonSubtitleId = addon.selectionKey
+                selectedSubtitleIndex = -1
+                useCustomSubtitles = true
+                preferredSubtitleSelectionApplied = true
+                persistAddonSubtitlePreference(addon)
+                attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
+                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
+            },
+            onSubtitleStyleChanged = { style ->
+                if (isAssSubtitleStyleActive) {
+                    PlayerSettingsRepository.setAssSubtitleStyle(style)
+                } else {
+                    PlayerSettingsRepository.setSubtitleStyle(style)
+                }
+            },
+            onSubtitleDelayChanged = { delayMs -> setSubtitleDelay(delayMs) },
+            onSubtitleDelayReset = { setSubtitleDelay(0) },
+            onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
+            onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
+            onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },
+            onSubtitleModalDismissed = { showSubtitleModal = false },
+            showVideoSettingsModal = showVideoSettingsModal,
+            playerSettings = playerSettingsUiState,
+            onVideoSettingsChanged = {
+                playerController?.configureIosVideoOutput(PlayerSettingsRepository.uiState.value)
+            },
+            onVideoSettingsModalDismissed = { showVideoSettingsModal = false },
+            showSourcesPanel = showSourcesPanel,
+            sourceStreamsState = sourceStreamsState,
+            contentTitle = title,
+            activeEpisodeTitle = activeEpisodeTitle,
+            currentStream = PlayerCurrentStream(
+                url = activeSourceUrl,
+                name = activeStreamTitle,
+                description = activeStreamSubtitle,
+                addonId = activeProviderAddonId,
+                infoHash = activeStream?.p2pInfoHash ?: activeTorrentInfoHash,
+                fileIdx = activeStream?.p2pFileIdx ?: activeTorrentFileIdx,
+                filename = activeSourceFilename,
+            ),
+            onSourceFilterSelected = PlayerStreamsRepository::selectSourceFilter,
+            onSourceStreamSelected = { stream -> switchToSource(stream) },
+            onReloadSources = {
+                val vid = activeVideoId
+                if (vid != null) {
+                    PlayerStreamsRepository.loadSources(
+                        type = contentType ?: parentMetaType,
+                        parentMetaId = parentMetaId,
+                        videoId = vid,
+                        season = activeSeasonNumber,
+                        episode = activeEpisodeNumber,
+                        forceRefresh = true,
+                    )
+                }
+            },
+            onSourcesPanelDismissed = {
+                showSourcesPanel = false
+                PlayerStreamsRepository.stopSourcesLoading()
+                controlsVisible = true
+            },
+            isSeries = isSeries,
+            showEpisodesPanel = showEpisodesPanel,
+            allEpisodes = playerMetaVideos,
+            parentMetaType = parentMetaType,
+            parentMetaId = parentMetaId,
+            activeSeasonNumber = activeSeasonNumber,
+            activeEpisodeNumber = activeEpisodeNumber,
+            watchProgressByVideoId = watchProgressUiState.byVideoIdForContent(parentMetaId),
+            watchedKeys = watchedUiState.watchedKeys,
+            blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
+            episodeStreamsPanelState = episodeStreamsPanelState,
+            episodeStreamsRepoState = episodeStreamsRepoState,
+            onEpisodeSelected = ::selectPanelEpisode,
+            onEpisodeStreamFilterSelected = PlayerStreamsRepository::selectEpisodeStreamsFilter,
+            onEpisodeStreamSelected = { stream, episode -> switchToEpisodeStream(stream, episode) },
+            onBackToEpisodes = ::backToPanelEpisodes,
+            onReloadEpisodeStreams = ::reloadPanelEpisodeStreams,
+            onEpisodesPanelDismissed = {
+                showEpisodesPanel = false
+                episodeStreamsPanelState = EpisodeStreamsPanelState()
+                PlayerStreamsRepository.clearEpisodeStreams()
+                controlsVisible = true
+            },
+            showSubmitIntroModal = showSubmitIntroModal,
+            activeVideoId = activeVideoId,
+            metaUiState = metaUiState,
+            displayedPositionMs = displayedPositionMs,
+            submitIntroSegmentType = submitIntroSegmentType,
+            onSubmitIntroSegmentTypeChanged = { submitIntroSegmentType = it },
+            submitIntroStartTimeStr = submitIntroStartTimeStr,
+            onSubmitIntroStartTimeChanged = { submitIntroStartTimeStr = it },
+            submitIntroEndTimeStr = submitIntroEndTimeStr,
+            onSubmitIntroEndTimeChanged = { submitIntroEndTimeStr = it },
+            onSubmitIntroDismissed = { showSubmitIntroModal = false },
+            onSubmitIntroSuccess = {
+                submitIntroStartTimeStr = "00:00"
+                submitIntroEndTimeStr = "00:00"
+                submitIntroSegmentType = "intro"
+                showSubmitIntroModal = false
+            },
+        )
+        StreamInfoOverlay(
+            visible = showStreamInfo,
+            addonName = activeProviderName,
+            addonLogo = activeAddonLogo,
+            streamName = activeStreamTitle,
+            streamDescription = activeStreamSubtitle,
+            playbackEngine = playerController?.playbackEngine,
+            serverPlayback = serverPlaybackSummary(),
+            mediaInfo = streamMediaInfo,
+            audioTrack = audioTracks.firstOrNull { it.index == selectedAudioIndex },
+            subtitleTrack = subtitleTracks.firstOrNull { it.index == selectedSubtitleIndex }.takeIf { !useCustomSubtitles },
+            addonSubtitle = selectedAddonSubtitle.takeIf { useCustomSubtitles },
+            onDismiss = { showStreamInfo = false },
+        )
+        val switchEngineTarget = playerController?.playbackEngine?.switchTarget
+        if (switchEngineTarget != null) {
+            NuvioStatusModal(
+                isVisible = showSwitchEngineConfirm,
+                title = stringResource(Res.string.player_engine_switch_title, switchEngineTarget.label),
+                message = stringResource(Res.string.player_engine_switch_message),
+                confirmText = stringResource(Res.string.action_switch),
+                dismissText = stringResource(Res.string.action_cancel),
+                onConfirm = {
+                    showSwitchEngineConfirm = false
+                    switchPlaybackEngine()
+                },
+                onDismiss = { showSwitchEngineConfirm = false },
+            )
+        }
     }
 }
 

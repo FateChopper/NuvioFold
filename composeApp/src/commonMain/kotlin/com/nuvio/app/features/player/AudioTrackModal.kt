@@ -341,9 +341,11 @@ private fun AudioAmplificationSection(
             color = Color.White,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(
+        // A narrow pane moves the chip to a row of its own rather than cut its label.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             SubtitleStyleStepper(
                 value = if (currentDb > 0) "+$currentDb dB" else "$currentDb dB",

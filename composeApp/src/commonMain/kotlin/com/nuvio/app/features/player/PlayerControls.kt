@@ -49,9 +49,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,7 +145,9 @@ internal fun PlayerControlsShell(
     onWake: () -> Unit = {},
     sleepTimerLabel: String? = null,
     onSleepTimerClick: (() -> Unit)? = null,
+    modalOpen: Boolean = false,
 ) {
+    val scrub = rememberScrubTracking(onScrubChange, onScrubFinished)
     if (foldLayout) {
         FoldControls(
             title = title,
@@ -164,8 +169,8 @@ internal fun PlayerControlsShell(
             onTogglePlayback = onTogglePlayback,
             onSeekBack = onSeekBack,
             onSeekForward = onSeekForward,
-            onScrubChange = onScrubChange,
-            onScrubFinished = onScrubFinished,
+            scrub = scrub,
+            modalOpen = modalOpen,
             onSubtitleClick = onSubtitleClick,
             onAudioClick = onAudioClick,
             onSourcesClick = onSourcesClick,
@@ -191,17 +196,9 @@ internal fun PlayerControlsShell(
     }
     val density = LocalDensity.current
     var timelineHeight by remember { mutableStateOf(0.dp) }
-    // While the user drags the timeline, the centre controls and the title make way for the seek preview.
-    var scrubbing by remember { mutableStateOf(false) }
-    val titleAlpha by animateFloatAsState(if (scrubbing) 0f else 1f, tween(ScrubFadeMillis), label = "scrubTitleAlpha")
-    val scrubChange: (Long) -> Unit = {
-        scrubbing = true
-        onScrubChange(it)
-    }
-    val scrubFinished: (Long) -> Unit = {
-        scrubbing = false
-        onScrubFinished(it)
-    }
+    // The centre controls and the title make way for the seek preview while scrubbing, and for an open panel.
+    val makeWay = scrub.scrubbing || modalOpen
+    val titleAlpha by animateFloatAsState(if (makeWay) 0f else 1f, tween(ScrubFadeMillis), label = "scrubTitleAlpha")
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val centerControlHeight = metrics.playIconSize + maxOf(metrics.playButtonPadding, metrics.sideButtonPadding) * 2
         val centerBottomPadding = if (useLegacyLayout) metrics.centerLift else maxOf(
@@ -319,7 +316,7 @@ internal fun PlayerControlsShell(
             }
 
             AnimatedVisibility(
-                visible = showPlaybackControls && !scrubbing,
+                visible = showPlaybackControls && !makeWay,
                 enter = fadeIn(tween(ScrubFadeMillis)),
                 exit = fadeOut(tween(ScrubFadeMillis)),
                 modifier = Modifier
@@ -356,8 +353,8 @@ internal fun PlayerControlsShell(
                     displayedPositionMs = displayedPositionMs,
                     metrics = metrics,
                     resizeMode = resizeMode,
-                    onScrubChange = scrubChange,
-                    onScrubFinished = scrubFinished,
+                    onScrubChange = scrub.onChange,
+                    onScrubFinished = scrub.onFinished,
                     onResizeModeClick = onResizeModeClick,
                     onSpeedClick = onSpeedClick,
                     onSubtitleClick = onSubtitleClick,
@@ -399,10 +396,10 @@ internal fun PlayerControlsShell(
                     PlayerTimeline(
                         snapshot = playbackSnapshot,
                         displayedPositionMs = displayedPositionMs,
-                        onScrubChange = scrubChange,
+                        onScrubChange = scrub.onChange,
                         onScrubFinished = {
                             onInteraction()
-                            scrubFinished(it)
+                            scrub.onFinished(it)
                         },
                         chapters = chapters,
                     )
@@ -1110,5 +1107,27 @@ private fun PlayerActionPillButton(
     }
 }
 
-/** How fast the centre controls and the title fade out of the way of a timeline drag, and back. */
+/** How fast the centre controls and the title fade out of the way of a timeline drag or a panel, and back. */
 internal const val ScrubFadeMillis = 150
+
+/** Whether the user is dragging the timeline: [onChange] starts a scrub and [onFinished] ends it. */
+@Stable
+internal class ScrubTracking(onScrubChange: State<(Long) -> Unit>, onScrubFinished: State<(Long) -> Unit>) {
+    var scrubbing by mutableStateOf(false)
+        private set
+    val onChange: (Long) -> Unit = {
+        scrubbing = true
+        onScrubChange.value(it)
+    }
+    val onFinished: (Long) -> Unit = {
+        scrubbing = false
+        onScrubFinished.value(it)
+    }
+}
+
+@Composable
+internal fun rememberScrubTracking(onScrubChange: (Long) -> Unit, onScrubFinished: (Long) -> Unit): ScrubTracking {
+    val change = rememberUpdatedState(onScrubChange)
+    val finished = rememberUpdatedState(onScrubFinished)
+    return remember { ScrubTracking(change, finished) }
+}
