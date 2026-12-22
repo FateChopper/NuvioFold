@@ -19,13 +19,16 @@ import java.io.ByteArrayOutputStream
  * A local Stremio-style addon with made-up titles, so screens render real catalogs, details and artwork
  * without network access. Artwork is generated: a gradient per title, with the name printed on posters only
  * (backdrops stay plain so they are not mistaken for app-drawn text).
+ *
+ * The screenshot matrix passes a fixed [port] because Home seeds its hero shuffle with the catalog URLs: a random
+ * port (the default, 0) would show a different hero on every run.
  */
-class FixtureAddon : AutoCloseable {
+class FixtureAddon(port: Int = 0) : AutoCloseable {
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = respond(request.path.orEmpty())
         }
-        start()
+        start(port)
     }
 
     val manifestUrl: String = server.url("/manifest.json").toString()

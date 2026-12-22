@@ -54,7 +54,7 @@ class FoldSettingsTest {
             assertTrue(abs((paneTitle.top - sidebarTitle.top).value) <= 2f, "Titles must share a top edge")
         }
 
-    /** Without a hinge the list pane is capped at min(240 dp, 40 %), so the content pane keeps the larger share. */
+    /** Without a hinge the list pane is capped at min(205 dp, 35 %), so the content pane keeps the larger share. */
     @Test
     fun settingsListPaneLeavesTheContentPaneRoomToRead() =
         FoldWindow(compose, publisher, FoldDevice.FoldCover, DeviceWindow(673, 841, hinge = null)).use {
@@ -68,8 +68,8 @@ class FoldSettingsTest {
             val subtitle = compose.onNodeWithText(APPEARANCE_SUBTITLE)
             val subtitleLeft = subtitle.getBoundsInRoot().left
             assertTrue(
-                subtitleLeft - sidebarTitle.left <= 240.dp + 120.dp,
-                "Content pane must start within 240 dp of the list pane, subtitle at $subtitleLeft",
+                subtitleLeft - sidebarTitle.left <= 205.dp + 120.dp,
+                "Content pane must start within 205 dp of the list pane, subtitle at $subtitleLeft",
             )
             assertTrue(subtitle.lineCount() <= 2, "\"$APPEARANCE_SUBTITLE\" must fit on two lines")
         }

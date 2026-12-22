@@ -85,12 +85,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
-import com.nuvio.app.core.ui.FoldPosture
-import com.nuvio.app.core.ui.LocalFoldPosture
+import com.nuvio.app.foldable.end
+import com.nuvio.app.foldable.rememberHingeSpan
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateFloatAsState
@@ -605,20 +602,14 @@ private fun LevelTile(
  */
 @Composable
 internal fun ClearOfBookHinge(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val hinge = LocalFoldPosture.current
-        ?.takeIf { it.isHalfOpened && it.orientation == FoldPosture.Orientation.Vertical }
-        ?.hinge
-    // Read only during measure, so moving this layout relayouts it without recomposing.
-    var rootX by remember { mutableFloatStateOf(0f) }
-    Layout(content, modifier.fillMaxWidth().onPlaced { rootX = it.positionInRoot().x }) { measurables, constraints ->
+    val hinge = rememberHingeSpan(halfOpenedOnly = true)
+    Layout(content, modifier.fillMaxWidth().then(hinge.modifier)) { measurables, constraints ->
         val placeable = measurables.single().measure(constraints.copy(minWidth = 0))
         val width = constraints.maxWidth
-        val hingeLeft = hinge?.let { (it.left.toPx() - rootX).roundToInt() } ?: -1
-        val hingeRight = hinge?.let { (it.right.toPx() - rootX).roundToInt() } ?: -1
-        val crossesHinge = hingeLeft > 0 && hingeRight < width
-        val rightIsWider = width - hingeRight >= hingeLeft
-        val sideStart = if (crossesHinge && rightIsWider) hingeRight else 0
-        val sideEnd = if (crossesHinge && !rightIsWider) hingeLeft else width
+        val span = with(hinge) { verticalIn(width) }
+        val rightIsWider = span != null && width - span.end >= span.first
+        val sideStart = if (span != null && rightIsWider) span.end else 0
+        val sideEnd = if (span != null && !rightIsWider) span.first else width
         layout(width, placeable.height) {
             placeable.place(sideStart + ((sideEnd - sideStart - placeable.width) / 2f).roundToInt(), 0)
         }

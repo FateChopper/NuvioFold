@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,8 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.NuvioShelfItemSpacing
 import com.nuvio.app.core.ui.NuvioShelfSection
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
+import com.nuvio.app.core.ui.PosterCardStyleUiState
 import com.nuvio.app.core.ui.landscapePosterWidth
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.home.HomeCatalogSection
@@ -17,6 +20,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.rememberHingeAlignedRow
 
 @Composable
 fun HomeCatalogRowSection(
@@ -73,12 +77,10 @@ private fun HomeCatalogRowSectionContent(
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val rowState = rememberLazyListState()
-    val landscapeCards = posterCardStyle.catalogLandscapeModeEnabled ||
-        entries.firstOrNull()?.posterShape == PosterShape.Landscape
     val hingeRow = rememberHingeAlignedRow(
         state = rowState,
-        baseCardWidth = if (landscapeCards) landscapePosterWidth(posterCardStyle.widthDp) else posterCardStyle.widthDp.dp,
-        baseSpacing = RowItemSpacing,
+        baseCardWidth = posterCardStyle.rowCardWidth(entries.firstOrNull()?.posterShape),
+        baseSpacing = NuvioShelfItemSpacing,
         contentPadding = sectionPadding,
     )
 
@@ -87,9 +89,10 @@ private fun HomeCatalogRowSectionContent(
         entries = entries,
         modifier = modifier,
         headerHorizontalPadding = sectionPadding,
-        rowContentPadding = PaddingValues(horizontal = sectionPadding),
+        rowContentPadding = hingeRow?.contentPaddingFor(entries.size) ?: PaddingValues(horizontal = sectionPadding),
         rowModifier = hingeRow?.rowModifier ?: Modifier,
-        itemSpacing = hingeRow?.spacing ?: RowItemSpacing,
+        itemSpacing = hingeRow?.spacing ?: NuvioShelfItemSpacing,
+        flingBehavior = hingeRow?.flingBehavior ?: ScrollableDefaults.flingBehavior(),
         state = rowState,
         onViewAllClick = onViewAllClick,
         viewAllPillSize = NuvioViewAllPillSize.Compact,
@@ -110,4 +113,9 @@ private fun HomeCatalogRowSectionContent(
     }
 }
 
-private val RowItemSpacing = 10.dp
+/**
+ * The width [HomePosterCard] gives the cards of a row whose first item has [firstShape]: the landscape width in
+ * landscape mode or for landscape posters, otherwise the base width (posters and squares).
+ */
+internal fun PosterCardStyleUiState.rowCardWidth(firstShape: PosterShape?): Dp =
+    if (catalogLandscapeModeEnabled || firstShape == PosterShape.Landscape) landscapePosterWidth(widthDp) else widthDp.dp

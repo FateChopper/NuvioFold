@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -57,6 +59,9 @@ enum class NuvioViewAllPillSize {
     Compact,
 }
 
+/** The default gap between a shelf's cards. */
+val NuvioShelfItemSpacing = 10.dp
+
 @Composable
 fun <T> NuvioShelfSection(
     title: String,
@@ -65,12 +70,13 @@ fun <T> NuvioShelfSection(
     headerHorizontalPadding: Dp = 0.dp,
     rowContentPadding: PaddingValues = PaddingValues(0.dp),
     rowModifier: Modifier = Modifier,
-    itemSpacing: Dp = 10.dp,
+    itemSpacing: Dp = NuvioShelfItemSpacing,
     onViewAllClick: (() -> Unit)? = null,
     viewAllPillSize: NuvioViewAllPillSize = NuvioViewAllPillSize.Default,
     key: ((T) -> Any)? = null,
     animatePlacement: Boolean = false,
     state: LazyListState = rememberLazyListState(),
+    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
     itemContent: @Composable (T) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -93,6 +99,7 @@ fun <T> NuvioShelfSection(
             modifier = rowModifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
             state = state,
             contentPadding = rowContentPadding.withVerticalBar(),
+            flingBehavior = flingBehavior,
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
             if (key != null) {

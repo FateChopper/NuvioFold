@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +69,11 @@ import com.nuvio.app.core.ui.NuvioDropdownOption
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.NuvioShelfItemSpacing
 import com.nuvio.app.core.ui.NuvioShelfSection
+import com.nuvio.app.core.ui.NuvioTokens
+import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
 import com.nuvio.app.core.ui.ScopedDisintegrationTracker
 import com.nuvio.app.core.ui.SkeletonBlock
@@ -88,11 +93,14 @@ import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.home.components.HomePosterCard
 import com.nuvio.app.features.home.components.HomeSkeletonRow
+import com.nuvio.app.features.home.components.rowCardWidth
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.HingeStack
 import com.nuvio.app.foldable.rememberFoldGridState
+import com.nuvio.app.foldable.rememberHingeAlignedRow
 import com.nuvio.app.core.poster.CustomPosterScreen
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.withCustomPosterUrl
@@ -317,101 +325,122 @@ fun LibraryScreen(
         val gridState = rememberFoldGridState(maxWidth)
         val gridColumns = gridState.columns
 
-        NuvioScreen(
-            modifier = Modifier.fillMaxSize(),
-            horizontalPadding = 0.dp,
-            listState = listState,
-        ) {
-            stickyHeader {
+        val header: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
+            ) {
                 Box(
                     modifier = Modifier
+                        .matchParentSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .nuvioConsumePointerEvents(),
+                )
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
+                        .padding(LocalVerticalBarPadding.current),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .nuvioConsumePointerEvents(),
-                    )
-                    androidx.compose.foundation.layout.Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(LocalVerticalBarPadding.current),
-                    ) {
-                        NuvioScreenHeader(
-                            title = if (sourceMode != LibraryViewMode.Saved) {
-                                stringResource(Res.string.library_title)
-                            } else {
-                                when (uiState.sourceMode) {
-                                    LibrarySourceMode.LOCAL -> stringResource(Res.string.library_title)
-                                    LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_title)
-                                    LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_title)
-                                    LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_title)
+                    NuvioScreenHeader(
+                        title = if (sourceMode != LibraryViewMode.Saved) {
+                            stringResource(Res.string.library_title)
+                        } else {
+                            when (uiState.sourceMode) {
+                                LibrarySourceMode.LOCAL -> stringResource(Res.string.library_title)
+                                LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_title)
+                                LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_title)
+                                LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_title)
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        actions = {
+                            if (sourceMode == LibraryViewMode.Saved) {
+                                LibraryListManagementButton()
+                                val targetLayout = if (displaySettings.layoutMode == LibraryLayoutMode.HORIZONTAL) {
+                                    LibraryLayoutMode.VERTICAL
+                                } else {
+                                    LibraryLayoutMode.HORIZONTAL
                                 }
-                            },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            actions = {
-                                if (sourceMode == LibraryViewMode.Saved) {
-                                    LibraryListManagementButton()
-                                    val targetLayout = if (displaySettings.layoutMode == LibraryLayoutMode.HORIZONTAL) {
-                                        LibraryLayoutMode.VERTICAL
-                                    } else {
-                                        LibraryLayoutMode.HORIZONTAL
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            LibraryDisplaySettingsRepository.setLayoutMode(targetLayout)
-                                        },
-                                    ) {
-                                        Crossfade(
-                                            targetState = targetLayout,
-                                            animationSpec = tween(durationMillis = 140),
-                                            label = "libraryLayoutAction",
-                                        ) { animatedTargetLayout ->
-                                            Icon(
-                                                imageVector = if (animatedTargetLayout == LibraryLayoutMode.VERTICAL) {
-                                                    Icons.Rounded.GridView
-                                                } else {
-                                                    Icons.Rounded.ViewAgenda
-                                                },
-                                                contentDescription = if (animatedTargetLayout == LibraryLayoutMode.VERTICAL) {
-                                                    stringResource(Res.string.library_layout_show_vertical)
-                                                } else {
-                                                    stringResource(Res.string.library_layout_show_horizontal)
-                                                },
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                }
-                                if (onCalendarClick != null) {
-                                    IconButton(onClick = onCalendarClick) {
+                                IconButton(
+                                    onClick = {
+                                        LibraryDisplaySettingsRepository.setLayoutMode(targetLayout)
+                                    },
+                                ) {
+                                    Crossfade(
+                                        targetState = targetLayout,
+                                        animationSpec = tween(durationMillis = 140),
+                                        label = "libraryLayoutAction",
+                                    ) { animatedTargetLayout ->
                                         Icon(
-                                            imageVector = Icons.Rounded.CalendarMonth,
-                                            contentDescription = stringResource(Res.string.calendar_title),
+                                            imageVector = if (animatedTargetLayout == LibraryLayoutMode.VERTICAL) {
+                                                Icons.Rounded.GridView
+                                            } else {
+                                                Icons.Rounded.ViewAgenda
+                                            },
+                                            contentDescription = if (animatedTargetLayout == LibraryLayoutMode.VERTICAL) {
+                                                stringResource(Res.string.library_layout_show_vertical)
+                                            } else {
+                                                stringResource(Res.string.library_layout_show_horizontal)
+                                            },
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
-                                if (onDownloadsClick != null) {
-                                    LibraryDownloadsButton(onClick = onDownloadsClick)
+                            }
+                            if (onCalendarClick != null) {
+                                IconButton(onClick = onCalendarClick) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CalendarMonth,
+                                        contentDescription = stringResource(Res.string.calendar_title),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                            },
-                        )
-                        LibrarySourceSwitch(
-                            selectedMode = sourceMode,
-                            showServers = hasServers,
-                            onModeSelected = { mode ->
-                                sourceModeName = mode.name
-                            },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
+                            }
+                            if (onDownloadsClick != null) {
+                                LibraryDownloadsButton(onClick = onDownloadsClick)
+                            }
+                        },
+                    )
+                    LibrarySourceSwitch(
+                        selectedMode = sourceMode,
+                        showServers = hasServers,
+                        onModeSelected = { mode ->
+                            sourceModeName = mode.name
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
+        }
 
+        val controlItems: LazyListScope.() -> Unit = {
+            if (sourceMode == LibraryViewMode.Saved && uiState.isLoaded && uiState.sections.isNotEmpty()) {
+                item(
+                    key = "library-saved-controls:${uiState.sourceMode}:" +
+                        "${displaySettings.layoutMode}:$effectiveSortOption",
+                ) {
+                    LibrarySavedControls(
+                        layoutMode = displaySettings.layoutMode,
+                        sourceMode = uiState.sourceMode,
+                        sortOption = effectiveSortOption,
+                        verticalProjection = verticalProjection,
+                        watchedFilter = libraryWatchedFilter,
+                        onSectionSelected = LibraryDisplaySettingsRepository::setSelectedSection,
+                        onTypeSelected = LibraryDisplaySettingsRepository::setSelectedType,
+                        onGenreSelected = { genre -> libraryGenre = genre },
+                        onYearSelected = { year -> libraryYear = year },
+                        onWatchedFilterSelected = { filter -> libraryWatchedFilterName = filter.name },
+                        onSortSelected = LibraryDisplaySettingsRepository::setSortOption,
+                        modifier = libraryContentTransitionModifier()
+                            .padding(horizontal = 16.dp),
+                    )
+                }
+            }
+        }
+
+        val contentItems: LazyListScope.() -> Unit = {
             if (sourceMode == LibraryViewMode.Cloud) {
                 cloudLibraryContent(
                     uiState = cloudUiState,
@@ -514,26 +543,6 @@ fun LibraryScreen(
                     }
 
                     else -> {
-                        item(
-                            key = "library-saved-controls:${uiState.sourceMode}:" +
-                                "${displaySettings.layoutMode}:$effectiveSortOption",
-                        ) {
-                            LibrarySavedControls(
-                                layoutMode = displaySettings.layoutMode,
-                                sourceMode = uiState.sourceMode,
-                                sortOption = effectiveSortOption,
-                                verticalProjection = verticalProjection,
-                                watchedFilter = libraryWatchedFilter,
-                                onSectionSelected = LibraryDisplaySettingsRepository::setSelectedSection,
-                                onTypeSelected = LibraryDisplaySettingsRepository::setSelectedType,
-                                onGenreSelected = { genre -> libraryGenre = genre },
-                                onYearSelected = { year -> libraryYear = year },
-                                onWatchedFilterSelected = { filter -> libraryWatchedFilterName = filter.name },
-                                onSortSelected = LibraryDisplaySettingsRepository::setSortOption,
-                                modifier = libraryContentTransitionModifier()
-                                    .padding(horizontal = 16.dp),
-                            )
-                        }
                         when (displaySettings.layoutMode) {
                             LibraryLayoutMode.HORIZONTAL -> librarySections(
                                 displaySections = librarySectionsDisplay,
@@ -559,6 +568,34 @@ fun LibraryScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (LocalFold.current != null) {
+            // Tabletop: the header and filters above the hinge, the rows or grid below it, each scrolling on its own.
+            HingeStack(
+                modifier = Modifier.fillMaxSize(),
+                top = {
+                    NuvioScreen(horizontalPadding = 0.dp, listState = rememberLazyListState()) {
+                        item { header() }
+                        controlItems()
+                    }
+                },
+                bottom = {
+                    NuvioScreen(horizontalPadding = 0.dp, topPadding = NuvioTokens.Space.s16, listState = listState) {
+                        contentItems()
+                    }
+                },
+            )
+        } else {
+            NuvioScreen(
+                modifier = Modifier.fillMaxSize(),
+                horizontalPadding = 0.dp,
+                listState = listState,
+            ) {
+                stickyHeader { header() }
+                controlItems()
+                contentItems()
             }
         }
     }
@@ -1272,18 +1309,31 @@ private fun LazyListScope.librarySections(
         items = displaySections,
         key = { section -> "library-horizontal:${section.type}" },
     ) { section ->
+        val rowState = rememberLazyListState()
+        val hingeRow = rememberHingeAlignedRow(
+            state = rowState,
+            baseCardWidth = rememberPosterCardStyleUiState()
+                .rowCardWidth(section.previewEntries.firstOrNull()?.item?.posterShape),
+            baseSpacing = NuvioShelfItemSpacing,
+            contentPadding = LibraryRowPadding,
+        )
         NuvioShelfSection(
             title = localizedLibrarySectionTitle(section.type, section.displayTitle),
             entries = section.previewEntries,
             modifier = libraryContentTransitionModifier(),
-            headerHorizontalPadding = 16.dp,
-            rowContentPadding = PaddingValues(horizontal = 16.dp),
+            headerHorizontalPadding = LibraryRowPadding,
+            rowContentPadding = hingeRow?.contentPaddingFor(section.previewEntries.size)
+                ?: PaddingValues(horizontal = LibraryRowPadding),
+            rowModifier = hingeRow?.rowModifier ?: Modifier,
+            itemSpacing = hingeRow?.spacing ?: NuvioShelfItemSpacing,
             onViewAllClick = section.source
                 ?.takeIf { it.items.size > LIBRARY_SECTION_PREVIEW_LIMIT }
                 ?.let { source -> onSectionViewAllClick?.let { { it(source, sortOption) } } },
             viewAllPillSize = NuvioViewAllPillSize.Compact,
             key = { entry -> entry.globalKey },
             animatePlacement = true,
+            state = rowState,
+            flingBehavior = hingeRow?.flingBehavior ?: ScrollableDefaults.flingBehavior(),
         ) { entry ->
             val item = entry.item
             val posterItem = remember(item, posterPattern) {
@@ -1298,6 +1348,7 @@ private fun LazyListScope.librarySections(
             ) {
                 HomePosterCard(
                     item = posterItem,
+                    modifier = hingeRow?.cardModifier ?: Modifier,
                     isWatched = WatchingState.isPosterWatched(
                         watchedKeys = watchedKeys,
                         item = posterItem,
@@ -1317,6 +1368,7 @@ private fun LazyListScope.librarySections(
 }
 
 private const val LIBRARY_SECTION_PREVIEW_LIMIT = 18
+private val LibraryRowPadding = 16.dp
 
 private data class LibraryDisplayEntry(
     val globalKey: String,

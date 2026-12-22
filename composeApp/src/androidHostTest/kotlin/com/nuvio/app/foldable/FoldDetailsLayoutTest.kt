@@ -4,14 +4,18 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature.Orientation
@@ -19,10 +23,12 @@ import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.core.ui.NuvioBackButton
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -48,7 +54,7 @@ class FoldDetailsLayoutTest {
 
     @Test
     fun `a book hinge splits the hero from the sections`() {
-        show(hero = { Box(Modifier.fillMaxWidth().height(2000.dp).testTag(HERO)) })
+        show(hero = { Box(it.fillMaxWidth().height(2000.dp).testTag(HERO)) })
         val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = Orientation.VERTICAL)
         publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
         compose.waitForIdle()
@@ -89,7 +95,32 @@ class FoldDetailsLayoutTest {
         assertTrue(hero.right < sections.left, "The hinge separates the panes")
     }
 
-    private fun show(hero: (@Composable () -> Unit)?) {
+    @Test
+    fun `the first section lines up with the back arrow beside the hero`() {
+        compose.setContent {
+            ProvideFoldPosture {
+                FoldDetailsLayout(
+                    onBackdrop = false,
+                    // Placed as MetaDetailsScreen's header overlay places it, with no status bar.
+                    hero = { NuvioBackButton(onClick = {}, modifier = Modifier.padding(start = 12.dp, top = 8.dp), contentDescription = BACK) },
+                    fallbackStartWidth = 378.dp,
+                ) {
+                    Column {
+                        Spacer(Modifier.height(detailsSectionsTopGap(screenTopInset = 0.dp)))
+                        Box(Modifier.fillMaxWidth().height(40.dp).testTag(SECTIONS))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val arrowTop = compose.onNodeWithContentDescription(BACK, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        val sectionTop = compose.onNodeWithTag(SECTIONS).getUnclippedBoundsInRoot().top
+        // r003 inset: the section starts 2 dp above the icon box, so its heading text reads level with the arrow.
+        assertTrue(abs((sectionTop - arrowTop).value) <= 2f, "Section top $sectionTop, arrow top $arrowTop")
+    }
+
+    private fun show(hero: (@Composable (Modifier) -> Unit)?) {
         compose.setContent {
             ProvideFoldPosture {
                 FoldDetailsLayout(onBackdrop = false, hero = hero, fallbackStartWidth = 378.dp) {
@@ -105,7 +136,7 @@ class FoldDetailsLayoutTest {
         compose.setContent {
             ProvideFoldPosture {
                 BoxWithConstraints {
-                    val hero: @Composable () -> Unit = { Box(Modifier.fillMaxSize().testTag(HERO)) }
+                    val hero: @Composable (Modifier) -> Unit = { Box(it.fillMaxSize().testTag(HERO)) }
                     FoldDetailsLayout(
                         onBackdrop = false,
                         hero = hero.takeIf { detailsHeroHasOwnPane(maxWidth) },
@@ -122,5 +153,6 @@ class FoldDetailsLayoutTest {
     private companion object {
         const val HERO = "hero"
         const val SECTIONS = "sections"
+        const val BACK = "back"
     }
 }

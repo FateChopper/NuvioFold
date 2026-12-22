@@ -66,6 +66,7 @@ import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import com.nuvio.app.core.ui.withVerticalBar
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
+import com.nuvio.app.foldable.endBeforeVerticalHinge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,6 +105,7 @@ fun HomeHeroSection(
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
     mobileBelowSectionHeightHint: Dp? = null,
+    paneHeight: Dp? = null,
     listState: LazyListState? = null,
     stretchPx: () -> Float = { 0f },
     showImdbRating: Boolean = true,
@@ -162,7 +164,7 @@ fun HomeHeroSection(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
-        )
+        ).fillPane(paneHeight)
         val heroWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val heroHeightPx = with(LocalDensity.current) { layout.heroHeight.toPx() }
         val scrollOffsetPx by remember(listState, heroHeightPx) {
@@ -407,6 +409,7 @@ fun HomeHeroReservedSpace(
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
     mobileBelowSectionHeightHint: Dp? = null,
+    paneHeight: Dp? = null,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -417,7 +420,7 @@ fun HomeHeroReservedSpace(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
-        )
+        ).fillPane(paneHeight)
 
         Spacer(
             modifier = Modifier
@@ -544,6 +547,10 @@ internal fun homeHeroLayout(
             logoWidthFraction = 0.62f,
         )
     }
+
+/** This layout with a hero exactly [paneHeight] tall, when the hero has a pane of its own (tabletop). */
+internal fun HomeHeroLayout.fillPane(paneHeight: Dp?): HomeHeroLayout =
+    if (paneHeight == null) this else copy(heroHeight = paneHeight)
 
 private fun mobileHeroHeight(
     maxWidthDp: Float,

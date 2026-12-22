@@ -14,19 +14,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
-import com.nuvio.app.App
 import com.nuvio.app.AppEnvironment
 import com.nuvio.app.LaunchScreen
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.nuvio
-import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.details.MetaVideo
-import com.nuvio.app.features.library.LibraryDisplaySettingsRepository
 import com.nuvio.app.features.library.LibraryLayoutMode
-import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.player.BookPostureSplit
 import com.nuvio.app.features.player.EpisodeStreamsPanelState
 import com.nuvio.app.features.player.PlayerEpisodesPanelBody
@@ -35,19 +37,16 @@ import com.nuvio.app.features.player.PlayerControlsShell
 import com.nuvio.app.features.player.PlayerLayoutMetrics
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerResizeMode
-import com.nuvio.app.features.settings.NavBarStyle
-import com.nuvio.app.features.settings.ThemeSettingsRepository
-import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
+import com.nuvio.app.features.watchprogress.WatchProgressEntry
+import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.TabsRoute
-import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -90,21 +89,39 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     /** Saved titles in the default layout: a row per list. */
     @Test
-    fun library() = savedLibrary(screen = "library", layout = LibraryLayoutMode.HORIZONTAL)
+    fun library() = withSavedLibrary(LibraryLayoutMode.HORIZONTAL) { app(screen = "library", tab = "Library") }
 
     /** Saved titles in the grid layout, which FoldGrid splits at the hinge. */
     @Test
-    fun libraryGrid() = savedLibrary(screen = "library-grid", layout = LibraryLayoutMode.VERTICAL)
+    fun libraryGrid() = withSavedLibrary(LibraryLayoutMode.VERTICAL) { app(screen = "library-grid", tab = "Library") }
 
     @Test
     fun settings() = app(screen = "settings", tab = "Profile")
 
-    /** The classic (opaque) navigation style on windows that show the rail. */
+    /**
+     * Types a query with the device flat, then bends the hinge mid-typing. Logs whether the field keeps focus and
+     * text (the soft keyboard follows focus), as `search-fold:` lines in the test's stdout.
+     */
     @Test
-    fun homeClassicNav() = classicNav(screen = "home-classic")
-
-    @Test
-    fun settingsClassicNav() = classicNav(screen = "settings-classic", tab = "Profile")
+    fun searchWhileFolding() {
+        assumeTrue("$device has no hinge to bend", device.posture in BENDABLE)
+        onDevice {
+            showApp(tab = "Search", posture = State.FLAT)
+            compose.onNode(hasSetTextAction()).performClick().performTextInput(SEARCH_QUERY)
+            advance(1_000)
+            capture("search-typing-flat")
+            fold(State.HALF_OPENED)
+            advance(1_000)
+            capture("search-typing-folded")
+            val fields = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
+            println(
+                "search-fold: $device fields=${fields.size} " + fields.joinToString { field ->
+                    "focused=${field.config.getOrNull(SemanticsProperties.Focused)} " +
+                        "text='${field.config.getOrNull(SemanticsProperties.EditableText)}'"
+                },
+            )
+        }
+    }
 
     /** A series episode; in book posture the episode list fills the side pane. */
     @Test
@@ -117,6 +134,23 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         player(screen = "player-movie", window = device.playerWindow, movie = true)
     }
 
+    /** Halfway through the flat → book and book → flat transitions: the video resizes and the pane slides. */
+    @Test
+    fun playerPostureTransition() {
+        assumeTrue("$device is not in book posture", device.posture == Posture.Book)
+        onDevice(device.playerWindow) {
+            show(posture = State.FLAT) { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
+            advance(1_000)
+            fold(State.HALF_OPENED)
+            advance(TRANSITION_MIDPOINT_MS)
+            capture("player-fold-midway")
+            advance(1_000)
+            fold(State.FLAT)
+            advance(TRANSITION_MIDPOINT_MS)
+            capture("player-unfold-midway")
+        }
+    }
+
     /** Split-screen leaves a portrait window portrait (no landscape lock), so narrow controls still need checking. */
     @Test
     fun playerSplitScreen() {
@@ -124,52 +158,9 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         player(screen = "player-split", window = device.window)
     }
 
-    /**
-     * Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any.
-     * Repositories outlive a test, so the default [navBarStyle] is put back afterwards.
-     */
-    private fun app(
-        screen: String,
-        route: AppRoute = TabsRoute,
-        tab: String? = null,
-        navBarStyle: NavBarStyle = NavBarStyle.ADAPTIVE,
-    ) = onDevice {
-        initializeAppPlatforms()
-        installFixtureAddon()
-        ThemeSettingsRepository.setNavBarStyle(navBarStyle)
-        try {
-            show { App(initialRoute = route, bypassAppGate = true) }
-            advance(APP_SETTLE_MS)
-            tab?.let {
-                tap(it)
-                advance(TAB_SETTLE_MS)
-            }
-            capture(screen)
-        } finally {
-            ThemeSettingsRepository.setNavBarStyle(NavBarStyle.ADAPTIVE)
-        }
-    }
-
-    /** Opens the Library tab with [FixtureAddon.libraryItems] saved in [layout]; saves and layout are undone afterwards. */
-    private fun savedLibrary(screen: String, layout: LibraryLayoutMode) {
-        val saved = fixtures.libraryItems()
-        saved.forEach(LibraryRepository::save)
-        LibraryDisplaySettingsRepository.setLayoutMode(layout)
-        try {
-            app(screen = screen, tab = "Library")
-        } finally {
-            LibraryDisplaySettingsRepository.setLayoutMode(LibraryLayoutMode.HORIZONTAL)
-            saved.forEach { LibraryRepository.remove(it.id) }
-        }
-    }
-
-    /**
-     * Narrow windows are skipped: the classic bottom bar aborts the test JVM under Robolectric native graphics
-     * (JniConstants "Class not found: java/nio/...Buffer"), and it is upstream code that the rail does not change.
-     */
-    private fun classicNav(screen: String, tab: String? = null) {
-        assumeTrue("$device shows the bottom bar, not the rail", device.widthDp >= RAIL_MIN_WIDTH_DP)
-        app(screen = screen, tab = tab, navBarStyle = NavBarStyle.CLASSIC)
+    private fun app(screen: String, route: AppRoute = TabsRoute, tab: String? = null) = onDevice {
+        showApp(route = route, tab = tab)
+        capture(screen)
     }
 
     private fun player(screen: String, window: DeviceWindow, movie: Boolean = false) = onDevice(window) {
@@ -182,28 +173,13 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         FoldWindow(compose, publisher, device, window).use(block)
 
     companion object {
-        private const val APP_SETTLE_MS = 4_000L
-        private const val TAB_SETTLE_MS = 2_000L
-        private const val RAIL_MIN_WIDTH_DP = 600
+        private const val SEARCH_QUERY = "fold"
+        private const val TRANSITION_MIDPOINT_MS = 150L
+        private val BENDABLE = setOf(Posture.Book, Posture.Tabletop)
 
         @JvmStatic
         @Parameters(name = "{0}")
         fun devices(): List<FoldDevice> = FoldDevice.entries
-
-        /** One server per test JVM: repositories are process-wide singletons and cache what they loaded. */
-        private val fixtures by lazy { FixtureAddon() }
-
-        /** The platform hooks from MainActivity.onCreate that the app shell needs before its first frame. */
-        private fun initializeAppPlatforms() {
-            val context = RuntimeEnvironment.getApplication()
-            AndroidAppUpdaterPlatform.initialize(context)
-        }
-
-        private fun installFixtureAddon() {
-            if (AddonRepository.uiState.value.addons.none { it.manifestUrl == fixtures.manifestUrl }) {
-                runBlocking { AddonRepository.addAddon(fixtures.manifestUrl) }
-            }
-        }
     }
 }
 
@@ -223,6 +199,20 @@ private fun LaunchIntro() = LaunchScreen(
 private const val SERIES_ID = "fx-s1"
 private const val MOVIE_ID = "fx-m1"
 
+/** Where [SeriesPlayer] is: 17 of 48 minutes into S1E3, so the side pane can show that episode's progress. */
+private val PLAYING_EPISODE_PROGRESS = WatchProgressEntry(
+    contentType = "series",
+    parentMetaId = SERIES_ID,
+    parentMetaType = "series",
+    videoId = buildPlaybackVideoId(parentMetaId = SERIES_ID, seasonNumber = 1, episodeNumber = 3, fallbackVideoId = "$SERIES_ID:1:3"),
+    title = "The Tabletop Society",
+    seasonNumber = 1,
+    episodeNumber = 3,
+    lastPositionMs = 17 * 60_000L,
+    durationMs = 48 * 60_000L,
+    lastUpdatedEpochMs = 0L,
+)
+
 /** Episode 3 of "The Tabletop Society", with the season's episodes in the book-posture side pane. */
 @Composable
 private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
@@ -236,7 +226,7 @@ private fun SeriesPlayer(episodes: List<MetaVideo>) = PlayerFrame(
             parentMetaId = SERIES_ID,
             currentSeason = 1,
             currentEpisode = 3,
-            progressByVideoId = emptyMap(),
+            progressByVideoId = mapOf(PLAYING_EPISODE_PROGRESS.videoId to PLAYING_EPISODE_PROGRESS),
             watchedKeys = emptySet(),
             blurUnwatchedEpisodes = false,
             episodeStreamsState = EpisodeStreamsPanelState(),

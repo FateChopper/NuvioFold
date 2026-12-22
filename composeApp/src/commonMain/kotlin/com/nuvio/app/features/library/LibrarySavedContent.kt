@@ -28,6 +28,8 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.foldable.FoldGridState
+import com.nuvio.app.foldable.PosterGridHalfGap
+import com.nuvio.app.foldable.endBeforeVerticalHinge
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -69,7 +71,7 @@ internal fun LibrarySavedControls(
     val allLabel = stringResource(Res.string.library_type_all)
 
     Column(
-        modifier = modifier,
+        modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHalfGap),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(

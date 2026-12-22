@@ -31,6 +31,9 @@ fun foldGridColumns(
     maxColumns: Int = 8,
 ): Int = (width / targetItemWidth).toInt().coerceIn(minColumns, maxColumns)
 
+/** Half the poster grid's 12 dp gap: a chip row above the grid that ends this far before the hinge lines up with it. */
+val PosterGridHalfGap = 6.dp
+
 /** Target cell width on each side of a hinge. Smaller than [foldGridColumns]' default, as each side is narrower. */
 private val HingeSideItemWidth = 150.dp
 
@@ -64,8 +67,8 @@ class FoldGridState internal constructor(
 ) {
     private var rowWidth by mutableIntStateOf(0)
 
-    /** Applied to every row. They all record the same x and width; their y differs, but vertical queries ignore it. */
-    internal val rowModifier: Modifier = hinge.modifier.onSizeChanged { rowWidth = it.width }
+    /** Applied to every row. They all record the same x and width. */
+    internal val rowModifier: Modifier = hinge.sharedRowModifier.onSizeChanged { rowWidth = it.width }
 
     /**
      * Columns per row, to chunk the items by. Once a row has been placed across a vertical hinge, this is the sum of

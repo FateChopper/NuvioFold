@@ -244,6 +244,7 @@ fun SearchScreen(
         val tabletop = LocalFold.current != null
         val headerTitle = when {
             query.isNotBlank() -> stringResource(Res.string.compose_nav_search)
+            // In tabletop, listState scrolls only the results pane; Discover's heading stays in view in the top pane.
             discoverInFocus && !tabletop -> stringResource(Res.string.compose_search_discover_title)
             else -> stringResource(Res.string.compose_nav_search)
         }

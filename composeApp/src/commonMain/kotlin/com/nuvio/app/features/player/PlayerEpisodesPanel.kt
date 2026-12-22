@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.ui.NuvioAnimatedWatchedBadge
+import com.nuvio.app.core.ui.NuvioProgressBar
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.details.MetaVideo
@@ -320,6 +322,7 @@ private fun EpisodesListPanelContent(
                     EpisodeRow(
                         episode = episode,
                         isCurrent = isCurrent,
+                        progress = progressByVideoId[episodeVideoId]?.progressFraction?.takeIf { isCurrent },
                         isWatched = isWatched,
                         blurUnwatchedEpisodes = blurUnwatchedEpisodes,
                         onClick = { onEpisodeSelected(episode) },
@@ -363,6 +366,7 @@ private fun EpisodeSeasonChip(
 private fun EpisodeRow(
     episode: MetaVideo,
     isCurrent: Boolean,
+    progress: Float?,
     isWatched: Boolean,
     blurUnwatchedEpisodes: Boolean,
     onClick: () -> Unit,
@@ -440,6 +444,24 @@ private fun EpisodeRow(
                     .align(Alignment.TopEnd)
                     .padding(8.dp),
             )
+            if (isCurrent) {
+                Text(
+                    text = playingDescription,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        // The row already announces "Playing" as its state.
+                        .clearAndSetSemantics {}
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(tokens.colors.focusRing)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = Color.Black,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            if (progress != null) {
+                NuvioProgressBar(progress = progress, modifier = Modifier.align(Alignment.BottomCenter))
+            }
         }
 
         Column(

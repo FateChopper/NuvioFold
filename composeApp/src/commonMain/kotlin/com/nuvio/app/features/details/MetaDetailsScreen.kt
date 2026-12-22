@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -113,6 +112,7 @@ import com.nuvio.app.foldable.DetailsHeroPaneFraction
 import com.nuvio.app.foldable.DetailsSectionsScrim
 import com.nuvio.app.foldable.FoldDetailsLayout
 import com.nuvio.app.foldable.detailsHeroHasOwnPane
+import com.nuvio.app.foldable.detailsSectionsTopGap
 import com.nuvio.app.features.details.components.DetailActions
 import com.nuvio.app.features.details.components.CommentDetailSheet
 import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
@@ -1308,9 +1308,7 @@ fun MetaDetailsScreen(
                             }
                             FoldDetailsLayout(
                                 onBackdrop = backgroundMode.usesBackdropBackground,
-                                hero = tabletHero?.takeIf { heroHasOwnPane }?.let { hero ->
-                                    { hero(Modifier.heightIn(min = screenHeight)) }
-                                },
+                                hero = tabletHero?.takeIf { heroHasOwnPane },
                                 fallbackStartWidth = heroPaneFallbackWidth,
                             ) {
                                 LazyColumn(
@@ -1324,7 +1322,7 @@ fun MetaDetailsScreen(
                                     item(key = "detail-hero") {
                                         if (heroHasOwnPane) {
                                             // The hero sits in the start pane; this item keeps the indices the episode focus counts on.
-                                            Spacer(modifier = Modifier.height(detailHeaderInset))
+                                            Spacer(modifier = Modifier.height(detailsSectionsTopGap(screenTopInset)))
                                         } else if (tabletHero != null) {
                                             tabletHero(Modifier.onSizeChanged { heroHeightPx.intValue = it.height })
                                         } else {

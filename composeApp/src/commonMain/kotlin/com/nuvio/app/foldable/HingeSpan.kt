@@ -38,14 +38,27 @@ class HingeSpan internal constructor(
         rootY = position.y
     }
 
+    /** Records the x only, so every row of a shared grid can carry it: rows differ in y but not in x. */
+    val sharedRowModifier: Modifier = Modifier.onPlaced { rootX = it.positionInRoot().x }
+
     /**
      * Px range [left, right) of a vertical hinge inside this layout (physical left = 0), or null if none crosses
-     * (0, width) or the position is not known yet. Call only from measure/layout. A zero-width crease gives an
-     * empty range whose [first] is the crease and [end] equals it.
+     * (0, width) or the position is not known yet. Call from measure/layout or a derivedStateOf, never from
+     * composition. A zero-width crease gives an empty range whose [first] is the crease and [end] equals it.
      */
     fun Density.verticalIn(width: Int): IntRange? {
         val hinge = hinge(FoldPosture.Orientation.Vertical) ?: return null
         return crossing(hinge.left, hinge.right, rootX, width)
+    }
+
+    /**
+     * Same as [verticalIn], but a layout as wide as the window ([windowWidth] px) is taken to start at x = 0 until
+     * it is first placed, so it can split at the hinge on its first frame.
+     */
+    fun Density.verticalIn(width: Int, windowWidth: Int): IntRange? {
+        val hinge = hinge(FoldPosture.Orientation.Vertical) ?: return null
+        val origin = if (rootX.isNaN() && width == windowWidth) 0f else rootX
+        return crossing(hinge.left, hinge.right, origin, width)
     }
 
     /** Same for a horizontal hinge: px range [top, bottom) inside (0, height). */
