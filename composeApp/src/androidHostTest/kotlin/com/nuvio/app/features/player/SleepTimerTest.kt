@@ -128,6 +128,20 @@ class SleepTimerTest {
     }
 
     @Test
+    fun `a fade that cannot read the volume never sets it, and the last seconds still count down`() {
+        volume.readable = false
+        showPlayer()
+        select(SleepTimerChoice.Minutes(15))
+        advanceTo(15 * Minute - 5_000L)
+        compose.onNodeWithText("0:05").assertExists()
+
+        compose.onRoot().performTouchInput { click(center) }
+        advanceBy(1_000L)
+
+        assertEquals(0, volume.writes, "no level was read, so none is restored")
+    }
+
+    @Test
     fun `a player with an output gain fades it and leaves the system volume alone`() {
         showPlayer(controller = gain)
         select(SleepTimerChoice.Minutes(15))
@@ -292,14 +306,15 @@ class SleepTimerTest {
         val initial = 0.6f
         var level = initial
         var writes = 0
+        var readable = true
 
         override fun currentBrightness(): Float? = null
         override fun setBrightness(level: Float): Float? = null
-        override fun currentVolume() = PlayerAudioLevel(fraction = level, isMuted = false)
+        override fun currentVolume() = PlayerAudioLevel(fraction = level, isMuted = false).takeIf { readable }
         override fun setVolume(level: Float): PlayerAudioLevel {
             writes++
             this.level = level
-            return currentVolume()
+            return PlayerAudioLevel(fraction = level, isMuted = false)
         }
     }
 

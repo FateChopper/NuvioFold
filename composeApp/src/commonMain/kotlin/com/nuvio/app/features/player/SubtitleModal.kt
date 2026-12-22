@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,18 +12,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -39,16 +42,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
-import com.nuvio.app.foldable.fadeScrollEnd
+import com.nuvio.app.foldable.fadeLazyListEnd
 import com.nuvio.app.foldable.fadingVerticalScroll
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.addon_title
@@ -167,6 +173,16 @@ fun SubtitleModal(
         }
     }
 
+    // Bent, the panel has its pane to itself, so it runs down to the bottom inset instead of clearing the timeline.
+    val bent = LocalFold.current != null || bookPostureOrNull() != null
+    val bottomPadding = if (bent) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+    } else {
+        76.dp
+    }
+    val listRowHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() } +
+        SubtitleListRowVerticalPadding * 2 + SubtitleListRowGap
+
     PlayerOverlayScaffold(
         visible = visible,
         onDismiss = onDismiss,
@@ -175,15 +191,33 @@ fun SubtitleModal(
             start = SubtitlePanelSidePadding,
             end = SubtitlePanelSidePadding,
             top = 36.dp,
-            bottom = 76.dp,
+            bottom = bottomPadding,
         ),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val railMaxHeight = (maxHeight - 72.dp).coerceAtLeast(120.dp)
-            val stacked = maxWidth + SubtitlePanelSidePadding * 2 < SubtitleColumnsStackBelow
-            // A row a little too wide narrows the Style rail rather than cut its end (the Font row's chevron).
-            val spareWidth = maxWidth - 200.dp - 300.dp - SubtitleRailGap * 2
-            val styleRailWidth = if (spareWidth in 248.dp..280.dp) spareWidth else 280.dp
+            val layout = subtitleColumnsLayout(maxWidth + SubtitlePanelSidePadding * 2)
+            val stacked = layout == SubtitleColumnsLayout.STACKED
+            // Stacked, each list takes at most half the rail, so the next rail's title peeks in below it, and ends on
+            // a half row, which its end fade turns into "scroll for more". With Style below two side-by-side lists,
+            // the lists leave room for the Style title to peek, but always show "None" and the next row whole.
+            val listMaxHeight = when (layout) {
+                SubtitleColumnsLayout.STACKED -> {
+                    val wholeRows = ((railMaxHeight / 2 - SubtitleListPadding) / listRowHeight - 0.5f).toInt()
+                    SubtitleListPadding + listRowHeight * (wholeRows.coerceIn(1, StackedRailMaxWholeRows) + 0.5f)
+                }
+                SubtitleColumnsLayout.STYLE_BELOW -> {
+                    val wholeRows = ((railMaxHeight - StyleTitlePeek - SubtitleListPadding) / listRowHeight - 0.5f).toInt()
+                    SubtitleListPadding + listRowHeight * (wholeRows.coerceAtLeast(2) + 0.5f)
+                }
+                SubtitleColumnsLayout.ROW -> railMaxHeight
+            }
+            val styleRailWidth = when (layout) {
+                SubtitleColumnsLayout.ROW -> maxWidth - LanguageRailWidth - OptionRailWidth - SubtitleRailGap * 2
+                else -> maxWidth
+            }
+                .coerceAtMost(StyleRailWidth)
+                .let(::endBeforePartialSwatch)
 
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
@@ -196,17 +230,54 @@ fun SubtitleModal(
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
 
-                SubtitleColumns(stacked = stacked) {
+                SubtitleColumns(layout = layout, style = {
+                    AnimatedVisibility(
+                        visible = styleVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        SubtitleRail(
+                            title = stringResource(Res.string.compose_player_style),
+                            width = styleRailWidth,
+                            stacked = stacked,
+                        ) {
+                            // Out of the row, the panel's column scrolls the style controls with the rest.
+                            Column(
+                                modifier = if (layout == SubtitleColumnsLayout.ROW) {
+                                    Modifier.heightIn(max = railMaxHeight).fadingVerticalScroll()
+                                } else {
+                                    Modifier
+                                },
+                            ) {
+                                SubtitleStylePanel(
+                                    style = subtitleStyle,
+                                    subtitleDelayMs = subtitleDelayMs,
+                                    selectedAddonSubtitle = effectiveSelectedAddonSubtitle,
+                                    subtitleAutoSyncState = subtitleAutoSyncState,
+                                    isCompact = railMaxHeight < 420.dp,
+                                    showHeader = false,
+                                    supportsAssStyleCustomization = supportsAssStyleCustomization,
+                                    onStyleChanged = onStyleChanged,
+                                    onSubtitleDelayChanged = onSubtitleDelayChanged,
+                                    onSubtitleDelayReset = onSubtitleDelayReset,
+                                    onAutoSyncCapture = onAutoSyncCapture,
+                                    onAutoSyncCueSelected = onAutoSyncCueSelected,
+                                    onAutoSyncReload = onAutoSyncReload,
+                                )
+                            }
+                        }
+                    }
+                }) {
                     SubtitleRail(
                         title = stringResource(Res.string.compose_player_languages),
-                        width = 200.dp,
+                        width = LanguageRailWidth,
                         stacked = stacked,
                     ) {
                         LazyColumn(
                             state = languageListState,
-                            modifier = Modifier.heightIn(max = railMaxHeight),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            contentPadding = PaddingValues(vertical = 8.dp),
+                            modifier = Modifier.heightIn(max = listMaxHeight).fadeLazyListEnd(languageListState),
+                            verticalArrangement = Arrangement.spacedBy(SubtitleListRowGap),
+                            contentPadding = PaddingValues(vertical = SubtitleListPadding),
                         ) {
                             items(languageItems, key = { it.key }) { item ->
                                 SubtitleLanguageRow(
@@ -233,7 +304,7 @@ fun SubtitleModal(
 
                     SubtitleRail(
                         title = stringResource(Res.string.compose_player_subtitles),
-                        width = 300.dp,
+                        width = OptionRailWidth,
                         stacked = stacked,
                     ) {
                         when {
@@ -266,9 +337,9 @@ fun SubtitleModal(
                             else -> {
                                 LazyColumn(
                                     state = optionsListState,
-                                    modifier = Modifier.heightIn(max = railMaxHeight),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    modifier = Modifier.heightIn(max = listMaxHeight).fadeLazyListEnd(optionsListState),
+                                    verticalArrangement = Arrangement.spacedBy(SubtitleListRowGap),
+                                    contentPadding = PaddingValues(vertical = SubtitleListPadding),
                                 ) {
                                     items(keyedOptions, key = { it.lazyKey }) { keyedOption ->
                                         val option = keyedOption.value
@@ -294,42 +365,6 @@ fun SubtitleModal(
                         }
                     }
 
-                    AnimatedVisibility(
-                        visible = styleVisible,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        SubtitleRail(
-                            title = stringResource(Res.string.compose_player_style),
-                            width = styleRailWidth,
-                            stacked = stacked,
-                        ) {
-                            // Stacked, the panel's column scrolls the style controls with the rest.
-                            Column(
-                                modifier = if (stacked) {
-                                    Modifier
-                                } else {
-                                    Modifier.heightIn(max = railMaxHeight).fadingVerticalScroll()
-                                },
-                            ) {
-                                SubtitleStylePanel(
-                                    style = subtitleStyle,
-                                    subtitleDelayMs = subtitleDelayMs,
-                                    selectedAddonSubtitle = effectiveSelectedAddonSubtitle,
-                                    subtitleAutoSyncState = subtitleAutoSyncState,
-                                    isCompact = railMaxHeight < 420.dp,
-                                    showHeader = false,
-                                    supportsAssStyleCustomization = supportsAssStyleCustomization,
-                                    onStyleChanged = onStyleChanged,
-                                    onSubtitleDelayChanged = onSubtitleDelayChanged,
-                                    onSubtitleDelayReset = onSubtitleDelayReset,
-                                    onAutoSyncCapture = onAutoSyncCapture,
-                                    onAutoSyncCueSelected = onAutoSyncCueSelected,
-                                    onAutoSyncReload = onAutoSyncReload,
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -337,32 +372,90 @@ fun SubtitleModal(
                 subtitleUrl = effectiveSelectedAddonSubtitle?.url,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(y = 40.dp),
+                    .offset(y = if (bent) 0.dp else 40.dp),
             )
         }
     }
 }
 
-/** Below this panel width (a book pane, a Flip tabletop, the cover held upright) the subtitle rails stack. */
-internal val SubtitleColumnsStackBelow = 600.dp
-private val SubtitlePanelSidePadding = 52.dp
-private val SubtitleRailGap = 14.dp
+private val LanguageRailWidth = 200.dp
+private val OptionRailWidth = 300.dp
+private val StyleRailWidth = 280.dp
 
-/** The Languages, Subtitles and Style rails: in a row that scrolls sideways, or [stacked] in one scrolling column. */
+private val SubtitleSwatchPitch = SubtitleSwatchSize + SubtitleSwatchGap
+
+/**
+ * The narrowest Style rail that keeps every control whole: five whole colour swatches (5 × 32 + 4 × 8 dp), which
+ * is wider than a ± stepper (40 + 8 + 84 + 8 + 40 dp). The Font row fills the rail, so its "›" stays inside.
+ */
+private val StyleRailMinWidth = SubtitleSwatchPitch * 5 - SubtitleSwatchGap
+private val SubtitleRailGap = 14.dp
+private val SubtitlePanelSidePadding = 52.dp
+
+/** Below this panel width (824 dp) the three rails don't fit in a row, so Style goes below the other two. */
+internal val SubtitleColumnsStackBelow =
+    LanguageRailWidth + OptionRailWidth + StyleRailMinWidth + SubtitleRailGap * 2 + SubtitlePanelSidePadding * 2
+
+/** Below this panel width (618 dp) even Languages and Subtitles don't fit side by side, so all three rails stack. */
+internal val SubtitleTwoColumnsBelow = LanguageRailWidth + OptionRailWidth + SubtitleRailGap + SubtitlePanelSidePadding * 2
+
+/** How much of the Style rail (its title) shows below the two side-by-side lists. */
+private val StyleTitlePeek = 32.dp
+
+internal enum class SubtitleColumnsLayout {
+    /** Languages, Subtitles and Style side by side. */
+    ROW,
+
+    /** Languages and Subtitles side by side, Style below them, in one scrolling column. Short landscape windows. */
+    STYLE_BELOW,
+
+    /** Every rail full width, one below the other, in one scrolling column. Narrow windows. */
+    STACKED,
+}
+
+internal fun subtitleColumnsLayout(windowWidth: Dp): SubtitleColumnsLayout = when {
+    windowWidth >= SubtitleColumnsStackBelow -> SubtitleColumnsLayout.ROW
+    windowWidth >= SubtitleTwoColumnsBelow -> SubtitleColumnsLayout.STYLE_BELOW
+    else -> SubtitleColumnsLayout.STACKED
+}
+
+/**
+ * Narrows a Style rail [width] to end where the next colour swatch would start, so the swatch rows, which scroll
+ * sideways, show whole swatches and never a cut one (r011 T6).
+ */
+internal fun endBeforePartialSwatch(width: Dp): Dp {
+    val wholeSwatches = ((width + SubtitleSwatchGap) / SubtitleSwatchPitch).toInt()
+    return minOf(width, SubtitleSwatchPitch * wholeSwatches)
+}
+
+/** Stacked, a list shows at most this many whole rows and half of the next. */
+private const val StackedRailMaxWholeRows = 5
+private val SubtitleListPadding = 8.dp
+private val SubtitleListRowGap = 4.dp
+private val SubtitleListRowVerticalPadding = 8.dp
+
+/** The Languages and Subtitles rails ([lists]) and the [style] rail, placed by [layout]. */
 @Composable
-private fun SubtitleColumns(stacked: Boolean, content: @Composable () -> Unit) {
-    if (stacked) {
-        Column(Modifier.fadingVerticalScroll(), verticalArrangement = Arrangement.spacedBy(SubtitleRailGap)) {
-            content()
+private fun SubtitleColumns(
+    layout: SubtitleColumnsLayout,
+    style: @Composable () -> Unit,
+    lists: @Composable () -> Unit,
+) {
+    val rowArrangement = Arrangement.spacedBy(SubtitleRailGap)
+    when (layout) {
+        SubtitleColumnsLayout.ROW -> Row(horizontalArrangement = rowArrangement, verticalAlignment = Alignment.Top) {
+            lists()
+            style()
         }
-    } else {
-        val rowState = rememberScrollState()
-        Row(
-            modifier = Modifier.fadeScrollEnd(rowState).horizontalScroll(rowState),
-            horizontalArrangement = Arrangement.spacedBy(SubtitleRailGap),
-            verticalAlignment = Alignment.Top,
-        ) {
-            content()
+
+        SubtitleColumnsLayout.STYLE_BELOW -> Column(Modifier.fadingVerticalScroll(), verticalArrangement = rowArrangement) {
+            Row(horizontalArrangement = rowArrangement, verticalAlignment = Alignment.Top) { lists() }
+            style()
+        }
+
+        SubtitleColumnsLayout.STACKED -> Column(Modifier.fadingVerticalScroll(), verticalArrangement = rowArrangement) {
+            lists()
+            style()
         }
     }
 }
@@ -410,7 +503,7 @@ private fun SubtitleLanguageRow(
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) tokens.colors.accent else Color.Transparent)
             .clickableIncludingFlingStop(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = SubtitleListRowVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -614,8 +707,14 @@ private fun SubtitleRailEmptyState(text: String) {
     )
 }
 
+/** After the list's first layout, brings [targetIndex] to the top as a whole row unless it is already wholly in view. */
 private suspend fun LazyListState.scrollItemIntoViewIfNeeded(targetIndex: Int) {
-    if (targetIndex < 0) return
-    if (layoutInfo.visibleItemsInfo.any { it.index == targetIndex }) return
+    // Waits on frames, not on layoutInfo: a scroll resumed from inside the list's measure pass would remeasure it.
+    while (layoutInfo.totalItemsCount == 0) withFrameNanos {}
+    val layout = layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == targetIndex }
+    if (item != null && item.offset >= layout.viewportStartOffset && item.offset + item.size <= layout.viewportEndOffset) {
+        return
+    }
     scrollToItem(targetIndex)
 }

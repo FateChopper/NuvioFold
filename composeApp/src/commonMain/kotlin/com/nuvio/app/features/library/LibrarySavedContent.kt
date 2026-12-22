@@ -4,9 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,6 +15,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
@@ -31,7 +34,6 @@ import com.nuvio.app.foldable.PosterGridHingeGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
 import com.nuvio.app.foldable.fadeScrollEnd
 import com.nuvio.app.foldable.hasVerticalHinge
-import com.nuvio.app.foldable.scrollEndFadeItemStarts
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_filter_all_types
 import nuvio.composeapp.generated.resources.library_filter_genre
@@ -71,14 +73,14 @@ internal fun LibrarySavedControls(
     val sortOptions = availableLibrarySortOptions(sourceMode)
     val allTypesLabel = stringResource(Res.string.library_filter_all_types)
     val allLabel = stringResource(Res.string.library_type_all)
-    // Before a hinge the controls have half the width: chips keep their natural width and scroll in one row.
+    // Before a hinge the controls have half the width: chips keep their natural width and wrap.
     val fillChips = !hasVerticalHinge()
 
     Column(
         modifier = modifier.endBeforeVerticalHinge(gap = PosterGridHingeGap),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LibraryChipRow {
+        LibraryFilterRow(stretch = false) {
             if (layoutMode == LibraryLayoutMode.VERTICAL) {
                 val selectedSection = verticalProjection.availableSections
                     .firstOrNull { section -> section.type == verticalProjection.selectedSectionKey }
@@ -270,58 +272,90 @@ private fun libraryFacetOptions(
     listOf(NuvioDropdownOption(key = "", label = allLabel)) +
         options.map { option -> NuvioDropdownOption(key = option.key, label = "${option.key} (${option.count})") }
 
-@Composable
-private fun LibraryChipRow(content: @Composable () -> Unit) = LibraryFilterRow(stretch = false, content = content)
-
-private val LibraryChipRowEndPeek = 16.dp
+private val LibraryChipGap = 8.dp
 
 /**
- * With [stretch], the chips fill the row when they fit, otherwise scroll; without, they scroll at natural width. A
- * row that scrolls rests with no chip cut where its end fade starts ([scrollEndFadeItemStarts]).
+ * Chips at natural width, [LibraryChipGap] apart. With [stretch], chips that fit on one line fill it. Chips that don't
+ * fit wrap onto a second line, and only if that line overflows too does it scroll, with [fadeScrollEnd].
  */
 @Composable
 private fun LibraryFilterRow(
     stretch: Boolean,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val viewportWidth = constraints.maxWidth
-        val scrollState = rememberScrollState()
-        Layout(
-            content = content,
-            modifier = Modifier.fadeScrollEnd(scrollState).horizontalScroll(scrollState),
-        ) { measurables, _ ->
-            val count = measurables.size
-            val spacing = 8.dp.roundToPx()
-            val totalSpacing = spacing * (count - 1).coerceAtLeast(0)
-            val naturalWidths = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-            val naturalTotal = naturalWidths.sum() + totalSpacing
-            val equalShare = if (count > 0) (viewportWidth - totalSpacing) / count else 0
-            val widths = when {
-                !stretch || naturalTotal > viewportWidth -> naturalWidths
-                naturalWidths.all { it <= equalShare } -> List(count) { index ->
-                    if (index == count - 1) viewportWidth - totalSpacing - equalShare * (count - 1) else equalShare
-                }
-                else -> {
-                    val extra = (viewportWidth - naturalTotal) / count
-                    naturalWidths.mapIndexed { index, width ->
-                        width + extra + if (index == count - 1) (viewportWidth - naturalTotal) - extra * count else 0
-                    }
-                }
+    val scrollState = rememberScrollState()
+    SubcomposeLayout { constraints ->
+        val width = constraints.maxWidth
+        val gap = LibraryChipGap.roundToPx()
+        val chips = subcompose(LibraryChipLine.First, content)
+        val widths = chips.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val wrapAt = libraryChipsOnFirstLine(widths, gap, width)
+        val restWidths = widths.drop(wrapAt)
+        val firstWidths = when {
+            stretch && restWidths.isEmpty() -> stretchedWidths(widths, gap, width)
+            else -> widths.take(wrapAt).map { minOf(it, width) } // a lone chip wider than the row ellipsizes
+        }
+        val lines = buildList {
+            add(chips.take(wrapAt).measureAt(firstWidths))
+            when {
+                restWidths.isEmpty() -> Unit
+                restWidths.sum() + gap * (restWidths.size - 1) <= width -> add(chips.drop(wrapAt).measureAt(restWidths))
+                // Composes the chips again and places only the second line's; unplaced chips stay out of accessibility.
+                else -> add(
+                    subcompose(LibraryChipLine.ScrollingSecond) {
+                        Layout(content, Modifier.fadeScrollEnd(scrollState).horizontalScroll(scrollState)) { all, _ ->
+                            placeChipLines(listOf(all.drop(wrapAt).measureAt(restWidths)), gap)
+                        }
+                    }.map { it.measure(Constraints(maxWidth = width)) },
+                )
             }
-            val placeables = measurables.mapIndexed { index, measurable ->
-                measurable.measure(Constraints.fixedWidth(widths[index]))
+        }
+        placeChipLines(lines, gap)
+    }
+}
+
+private enum class LibraryChipLine { First, ScrollingSecond }
+
+/** How many chips of [widths] px, [gap] px apart, fit on a first line of [width] px; always at least one. */
+internal fun libraryChipsOnFirstLine(widths: List<Int>, gap: Int, width: Int): Int {
+    var end = 0
+    widths.forEachIndexed { index, chip ->
+        end += if (index == 0) chip else gap + chip
+        if (index > 0 && end > width) return index
+    }
+    return widths.size
+}
+
+/** Grows chips of [widths] to fill [width]: equal shares when each fits one, otherwise each gains the same extra. */
+private fun stretchedWidths(widths: List<Int>, gap: Int, width: Int): List<Int> {
+    val count = widths.size
+    val free = width - gap * (count - 1)
+    val equalShare = free / count
+    return if (widths.all { it <= equalShare }) {
+        List(count) { index -> if (index == count - 1) free - equalShare * (count - 1) else equalShare }
+    } else {
+        val slack = free - widths.sum()
+        val extra = slack / count
+        widths.mapIndexed { index, chip -> chip + extra + if (index == count - 1) slack - extra * count else 0 }
+    }
+}
+
+private fun List<Measurable>.measureAt(widths: List<Int>): List<Placeable> =
+    zip(widths) { chip, width -> chip.measure(Constraints.fixedWidth(width)) }
+
+/** Lays [lines] out top to bottom and each line start to end, [gap] apart. */
+private fun MeasureScope.placeChipLines(lines: List<List<Placeable>>, gap: Int): MeasureResult {
+    val heights = lines.map { line -> line.maxOfOrNull { it.height } ?: 0 }
+    val lineWidth = lines.maxOfOrNull { line -> line.sumOf { it.width } + gap * (line.size - 1).coerceAtLeast(0) } ?: 0
+    return layout(lineWidth, heights.sum() + gap * (lines.size - 1).coerceAtLeast(0)) {
+        var y = 0
+        lines.forEachIndexed { index, line ->
+            var x = 0
+            line.forEach { chip ->
+                chip.placeRelative(x, y + (heights[index] - chip.height) / 2)
+                x += chip.width + gap
             }
-            val starts = scrollEndFadeItemStarts(widths, spacing, viewportWidth)
-            val height = placeables.maxOfOrNull { it.height } ?: 0
-            val chipsEnd = if (count > 0) starts.last() + widths.last() else 0
-            val width = if (chipsEnd > viewportWidth) chipsEnd + LibraryChipRowEndPeek.roundToPx() else chipsEnd
-            layout(width, height) {
-                placeables.forEachIndexed { index, placeable ->
-                    placeable.placeRelative(starts[index], (height - placeable.height) / 2)
-                }
-            }
+            y += heights[index] + gap
         }
     }
 }

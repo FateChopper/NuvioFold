@@ -218,6 +218,7 @@ internal fun TrackingProviderCards(
             onSyncRequested = onTraktSyncRequested,
             modifier = Modifier.fillMaxWidth(),
         )
+        com.nuvio.app.foldable.TraktKeysCard(Modifier.fillMaxWidth())
         SimklProviderCard(
             uiState = simklUiState,
             isSyncing = syncState.isLoading,

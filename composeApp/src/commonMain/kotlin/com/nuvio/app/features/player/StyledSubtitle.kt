@@ -39,16 +39,22 @@ private const val TOP_SUBTITLE_INSET_FRACTION = 0.08f
 private const val SIDE_SUBTITLE_INSET_FRACTION = 0.05f
 
 @Composable
-internal fun StyledSubtitleOverlay(cues: StyledSubtitleCues, style: SubtitleStyleState, modifier: Modifier = Modifier) {
+internal fun StyledSubtitleOverlay(
+    cues: StyledSubtitleCues,
+    style: SubtitleStyleState,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+) {
     val fontFamily = rememberSubtitleFontFamily(style.appearance.fontId)
     if (cues.isEmpty) return
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val scale = (maxHeight / 360.dp).coerceAtMost(1f)
+        // A window at [scale] of the full size (PiP) shows the text as the full-size window would, scaled down.
+        val textScale = scale * (maxHeight / scale / 360.dp).coerceAtMost(1f)
         val bottomInset = maxHeight * (0.0533f + style.bottomOffset.coerceIn(0, 200) / 1000f)
         val topInset = maxHeight * TOP_SUBTITLE_INSET_FRACTION
         val sideInset = maxWidth * SIDE_SUBTITLE_INSET_FRACTION
         cues.blocks.forEach { block ->
-            val horizontalInset = 16.dp * scale + if (block.horizontal == SubtitleHorizontalPosition.CENTER) 0.dp else sideInset
+            val horizontalInset = 16.dp * textScale + if (block.horizontal == SubtitleHorizontalPosition.CENTER) 0.dp else sideInset
             Box(
                 Modifier.fillMaxSize().padding(
                     start = horizontalInset,
@@ -59,7 +65,7 @@ internal fun StyledSubtitleOverlay(cues: StyledSubtitleCues, style: SubtitleStyl
                 contentAlignment = block.alignment(),
             ) {
                 StyledSubtitleText(
-                    block.text, style, scale = scale, fontFamily = fontFamily, horizontal = block.horizontal,
+                    block.text, style, scale = textScale, fontFamily = fontFamily, horizontal = block.horizontal,
                 )
             }
         }

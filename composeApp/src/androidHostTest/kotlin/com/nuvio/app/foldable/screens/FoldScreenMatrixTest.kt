@@ -7,6 +7,19 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.text.AnnotatedString
+import com.nuvio.app.features.player.StyledSubtitleBlock
+import com.nuvio.app.features.player.StyledSubtitleCues
+import com.nuvio.app.features.player.StyledSubtitleOverlay
+import com.nuvio.app.foldable.TraktUserKeys
+import com.nuvio.app.foldable.subtitleWindowScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -208,6 +221,54 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun settingsIntegrations() = settingsPage("settings-integrations", SERVICES_CATEGORY, INTEGRATIONS_PAGE)
 
     /**
+     * The "Your Trakt app keys" card under the Trakt card (r012 #27), with fake keys only: both typed (masked), then
+     * saved. Then, with Trakt connected, Remove asks first, and while the revoke is held Save/Remove are disabled.
+     */
+    @Test
+    fun settingsTraktKeys() {
+        assumeTrue("$device is not a page-shot window", device in PAGE_WINDOWS)
+        withTraktKeyStorage(FixtureCipher()) {
+            onDevice {
+                openSettingsPage(SERVICES_CATEGORY, TRACKING_PAGE)
+                enterFakeTraktKeys()
+                capture("settings-trakt-keys")
+                tapText(SAVE_TRAKT_KEYS)
+                scrollTo(TRAKT_KEYS_SAVED)
+                capture("settings-trakt-keys-saved")
+            }
+            connectTraktWithFakeToken()
+            HeldTraktRevoke().use { revoke ->
+                onDevice {
+                    openSettingsPage(SERVICES_CATEGORY, TRACKING_PAGE)
+                    tapText(REMOVE_TRAKT_KEYS)
+                    capture("settings-trakt-keys-confirm")
+                    compose.onAllNodesWithText(DISCONNECT).onLast().performClick() // the dialog's, not the card's
+                    check(revoke.awaitSent()) { "No Trakt revoke was sent on $device" }
+                    advance(500)
+                    capture("settings-trakt-keys-busy")
+                    revoke.release()
+                    compose.waitUntil(REVOKE_WAIT_MS) { TraktUserKeys.keys.value == null }
+                }
+            }
+        }
+    }
+
+    /** A Keystore that cannot encrypt: Save shows "Couldn't save the keys on this device". */
+    @Test
+    fun settingsTraktKeysFailed() {
+        assumeTrue("$device is not a page-shot window", device in PAGE_WINDOWS)
+        withTraktKeyStorage(FixtureCipher(failing = true)) {
+            onDevice {
+                openSettingsPage(SERVICES_CATEGORY, TRACKING_PAGE)
+                enterFakeTraktKeys()
+                tapText(SAVE_TRAKT_KEYS)
+                scrollTo(SAVE_TRAKT_KEYS)
+                capture("settings-trakt-keys-failed")
+            }
+        }
+    }
+
+    /**
      * Types a query with the device flat, then bends the hinge mid-typing. Logs whether the field keeps focus and
      * text (the soft keyboard follows focus), as `search-fold:` lines in the test's stdout.
      */
@@ -282,6 +343,47 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     fun playerSplitScreen() {
         assumeTrue("the player is not rotated on $device", device.playerWindow != device.window)
         player(screen = "player-split", window = device.window)
+    }
+
+    /**
+     * The player in split-screen panes as tall as the inner screen (r012 #26): below 412 dp wide it shows the compact
+     * row (⟲10 ⏸ ⟳10, the timeline, an overflow menu); 480 dp keeps the full controls. The 360 dp pane is shot again
+     * with the overflow menu open.
+     */
+    @Test
+    fun playerCompact() {
+        assumeTrue("$device is not the compact-player device", device == FoldDevice.FoldInnerFlat)
+        COMPACT_PANE_WIDTHS.forEach { width ->
+            player(screen = "player-compact-$width", window = DeviceWindow(width, device.heightDp, hinge = null))
+        }
+        onDevice(DeviceWindow(COMPACT_MENU_PANE_WIDTH, device.heightDp, hinge = null)) {
+            show(posture = null) { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
+            advance(1_000)
+            tap(MORE_CONTROLS)
+            advance(500)
+            capture("player-compact-menu")
+        }
+    }
+
+    /** The player in a split-screen pane under 200 dp tall (r012 #26): only the title, play/pause and the timeline. */
+    @Test
+    fun playerStrip() {
+        assumeTrue("$device is not a strip-player window", device in STRIP_WINDOWS)
+        player(screen = "player-strip", window = DeviceWindow(device.playerWindow.widthDp, STRIP_PANE_HEIGHT, hinge = null))
+    }
+
+    /**
+     * Subtitles in picture-in-picture (r012 #11): one cue in three PiP-sized frames. First at scale 1 (r011's size),
+     * then at the scale the player passes in PiP for a player 360 dp tall (the cover) and 840 dp tall (the inner screen).
+     */
+    @Test
+    fun playerPipSubtitles() {
+        assumeTrue("$device is not the PiP-shot window", device == FoldDevice.FoldCover)
+        onDevice(device.playerWindow) {
+            show { AppEnvironment { PipSubtitleFrames() } }
+            advance(500)
+            capture("player-pip-subtitles")
+        }
     }
 
     /** The player's sleep timer: its button in the top bar opens the sheet of choices. */
@@ -497,6 +599,16 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         if (guest) asGuest(shoot) else shoot()
     }
 
+    /** Types the fake keys into the Trakt keys card's two fields. */
+    private fun FoldWindow.enterFakeTraktKeys() {
+        listOf(TRAKT_CLIENT_ID to FAKE_TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET to FAKE_TRAKT_CLIENT_SECRET).forEach { (label, key) ->
+            val field = hasSetTextAction() and androidx.compose.ui.test.hasText(label) // not FoldWindow.hasText
+            scrollTo(field)
+            compose.onNode(field).performTextInput(key)
+        }
+        scrollTo(SAVE_TRAKT_KEYS)
+    }
+
     /** Opens Settings at [page]; wide windows list the pages under their [category] first. */
     private fun FoldWindow.openSettingsPage(category: String, page: String) {
         showApp(tab = "Profile")
@@ -523,7 +635,8 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         movie: Boolean = false,
         sleepTimer: SleepTimer? = null,
     ) = onDevice(window) {
-        show {
+        // A split-screen pane (no hinge of its own) has no posture to publish.
+        show(posture = window.hinge?.let { device.posture.state }) {
             AppEnvironment {
                 if (movie) {
                     MoviePlayer(fixtures.details(MOVIE_ID))
@@ -578,6 +691,19 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val TRACKING_PAGE = "Tracking"
         private const val TRAKT_UNAVAILABLE = "Not available in this build"
         private const val INTEGRATIONS_PAGE = "Integrations"
+        private const val TRAKT_CLIENT_ID = "Client ID"
+        private const val TRAKT_CLIENT_SECRET = "Client Secret"
+        private const val SAVE_TRAKT_KEYS = "Save keys"
+        private const val TRAKT_KEYS_SAVED = "Keys saved on this device"
+        private const val REMOVE_TRAKT_KEYS = "Remove keys"
+        private const val DISCONNECT = "Disconnect"
+        private const val REVOKE_WAIT_MS = 10_000L
+        private const val MORE_CONTROLS = "More controls"
+        private val COMPACT_PANE_WIDTHS = listOf(280, 360, 480)
+        private const val COMPACT_MENU_PANE_WIDTH = 360
+        private const val STRIP_PANE_HEIGHT = 180
+        /** The inner screen flat (900 dp wide for the player) and the cover (800 dp), each in a short split pane. */
+        private val STRIP_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldCover)
         /** Windows for the single-page shots: the inner screen flat and in book posture, and the cover screen. */
         private val PAGE_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerBook, FoldDevice.FoldCover)
         private const val HOLD_SPEED_SETTING = "Hold Speed" // the last row of the gesture group
@@ -885,4 +1011,35 @@ private fun fixtureFrame(positionMs: Long): ImageBitmap {
         drawRect(0f, height * 0.75f, width.toFloat(), height.toFloat(), Paint().apply { color = 0xFF2E3A2F.toInt() })
     }
     return bitmap.asImageBitmap()
+}
+
+/** A typical PiP window: 16:9, about a third of the cover screen's width. */
+private val PIP_FRAME_WIDTH = 240.dp
+private val PIP_FRAME_HEIGHT = 135.dp
+
+/** The full-size player heights the PiP frames stand for: the cover's landscape player, the inner screen's. */
+private val PIP_FULL_HEIGHTS = listOf(360.dp, 840.dp)
+
+private val PIP_CUE = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString("Fold it away, the night is young."))))
+
+/** [PIP_CUE] in PiP-sized frames, at scale 1 and then at [subtitleWindowScale] for each of [PIP_FULL_HEIGHTS]. */
+@Composable
+private fun PipSubtitleFrames() {
+    val scales = listOf(1f) + PIP_FULL_HEIGHTS.map { subtitleWindowScale(PIP_FRAME_HEIGHT.value, it.value) }
+    Row(
+        Modifier.fillMaxSize().background(Color.Black).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        scales.forEach { scale ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(PIP_FRAME_WIDTH, PIP_FRAME_HEIGHT)
+                        .background(Brush.linearGradient(listOf(Color(0xFF34506B), Color(0xFF11161C)))),
+                ) {
+                    StyledSubtitleOverlay(PIP_CUE, SubtitleStyleState.DEFAULT, scale = scale)
+                }
+                Text("scale ${"%.2f".format(scale)}", color = Color.White)
+            }
+        }
+    }
 }

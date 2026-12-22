@@ -166,7 +166,7 @@ internal fun FoldControls(
     val makeWayAlpha by animateFloatAsState(
         if (scrub.scrubbing || modalOpen) 0f else 1f,
         tween(ScrubFadeMillis),
-        label = "foldScrubAlpha",
+        label = "foldMakeWayAlpha",
     )
     val actions = playerControlActions(
         playbackSnapshot = playbackSnapshot,

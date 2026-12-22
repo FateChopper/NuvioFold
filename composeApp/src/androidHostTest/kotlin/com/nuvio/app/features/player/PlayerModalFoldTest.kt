@@ -10,17 +10,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -33,12 +44,14 @@ import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.ProvideFoldPosture
+import com.nuvio.app.foldable.ScrollEndFadeTag
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -126,6 +139,164 @@ class PlayerModalFoldTest {
         assertSubtitleRailsFit(Rect(0f, 468f, 412f, 916f))
     }
 
+    @Test
+    @Config(qualifiers = "w412dp-h916dp-mdpi")
+    fun `flip tabletop caps a long Languages list so the Subtitles rail shows below it, None whole at the top`() {
+        show(Orientation.HORIZONTAL) { FixtureSubtitleModal(LongSubtitleTracks) }
+        val pane = Rect(0f, 468f, 412f, 916f)
+        assertLongLanguageListLeavesRoom(pane)
+
+        // Bent, the stacked column runs down to the pane's bottom (r011 T8: it stopped 76 dp short).
+        val column = compose.onAllNodes(hasAnyAncestor(hasTestTag(MODAL)) and scrollsVertically, useUnmergedTree = true)
+            .fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom }
+        assertEquals(pane.bottom, column)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `upright cover caps a long Languages list so the Subtitles rail shows below it, None whole at the top`() {
+        show(orientation = null) { FixtureSubtitleModal(LongSubtitleTracks) }
+        assertLongLanguageListLeavesRoom(Rect(0f, 0f, 360f, 800f))
+    }
+
+    @Test
+    @Config(qualifiers = "w760dp-h900dp-mdpi")
+    fun `pixel fold tabletop puts Style below the lists, so the delay plus and the font chevron are whole`() {
+        show(Orientation.HORIZONTAL) { FixtureSubtitleModal() }
+        assertStyleControlsWhole(Rect(0f, 460f, 760f, 900f))
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-mdpi")
+    fun `cover landscape keeps Languages beside Subtitles with None in view and Style below, delay and font whole`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        assertShortLandscapeLayout(Rect(0f, 0f, 800f, 360f))
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `phone landscape keeps Languages beside Subtitles with None in view and Style below, delay and font whole`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        assertShortLandscapeLayout(Rect(0f, 0f, 640f, 360f))
+    }
+
+    @Test
+    fun `the rails stack only below the width of Languages and Subtitles side by side`() {
+        assertEquals(618f, SubtitleTwoColumnsBelow.value)
+        assertEquals(SubtitleColumnsLayout.STACKED, subtitleColumnsLayout(617.dp))
+        assertEquals(SubtitleColumnsLayout.STYLE_BELOW, subtitleColumnsLayout(618.dp))
+        assertEquals(SubtitleColumnsLayout.STYLE_BELOW, subtitleColumnsLayout(823.dp))
+        assertEquals(SubtitleColumnsLayout.ROW, subtitleColumnsLayout(824.dp))
+    }
+
+    @Test
+    @Config(qualifiers = "w824dp-h600dp-mdpi")
+    fun `at the stacking width the rails stay in a row with every style control whole`() {
+        assertEquals(824f, SubtitleColumnsStackBelow.value)
+        show(orientation = null) { FixtureSubtitleModal() }
+        val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(languages.top, style.top, "the Style rail is beside Languages")
+        assertStyleControlsWhole(Rect(0f, 0f, 824f, 600f))
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h760dp-mdpi")
+    fun `fold and pixel fold flat show only whole colour swatches in the Style rail`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        assertSwatchesWhole()
+    }
+
+    @Test
+    @Config(qualifiers = "w841dp-h673dp-mdpi")
+    fun `portrait medium rotated shows only whole colour swatches in the Style rail`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        assertSwatchesWhole()
+    }
+
+    /**
+     * The rails are in a row, and every colour swatch is either whole or entirely scrolled out of the Style rail,
+     * with no cut swatch or sliver at its end (r011 T6).
+     */
+    private fun assertSwatchesWhole() {
+        val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(languages.top, style.top, "the Style rail is beside Languages")
+
+        val swatch = SemanticsMatcher("a colour swatch") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { " #" in it }
+        }
+        // Rows below the Style rail's viewport are empty; every row has the rail's width, so the rows in view tell.
+        val rows = compose.onAllNodes(swatch, useUnmergedTree = true).fetchSemanticsNodes()
+            .groupBy { it.config[SemanticsProperties.ContentDescription].first().substringBefore(" #") }
+            .mapValues { (_, swatches) -> swatches.map { it.boundsInRoot.width to it.size.width.toFloat() } }
+        val inView = rows.filterValues { row -> row.any { (visible, _) -> visible > 0f } }
+        assertTrue(inView.isNotEmpty(), "the Style rail shows the swatch rows ${inView.keys} of ${rows.keys}")
+        inView.forEach { (title, row) ->
+            assertTrue(row.count { (visible, full) -> visible == full } >= 5, "$title shows $row")
+        }
+        rows.forEach { (title, row) ->
+            row.forEach { (visible, full) ->
+                assertTrue(visible == 0f || visible == full, "a $title swatch is cut to $visible of $full px: $row")
+            }
+        }
+    }
+
+    /**
+     * On a short landscape window, Languages and Subtitles sit side by side, the Languages list opens with "None" whole
+     * at its top (r011), the Style title shows below them, and its delay and font controls scroll in whole.
+     */
+    private fun assertShortLandscapeLayout(pane: Rect) {
+        val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode()
+        val subtitles = compose.onAllNodesWithText("Subtitles", useUnmergedTree = true)[1].fetchSemanticsNode()
+        assertEquals(languages.boundsInRoot.top, subtitles.boundsInRoot.top, "the Subtitles rail is beside Languages")
+        assertTrue(subtitles.boundsInRoot.left > languages.boundsInRoot.right, "Subtitles is right of Languages")
+        assertWhole(compose.onNodeWithText("None", useUnmergedTree = true).fetchSemanticsNode(), pane)
+        val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode()
+        assertWhole(style, pane)
+        assertTrue(style.boundsInRoot.top > languages.boundsInRoot.bottom, "the Style rail is below the lists")
+        assertStyleControlsWhole(pane)
+    }
+
+    /** Stacked under 14 languages, the Subtitles rail title is in view below the list, and "None" is not cut. */
+    private fun assertLongLanguageListLeavesRoom(pane: Rect) {
+        val railTitle = compose.onAllNodesWithText("Subtitles", useUnmergedTree = true)[1] // [0] is the panel's
+        assertWhole(railTitle.fetchSemanticsNode(), pane)
+        val languages = hasScrollToIndexAction() and hasTestTag(ScrollEndFadeTag) and hasAnyDescendant(hasText("None"))
+        val list = compose.onNode(languages, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val none = compose.onNodeWithText("None", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(none.positionInRoot.y >= list.top, "None starts at ${none.positionInRoot.y}, above the list top ${list.top}")
+    }
+
+    /** The Subtitle Delay "+" and the Font row with its "›" scroll into [pane] whole: nothing clips them. */
+    private fun assertStyleControlsWhole(pane: Rect) {
+        val value = compose.onNodeWithText("+0.000s", useUnmergedTree = true).fetchSemanticsNode()
+        val valueY = value.positionInRoot.y + value.size.height / 2
+        val plusId = compose.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().first {
+            valueY in it.positionInRoot.y..it.positionInRoot.y + it.size.height && it.positionInRoot.x > value.positionInRoot.x
+        }.id
+        val plus = compose.onNode(SemanticsMatcher("the delay +") { it.id == plusId }, useUnmergedTree = true)
+        plus.performScrollTo()
+        compose.waitForIdle()
+        assertEquals(40, plus.fetchSemanticsNode().size.width, "the delay + is narrowed")
+        assertWhole(plus.fetchSemanticsNode(), pane)
+
+        // Unmerged, like the delay: the panel's dismiss scrim merges the scroll column into itself.
+        val font = compose.onNode(hasClickAction() and hasAnyChild(hasText("Default")), useUnmergedTree = true)
+        font.performScrollTo()
+        compose.waitForIdle()
+        assertWhole(font.fetchSemanticsNode(), pane)
+    }
+
+    /** [node] lies in [pane] and is drawn whole: its bounds clipped by every scroll viewport equal its full size. */
+    private fun assertWhole(node: SemanticsNode, pane: Rect) {
+        val clipped = node.boundsInRoot
+        val full = Rect(node.positionInRoot, node.size.toSize())
+        assertTrue(pane.contains(full.topLeft) && pane.contains(full.bottomRight - Offset(1f, 1f)), "$full is outside $pane")
+        assertEquals(full.size, clipped.size, "$node is cut to $clipped")
+    }
+
     /** Every text of the subtitle panel lies across [pane] uncut, and its last rail's rows scroll into it. */
     private fun assertSubtitleRailsFit(pane: Rect) {
         val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag(MODAL)) and hasTextValue, useUnmergedTree = true)
@@ -145,7 +316,8 @@ class PlayerModalFoldTest {
         }
     }
 
-    private fun show(orientation: Orientation, modal: @Composable () -> Unit) {
+    /** Shows [modal] in the player's modal pane, with a bent hinge along [orientation], or none when it is null. */
+    private fun show(orientation: Orientation?, modal: @Composable () -> Unit) {
         compose.setContent {
             NuvioTheme(darkTheme = true) {
                 ProvideFoldPosture {
@@ -160,8 +332,10 @@ class PlayerModalFoldTest {
                 }
             }
         }
-        val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = orientation)
-        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        val features = listOfNotNull(
+            orientation?.let { FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = it) },
+        )
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(features))
         compose.mainClock.advanceTimeBy(1_000L)
         compose.waitForIdle()
     }
@@ -189,6 +363,7 @@ class PlayerModalFoldTest {
     private companion object {
         const val MODAL = "modal"
         val hasTextValue = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
+        val scrollsVertically = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
     }
 }
 
@@ -209,14 +384,22 @@ private fun FixtureAudioModal() = AudioTrackModal(
     showNightMode = true,
 )
 
+private val ShortSubtitleTracks = listOf(
+    SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
+    SubtitleTrack(index = 1, id = "s1", label = "English SDH", language = "en"),
+    SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
+)
+
+/** A release with 14 subtitle languages (r011 T2), English selected. */
+private val LongSubtitleTracks = listOf("en", "de", "es", "fr", "it", "pt", "nl", "sv", "da", "fi", "pl", "cs", "ja", "ko")
+    .mapIndexed { index, language ->
+        SubtitleTrack(index = index, id = "l$index", label = "Track ${index + 1}", language = language, isSelected = index == 0)
+    }
+
 @Composable
-private fun FixtureSubtitleModal() = SubtitleModal(
+private fun FixtureSubtitleModal(tracks: List<SubtitleTrack> = ShortSubtitleTracks) = SubtitleModal(
     visible = true,
-    subtitleTracks = listOf(
-        SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
-        SubtitleTrack(index = 1, id = "s1", label = "English SDH", language = "en"),
-        SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
-    ),
+    subtitleTracks = tracks,
     selectedSubtitleIndex = 0,
     addonSubtitles = emptyList(),
     selectedAddonSubtitleId = null,

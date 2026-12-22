@@ -380,7 +380,7 @@ private class VolumeFade(private val volume: PlayerGestureController?, controlle
 
     fun restore() {
         if (!fading) return
-        gain?.setOutputGain(1f) ?: base?.let { volume?.setVolume(it) }
+        if (gain != null) gain.setOutputGain(1f) else base?.let { volume?.setVolume(it) }
         fading = false
         base = null
     }

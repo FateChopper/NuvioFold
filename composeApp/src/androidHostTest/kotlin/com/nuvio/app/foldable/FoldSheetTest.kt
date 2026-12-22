@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -37,6 +40,7 @@ import org.robolectric.annotation.Config
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -144,6 +148,25 @@ class FoldSheetTest {
     }
 
     /** Material's 640 dp sheet, centred in 840 dp, minus the column's 10 dp margin: as in r007. */
+    @Test
+    fun `a dialog fills the window only while the fold is bent, so its pane can place it`() {
+        val hinge = DpRect(HingeLeft, 0.dp, HingeRight, 900.dp)
+        var state by mutableStateOf(FoldPosture.State.HalfOpened)
+        var fillsWindow = false
+        compose.setContent {
+            val posture = FoldPosture(state, FoldPosture.Orientation.Vertical, hinge, isSeparating = true, isOccluding = false)
+            CompositionLocalProvider(LocalFoldPosture provides posture) {
+                fillsWindow = !foldDialogProperties().usePlatformDefaultWidth
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(fillsWindow, "bent")
+
+        state = FoldPosture.State.Flat
+        compose.waitForIdle()
+        assertFalse(fillsWindow, "flat")
+    }
+
     private fun assertCentredSheet() {
         val content = contentBounds()
         assertEquals(110.dp, content.left)

@@ -173,17 +173,21 @@ private fun SubtitleToggleControl(title: String, checked: Boolean, onCheckedChan
     }
 }
 
+/** A colour swatch of the Style rail's colour rows, and the gap between two swatches. */
+internal val SubtitleSwatchSize = 32.dp
+internal val SubtitleSwatchGap = 8.dp
+
 @Composable
 private fun SubtitleColorControl(title: String, color: Color, onColorSelected: (Color) -> Unit) {
     SubtitleStyleSection(title) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(SubtitleSwatchGap),
         ) {
             SubtitleColorSwatches.forEach { swatch ->
                 val selected = swatch.copy(alpha = 1f) == color.copy(alpha = 1f)
                 Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(swatch)
+                    Modifier.size(SubtitleSwatchSize).clip(CircleShape).background(swatch)
                         .border(2.dp, Color.White.copy(alpha = if (selected) 1f else 0.22f), CircleShape)
                         .semantics { contentDescription = "$title ${swatch.toStorageHexString()}" }
                         .selectable(selected, role = Role.RadioButton, onClick = { onColorSelected(swatch) }),

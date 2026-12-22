@@ -15,15 +15,24 @@ internal data class TraktAppKeys(val clientId: String, val clientSecret: String)
 
 /** The user's own Trakt app keys, stored on this device only (never synced, logged or exported). */
 internal object TraktUserKeys {
-    private val state = MutableStateFlow(decodeTraktAppKeys(TraktUserKeyStorage.load()))
+    /** Null until [reload] reads the storage, so nothing decrypts at class init or during composition. */
+    private val state = MutableStateFlow<TraktAppKeys?>(null)
     val keys: StateFlow<TraktAppKeys?> = state.asStateFlow()
 
-    /** Trims both values; blank values clear instead. The caller disconnects Trakt profiles first (r012 UI). */
+    /** Re-reads the stored payload. `TraktUserKeyStorage.initialize` calls it last. Never throws. */
+    fun reload() {
+        state.value = decodeTraktAppKeys(TraktUserKeyStorage.load())
+    }
+
+    /**
+     * Trims both values; blank values clear instead. [keys] then holds what was actually stored, so it is null if the
+     * storage failed. The caller disconnects Trakt profiles first.
+     */
     fun save(clientId: String, clientSecret: String) {
         val keys = TraktAppKeys(clientId.trim(), clientSecret.trim())
         if (keys.clientId.isEmpty() || keys.clientSecret.isEmpty()) return clear()
         TraktUserKeyStorage.save(Json.encodeToString(keys))
-        state.value = keys
+        reload()
     }
 
     fun clear() {
