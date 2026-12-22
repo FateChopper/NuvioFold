@@ -3,6 +3,7 @@ package com.nuvio.app.features.party
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
@@ -74,8 +75,8 @@ object PartyRepository {
 
     private val _enabled = MutableStateFlow(true)
     val available: StateFlow<Boolean> = combine(ServerConfigurationRepository.active, _enabled) { server, enabled ->
-        server.capabilities.watchParty && enabled
-    }.stateIn(scope, SharingStarted.Eagerly, ServerConfigurationRepository.active.value.capabilities.watchParty)
+        server.hostsWatchParty() && enabled
+    }.stateIn(scope, SharingStarted.Eagerly, ServerConfigurationRepository.active.value.hostsWatchParty())
 
     private var channel: PartyChannel? = null
     private var sessionScope: CoroutineScope? = null
@@ -552,9 +553,11 @@ object PartyRepository {
         }
     }
 
+    private fun ServerConfiguration.hostsWatchParty(): Boolean = capabilities.watchParty && supportsAccountSignIn()
+
     private suspend fun refreshEnabled() {
         val server = ServerConfigurationRepository.active.value
-        if (!server.capabilities.watchParty || !server.supportsAccountSignIn()) return
+        if (!server.hostsWatchParty()) return
         val enabled = runRemote { PartyApi.enabled() } ?: return
         _enabled.value = enabled
         if (!enabled) finish(PartyEvent.Ended)

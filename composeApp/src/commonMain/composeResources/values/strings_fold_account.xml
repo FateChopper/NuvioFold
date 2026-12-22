@@ -6,4 +6,9 @@
     <string name="fold_account_connect_own_server">Connect to your own server</string>
     <string name="fold_account_official_server_error">That's the official Nuvio server, which only works with official app builds. Enter a self-hosted Nuvio server, or continue without an account.</string>
     <string name="fold_account_guest_card">Using Nuvio Fold without an account — data is stored on this device.</string>
+    <string name="fold_account_avatars_need_server">Picture avatars need your own Nuvio server.</string>
+    <string name="fold_account_profile_colour">Colour %1$d</string>
+    <string name="fold_account_reset_device">Reset this device</string>
+    <string name="fold_account_reset_device_confirm_title">Reset this device?</string>
+    <string name="fold_account_reset_device_confirm_message">This erases the library, watch progress and settings saved on this device, and returns to the welcome screen.</string>
 </resources>

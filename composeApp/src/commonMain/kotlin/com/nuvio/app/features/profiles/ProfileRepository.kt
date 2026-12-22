@@ -290,6 +290,25 @@ object ProfileRepository {
         }
     }
 
+    /**
+     * For an anonymous (guest) user with zero profiles: creates one local profile, makes it active and returns it.
+     * Returns the existing first profile if there already is one, or null if the user is not an anonymous Authenticated user.
+     * Idempotent and safe to call concurrently (uses profileCreationMutex). Never touches SupabaseProvider.
+     */
+    suspend fun ensureGuestDefaultProfile(): NuvioProfile? = profileCreationMutex.withLock {
+        val authState = AuthRepository.state.value as? AuthState.Authenticated
+        if (authState?.isAnonymous != true) return@withLock null
+        ensureLoaded(authState.userId)
+        _state.value.profiles.firstOrNull()?.let { return@withLock it }
+        val name = getString(Res.string.fold_guest_default_profile_name)
+        if (AuthRepository.state.value != authState) return@withLock null
+        activeProfileIndex = 1
+        applyPayloadsLocally(
+            listOf(ProfilePushPayload(profileIndex = 1, name = name, avatarColorHex = PROFILE_COLORS.first())),
+        )
+        _state.value.activeProfile
+    }
+
     suspend fun updateProfile(
         profileIndex: Int,
         name: String,
@@ -388,6 +407,9 @@ object ProfileRepository {
         if (AuthRepository.state.value !is AuthState.Authenticated) {
             return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_set_requires_internet))
         }
+        if (AuthRepository.state.value.isAnonymous) {
+            return PinVerifyResult(unlocked = false, message = getString(Res.string.fold_guest_pin_unavailable))
+        }
 
         return runCatching {
             val params = buildJsonObject {
@@ -409,6 +431,9 @@ object ProfileRepository {
     suspend fun clearPin(profileIndex: Int, currentPin: String? = null): PinVerifyResult {
         if (AuthRepository.state.value !is AuthState.Authenticated) {
             return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_clear_requires_internet))
+        }
+        if (AuthRepository.state.value.isAnonymous) {
+            return PinVerifyResult(unlocked = false, message = getString(Res.string.fold_guest_pin_unavailable))
         }
 
         return runCatching {

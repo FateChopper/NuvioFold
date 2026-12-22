@@ -164,7 +164,7 @@ object AuthRepository {
         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, false)
         AuthStorage.saveFlag(KEY_SIGNED_OUT_NOTICE, false)
         validatedRemoteUserId = null
-        val remoteSignOut = if (wasAnonymous) {
+        val remoteSignOut = if (wasAnonymous || !accountServerAvailable()) {
             Result.success(Unit)
         } else {
             runCatching { SupabaseProvider.client.auth.signOut() }

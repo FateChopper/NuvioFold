@@ -91,6 +91,7 @@ import com.nuvio.app.features.details.seasonSortKey
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.LocalSectionsStartAtHinge
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -180,6 +181,7 @@ fun DetailSeriesContent(
     var selectedSeasonOverride by rememberSaveable(meta.id) { mutableStateOf<Int?>(null) }
     var episodeOrder by rememberSaveable(meta.id) { mutableStateOf(EpisodeOrder.Default) }
     var episodeJump by remember(meta.id) { mutableStateOf<EpisodeJump?>(null) }
+    var episodeTitleQuery by rememberSaveable(meta.id) { mutableStateOf("") }
     val currentSeason = selectedSeasonOverride
         ?.takeIf { it in groupedEpisodes }
         ?: defaultSeason
@@ -227,18 +229,20 @@ fun DetailSeriesContent(
                             },
                         )
                     }
+                    val allSeasonEpisodes = groupedEpisodes.getValue(seasonForContent)
                     val seasonEpisodes = remember(
-                        groupedEpisodes, seasonForContent, episodeOrder, progressByVideoId, watchedKeys,
+                        allSeasonEpisodes, episodeOrder, episodeTitleQuery, progressByVideoId, watchedKeys,
                     ) {
-                        groupedEpisodes.getValue(seasonForContent).inOrder(episodeOrder) {
+                        allSeasonEpisodes.titled(episodeTitleQuery).inOrder(episodeOrder) {
                             it.isWatched(meta.type, meta.id, progressByVideoId, watchedKeys)
                         }
                     }
                     val jump = episodeJump?.takeIf { it.episode in seasonEpisodes }
-                    if (seasonEpisodes.size > 1) {
+                    if (allSeasonEpisodes.size > 1) {
                         EpisodeNavigatorBar(
                             order = episodeOrder,
                             onOrderChange = { episodeOrder = it },
+                            onTitleQueryChange = { episodeTitleQuery = it },
                             onJump = { input ->
                                 val target = seasonEpisodes.numbered(input)
                                 target?.let { episodeJump = EpisodeJump(it) }
@@ -272,7 +276,12 @@ fun DetailSeriesContent(
                         )
                     } else {
                         val jumpTarget = remember { BringIntoViewRequester() }
-                        LaunchedEffect(jump) { if (jump != null) jumpTarget.bringIntoView() }
+                        val jumpFocus = remember { FocusRequester() }
+                        LaunchedEffect(jump) {
+                            if (jump == null) return@LaunchedEffect
+                            jumpTarget.bringIntoView()
+                            jumpFocus.requestFocus()
+                        }
                         Column(
                             verticalArrangement = Arrangement.spacedBy(sizing.cardGap),
                         ) {
@@ -301,7 +310,7 @@ fun DetailSeriesContent(
                                     isEpisodic = meta.type.isEpisodicType(),
                                     sizing = sizing,
                                     modifier = if (episode == jump?.episode) {
-                                        Modifier.bringIntoViewRequester(jumpTarget)
+                                        Modifier.bringIntoViewRequester(jumpTarget).focusRequester(jumpFocus)
                                     } else {
                                         Modifier
                                     },
@@ -790,14 +799,17 @@ private fun EpisodeHorizontalRow(
         jumpFocus.requestFocus()
     }
 
+    val startBleed = if (LocalSectionsStartAtHinge.current) 0.dp else horizontalScrollPadding
     LazyRow(
         state = listState,
         modifier = Modifier
-            .nuvioHorizontalScrollBleed(horizontalScrollPadding)
+            .nuvioHorizontalScrollBleed(PaddingValues(start = startBleed, end = horizontalScrollPadding))
             .fillMaxWidth(),
         contentPadding = PaddingValues(
-            horizontal = horizontalScrollPadding + rowMetrics.rowHorizontalPadding,
-            vertical = rowMetrics.rowVerticalPadding,
+            start = startBleed + rowMetrics.rowHorizontalPadding,
+            end = horizontalScrollPadding + rowMetrics.rowHorizontalPadding,
+            top = rowMetrics.rowVerticalPadding,
+            bottom = rowMetrics.rowVerticalPadding,
         ),
         horizontalArrangement = Arrangement.spacedBy(rowMetrics.itemSpacing),
     ) {

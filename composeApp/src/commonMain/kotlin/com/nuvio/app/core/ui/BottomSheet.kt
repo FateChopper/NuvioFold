@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.nuvio.app.foldable.foldSheetMaxWidth
+import com.nuvio.app.foldable.foldSheetPane
 
 private val SheetShape = RoundedCornerShape(NuvioTokens.Space.s28)
 
@@ -61,6 +63,7 @@ fun NuvioModalBottomSheet(
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             sheetState = sheetState,
+            sheetMaxWidth = foldSheetMaxWidth(),
             shape = RectangleShape,
             containerColor = Color.Transparent,
             contentColor = contentColor,
@@ -69,7 +72,9 @@ fun NuvioModalBottomSheet(
         ) {
             CompositionLocalProvider(LocalBottomInsetsConsumed provides true) {
                 Column(
-                    modifier = modifier
+                    modifier = Modifier
+                        .foldSheetPane()
+                        .then(modifier)
                         .padding(NuvioTokens.Space.s10)
                         .clip(SheetShape)
                         .background(containerColor)

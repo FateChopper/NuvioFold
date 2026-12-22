@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fold_details_jump_to_episode">Jump to episode</string>
-    <string name="fold_details_episode_number">Episode #</string>
+    <string name="fold_details_episode_number">Number or title</string>
     <string name="fold_details_jump_go">Go to episode</string>
+    <string name="fold_details_jump">Jump</string>
+    <string name="fold_details_jump_clear">Clear and close</string>
     <string name="fold_details_unwatched_first">Unwatched first</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -19,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,6 +108,26 @@ class TabletopHomeTest {
         assertEquals(0, changed, "Pixels of the hero pane that the classic rail covers")
     }
 
+    /** r007 CR #4: a pane too short for the genre drops "Movie", and a wider one (book → flat) brings it back. */
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the type label comes back when the meta row widens`() {
+        var width by mutableStateOf(220.dp)
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(width)) {
+                    HomeHeroMetaRows(item = MetaRowItem, isTablet = true, showImdbRating = true, showMdbListRatings = false)
+                }
+            }
+        }
+        compose.onNodeWithText(MOVIE).assertIsNotDisplayed()
+
+        width = 600.dp
+        compose.waitForIdle()
+        compose.onNodeWithText(MOVIE).assertIsDisplayed()
+    }
+
     private fun assertPanes(hingeTop: Dp, hingeBottom: Dp) {
         val hero = compose.onNodeWithTag(HERO).getUnclippedBoundsInRoot()
         val firstRow = compose.onNodeWithTag(FIRST_ROW).getUnclippedBoundsInRoot()
@@ -144,6 +168,16 @@ class TabletopHomeTest {
         const val HERO = "hero"
         const val FIRST_ROW = "firstRow"
         const val HOME = "Home"
+        const val MOVIE = "Movie"
         val items = List(3) { MetaPreview(id = "hero-$it", type = "movie", name = "Hero $it") }
+        val MetaRowItem = MetaPreview(
+            id = "meta-row",
+            type = "movie",
+            name = "Hinge of Dawn",
+            genres = listOf("Action Adventure"),
+            runtime = "101 min",
+            releaseInfo = "2020",
+            imdbRating = "6.6",
+        )
     }
 }

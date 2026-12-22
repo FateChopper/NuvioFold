@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
@@ -29,18 +30,23 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.nuvio.app.core.ui.LocalFoldPosture
+import com.nuvio.app.foldable.PlayerOrientationLock
+import com.nuvio.app.foldable.playerOrientationLock
 import kotlin.math.roundToInt
 
 @Composable
 actual fun LockPlayerToLandscape() {
     val activity = LocalContext.current.findActivity() ?: return
-    if (!activity.shouldForceLandscapePlayer()) return
-    // Half-opened (tabletop or book): follow the physical orientation, ignoring the user's rotation
-    // lock, so the hold keeps its hinge axis instead of snapping back to the natural orientation.
-    val target = if (LocalFoldPosture.current?.isHalfOpened == true) {
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR
-    } else {
-        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    val lock = playerOrientationLock(
+        smallestScreenWidthDp = LocalConfiguration.current.smallestScreenWidthDp,
+        inMultiWindow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInMultiWindowMode,
+        halfOpened = LocalFoldPosture.current?.isHalfOpened == true,
+    )
+    // Sensor ignores the user's rotation lock, so a half-opened hold keeps its hinge axis.
+    val target = when (lock) {
+        PlayerOrientationLock.None -> return
+        PlayerOrientationLock.Sensor -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        PlayerOrientationLock.Landscape -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 
     // Capture and restore only on enter/leave, so a posture change swaps the request directly
@@ -167,11 +173,6 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
-
-private fun Activity.shouldForceLandscapePlayer(): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode) return false
-    return true
-}
 
 private class AndroidPlayerGestureController(
     private val activity: Activity,

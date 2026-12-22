@@ -52,6 +52,7 @@ class AuthScreenNoBackendTest {
     fun tearDown() {
         AuthStorage.clearAnonymousUserId()
         ServerConfigurationRepository.useOfficial()
+        AuthRepository.reinitialize()
     }
 
     @Test
@@ -93,7 +94,10 @@ class AuthScreenNoBackendTest {
 
         compose.onAllNodesWithText(GUEST_NOTE).assertCountEquals(1)
         compose.onAllNodesWithText(CONNECT).assertCountEquals(if (AppFeaturePolicy.customServerConnectionsEnabled) 1 else 0)
-        listOf("Sign In", "Create Account").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+        compose.onAllNodesWithText(RESET_DEVICE).assertCountEquals(1)
+        listOf("Sign In", "Create Account", "Sign Out", "Delete Account").forEach {
+            compose.onAllNodesWithText(it).assertCountEquals(0)
+        }
     }
 
     @Test
@@ -112,6 +116,7 @@ class AuthScreenNoBackendTest {
         const val PASSWORD = "Password"
         const val CONTINUE = "Continue without account"
         const val CONNECT = "Connect to your own server"
+        const val RESET_DEVICE = "Reset this device"
         const val GUEST_NOTE = "Using Nuvio Fold without an account — data is stored on this device."
         val SignInLabels = listOf(EMAIL, PASSWORD, "Sign Up", "Sign In", "Sign In with Link")
 

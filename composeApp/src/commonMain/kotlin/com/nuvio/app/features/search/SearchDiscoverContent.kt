@@ -27,7 +27,7 @@ import com.nuvio.app.features.home.components.PosterGridRow
 import com.nuvio.app.features.home.components.PosterGridSkeletonRow
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.foldable.FoldGridState
-import com.nuvio.app.foldable.PosterGridHalfGap
+import com.nuvio.app.foldable.PosterGridHingeGap
 import com.nuvio.app.foldable.endBeforeVerticalHinge
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -149,7 +149,7 @@ private fun DiscoverFilterRow(
 ) {
     Row(
         modifier = modifier
-            .endBeforeVerticalHinge(gap = PosterGridHalfGap)
+            .endBeforeVerticalHinge(gap = PosterGridHingeGap)
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

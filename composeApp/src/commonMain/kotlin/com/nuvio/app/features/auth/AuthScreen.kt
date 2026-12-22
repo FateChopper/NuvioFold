@@ -138,6 +138,10 @@ private val AuthSecondaryButtonBorder = Color.White.copy(alpha = 0.09f)
 
 /** The options pane's width beside the brand on wide windows without a vertical hinge, before scaling. */
 private val AuthWithoutServerPaneWidth = 460.dp
+private val AuthBrandPaneMinWidth = 240.dp
+
+/** From Medium width (portrait split of an inner screen) the guest screen goes side by side. */
+private val AuthSideBySideMinWidth = 600.dp
 
 private data class AuthFormMetrics(
     val fieldHeight: Dp,
@@ -302,8 +306,8 @@ fun AuthScreen(
                     val scale = if (largeScreen) largeAuthScale(screenWidth) else 1f
                     AuthWithoutServerLayout(
                         largeScreen = largeScreen,
-                        sideBySide = largeScreen || screenWidth > screenHeight,
-                        brandPaneWidth = screenWidth - AuthWithoutServerPaneWidth * scale,
+                        sideBySide = screenWidth >= AuthSideBySideMinWidth || screenWidth > screenHeight,
+                        brandPaneWidth = (screenWidth - AuthWithoutServerPaneWidth * scale).coerceAtLeast(AuthBrandPaneMinWidth),
                         statusBarTop = statusBarTop,
                         scale = scale,
                         onContinueWithoutAccount = ::continueWithoutAccount,

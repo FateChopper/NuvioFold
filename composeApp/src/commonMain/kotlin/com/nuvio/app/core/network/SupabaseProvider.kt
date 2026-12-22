@@ -30,8 +30,15 @@ object SupabaseProvider {
     @OptIn(SupabaseInternal::class)
     val client: SupabaseClient
         get() = synchronized(clientLock) {
-            cachedClient ?: createClient().also { cachedClient = it }
+            cachedClient ?: run {
+                clientRequestCount++
+                createClient().also { cachedClient = it }
+            }
         }
+
+    /** Times anything asked for [client] while no client existed (each one is a creation attempt). Tests compare before/after. */
+    internal var clientRequestCount: Int = 0
+        private set
 
     internal val isClientCreated: Boolean
         get() = synchronized(clientLock) { cachedClient != null }

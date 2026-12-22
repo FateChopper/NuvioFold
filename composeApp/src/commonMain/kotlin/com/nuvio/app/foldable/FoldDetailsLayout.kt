@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,12 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.LocalOnBackdrop
 import com.nuvio.app.core.ui.NuvioTokens
+
+/**
+ * True inside the details sections pane when its start edge is a vertical hinge. Rows there scroll under the
+ * pane's start padding instead of bleeding up to the crease, so no partial card rests against it.
+ */
+internal val LocalSectionsStartAtHinge = compositionLocalOf { false }
 
 /** Share of the width the details hero pane takes when no vertical hinge splits the window. */
 internal const val DetailsHeroPaneFraction = 0.45f
@@ -74,7 +81,9 @@ internal fun FoldDetailsLayout(
             if (LocalFold.current != null) {
                 HingeStack(modifier = Modifier.fillMaxSize(), top = movableHero, bottom = sectionsPane)
             } else {
-                HingeSplit(start = movableHero, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
+                CompositionLocalProvider(LocalSectionsStartAtHinge provides hasVerticalHinge()) {
+                    HingeSplit(start = movableHero, end = sectionsPane, fallbackStartWidth = fallbackStartWidth)
+                }
             }
         }
     }

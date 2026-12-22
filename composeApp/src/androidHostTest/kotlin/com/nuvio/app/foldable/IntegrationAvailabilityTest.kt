@@ -17,6 +17,7 @@ import com.nuvio.app.features.mdblist.MdbListSettingsStorage
 import com.nuvio.app.features.settings.TrackingProviderCards
 import com.nuvio.app.features.settings.mdbListSettingsContent
 import com.nuvio.app.features.simkl.SimklAuthUiState
+import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.trakt.TraktAuthUiState
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -27,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** With the host's blank build config, integrations that need a built-in app key explain themselves. */
 @RunWith(RobolectricTestRunner::class)
@@ -46,6 +48,13 @@ class IntegrationAvailabilityTest {
     }
 
     @Test
+    fun `only mdblist can still connect as a tracking source`() {
+        assertFalse(TrackingProviderId.TRAKT.canConnectInThisBuild())
+        assertFalse(TrackingProviderId.SIMKL.canConnectInThisBuild())
+        assertTrue(TrackingProviderId.MDBLIST.canConnectInThisBuild())
+    }
+
+    @Test
     fun `trakt and simkl explain they are unavailable instead of offering connect`() {
         compose.setContent {
             NuvioTheme {
@@ -57,10 +66,12 @@ class IntegrationAvailabilityTest {
             }
         }
         val headers = compose.onAllNodesWithText("Not available in this build")
-        repeat(headers.fetchSemanticsNodes().size) { headers[it].performClick() }
+        val cards = headers.fetchSemanticsNodes().size
+        repeat(cards) { headers[it].performClick() }
 
-        compose.onNodeWithText("Not available in this build (needs a Trakt app key).").assertExists()
-        compose.onNodeWithText("Not available in this build (needs a Simkl app key).").assertExists()
+        compose.onNodeWithText("Needs a Trakt app key, which this build doesn't include.").assertExists()
+        compose.onNodeWithText("Needs a Simkl app key, which this build doesn't include.").assertExists()
+        assertEquals(cards, headers.fetchSemanticsNodes().size, "each expanded card says it once")
         compose.onNodeWithText("Connect Trakt").assertDoesNotExist()
         compose.onNodeWithText("Connect Simkl").assertDoesNotExist()
     }
