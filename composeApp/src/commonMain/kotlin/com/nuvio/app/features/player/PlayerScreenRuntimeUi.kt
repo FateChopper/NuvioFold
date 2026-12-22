@@ -397,6 +397,8 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
     val partyState by PartyRepository.state.collectAsStateWithLifecycle()
     val partyActive = partyState.party != null
     val playerBadges = rememberPlayerBadges()
+    val sleepTimer = rememberSleepTimer()
+    var showSleepTimerSheet by remember { mutableStateOf(false) }
     LaunchedEffect(folded) {
         if (folded) {
             controlsVisible = true
@@ -550,6 +552,8 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 controlsVisible = true
                 controlsActivityTick += 1
             },
+            sleepTimerLabel = sleepTimerLabel(sleepTimer),
+            onSleepTimerClick = { showSleepTimerSheet = true },
         )
     }
     AnimatedVisibility(
@@ -560,6 +564,31 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
         FoldLockedControls(
             onUnlock = { unlockPlayerControls() },
             modifier = modifier,
+        )
+    }
+    HoldAutoPlayForEndOfEpisode(timer = sleepTimer, held = nextEpisodeCardDismissed) {
+        cancelNextEpisodeAutoPlay()
+        nextEpisodeCardDismissed = true
+    }
+    SleepTimerHost(
+        timer = sleepTimer,
+        positionMs = { playbackSnapshot.positionMs },
+        durationMs = { playbackSnapshot.durationMs },
+        autoPlayStarting = { nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null },
+        volume = gestureController,
+        pause = {
+            cancelNextEpisodeAutoPlay()
+            setPlaybackPlaying(false)
+        },
+    )
+    if (showSleepTimerSheet) {
+        SleepTimerSheet(
+            current = sleepTimer.choice,
+            onSelect = {
+                sleepTimer.select(it)
+                showSleepTimerSheet = false
+            },
+            onDismiss = { showSleepTimerSheet = false },
         )
     }
 }

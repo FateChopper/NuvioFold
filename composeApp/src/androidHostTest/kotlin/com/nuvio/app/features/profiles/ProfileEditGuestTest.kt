@@ -1,6 +1,10 @@
 package com.nuvio.app.features.profiles
 
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isSelectable
@@ -11,10 +15,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.startup.AppInitializer
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthStorage
+import com.nuvio.app.core.network.ServerCapabilities
+import com.nuvio.app.core.network.ServerConfiguration
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.ServerConfigurationStorage
+import com.nuvio.app.core.ui.FoldPosture
+import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.LocalFoldPosture
 import com.nuvio.app.core.ui.NuvioTheme
 import com.russhwolf.settings.SettingsInitializer
 import kotlinx.coroutines.runBlocking
@@ -90,9 +102,65 @@ class ProfileEditGuestTest {
         listOf(SECURITY, SET_PIN).forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
 
-    private fun showEditor(profile: NuvioProfile?, onSaved: () -> Unit = {}) {
+    @Test
+    fun `without an account server there is no custom avatar URL`() {
+        showEditor(profile = null)
+
+        compose.onAllNodesWithText(CUSTOM_AVATAR_URL).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a guest on a custom server still has no PIN lock`() {
+        assertTrue(ServerConfigurationRepository.saveCustom(SelfHostedServer))
+        try {
+            runBlocking { ProfileRepository.createProfile(name = "Sam", avatarColorHex = PROFILE_COLORS.first()) }
+            showEditor(profile = ProfileRepository.state.value.profiles.single())
+
+            compose.onAllNodesWithText(CUSTOM_AVATAR_URL).assertCountEquals(1)
+            listOf(SECURITY, SET_PIN).forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+        } finally {
+            ServerConfigurationRepository.useOfficial()
+        }
+    }
+
+    /** A Z Fold inner screen in tabletop at 1x density: the 20 dp hinge spans y = 410–430 dp. */
+    @Test
+    @Config(qualifiers = "w900dp-h840dp-mdpi")
+    fun `in tabletop no line of the form crosses the hinge`() {
+        val hinge = DpRect(0.dp, 410.dp, 900.dp, 430.dp)
+        val posture = FoldPosture(
+            state = FoldPosture.State.HalfOpened,
+            orientation = FoldPosture.Orientation.Horizontal,
+            hinge = hinge,
+            isSeparating = true,
+            isOccluding = false,
+        )
+        showEditor(profile = null) { editor ->
+            CompositionLocalProvider(LocalFoldPosture provides posture, LocalFold provides posture.toFold()) { editor() }
+        }
+
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue(texts.isNotEmpty())
+        texts.forEach { node ->
+            val bounds = node.boundsInRoot
+            val label = node.config[SemanticsProperties.Text].joinToString()
+            assertTrue(
+                bounds.bottom <= hinge.top.value || bounds.top >= hinge.bottom.value,
+                "\"$label\" spans ${bounds.top}–${bounds.bottom}, across the hinge",
+            )
+        }
+    }
+
+    private fun showEditor(
+        profile: NuvioProfile?,
+        onSaved: () -> Unit = {},
+        wrap: @Composable (@Composable () -> Unit) -> Unit = { it() },
+    ) {
         compose.setContent {
-            NuvioTheme(darkTheme = true) { ProfileEditScreen(profile = profile, onBack = {}, onSaved = onSaved) }
+            NuvioTheme(darkTheme = true) {
+                wrap { ProfileEditScreen(profile = profile, onBack = {}, onSaved = onSaved) }
+            }
         }
         compose.waitForIdle()
     }
@@ -103,5 +171,12 @@ class ProfileEditGuestTest {
         const val CREATE = "Create Profile"
         const val SECURITY = "Security"
         const val SET_PIN = "Set PIN Lock"
+        const val CUSTOM_AVATAR_URL = "Custom avatar URL"
+        val SelfHostedServer = ServerConfiguration(
+            backendUrl = "https://nuvio.example.test",
+            publishableKey = "k",
+            capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = true),
+            isCustom = true,
+        )
     }
 }

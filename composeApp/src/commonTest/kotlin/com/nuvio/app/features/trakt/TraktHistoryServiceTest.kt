@@ -1,7 +1,11 @@
 package com.nuvio.app.features.trakt
 
 import com.nuvio.app.features.addons.RawHttpResponse
+import com.nuvio.app.features.tracking.TrackingRefreshIntent
 import com.nuvio.app.features.watched.WatchedItem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -52,6 +56,7 @@ class TraktHistoryServiceTest {
         TraktHistoryService.traktEpisode = defaults[2] as suspend (WatchedItem) -> TraktEpisodeResolution
         TraktHistoryService.imdbForTmdb = defaults[3] as suspend (Int, String) -> String?
         TraktHistoryService.now = defaults[4] as () -> Long
+        runBlocking { TraktSyncRepository.cancelAsyncRefreshes() }
         resetTraktSyncRepository(authenticated = false)
     }
 
@@ -142,6 +147,7 @@ class TraktHistoryServiceTest {
 
     @Test
     fun `an item Trakt does not know is not applied locally`() = runBlocking {
+        store = resetTraktSyncRepository(FakeTraktSyncRemote().apply { movies = emptyList() }) { now }
         seed(syncedSnapshot())
         respond = { response("""{"added":{"movies":0,"episodes":0},"not_found":{"movies":[{"ids":{"imdb":"tt0111161"}}]}}""") }
 
@@ -191,5 +197,29 @@ class TraktHistoryServiceTest {
         TraktHistoryService.removePlayback("tt16418808", 2, 1)
 
         assertTrue(TraktSyncRepository.state.value.snapshot.playback.isEmpty())
+    }
+
+    @Test
+    fun `a refresh overtaken by a reset does not change the projection`() = runBlocking {
+        val syncing = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        store = resetTraktSyncRepository(
+            object : FakeTraktSyncRemote() {
+                override suspend fun fetchWatchedMovies(): List<TraktSyncMovie> {
+                    syncing.complete(Unit)
+                    resume.await()
+                    return super.fetchWatchedMovies()
+                }
+            },
+        ) { now }
+
+        val refresh = launch(Dispatchers.Default) { TraktSyncRepository.refresh(TrackingRefreshIntent.INVALIDATED) }
+        syncing.await()
+        TraktSyncRepository.clearLocalState()
+        resume.complete(Unit)
+        refresh.join()
+
+        assertTrue(TraktSyncRepository.projection.value.watchedMovieIds.isEmpty())
+        assertEquals(null, store.stored())
     }
 }

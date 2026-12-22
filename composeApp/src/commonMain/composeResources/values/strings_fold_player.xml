@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fold_player_speed_label">Speed %1$s</string>
+    <string name="fold_sleep_timer">Sleep timer</string>
+    <string name="fold_sleep_off">Off</string>
+    <string name="fold_sleep_minutes">%1$d min</string>
+    <string name="fold_sleep_end_of_episode">End of episode</string>
+    <string name="fold_sleep_minutes_short">%1$d m</string>
+    <string name="fold_sleep_episode_end_short">Ep end</string>
+    <string name="fold_sleep_paused">Paused by sleep timer</string>
 </resources>

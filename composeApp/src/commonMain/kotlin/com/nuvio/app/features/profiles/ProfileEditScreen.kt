@@ -45,6 +45,7 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.isAnonymous
 import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioScreen
@@ -57,6 +58,7 @@ import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.ProfileBackgroundRepository
 import com.nuvio.app.foldable.HingeSplit
+import com.nuvio.app.foldable.HingeStack
 import com.nuvio.app.foldable.hasVerticalHinge
 import com.nuvio.app.foldable.supportsAccountSignIn
 import kotlinx.coroutines.launch
@@ -106,7 +108,7 @@ fun ProfileEditScreen(
     val activeServer by ServerConfigurationRepository.active.collectAsStateWithLifecycle()
     val hasAccountServer = activeServer.supportsAccountSignIn()
     val chooseColor = !hasAccountServer && avatars.isEmpty()
-    val canUsePin = hasAccountServer || !authState.isAnonymous
+    val canUsePin = !authState.isAnonymous
     LaunchedEffect(Unit) {
         AvatarRepository.refreshAvatars()
     }
@@ -130,6 +132,8 @@ fun ProfileEditScreen(
     }
 
     val splitAtHinge = hasVerticalHinge()
+    val stackAtHinge = LocalFold.current != null
+    val previewInOwnPane = splitAtHinge || stackAtHinge
     val header = @Composable {
         NuvioScreenHeader(
             title = if (isNew) {
@@ -162,48 +166,50 @@ fun ProfileEditScreen(
     }
 
     val form: LazyListScope.() -> Unit = {
-        if (!splitAtHinge) {
+        if (!previewInOwnPane) {
             stickyHeader { header() }
         }
 
         item {
             NuvioSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (!splitAtHinge) preview()
+                    if (!previewInOwnPane) preview()
                     identityFields()
                 }
             }
         }
 
-        item {
-            NuvioSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    NuvioInputField(
-                        value = avatarUrl,
-                        onValueChange = { value ->
-                            avatarUrl = value
-                            if (value.isNotBlank()) {
-                                selectedAvatarId = null
-                            }
-                        },
-                        placeholder = stringResource(Res.string.profile_custom_avatar_url_placeholder),
-                    )
-                    if (avatarUrlIsInvalid) {
+        if (hasAccountServer) {
+            item {
+                NuvioSurfaceCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = stringResource(Res.string.profile_avatar_url_invalid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            text = stringResource(Res.string.profile_custom_avatar_url),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
+                        Text(
+                            text = stringResource(Res.string.profile_custom_avatar_url_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        NuvioInputField(
+                            value = avatarUrl,
+                            onValueChange = { value ->
+                                avatarUrl = value
+                                if (value.isNotBlank()) {
+                                    selectedAvatarId = null
+                                }
+                            },
+                            placeholder = stringResource(Res.string.profile_custom_avatar_url_placeholder),
+                        )
+                        if (avatarUrlIsInvalid) {
+                            Text(
+                                text = stringResource(Res.string.profile_avatar_url_invalid),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
             }
@@ -392,7 +398,18 @@ fun ProfileEditScreen(
         }
     }
 
-    if (splitAtHinge) {
+    if (stackAtHinge) {
+        HingeStack(
+            modifier = modifier.fillMaxSize().background(MaterialTheme.nuvio.colors.background),
+            top = {
+                NuvioScreen {
+                    stickyHeader { header() }
+                    item { NuvioSurfaceCard { preview() } }
+                }
+            },
+            bottom = { NuvioScreen(topPadding = MaterialTheme.nuvio.spacing.screenTop, content = form) },
+        )
+    } else if (splitAtHinge) {
         HingeSplit(
             modifier = modifier.fillMaxSize().background(MaterialTheme.nuvio.colors.background),
             fallbackStartWidth = ProfilePreviewPaneWidth,
@@ -453,7 +470,7 @@ fun ProfileEditScreen(
     }
 }
 
-/** The avatar and the lines beside it: above the fields, or alone in the start pane beside a vertical hinge. */
+/** The avatar and the lines beside it: above the fields, or alone in its own pane beside or above a hinge. */
 @Composable
 private fun ProfilePreview(
     name: String,

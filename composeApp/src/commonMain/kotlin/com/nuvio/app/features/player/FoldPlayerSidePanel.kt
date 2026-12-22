@@ -25,6 +25,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -235,12 +237,17 @@ internal fun PlayerMovieDetails(meta: MetaDetails, modifier: Modifier = Modifier
 
 /** The details page's title face, sized for the pane. */
 @Composable
-private fun movieTitleStyle() = MaterialTheme.typography.displayLarge.copy(
-    fontSize = NuvioTokens.Type.displaySm,
-    lineHeight = NuvioTokens.LineHeight.displaySm,
-    fontWeight = FontWeight.ExtraBold,
-    letterSpacing = NuvioTokens.LetterSpacing.none,
-)
+private fun movieTitleStyle(): TextStyle {
+    val typography = MaterialTheme.typography
+    return remember(typography) {
+        typography.displayLarge.copy(
+            fontSize = NuvioTokens.Type.displaySm,
+            lineHeight = NuvioTokens.LineHeight.displaySm,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = NuvioTokens.LetterSpacing.none,
+        )
+    }
+}
 
 /** Darkens the artwork's lower half into [background], so the title over it stays legible. */
 private fun Modifier.fadeIntoBelow(background: Color): Modifier = drawWithCache {

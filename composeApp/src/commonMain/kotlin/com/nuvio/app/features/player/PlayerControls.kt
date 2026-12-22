@@ -135,6 +135,8 @@ internal fun PlayerControlsShell(
     foldLayout: Boolean = false,
     gestureController: PlayerGestureController? = null,
     onWake: () -> Unit = {},
+    sleepTimerLabel: String? = null,
+    onSleepTimerClick: (() -> Unit)? = null,
 ) {
     if (foldLayout) {
         FoldControls(
@@ -173,6 +175,8 @@ internal fun PlayerControlsShell(
             onSubmitIntroClick = onSubmitIntroClick,
             onSwitchEngineClick = onSwitchEngineClick,
             gestureController = gestureController,
+            sleepTimerLabel = sleepTimerLabel,
+            onSleepTimerClick = onSleepTimerClick,
             dimmed = !showPlaybackControls,
             onWake = onWake,
             horizontalSafePadding = horizontalSafePadding,
@@ -243,6 +247,8 @@ internal fun PlayerControlsShell(
                     onOpenInExternalPlayer = onOpenInExternalPlayer,
                     onPartyClick = onPartyClick,
                     partyActive = partyActive,
+                    sleepTimerLabel = sleepTimerLabel,
+                    onSleepTimerClick = onSleepTimerClick,
                     onBack = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -255,6 +261,21 @@ internal fun PlayerControlsShell(
                         ),
                 )
             } else {
+                if (showPlaybackControls && onSleepTimerClick != null && !showParentalGuide) {
+                    SleepTimerButton(
+                        label = sleepTimerLabel,
+                        onClick = {
+                            onInteraction()
+                            onSleepTimerClick()
+                        },
+                        size = 48.dp,
+                        iconSize = 24.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
+                            .padding(horizontal = metrics.horizontalPadding, vertical = metrics.verticalPadding / 4),
+                    )
+                }
                 if (showPlaybackControls) {
                     PlayerToolbar(
                         isLocked = isLocked,
@@ -408,6 +429,8 @@ private fun PlayerHeader(
     onOpenInExternalPlayer: (() -> Unit)?,
     onPartyClick: (() -> Unit)?,
     partyActive: Boolean,
+    sleepTimerLabel: String?,
+    onSleepTimerClick: (() -> Unit)?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -525,6 +548,15 @@ private fun PlayerHeader(
                             iconSize = metrics.headerIconSize,
                             onClick = onPartyClick,
                             tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
+                        )
+                    }
+                    if (onSleepTimerClick != null) {
+                        SleepTimerButton(
+                            label = sleepTimerLabel,
+                            onClick = onSleepTimerClick,
+                            size = metrics.headerIconSize + 16.dp,
+                            iconSize = metrics.headerIconSize,
+                            background = Color.Black.copy(alpha = 0.35f),
                         )
                     }
                     PlayerHeaderIconButton(

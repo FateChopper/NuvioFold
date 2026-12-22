@@ -1,0 +1,155 @@
+package com.nuvio.app.features.profiles
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.startup.AppInitializer
+import androidx.window.layout.FoldingFeature.Orientation
+import androidx.window.layout.FoldingFeature.State
+import androidx.window.testing.layout.FoldingFeature
+import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthStorage
+import com.nuvio.app.core.network.ServerConfigurationStorage
+import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.foldable.ProvideFoldPosture
+import com.russhwolf.settings.SettingsInitializer
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * "Who's watching?" on a Z Fold inner screen at 1x density with a 20 px half-opened hinge: x = 410–430 dp in book
+ * (840 × 900 dp), y = 410–430 dp in tabletop (900 × 840 dp). Checked in browse and in edit mode (Done, Add Profile).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class ProfileSelectionFoldTest {
+    @get:Rule
+    val publisher = WindowLayoutInfoPublisherRule()
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @BeforeTest
+    fun startAsGuest() {
+        val context = RuntimeEnvironment.getApplication()
+        AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
+        AuthStorage.initialize(context)
+        ServerConfigurationStorage.initialize(context)
+        ProfileStorage.initialize(context)
+        AuthStorage.clearAnonymousUserId()
+        AuthRepository.reinitialize()
+        AuthRepository.signInAnonymously()
+    }
+
+    @AfterTest
+    fun leaveGuestMode() {
+        AuthStorage.clearAnonymousUserId()
+        AuthRepository.reinitialize()
+        ProfileRepository.clearInMemory()
+    }
+
+    @Test
+    @Config(qualifiers = BOOK)
+    fun `book keeps one profile in the end pane`() = assertBook(profiles = 1)
+
+    @Test
+    @Config(qualifiers = BOOK)
+    fun `book keeps four profiles in the end pane`() = assertBook(profiles = 4)
+
+    @Test
+    @Config(qualifiers = TABLETOP)
+    fun `tabletop puts one profile above the hinge and the button below`() = assertTabletop(profiles = 1)
+
+    @Test
+    @Config(qualifiers = TABLETOP)
+    fun `tabletop puts four profiles above the hinge and the button below`() = assertTabletop(profiles = 4)
+
+    private fun assertBook(profiles: Int) {
+        val names = show(profiles, Orientation.VERTICAL)
+        forBothModes(names) { content, _ ->
+            content.forEach { (label, bounds) ->
+                assertTrue(bounds.left >= HingeEnd + 12.dp, "$label starts at ${bounds.left}, inside the hinge clearance")
+                assertTrue(bounds.right <= 840.dp, "$label ends at ${bounds.right}, past the window")
+            }
+        }
+    }
+
+    private fun assertTabletop(profiles: Int) {
+        val names = show(profiles, Orientation.HORIZONTAL)
+        forBothModes(names) { content, button ->
+            content.forEach { (label, bounds) ->
+                assertTrue(bounds.bottom <= HingeStart, "$label ends at ${bounds.bottom}, on or below the hinge")
+            }
+            assertTrue(button.top >= HingeEnd, "the button starts at ${button.top}, on or above the hinge")
+        }
+    }
+
+    /** Runs [check] on the title, cards and button, in browse mode and again in edit mode. */
+    private fun forBothModes(names: List<String>, check: (content: Map<String, DpRect>, button: DpRect) -> Unit) {
+        listOf(MANAGE to names, DONE to names + ADD).forEach { (button, cards) ->
+            if (button == DONE) {
+                compose.onNodeWithText(MANAGE).performClick()
+                settle()
+            }
+            val content = (cards + TITLE).associateWith { bounds(it) }
+            val buttonBounds = bounds(button)
+            check(content, buttonBounds)
+            assertTrue(content.values.none { it.overlaps(buttonBounds) }, "$button $buttonBounds overlaps the content $content")
+        }
+    }
+
+    private fun show(profiles: Int, orientation: Orientation): List<String> {
+        val names = (1..profiles).map { "Viewer $it" }
+        runBlocking {
+            names.forEach { ProfileRepository.createProfile(name = it, avatarColorHex = PROFILE_COLORS.first()) }
+        }
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                ProvideFoldPosture {
+                    ProfileSelectionScreen(onProfileSelected = {}, onEditProfile = {}, onAddProfile = {}, onBack = {})
+                }
+            }
+        }
+        val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = orientation)
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        settle()
+        return names
+    }
+
+    /** Lets the cards' entry animations (up to about a second) finish. */
+    private fun settle() = repeat(2) {
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
+    }
+
+    private fun bounds(text: String): DpRect = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+
+    private fun DpRect.overlaps(other: DpRect) =
+        left < other.right && other.left < right && top < other.bottom && other.top < bottom
+
+    private companion object {
+        const val BOOK = "w840dp-h900dp-mdpi"
+        const val TABLETOP = "w900dp-h840dp-mdpi"
+        const val TITLE = "Who's watching?"
+        const val MANAGE = "Manage Profiles"
+        const val DONE = "Done"
+        const val ADD = "Add Profile"
+        val HingeStart = 410.dp
+        val HingeEnd = 430.dp
+    }
+}
