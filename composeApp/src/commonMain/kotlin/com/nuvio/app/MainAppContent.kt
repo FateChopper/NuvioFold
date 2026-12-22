@@ -201,6 +201,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.continueWatchingItemKey
 import com.nuvio.app.features.watchprogress.nextUpDismissKey
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
+import com.nuvio.app.foldable.foldToastPane
 import com.nuvio.app.navigation.*
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -2218,7 +2219,7 @@ internal fun MainAppContent(
             NuvioToastHost(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .zIndex(20f),
+                    .zIndex(20f).foldToastPane(),
             )
 
             }

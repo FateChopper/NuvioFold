@@ -17,11 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -38,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.foldable.fadingVerticalScroll
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_audio_amplification
 import nuvio.composeapp.generated.resources.compose_player_audio_amplification_keep
@@ -182,7 +181,7 @@ fun AudioTrackModal(
                         modifier = Modifier
                             .width(columnWidth)
                             .heightIn(max = panelMaxHeight)
-                            .verticalScroll(rememberScrollState()),
+                            .fadingVerticalScroll(),
                     ) {
                         adjustments()
                     }
@@ -194,7 +193,7 @@ fun AudioTrackModal(
                         .width(railWidth)
                         .heightIn(max = panelMaxHeight)
                         .align(Alignment.BottomStart)
-                        .verticalScroll(rememberScrollState()),
+                        .fadingVerticalScroll(),
                 ) {
                     AudioTracksHeader()
                     if (audioTracks.isEmpty()) {

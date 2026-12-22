@@ -1389,6 +1389,12 @@ private fun ExoPlayerSurface(
                     audioAmplificationDb.set(db.coerceIn(AUDIO_AMPLIFICATION_MIN_DB, AUDIO_AMPLIFICATION_MAX_DB))
                 }
 
+                override val supportsOutputGain = true
+
+                override fun setOutputGain(gain: Float) {
+                    exoPlayer.volume = gain.coerceIn(0f, 1f)
+                }
+
                 override fun isCenterMixActive(): Boolean =
                     ffmpegAudioRenderer.get()?.isCenterMixActive() == true
 
@@ -2588,10 +2594,16 @@ private class NuvioLibmpvView(
 
             override val supportsAudioAmplification = true
 
-            override fun setAudioAmplificationDb(db: Int) {
-                executeMpv {
-                    mpv.setPropertyDouble("volume", 100.0 * audioAmplificationGain(db))
-                }
+            private val volume = MpvVolume()
+
+            override fun setAudioAmplificationDb(db: Int) = setVolume(volume.withAmplification(db))
+
+            override val supportsOutputGain = true
+
+            override fun setOutputGain(gain: Float) = setVolume(volume.withGain(gain))
+
+            private fun setVolume(percent: Double) {
+                executeMpv { mpv.setPropertyDouble("volume", percent) }
             }
         }
 
@@ -2828,6 +2840,26 @@ internal fun extractMpvUserAgentAndHeaders(
 }
 
 private const val LIBMPV_MAX_VOLUME_PERCENT = 400
+
+/** mpv's `volume` percentage for an amplification of [amplificationDb] scaled by the output [gain]. */
+internal fun mpvVolume(amplificationDb: Int, gain: Float): Double =
+    100.0 * audioAmplificationGain(amplificationDb) * gain.coerceIn(0f, 1f)
+
+/** The amplification and output gain behind mpv's `volume`: each setter keeps the other and returns the new percentage. */
+internal class MpvVolume {
+    private var amplificationDb = 0
+    private var gain = 1f
+
+    fun withAmplification(db: Int): Double {
+        amplificationDb = db
+        return mpvVolume(amplificationDb, gain)
+    }
+
+    fun withGain(gain: Float): Double {
+        this.gain = gain
+        return mpvVolume(amplificationDb, gain)
+    }
+}
 
 private fun libmpvCacheBytes(): Int =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 * 1024 * 1024 else 32 * 1024 * 1024

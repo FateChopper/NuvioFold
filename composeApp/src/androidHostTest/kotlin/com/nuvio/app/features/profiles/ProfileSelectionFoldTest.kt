@@ -2,12 +2,16 @@ package com.nuvio.app.features.profiles
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.startup.AppInitializer
 import androidx.window.layout.FoldingFeature.Orientation
 import androidx.window.layout.FoldingFeature.State
@@ -79,6 +83,48 @@ class ProfileSelectionFoldTest {
     @Config(qualifiers = TABLETOP)
     fun `tabletop puts four profiles above the hinge and the button below`() = assertTabletop(profiles = 4)
 
+    @Test
+    @Config(qualifiers = TABLETOP)
+    fun `tabletop opens the PIN dialog in the top pane`() {
+        val dialog = showPinDialog(Orientation.HORIZONTAL)
+        dialog.forEach { (label, bounds) ->
+            assertTrue(bounds.top >= 0f, "$label starts at ${bounds.top}, above the window")
+            assertTrue(bounds.bottom <= HingeStart.value - 12f, "$label ends at ${bounds.bottom}, inside the hinge clearance")
+        }
+    }
+
+    /**
+     * Opens "Who's watching?" on a cached PIN profile, as at a signed-in start, and returns the dialog's title and
+     * keys in the activity's coordinates (px = dp at 1x): the dialog is a window of its own.
+     */
+    private fun showPinDialog(orientation: Orientation): Map<String, Rect> {
+        ProfileStorage.savePayload(
+            """{"userId":"pin-user","profiles":[{"profile_index":1,"name":"Viewer 1","pin_enabled":true}]}""",
+        )
+        ProfileRepository.loadCachedProfiles()
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                ProvideFoldPosture {
+                    ProfileSelectionScreen(
+                        onProfileSelected = {},
+                        onEditProfile = {},
+                        onAddProfile = {},
+                        onBack = {},
+                        startupUnlockProfileIndex = 1,
+                    )
+                }
+            }
+        }
+        val feature = FoldingFeature(compose.activity, size = 20, state = State.HALF_OPENED, orientation = orientation)
+        publisher.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        settle()
+        val activityOrigin = compose.onAllNodes(isRoot())[0].fetchSemanticsNode().positionOnScreen
+        return listOf(PIN_TITLE, "1", "3", "7", "0").associateWith { text ->
+            val node = compose.onNode(hasText(text)).fetchSemanticsNode()
+            Rect(node.positionOnScreen - activityOrigin, node.size.toSize())
+        }
+    }
+
     private fun assertBook(profiles: Int) {
         val names = show(profiles, Orientation.VERTICAL)
         forBothModes(names) { content, _ ->
@@ -149,6 +195,7 @@ class ProfileSelectionFoldTest {
         const val MANAGE = "Manage Profiles"
         const val DONE = "Done"
         const val ADD = "Add Profile"
+        const val PIN_TITLE = "Enter PIN"
         val HingeStart = 410.dp
         val HingeEnd = 430.dp
     }

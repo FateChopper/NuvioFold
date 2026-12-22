@@ -40,6 +40,10 @@ interface PlayerEngineController {
     val supportsAudioAmplification: Boolean get() = false
     /** Boosts the audio by [db] decibels, from 0 (off) to [AUDIO_AMPLIFICATION_MAX_DB]. */
     fun setAudioAmplificationDb(db: Int) {}
+    /** True when [setOutputGain] scales this player's own output without touching the system volume. */
+    val supportsOutputGain: Boolean get() = false
+    /** Scales this player's output by [gain] (clamped to 0f..1f), on top of amplification. 1f restores it. Never persisted. */
+    fun setOutputGain(gain: Float) {}
     /** Whether the audio playing now goes through a downmix whose center level [setCenterMixLevelDb] changes. */
     fun isCenterMixActive(): Boolean = false
     /** Center channel level in the downmix, from [CENTER_MIX_LEVEL_MIN_DB] to [CENTER_MIX_LEVEL_MAX_DB]. */

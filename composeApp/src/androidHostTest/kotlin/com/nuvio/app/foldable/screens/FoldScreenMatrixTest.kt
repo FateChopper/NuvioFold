@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,11 +56,16 @@ import com.nuvio.app.features.player.SleepTimer
 import com.nuvio.app.features.player.SleepTimerChoice
 import com.nuvio.app.features.player.SleepTimerHost
 import com.nuvio.app.features.player.SleepTimerSheet
+import com.nuvio.app.features.player.SubtitleAutoSyncUiState
+import com.nuvio.app.features.player.SubtitleModal
+import com.nuvio.app.features.player.SubtitleStyleState
+import com.nuvio.app.features.player.SubtitleTrack
 import com.nuvio.app.features.player.TabletopPostureSplit
 import com.nuvio.app.features.player.sleepTimerLabel
 import com.nuvio.app.features.profiles.PROFILE_COLORS
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.ProfileSelectionScreen
+import com.nuvio.app.features.profiles.ProfileStorage
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.foldable.LocalSeekPreviewFrames
@@ -303,16 +307,54 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     }
 
     /**
-     * The player's audio panel over S1E8 (r008 T4: an in-app sheet in book posture). It opens over the whole window,
-     * side pane included, below the hinge in tabletop, as RenderPlayerModals places it.
+     * The player's audio panel over S1E8 (r008 T4, r009 T1). Flat it opens over the whole window; in book posture it
+     * replaces the side pane, and in tabletop it stays below the hinge. Fails if a track or section lies across a
+     * bent hinge.
      */
     @Test
-    fun playerAudio() {
-        assumeTrue("$device is not in book or tabletop posture", device.posture in BENDABLE)
-        onDevice(device.playerWindow) {
-            show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = { FixtureAudioPanel() }) } }
-            advance(1_000)
-            capture("player-audio")
+    fun playerAudio() = playerPanel("player-audio", AUDIO_PANEL_TEXTS) { FixtureAudioPanel() }
+
+    /** The subtitle panel, placed like [playerAudio]. */
+    @Test
+    fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) { FixtureSubtitlePanel() }
+
+    /**
+     * A signed-in start on a PIN profile opens "Enter PIN" over "Who's watching?". Fails if the title or a key lies
+     * across a tabletop hinge. Book posture is shot but not asserted: the dialog box stays centred over the hinge
+     * until core/ui/Dialog.kt can place it (r010 review, carried to r011).
+     *
+     * Then a tap low on the screen, outside the dialog, is logged as a `pin-dismiss:` line. On tabletop the dialog
+     * reports the full window height to stay in the top pane, which may swallow that tap (r010 review #8); the flat
+     * and cover windows show what the tap does elsewhere. Book posture is left open, as its shot.
+     */
+    @Test
+    fun profilePin() {
+        assumeTrue("$device is not a profile-picker window", device in PROFILE_PICKER_WINDOWS)
+        asGuest {
+            ProfileStorage.savePayload(PIN_PROFILES_PAYLOAD)
+            ProfileRepository.loadCachedProfiles()
+            onDevice {
+                show {
+                    AppEnvironment {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            ProfileSelectionScreen(
+                                onProfileSelected = {},
+                                onEditProfile = {},
+                                onAddProfile = {},
+                                onBack = {},
+                                startupUnlockProfileIndex = 1,
+                            )
+                        }
+                    }
+                }
+                advance(2_000)
+                capture("profiles-pin")
+                if (device.posture != Posture.Book) assertClearOfHinge(ENTER_PIN, *PIN_KEYS)
+                if (device.posture != Posture.Book) {
+                    tapTopWindowAt(xFraction = 0.5f, yFraction = OUTSIDE_PIN_DIALOG_Y)
+                    println("pin-dismiss: $device a tap outside the dialog closes it=${!hasText(ENTER_PIN)}")
+                }
+            }
         }
     }
 
@@ -379,6 +421,15 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         tapText(page)
     }
 
+    /** [panel] open over S1E8 on every player window; [texts] are checked against a bent hinge. */
+    private fun playerPanel(screen: String, texts: List<String>, panel: @Composable () -> Unit) =
+        onDevice(device.playerWindow) {
+            show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = panel) } }
+            advance(1_000)
+            capture(screen)
+            assertClearOfHinge(*texts.toTypedArray())
+        }
+
     private fun player(
         screen: String,
         window: DeviceWindow,
@@ -427,7 +478,20 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         private const val PLAYBACK_POSITION = "Playback position"
         private const val SCRUB_START_FRACTION = 0.3f
         private const val SCRUB_FRACTION = 0.6f
-        private val SCRUB_WINDOWS = setOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldInnerTabletop, FoldDevice.FoldCover)
+        private val SCRUB_WINDOWS = setOf(
+            FoldDevice.FoldInnerFlat,
+            FoldDevice.FoldInnerTabletop,
+            FoldDevice.FoldCover,
+            FoldDevice.PixelFoldInnerTabletop,
+            FoldDevice.FlipTabletop,
+        )
+        private val AUDIO_PANEL_TEXTS = listOf("English · E-AC3 5.1 Atmos", "Español (Latinoamérica) · AAC 2.0", "Audio Delay")
+        private val SUBTITLE_PANEL_TEXTS = listOf("English", "English SDH", "Deutsch")
+        private const val ENTER_PIN = "Enter PIN"
+        private val PIN_KEYS = arrayOf("1", "3", "7", "0")
+        private const val OUTSIDE_PIN_DIALOG_Y = 0.97f // below the keypad on every window, in a tabletop bottom pane
+        private const val PIN_PROFILES_PAYLOAD =
+            """{"userId":"pin-user","profiles":[{"profile_index":1,"name":"Viewer 1","pin_enabled":true}]}"""
         private const val WHO_IS_WATCHING = "Who's watching?"
         private const val MANAGE_PROFILES = "Manage Profiles"
         private const val DONE = "Done"
@@ -492,7 +556,7 @@ private val PLAYING_EPISODE_PROGRESS = WatchProgressEntry(
 private fun SeriesPlayer(
     episodes: List<MetaVideo>,
     sleepTimer: SleepTimer? = null,
-    modals: @Composable () -> Unit = {},
+    modals: (@Composable () -> Unit)? = null,
 ) = PlayerFrame(
     title = "The Tabletop Society",
     streamTitle = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
@@ -543,7 +607,8 @@ private fun MoviePlayer(meta: MetaDetails) = PlayerFrame(
  *
  * With a [sleepTimer], the top bar gets its button and the frame runs it as RenderPlayerControls does: the button
  * opens [SleepTimerSheet], and [SleepTimerHost] dims the frame in the last 10 s (it never pauses: the timer's clock is
- * the test's). [modals] open where RenderPlayerModals puts them: over the window, below a tabletop hinge.
+ * the test's). [modals] open in [BookPostureSplit.ModalPane], as RenderPlayerModals does: over the window when flat,
+ * over the side pane in book posture, below a tabletop hinge, on an opaque backdrop when bent.
  */
 @Composable
 private fun PlayerFrame(
@@ -551,7 +616,7 @@ private fun PlayerFrame(
     streamTitle: String,
     episode: Int?,
     sleepTimer: SleepTimer? = null,
-    modals: @Composable () -> Unit = {},
+    modals: (@Composable () -> Unit)? = null,
     sidePanel: @Composable () -> Unit,
 ) {
     val fold = LocalFold.current
@@ -615,7 +680,7 @@ private fun PlayerFrame(
         }
     }
     split.SidePane(sidePanel)
-    Box(if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()) { modals() }
+    split.ModalPane(tabletopFold = fold, open = modals != null) { modals?.invoke() }
     if (sleepTimer != null && sleepSheetOpen) {
         SleepTimerSheet(
             current = sleepTimer.choice,
@@ -644,6 +709,36 @@ private fun FixtureAudioPanel() = AudioTrackModal(
     showAudioDelay = true,
     showAudioAmplification = true,
     showNightMode = true,
+)
+
+/** Three built-in tracks, English selected, as PlayerModalFoldTest opens the panel. */
+@Composable
+private fun FixtureSubtitlePanel() = SubtitleModal(
+    visible = true,
+    subtitleTracks = listOf(
+        SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
+        SubtitleTrack(index = 1, id = "s1", label = "English SDH", language = "en"),
+        SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
+    ),
+    selectedSubtitleIndex = 0,
+    addonSubtitles = emptyList(),
+    selectedAddonSubtitleId = null,
+    isLoadingAddonSubtitles = false,
+    preferredSubtitleLanguage = "en",
+    secondaryPreferredSubtitleLanguage = null,
+    subtitleStyle = SubtitleStyleState.DEFAULT,
+    subtitleDelayMs = 0,
+    selectedAddonSubtitle = null,
+    subtitleAutoSyncState = SubtitleAutoSyncUiState(),
+    onBuiltInTrackSelected = {},
+    onAddonSubtitleSelected = {},
+    onStyleChanged = {},
+    onSubtitleDelayChanged = {},
+    onSubtitleDelayReset = {},
+    onAutoSyncCapture = {},
+    onAutoSyncCueSelected = {},
+    onAutoSyncReload = {},
+    onDismiss = {},
 )
 
 /** Seek previews without a decoder: a 160 × 90 dp landscape whose sun moves left to right through the episode. */

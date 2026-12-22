@@ -65,6 +65,8 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.settings.MemberBrandWordmark
 import com.nuvio.app.foldable.HingeSplit
+import com.nuvio.app.foldable.foldDialogPane
+import com.nuvio.app.foldable.foldToastPane
 import com.nuvio.app.foldable.HingeStack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -288,7 +290,7 @@ fun ProfileSelectionScreen(
                             Spacer(modifier = Modifier.height(28.dp))
                             manageButton()
                         }
-                        NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter))
+                        NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter).foldToastPane())
                     }
                 },
             )
@@ -297,7 +299,9 @@ fun ProfileSelectionScreen(
                 top = {
                     Box(Modifier.padding(top = statusBarTop), contentAlignment = Alignment.Center) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             brandMark(isTabletLayout)
@@ -352,7 +356,7 @@ fun ProfileSelectionScreen(
         }
 
         if (arrangement != FoldArrangement.Book) {
-            NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter))
+            NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter).foldToastPane())
         }
     }
 
@@ -367,6 +371,7 @@ fun ProfileSelectionScreen(
                 }
             },
             onDismiss = { pinDialogProfile = null },
+            modifier = Modifier.foldDialogPane(),
         )
     }
 }

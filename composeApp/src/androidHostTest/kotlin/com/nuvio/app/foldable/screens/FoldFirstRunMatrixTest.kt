@@ -93,6 +93,7 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
             capture("guest-details-actions") // the expanded action row (on these windows More actions opens no sheet)
             tapLabel(ADD_TO_LIBRARY)
             capture("guest-details-saved")
+            assertClearOfHinge(SAVED_TOAST) // r009 T3: the toast stays in one pane
             assertTrue(LibraryRepository.isSaved(SAVED_ID, "movie"), "$SAVED_TITLE was not saved")
             back()
 
@@ -200,6 +201,7 @@ class FoldFirstRunMatrixTest(private val device: FoldDevice) {
         private const val ADD_TO_LIBRARY = "Add to library"
         private const val SAVED_ID = "fx-m1"
         private const val SAVED_TITLE = "Hinge of Dawn"
+        private const val SAVED_TOAST = "Added to Plan to Watch"
         private const val LIBRARY_TAB = "Library"
         private const val PROFILE_TAB = "Profile"
         private const val YOU_CATEGORY = "You"

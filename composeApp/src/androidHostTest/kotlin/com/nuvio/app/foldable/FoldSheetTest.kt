@@ -106,6 +106,28 @@ class FoldSheetTest {
         assertWithinDp(content.left - PaneStart, 1700.dp - content.right)
     }
 
+    /** The end pane is 10 dp wide, less than the clearance on both sides: the sheet collapses instead of throwing. */
+    @Test
+    fun `an end pane narrower than twice the clearance does not throw`() {
+        val posture = FoldPosture(
+            state = FoldPosture.State.HalfOpened,
+            orientation = FoldPosture.Orientation.Vertical,
+            hinge = DpRect(810.dp, 0.dp, 830.dp, 900.dp),
+            isSeparating = true,
+            isOccluding = false,
+        )
+        compose.setContent {
+            CompositionLocalProvider(LocalFoldPosture provides posture) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.foldSheetPane().fillMaxWidth().height(200.dp).testTag(CONTENT))
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(0.dp, contentBounds().width)
+    }
+
     @Test
     fun `a flat crease keeps the centred sheet`() {
         showSheet()

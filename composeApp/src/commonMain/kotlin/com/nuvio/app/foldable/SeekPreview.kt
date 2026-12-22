@@ -3,7 +3,9 @@ package com.nuvio.app.foldable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,8 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -75,6 +80,7 @@ internal expect fun rememberSeekPreviewFrames(url: String, headers: Map<String, 
  * The scrub bubble: the frame at [positionMs] (when [LocalSeekPreviewFrames] gives one) over the scrub time. Call it
  * inside the timeline's track, only while scrubbing: it opens a popup above the track at [fraction] of its width,
  * kept inside the track's horizontal bounds and, in tabletop, below the hinge (under the track when there is no room).
+ * In tabletop the bubble keeps only the time, and the frame is shown large in the top pane instead.
  */
 @Composable
 internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Float) {
@@ -84,7 +90,9 @@ internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Flo
     if (frames != null) {
         LaunchedEffect(frames, bucketMs) { frame = frames.frameAt(bucketMs) }
     }
-    val hingeBottomPx = LocalFold.current?.bottom?.let { with(LocalDensity.current) { it.roundToPx() } }
+    val fold = LocalFold.current
+    if (fold != null) frame?.let { TopPaneSeekFrame(it, hingeTop = fold.top) }
+    val hingeBottomPx = fold?.bottom?.let { with(LocalDensity.current) { it.roundToPx() } }
     val position = remember(fraction, hingeBottomPx) { SeekPreviewBubblePosition(fraction, hingeBottomPx) }
     Popup(popupPositionProvider = position) {
         Column(
@@ -93,8 +101,10 @@ internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Flo
                 .background(Color.Black.copy(alpha = 0.78f), BubbleShape)
                 .padding(4.dp),
         ) {
-            frame?.let {
-                Image(bitmap = it, contentDescription = null, modifier = Modifier.clip(BubbleShape).testTag(SeekPreviewTag))
+            if (fold == null) {
+                frame?.let {
+                    Image(bitmap = it, contentDescription = null, modifier = Modifier.clip(BubbleShape).testTag(SeekPreviewTag))
+                }
             }
             Text(
                 text = formatPlaybackTime(positionMs),
@@ -107,6 +117,42 @@ internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Flo
 }
 
 private val BubbleShape = RoundedCornerShape(8.dp)
+
+/** [frame] as large as the top pane allows, centred in it and [HingeClearance] clear of its edges and the hinge. */
+@Composable
+private fun TopPaneSeekFrame(frame: ImageBitmap, hingeTop: Dp) {
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val maxHeight = hingeTop - HingeClearance * 2
+    val maxWidth = windowWidth - HingeClearance * 2
+    if (maxHeight <= 0.dp || maxWidth <= 0.dp) return
+    val hingeTopPx = with(LocalDensity.current) { hingeTop.roundToPx() }
+    val position = remember(hingeTopPx) { TopPaneFramePosition(hingeTopPx) }
+    Popup(popupPositionProvider = position) {
+        Image(
+            bitmap = frame,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
+                .aspectRatio(frame.width.toFloat() / frame.height)
+                .clip(BubbleShape)
+                .testTag(SeekPreviewTag),
+        )
+    }
+}
+
+/** Centred in the window's width and in the pane above a horizontal hinge whose top edge is at [hingeTopPx]. */
+internal class TopPaneFramePosition(private val hingeTopPx: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset = IntOffset(
+        (windowSize.width - popupContentSize.width) / 2,
+        (hingeTopPx - popupContentSize.height) / 2,
+    )
+}
 
 /**
  * Above the anchor (the track) at [fraction] of its width, inside its horizontal bounds. Under the anchor instead when

@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -154,6 +156,28 @@ class FoldWindow(
                 check(!across) { "\"$text\" at $bounds lies across the hinge $crease on $device" }
             }
         }
+    }
+
+    /**
+     * Taps the topmost window (an open dialog, else the activity) at a point given as fractions of the activity's
+     * size, the way a finger lands outside a dialog's surface.
+     */
+    fun tapTopWindowAt(xFraction: Float, yFraction: Float) {
+        var activityRoot: View? = null
+        scenario.onActivity { activityRoot = it.window.decorView }
+        val activity = checkNotNull(activityRoot)
+        val top = windowRootViews().last { it.isShown }
+        val at = IntArray(2).also(activity::getLocationOnScreen)
+        val topAt = IntArray(2).also(top::getLocationOnScreen)
+        val x = at[0] + activity.width * xFraction - topAt[0]
+        val y = at[1] + activity.height * yFraction - topAt[1]
+        val downTime = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+            top.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        advance(PAGE_SETTLE_MS)
     }
 
     /** Saves `<screen>_<device>.png` into [outputDir], with open dialogs and sheets drawn over the screen. */

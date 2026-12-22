@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
@@ -144,16 +146,21 @@ internal fun rememberSleepTimer(): SleepTimer = remember {
     SleepTimer { start.elapsedNow().inWholeMilliseconds }
 }
 
-/** The button's text while the timer is on ("23 m", "Ep end"), or null for the bare icon. */
+/** The button's text while the timer is on ("23 m", "0:05" in the last minute, "Ep end"), or null for the bare icon. */
 @Composable
 internal fun sleepTimerLabel(timer: SleepTimer): String? {
+    // Separate, so the label (and its caller) recomposes once a minute, and once a second only in the last minute.
     val minutesLeft by remember(timer) {
         derivedStateOf { timer.remainingMs?.let { ceil(it / 60_000.0).toInt() } }
+    }
+    val lastSeconds by remember(timer) {
+        derivedStateOf { timer.remainingMs?.let { ceil(it / 1_000.0).toInt() }?.takeIf { it < 60 } }
     }
     return when (val choice = timer.choice) {
         SleepTimerChoice.Off -> null
         SleepTimerChoice.EndOfEpisode -> stringResource(Res.string.fold_sleep_episode_end_short)
-        is SleepTimerChoice.Minutes -> stringResource(Res.string.fold_sleep_minutes_short, minutesLeft ?: choice.minutes)
+        is SleepTimerChoice.Minutes -> lastSeconds?.let { "0:${it.toString().padStart(2, '0')}" }
+            ?: stringResource(Res.string.fold_sleep_minutes_short, minutesLeft ?: choice.minutes)
     }
 }
 
@@ -180,24 +187,28 @@ internal fun SleepTimerButton(
     }
 }
 
-/** The moon icon, or [label] while the timer is on. */
+/** The moon icon, followed by [label] while the timer is on, so the countdown says what it counts down to. */
 @Composable
 internal fun SleepTimerButtonContent(label: String?, iconSize: Dp = NuvioTokens.Icon.lg) {
-    if (label == null) {
+    Row(
+        modifier = if (label == null) Modifier else Modifier.padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             imageVector = Icons.Rounded.Bedtime,
             contentDescription = stringResource(Res.string.fold_sleep_timer),
             tint = Color.White,
             modifier = Modifier.size(iconSize),
         )
-    } else {
-        Text(
-            text = label,
-            color = Color.White,
-            style = MaterialTheme.nuvioTypeScale.bodyMd.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                color = Color.White,
+                style = MaterialTheme.nuvioTypeScale.bodyMd.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -252,8 +263,10 @@ internal fun HoldAutoPlayForEndOfEpisode(timer: SleepTimer, held: Boolean, hold:
 }
 
 /**
- * Runs [timer] while it is on. In its last 10 s it dims everything below it and fades [volume]; a touch then adds five
- * minutes and undoes both at once. At 0, or for the end of an episode once [autoPlayStarting], it calls [pause], turns
+ * Runs [timer] while it is on. In its last 10 s it dims everything below it (in tabletop, the video pane) and fades
+ * the sound: through
+ * [controller]'s output gain when it has one, otherwise through the system [volume]. A touch then adds five minutes
+ * and undoes both at once. At 0, or for the end of an episode once [autoPlayStarting], it calls [pause], turns
  * itself off and shows a one-line notice. Stops with the composition.
  */
 @Composable
@@ -265,6 +278,7 @@ internal fun SleepTimerHost(
     volume: PlayerGestureController?,
     pause: () -> Unit,
     modifier: Modifier = Modifier,
+    controller: PlayerEngineController? = null,
 ) {
     val currentPositionMs by rememberUpdatedState(positionMs)
     val currentDurationMs by rememberUpdatedState(durationMs)
@@ -273,7 +287,7 @@ internal fun SleepTimerHost(
     var fade by remember { mutableFloatStateOf(1f) }
     val fading by remember { derivedStateOf { fade < 1f } }
     var showNotice by remember { mutableStateOf(false) }
-    val volumeFade = remember(volume) { VolumeFade(volume) }
+    val volumeFade = remember(volume, controller) { VolumeFade(volume, controller) }
     DisposableEffect(volumeFade) { onDispose { volumeFade.restore() } }
 
     LaunchedEffect(timer, timer.choice) {
@@ -304,7 +318,9 @@ internal fun SleepTimerHost(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    // In tabletop only the video pane above the hinge dims, so the controls below do not look disabled.
+    val dimmedPane = LocalFold.current?.let { Modifier.height(it.top) } ?: Modifier
+    Box(modifier.then(dimmedPane).fillMaxSize()) {
         if (fading) {
             Box(
                 Modifier
@@ -342,18 +358,28 @@ internal fun SleepTimerHost(
     }
 }
 
-/** Scales the output volume during the fade, from the level it had when the fade began. */
-private class VolumeFade(private val volume: PlayerGestureController?) {
+/**
+ * Scales the sound during the fade: the player's own output gain when [controller] supports it, which leaves the
+ * system volume alone, otherwise the system [volume] from the level it had when the fade began.
+ */
+private class VolumeFade(private val volume: PlayerGestureController?, controller: PlayerEngineController?) {
+    private val gain = controller?.takeIf { it.supportsOutputGain }
     private var base: Float? = null
 
     fun apply(factor: Float) {
         if (factor >= 1f) return restore()
+        if (gain != null) {
+            gain.setOutputGain(factor)
+            base = 1f
+            return
+        }
         val level = base ?: volume?.currentVolume()?.fraction?.also { base = it } ?: return
         volume?.setVolume(level * factor)
     }
 
     fun restore() {
-        base?.let { volume?.setVolume(it) }
+        val level = base ?: return
+        if (gain != null) gain.setOutputGain(1f) else volume?.setVolume(level)
         base = null
     }
 }

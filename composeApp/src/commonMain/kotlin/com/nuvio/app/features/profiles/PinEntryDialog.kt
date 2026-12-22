@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.DialogSurface
+import com.nuvio.app.core.ui.LocalFold
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -59,6 +61,7 @@ fun PinEntryDialog(
     onDismiss: () -> Unit,
     onVerified: ((String) -> Unit)? = null,
     onForgotPin: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -66,102 +69,125 @@ fun PinEntryDialog(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
 
-    DialogSurface(
-        onDismissRequest = onDismiss,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val header: @Composable () -> Unit = {
+        Text(
+            text = stringResource(Res.string.pin_enter),
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = profileName,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            repeat(4) { index ->
+                PinDot(filled = index < pin.length, hasError = error != null)
+            }
+        }
+
+        AnimatedVisibility(
+            visible = error != null,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
         ) {
             Text(
-                text = stringResource(Res.string.pin_enter),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
+                text = error.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = profileName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                repeat(4) { index ->
-                    PinDot(filled = index < pin.length, hasError = error != null)
-                }
-            }
-
-            AnimatedVisibility(
-                visible = error != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Text(
-                    text = error.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            PinKeypad(
-                onDigit = { digit ->
-                    if (pin.length < 4 && !isVerifying) {
-                        error = null
-                        pin += digit
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (pin.length == 4) {
-                            isVerifying = true
-                            scope.launch {
-                                val result = onVerify(pin)
-                                if (result.unlocked) {
-                                    onVerified?.invoke(pin)
+        }
+    }
+    val keypad: @Composable () -> Unit = {
+        PinKeypad(
+            onDigit = { digit ->
+                if (pin.length < 4 && !isVerifying) {
+                    error = null
+                    pin += digit
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (pin.length == 4) {
+                        isVerifying = true
+                        scope.launch {
+                            val result = onVerify(pin)
+                            if (result.unlocked) {
+                                onVerified?.invoke(pin)
+                            } else {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                error = result.message ?: if (result.retryAfterSeconds > 0) {
+                                    getString(
+                                        Res.string.pin_locked_try_again,
+                                        result.retryAfterSeconds,
+                                    )
                                 } else {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    error = result.message ?: if (result.retryAfterSeconds > 0) {
-                                        getString(
-                                            Res.string.pin_locked_try_again,
-                                            result.retryAfterSeconds,
-                                        )
-                                    } else {
-                                        getString(Res.string.pin_incorrect)
-                                    }
-                                    pin = ""
+                                    getString(Res.string.pin_incorrect)
                                 }
-                                isVerifying = false
+                                pin = ""
                             }
+                            isVerifying = false
                         }
                     }
-                },
-                onBackspace = {
-                    if (pin.isNotEmpty() && !isVerifying) {
-                        pin = pin.dropLast(1)
-                        error = null
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                },
+                }
+            },
+            onBackspace = {
+                if (pin.isNotEmpty() && !isVerifying) {
+                    pin = pin.dropLast(1)
+                    error = null
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+            },
+        )
+    }
+    val forgot: @Composable () -> Unit = {
+        if (onForgotPin != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(Res.string.pin_forgot),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onForgotPin)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
+        }
+    }
 
-            if (onForgotPin != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(Res.string.pin_forgot),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onForgotPin)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+    DialogSurface(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+    ) {
+        // Tabletop leaves the dialog only the pane above the hinge, too short for the keypad under the dots.
+        if (LocalFold.current != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    header()
+                    forgot()
+                }
+                // The keypad's rows fill their width: keep it to the keys, so the header gets the rest.
+                Box(Modifier.width(IntrinsicSize.Min)) { keypad() }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                header()
+                Spacer(modifier = Modifier.height(28.dp))
+                keypad()
+                forgot()
             }
         }
     }

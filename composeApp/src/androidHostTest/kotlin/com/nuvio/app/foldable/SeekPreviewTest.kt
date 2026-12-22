@@ -16,13 +16,18 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
+import com.nuvio.app.core.ui.Fold
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerTimeline
@@ -36,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -135,6 +141,33 @@ class SeekPreviewTest {
     }
 
     @Test
+    fun `in tabletop the frame is large in the top pane and the bubble keeps the time`() {
+        showTimeline(CountingFrames(), fold = Fold(top = 400.dp, bottom = 420.dp))
+
+        compose.onNodeWithContentDescription("Playback position").performTouchInput {
+            down(center)
+            moveBy(Offset(width / 10f, 0f))
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
+
+        val frame = compose.onNodeWithTag(SeekPreviewTag).getBoundsInRoot()
+        assertTrue(frame.width > SeekPreviewFrameWidth, "The tabletop frame is not large: ${frame.width}")
+        compose.onNodeWithText(":", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Playback position").performTouchInput { up() }
+    }
+
+    @Test
+    fun `the large frame is centred in the top pane, clear of the hinge`() {
+        val frame = IntSize(640, 360)
+        val window = IntSize(900, 840)
+        val position = TopPaneFramePosition(hingeTopPx = 400)
+            .calculatePosition(IntRect(0, 600, 900, 648), window, LayoutDirection.Ltr, frame)
+
+        assertEquals(IntOffset(130, 20), position)
+    }
+
+    @Test
     fun `the retriever opens on the first frame and is released on close`() = runBlocking {
         var opened = 0
         var released = 0
@@ -160,6 +193,27 @@ class SeekPreviewTest {
     }
 
     @Test
+    fun `two positions in one bucket fetch one frame at the position received`() = runBlocking {
+        val fetchedUs = mutableListOf<Long>()
+        val frames = RetrieverSeekPreviewFrames(widthPx = 160, heightPx = 90) {
+            object : MediaMetadataRetriever() {
+                override fun getScaledFrameAtTime(timeUs: Long, option: Int, dstWidth: Int, dstHeight: Int): Bitmap {
+                    fetchedUs += timeUs
+                    return Bitmap.createBitmap(dstWidth, dstHeight, Bitmap.Config.ARGB_8888)
+                }
+            }
+        }
+
+        val first = frames.frameAt(seekPreviewBucketMs(61_000L, TWO_HOURS))
+        val second = frames.frameAt(seekPreviewBucketMs(65_000L, TWO_HOURS))
+
+        assertEquals(listOf(60_000_000L), fetchedUs)
+        assertSame(first, second)
+        frames.frameAt(61_000L)
+        assertEquals(61_000_000L, fetchedUs.last(), "The provider must not re-bucket the position it is given")
+    }
+
+    @Test
     fun `a source that cannot be opened gives no frames and is not retried`() = runBlocking {
         var opened = 0
         val frames = RetrieverSeekPreviewFrames(widthPx = 160, heightPx = 90) {
@@ -172,11 +226,11 @@ class SeekPreviewTest {
         assertEquals(1, opened)
     }
 
-    private fun showTimeline(frames: SeekPreviewFrames?) {
+    private fun showTimeline(frames: SeekPreviewFrames?, fold: Fold? = null) {
         compose.setContent {
             var positionMs by remember { mutableLongStateOf(0L) }
             NuvioTheme {
-                CompositionLocalProvider(LocalSeekPreviewFrames provides frames) {
+                CompositionLocalProvider(LocalSeekPreviewFrames provides frames, LocalFold provides fold) {
                     PlayerTimeline(
                         snapshot = PlayerPlaybackSnapshot(isLoading = false, durationMs = TEN_MINUTES),
                         displayedPositionMs = positionMs,
