@@ -404,24 +404,25 @@ index 0000000..ad306c4
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt
 new file mode 100644
-index 0000000..e7056d3
+index 0000000..57a8cc0
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,106 @@
 +package com.nuvio.app.core.ui.glass
 +
 +import com.nuvio.app.foldable.glass.FoldGlassTokens
 +import kotlin.math.pow
 +import kotlin.test.Test
++import kotlin.test.assertEquals
 +import kotlin.test.assertNotNull
 +import kotlin.test.assertTrue
 +
 +/**
 + * The dock's Liquid tier on API 33+ is Alpha's [GlassBarShader], which no host test can draw (rereview m1). This
 + * evaluates the shader's flat body (no bevel, no pressed lens: where idle labels sit) with the constants read from its
-+ * real source, and holds the idle ink (white α SecondaryContentAlpha) to plan §2.4's floors: 4.5:1 for labels over any
-+ * neutral backdrop (white is the plan's worst case), 3:1 for icons over saturated ones. Fully saturated magenta and red
-+ * leave labels at about 4.3 and 4.6:1 (the 1.16 saturation boost lights the glass); see r018 hand-off.
++ * real source, and holds the idle ink (white α SecondaryContentAlpha) to plan §2.4's 4.5:1 label floor over every
++ * backdrop: neutral greys, the saturated primaries and secondaries, and a sweep of the RGB cube. Without the shader's
++ * chroma tint, fully saturated magenta leaves labels at 4.25:1 (r018 m4), which the control case below proves.
 + */
 +class GlassBarLensContrastTest {
 +    private fun number(pattern: String): List<Double> {
@@ -434,6 +435,7 @@ index 0000000..e7056d3
 +    private val saturation = number("""mix\(tint, mix\(half3\(luminance\), scene, ($N)\), strength\)""").single()
 +    private val transmission = number("""float transmission = mix\(($N), ($N), smoothstep\(($N), ($N), luminance\)\);""")
 +    private val clearBase = number("""mix\(half3\(($N)\), scene, transmission \+""").single()
++    private val chromaTint = number("""strength \*= 1\.0 - ($N) \* smoothstep\(($N), ($N), chroma\);""")
 +
 +    private fun smoothstep(edge0: Double, edge1: Double, x: Double): Double {
 +        val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0.0, 1.0)
@@ -445,13 +447,15 @@ index 0000000..e7056d3
 +    private fun lum(rgb: List<Double>) = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
 +
 +    /** The body colour, as the shader's sRGB maths gives it before coverage. */
-+    private fun glass(scene: List<Double>, clearRim: Boolean): List<Double> {
++    private fun glass(scene: List<Double>, clearRim: Boolean, chromaTint: List<Double> = this.chromaTint): List<Double> {
 +        val luminance = lum(scene)
 +        return if (clearRim) {
 +            val t = mix(transmission[0], transmission[1], smoothstep(transmission[2], transmission[3], luminance))
 +            scene.map { mix(clearBase, it, t).coerceIn(0.0, 1.0) }
 +        } else {
-+            val s = mix(strength[0], strength[1], smoothstep(strength[2], strength[3], luminance))
++            val chroma = scene.max() - scene.min()
++            val s = mix(strength[0], strength[1], smoothstep(strength[2], strength[3], luminance)) *
++                (1 - chromaTint[0] * smoothstep(chromaTint[1], chromaTint[2], chroma))
 +            scene.mapIndexed { i, c -> mix(tint[i], mix(luminance, c, saturation), s).coerceIn(0.0, 1.0) }
 +        }
 +    }
@@ -464,31 +468,40 @@ index 0000000..e7056d3
 +    }
 +
 +    private val neutral = (0..20).map { step -> List(3) { step / 20.0 } }
-+    private val saturated = listOf(
-+        listOf(1.0, 1.0, 0.0), listOf(0.0, 1.0, 1.0), listOf(0.0, 1.0, 0.0), listOf(1.0, 0.0, 1.0), listOf(1.0, 0.0, 0.0),
-+        listOf(0.0, 0.0, 1.0),
++    private val named = mapOf(
++        "magenta" to listOf(1.0, 0.0, 1.0), "red" to listOf(1.0, 0.0, 0.0), "blue" to listOf(0.0, 0.0, 1.0),
++        "yellow" to listOf(1.0, 1.0, 0.0), "white" to listOf(1.0, 1.0, 1.0), "black" to listOf(0.0, 0.0, 0.0),
++        "cyan" to listOf(0.0, 1.0, 1.0), "green" to listOf(0.0, 1.0, 0.0),
 +    )
++    private val cube = (0..10).flatMap { r -> (0..10).flatMap { g -> (0..10).map { b -> listOf(r, g, b).map { it / 10.0 } } } }
 +
-+    private fun worstIdleInk(backdrops: List<List<Double>>, clearRim: Boolean): Double {
-+        val alpha = FoldGlassTokens.SecondaryContentAlpha.toDouble()
-+        return backdrops.minOf { scene ->
-+            val body = glass(scene, clearRim)
-+            contrast(body.map { mix(it, 1.0, alpha) }, body)
++    private fun idleInk(scene: List<Double>, clearRim: Boolean, chromaTint: List<Double> = this.chromaTint): Double {
++        val body = glass(scene, clearRim, chromaTint)
++        return contrast(body.map { mix(it, 1.0, FoldGlassTokens.SecondaryContentAlpha.toDouble()) }, body)
++    }
++
++    private fun assertLabelFloor(clearRim: Boolean) {
++        named.forEach { (name, scene) ->
++            val ratio = idleInk(scene, clearRim)
++            assertTrue(ratio >= 4.5, "idle labels over $name (clearRim=$clearRim): ${"%.2f".format(ratio)}:1")
 +        }
-+    }
-+
-+    private fun assertFloors(clearRim: Boolean) {
-+        val labels = worstIdleInk(neutral, clearRim)
-+        assertTrue(labels >= 4.5, "idle labels on GlassBarShader (clearRim=$clearRim): ${"%.2f".format(labels)}:1")
-+        val icons = worstIdleInk(neutral + saturated, clearRim)
-+        assertTrue(icons >= 3.0, "idle icons on GlassBarShader (clearRim=$clearRim): ${"%.2f".format(icons)}:1")
++        val worst = (neutral + cube).minBy { idleInk(it, clearRim) }
++        val ratio = idleInk(worst, clearRim)
++        assertTrue(ratio >= 4.5, "idle labels over $worst (clearRim=$clearRim): ${"%.2f".format(ratio)}:1")
 +    }
 +
 +    @Test
-+    fun `idle ink on the API 33+ dock lens meets the label and icon floors`() = assertFloors(clearRim = false)
++    fun `idle labels on the API 33+ dock lens hold 4_5 to 1 over any backdrop`() = assertLabelFloor(clearRim = false)
 +
 +    @Test
-+    fun `idle ink on the clear-rim dock lens meets the label and icon floors`() = assertFloors(clearRim = true)
++    fun `idle labels on the clear-rim dock lens hold 4_5 to 1 over any backdrop`() = assertLabelFloor(clearRim = true)
++
++    @Test
++    fun `the chroma tint only darkens saturated glass and lifts magenta over the floor`() {
++        val untinted = listOf(0.0, 0.5, 1.0)
++        assertTrue(idleInk(named.getValue("magenta"), clearRim = false, untinted) < 4.5, "without the tint magenta fails")
++        neutral.forEach { grey -> assertEquals(glass(grey, false, untinted), glass(grey, false)) }
++    }
 +
 +    @Test
 +    fun `the old textMuted idle colour fails on the lens, so the check can fail`() {
@@ -1574,6 +1587,63 @@ index 0000000..7c37779
 +        const val SETTLE_MS = 3_000L
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/AddonSubtitleParseTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/AddonSubtitleParseTest.kt
+new file mode 100644
+index 0000000..6c534bb
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/AddonSubtitleParseTest.kt
+@@ -0,0 +1,51 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import kotlinx.coroutines.runBlocking
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/**
++ * [parseAddonSubtitles] at parse time, beyond its url filter (FoldSubtitleFileTest): ids, languages, labels and the
++ * entries it skips, as SubtitleRepository, SubtitleForwarder and DownloadSubtitles receive them.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class AddonSubtitleParseTest {
++    private val request = SubtitleAddonRequest(url = "https://subs.example/subtitles", addonId = "subs", addonName = "Subs")
++
++    private fun parse(response: String) = runBlocking { parseAddonSubtitles(response, request) }
++
++    @Test
++    fun `entries keep their own id or get the add-on's, and name their source`() {
++        val parsed = parse(
++            """{"subtitles":[
++                {"url":"https://subs.example/1.srt","lang":"en"},
++                {"id":"os-42","url":" https://subs.example/2.srt ","language":"fr","label":"French (SDH)"},
++                {"id":"en","url":"https://subs.example/3.srt","lang":"en"}
++            ]}""",
++        )
++
++        assertEquals(listOf("subs_0", "os-42", "en"), parsed.map { it.id })
++        assertEquals(listOf("https://subs.example/1.srt", "https://subs.example/2.srt", "https://subs.example/3.srt"), parsed.map { it.url })
++        assertEquals(listOf("en", "fr", "en"), parsed.map { it.language })
++        assertTrue(parsed.all { it.addonName == "Subs" && it.display.endsWith("(Subs)") }, parsed.joinToString { it.display })
++        assertEquals("os-42", parsed[1].label, "an id unlike the language is shown as the label")
++        assertEquals("French (SDH)", parsed[1].title)
++        assertNull(parsed[2].label, "an id that only repeats the language is not")
++    }
++
++    @Test
++    fun `entries without a url or that are not objects are skipped, and a missing list is empty`() {
++        val parsed = parse("""{"subtitles":["https://subs.example/x.srt",{"lang":"en"},{"url":"  "},{"url":"https://subs.example/ok.srt"}]}""")
++
++        assertEquals(listOf("https://subs.example/ok.srt"), parsed.map { it.url })
++        assertEquals("subs_3", parsed.single().id, "ids count every entry, skipped ones too")
++        assertEquals(emptyList(), parse("""{"streams":[]}"""))
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/BookPosturePlayerControlsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/BookPosturePlayerControlsTest.kt
 new file mode 100644
 index 0000000..a8d5459
@@ -2461,10 +2531,10 @@ index 0000000..b164786
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt
 new file mode 100644
-index 0000000..66bdde0
+index 0000000..8958600
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt
-@@ -0,0 +1,331 @@
+@@ -0,0 +1,352 @@
 +package com.nuvio.app.features.player
 +
 +import android.app.Application
@@ -2472,7 +2542,6 @@ index 0000000..66bdde0
 +import androidx.compose.ui.test.junit4.createComposeRule
 +import androidx.compose.ui.test.onNodeWithText
 +import androidx.compose.ui.test.performClick
-+import androidx.compose.ui.test.performScrollTo
 +import com.nuvio.app.core.ui.NuvioTheme
 +import com.nuvio.app.features.autosync.AutoSyncPlayerController
 +import com.nuvio.app.features.details.MetaVideo
@@ -2597,6 +2666,28 @@ index 0000000..66bdde0
 +
 +        runtime.openSubtitleFile(subtitleFromFile(url, "Movie.srt"))
 +        assertEquals(1, runtime.subtitleFiles.size, "opening the same file again does not list it twice")
++    }
++
++    @Test
++    fun `re-selecting an opened file from the list plays it again and leaves the saved add-on preference alone`() {
++        val controller = RecordingController()
++        val addon = AddonSubtitle(id = "a1", url = "https://subs.example/en.srt", language = "en", display = "English", addonName = "Subs")
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = controller
++            addonSubtitles = listOf(addon)
++        }
++        val url = Uri.fromFile(File(picked, "Movie.srt")).toString()
++        runtime.openSubtitleFile(subtitleFromFile(url, "Movie.srt"))
++
++        runtime.selectAddonSubtitle(addon)
++        assertEquals(addon.url, PlayerTrackPreferenceStorage.load(MetaId)?.addonSubtitleUrl, "an add-on pick is saved")
++
++        runtime.selectAddonSubtitle(runtime.visibleAddonSubtitles.first { it.url == url })
++
++        assertEquals(listOf(url, addon.url, url), controller.subtitleUris)
++        assertTrue(runtime.isFromFile(runtime.selectedAddonSubtitle))
++        assertEquals(addon.url, PlayerTrackPreferenceStorage.load(MetaId)?.addonSubtitleUrl, "the file is never saved over it")
 +    }
 +
 +    @Test
@@ -2788,7 +2879,7 @@ index 0000000..66bdde0
 +        }
 +
 +        compose.onNodeWithText("From file: Movie.srt").assertExists()
-+        compose.onNodeWithText("Open file…").performScrollTo().performClick()
++        compose.onNodeWithText("Open file…").performClick() // in the rail title: no scroll needed
 +        assertEquals(1, opened)
 +    }
 +
@@ -3737,10 +3828,10 @@ index 0000000..fe12d06
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt
 new file mode 100644
-index 0000000..8b647a3
+index 0000000..c3e0039
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt
-@@ -0,0 +1,574 @@
+@@ -0,0 +1,637 @@
 +package com.nuvio.app.features.player
 +
 +import android.app.Application
@@ -3919,6 +4010,43 @@ index 0000000..8b647a3
 +    fun `upright cover caps a long Languages list so the Subtitles rail shows below it, None whole at the top`() {
 +        show(orientation = null) { FixtureSubtitleModal(LongSubtitleTracks) }
 +        assertLongLanguageListLeavesRoom(Rect(0f, 0f, 360f, 800f))
++    }
++
++    @Test
++    @Config(qualifiers = "w640dp-h360dp-mdpi")
++    fun `phone landscape shows Open file whole and unfaded before any scroll, even under 14 languages`() {
++        show(orientation = null) { FixtureSubtitleModal(LongSubtitleTracks) }
++        assertOpenFileInViewAndCrisp(Rect(0f, 0f, 640f, 360f))
++    }
++
++    @Test
++    @Config(qualifiers = "w640dp-h360dp-mdpi")
++    fun `Open file takes a 48 dp touch target without growing the Languages title line`() {
++        show(orientation = null) { FixtureSubtitleModal() }
++        val target = compose.onNode(hasClickAction() and hasText("Open file…")).fetchSemanticsNode()
++        val label = compose.onNodeWithText("Open file…", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
++        assertTrue(target.size.height >= 48 && target.size.width >= 48, "the Open file target is ${target.size}")
++        val touch = target.touchBoundsInRoot
++        assertTrue(touch.height >= 48f && touch.width >= 48f, "the Open file touch bounds are $touch")
++        assertTrue(touch.contains(label.topLeft) && touch.contains(label.bottomRight - Offset(1f, 1f)), "$label is outside $touch")
++        assertTrue(touch.top >= 0f, "the touch target $touch reaches above the window")
++
++        val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
++        val subtitles = compose.onAllNodesWithText("Subtitles", useUnmergedTree = true)[1].fetchSemanticsNode().boundsInRoot
++        assertEquals(languages.top, subtitles.top, "the rail titles stay level")
++        val languageList = compose.onAllNodes(hasScrollToIndexAction(), useUnmergedTree = true).fetchSemanticsNodes()
++            .map { it.boundsInRoot }
++            .filter { it.left <= languages.left + 1f && it.right > languages.left && it.top >= languages.bottom }
++            .minBy { it.top }
++        val titleLine = languageList.top - 8f - languages.top // the rail's 8 dp spacing sits below the title line
++        assertTrue(titleLine < 40f, "the Languages title line grew to $titleLine dp (the pill is ~28 dp tall)")
++    }
++
++    @Test
++    @Config(qualifiers = "w412dp-h916dp-mdpi")
++    fun `flip tabletop shows Open file whole and unfaded before any scroll, even under 14 languages`() {
++        show(Orientation.HORIZONTAL) { FixtureSubtitleModal(LongSubtitleTracks) }
++        assertOpenFileInViewAndCrisp(Rect(0f, 468f, 412f, 916f))
 +    }
 +
 +    @Test
@@ -4178,6 +4306,23 @@ index 0000000..8b647a3
 +        assertWhole(font.fetchSemanticsNode(), pane)
 +    }
 +
++    /**
++     * r018 m2: "Open file…" is whole in [pane] at scroll 0 and drawn at full ink, not under a list's end fade (which
++     * left it at 3.2:1 on flip tabletop): its brightest stroke stands ≥ 7:1 off the panel behind it.
++     */
++    private fun assertOpenFileInViewAndCrisp(pane: Rect) {
++        val label = compose.onNodeWithText("Open file…", useUnmergedTree = true).fetchSemanticsNode()
++        assertWhole(label, pane)
++        val pixels = compose.onRoot().captureToImage().toPixelMap()
++        val box = label.boundsInRoot
++        val region = buildList {
++            for (x in box.left.toInt() until box.right.toInt()) for (y in box.top.toInt() until box.bottom.toInt()) add(pixels[x, y])
++        }
++        val panel = region.groupingBy { it }.eachCount().maxBy { it.value }.key
++        val ink = region.maxOf { contrast(it, panel) }
++        assertTrue(ink >= 7.0, "Open file… ink is ${"%.2f".format(ink)}:1 against $panel")
++    }
++
 +    /** [node] lies in [pane] and is drawn whole: its bounds clipped by every scroll viewport equal its full size. */
 +    private fun assertWhole(node: SemanticsNode, pane: Rect) {
 +        val clipped = node.boundsInRoot
@@ -4250,6 +4395,15 @@ index 0000000..8b647a3
 +    }
 +
 +    private companion object {
++        fun contrast(a: Color, b: Color): Double {
++            fun luminance(c: Color): Double {
++                fun linear(v: Float): Double = if (v <= 0.03928f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
++                return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
++            }
++            val (lighter, darker) = listOf(luminance(a), luminance(b)).sortedDescending()
++            return (lighter + 0.05) / (darker + 0.05)
++        }
++
 +        const val MODAL = "modal"
 +        const val LARGER = "Larger subtitles"
 +        const val SMALLER = "Smaller subtitles"
@@ -5213,6 +5367,96 @@ index 0000000..c57da6d
 +        const val SAMPLE = "Below the hinge"
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileCreationTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileCreationTest.kt
+index f847621..dda3574 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileCreationTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileCreationTest.kt
+@@ -1,6 +1,7 @@
+ package com.nuvio.app.features.profiles
+ 
+ import android.app.Application
++import android.content.Context
+ import androidx.startup.AppInitializer
+ import com.nuvio.app.core.auth.AuthRepository
+ import com.nuvio.app.core.auth.AuthState
+@@ -11,6 +12,7 @@ import com.nuvio.app.core.network.ServerConfiguration
+ import com.nuvio.app.core.network.ServerConfigurationRepository
+ import com.nuvio.app.core.network.ServerConfigurationStorage
+ import com.nuvio.app.core.network.SupabaseProvider
++import com.nuvio.app.features.player.PlayerSettingsStorage
+ import com.russhwolf.settings.SettingsInitializer
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.runBlocking
+@@ -112,6 +114,50 @@ class ProfileCreationTest {
+         assertEquals(listOf(PrimaryProfile), account.profiles)
+     }
+ 
++    @Test
++    fun aProfileDeletedOnAnotherDeviceLosesItsMomentsOnTheNextPull() {
++        val second = PrimaryProfile.copy(profileIndex = 2, name = "Second viewer")
++        withTestAccount(listOf(PrimaryProfile, second)) { account ->
++            val context = RuntimeEnvironment.getApplication()
++            PlayerSettingsStorage.initialize(context)
++            val settings = context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE)
++            settings.edit().putString("fold_moments_1", Moments).putString("fold_moments_2", Moments).commit()
++            account.rejectProfileReads = false
++            ProfileRepository.pullProfiles()
++            assertEquals(Moments, settings.getString("fold_moments_2", null), "a listed profile keeps its moments")
++
++            account.removeProfile(2)
++            ProfileRepository.pullProfiles()
++
++            assertEquals(null, settings.getString("fold_moments_2", null), "the deleted profile's moments are pruned")
++            assertEquals(Moments, settings.getString("fold_moments_1", null))
++        }
++    }
++
++    @Test
++    fun anEmptyOrFailedPullKeepsEveryProfilesMoments() {
++        val second = PrimaryProfile.copy(profileIndex = 2, name = "Second viewer")
++        withTestAccount(listOf(PrimaryProfile, second)) { account ->
++            val context = RuntimeEnvironment.getApplication()
++            PlayerSettingsStorage.initialize(context)
++            val settings = context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE)
++            val slots = 1..MAX_PROFILES
++            settings.edit().apply { slots.forEach { putString("fold_moments_$it", Moments) } }.commit()
++
++            ProfileRepository.pullProfiles()
++            slots.forEach { assertEquals(Moments, settings.getString("fold_moments_$it", null), "a failed pull keeps slot $it") }
++
++            account.rejectProfileReads = false
++            account.removeProfile(2)
++            account.removeProfile(1)
++            assertTrue(account.profiles.isEmpty())
++            ProfileRepository.pullProfiles()
++
++            slots.forEach { assertEquals(Moments, settings.getString("fold_moments_$it", null), "an empty pull keeps slot $it") }
++            settings.edit().apply { slots.forEach { remove("fold_moments_$it") } }.commit()
++        }
++    }
++
+     private fun withTestAccount(
+         initialProfiles: List<NuvioProfile> = listOf(PrimaryProfile),
+         test: suspend (TestAccount) -> Unit,
+@@ -165,6 +211,10 @@ class ProfileCreationTest {
+             profiles = profiles + profile
+         }
+ 
++        fun removeProfile(profileIndex: Int) {
++            profiles = profiles.filterNot { it.profileIndex == profileIndex }
++        }
++
+         override fun dispatch(request: RecordedRequest): MockResponse {
+             val path = request.requestUrl?.encodedPath
+             if (path == "/auth/v1/token") {
+@@ -203,6 +253,7 @@ class ProfileCreationTest {
+     }
+ 
+     private companion object {
++        const val Moments = """{"tt1":[1000]}"""
+         const val TestUserId = "00000000-0000-4000-8000-000000000015"
+         const val UserJson = """{"id":"$TestUserId","aud":"authenticated","email":"profiles@example.test","created_at":"2026-01-01T00:00:00Z"}"""
+         val PrimaryProfile = NuvioProfile(
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileEditGuestTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileEditGuestTest.kt
 new file mode 100644
 index 0000000..630c8a0
@@ -5650,6 +5894,165 @@ index 0000000..fe70cda
 +        const val PIN_TITLE = "Enter PIN"
 +        val HingeStart = 410.dp
 +        val HingeEnd = 430.dp
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileTabIconContrastTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileTabIconContrastTest.kt
+new file mode 100644
+index 0000000..74721d9
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileTabIconContrastTest.kt
+@@ -0,0 +1,153 @@
++package com.nuvio.app.features.profiles
++
++import android.app.Application
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.Home
++import androidx.compose.material.icons.filled.Search
++import androidx.compose.material.icons.filled.Star
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.toPixelMap
++import androidx.compose.ui.layout.boundsInRoot
++import androidx.compose.ui.layout.onGloballyPositioned
++import androidx.compose.ui.test.captureToImage
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onRoot
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.core.ui.FloatingNavigationBar
++import com.nuvio.app.core.ui.FloatingNavigationItem
++import com.nuvio.app.core.ui.NuvioTheme
++import com.nuvio.app.features.player.PlayerSettingsStorage
++import com.nuvio.app.foldable.FoldNavigationRail
++import com.nuvio.app.foldable.glass.FoldGlassPreference
++import com.nuvio.app.foldable.glass.FoldGlassSettings
++import com.nuvio.app.foldable.glass.FoldGlassShaderCache
++import dev.chrisbanes.haze.HazeState
++import dev.chrisbanes.haze.hazeSource
++import dev.chrisbanes.haze.rememberHazeState
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import kotlin.math.pow
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertTrue
++
++/**
++ * r018 m1: with no active profile the Profile tab drew [ActiveProfileMiniAvatar]'s Person icon in the ambient black
++ * (1.2–1.9:1 on dark glass). In the dock and the rail it must take the other tab icons' colours and clear the 3:1
++ * non-text floor: idle over a dark poster and over white, selected over the dark poster. (Over pure white the rail's
++ * lit selection pill leaves every selected tab icon, Home's too, just under 3:1; that is the pill's, not this icon's.)
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [32], application = Application::class, qualifiers = "w400dp-h400dp-xxhdpi")
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++class ProfileTabIconContrastTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    private var icon = Rect.Zero
++
++    @BeforeTest
++    fun initialize() {
++        PlayerSettingsStorage.initialize(RuntimeEnvironment.getApplication())
++        FoldGlassSettings.setPreference(FoldGlassPreference.Liquid)
++        FoldGlassShaderCache.resetForTest()
++    }
++
++    @Test
++    fun idleProfileIconInTheDockClearsTheFloor() = assertIconContrast(selected = false, Dock)
++
++    @Test
++    fun selectedProfileIconInTheDockClearsTheFloor() = assertIconContrast(selected = true, Dock, listOf(DarkPoster))
++
++    @Test
++    fun idleProfileIconInTheRailClearsTheFloor() = assertIconContrast(selected = false, Rail)
++
++    @Test
++    fun selectedProfileIconInTheRailClearsTheFloor() = assertIconContrast(selected = true, Rail, listOf(DarkPoster))
++
++    private fun assertIconContrast(
++        selected: Boolean,
++        bar: @Composable (List<FloatingNavigationItem>, HazeState) -> Unit,
++        backdrops: List<Color> = listOf(DarkPoster, Color.White),
++    ) {
++        var backdrop by mutableStateOf(backdrops.first())
++        compose.setContent {
++            NuvioTheme(darkTheme = true) {
++                val haze = rememberHazeState()
++                Box(Modifier.fillMaxSize()) {
++                    Box(Modifier.fillMaxSize().hazeSource(haze).background(backdrop))
++                    bar(tabs(selected), haze)
++                }
++            }
++        }
++        backdrops.forEach { color ->
++            backdrop = color
++            compose.waitForIdle()
++            val pixels = compose.onRoot().captureToImage().toPixelMap()
++            val glyph = buildList {
++                for (x in icon.left.toInt() until icon.right.toInt()) for (y in icon.top.toInt() until icon.bottom.toInt()) add(pixels[x, y])
++            }
++            assertTrue(glyph.isNotEmpty(), "the profile icon was not laid out")
++            // The glass is the commonest colour of the icon's row, widened to each side (a 28 dp glyph fills its own box);
++            // the stroke core is the glyph pixel that stands out most from it.
++            val side = icon.width.toInt()
++            val row = buildList {
++                for (x in icon.left.toInt() - side until icon.right.toInt() + side) for (y in icon.top.toInt() until icon.bottom.toInt()) add(pixels[x, y])
++            }
++            val glass = row.groupingBy { it }.eachCount().maxBy { it.value }.key
++            val ratio = glyph.maxOf { contrast(it, glass) }
++            assertTrue(ratio >= ICON_FLOOR, "selected=$selected over $color: profile icon ${"%.2f".format(ratio)}:1 against $glass")
++        }
++    }
++
++    private fun tabs(profileSelected: Boolean) = listOf(
++        FloatingNavigationItem("Home", selected = !profileSelected, onClick = {}, icon = Icons.Filled.Home),
++        FloatingNavigationItem("Search", selected = false, onClick = {}, icon = Icons.Filled.Search),
++        FloatingNavigationItem("Library", selected = false, onClick = {}, icon = Icons.Filled.Star),
++        FloatingNavigationItem("Profile", selected = profileSelected, onClick = {}, content = {
++            Box(Modifier.onGloballyPositioned { icon = it.boundsInRoot() }) {
++                ActiveProfileMiniAvatar(profile = null, avatars = emptyList(), selected = profileSelected, size = 28)
++            }
++        }),
++    )
++
++    private companion object {
++        const val ICON_FLOOR = 3.0
++        val DarkPoster = Color(0xFF1F3A24) // the dark green posters behind r018's library-grid dock
++
++        val Dock: @Composable (List<FloatingNavigationItem>, HazeState) -> Unit = { items, haze ->
++            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
++                FloatingNavigationBar(items = items, hazeState = haze, contentPadding = PaddingValues(bottom = 16.dp))
++            }
++        }
++        val Rail: @Composable (List<FloatingNavigationItem>, HazeState) -> Unit = { items, haze ->
++            FoldNavigationRail(items = items, classic = false, glowEnabled = true, hazeState = haze)
++        }
++
++        fun contrast(a: Color, b: Color): Double {
++            val (lighter, darker) = listOf(luminance(a), luminance(b)).sortedDescending()
++            return (lighter + 0.05) / (darker + 0.05)
++        }
++
++        fun luminance(color: Color): Double {
++            fun linear(channel: Float): Double =
++                if (channel <= 0.03928f) channel / 12.92 else ((channel + 0.055) / 1.055).pow(2.4)
++            return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
++        }
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/search/SearchFoldFocusTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/search/SearchFoldFocusTest.kt
@@ -11834,10 +12237,10 @@ index 0000000..8d46c55
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassTokensTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassTokensTest.kt
 new file mode 100644
-index 0000000..e807484
+index 0000000..f30a1bc
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassTokensTest.kt
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,92 @@
 +package com.nuvio.app.foldable.glass
 +
 +import androidx.compose.ui.graphics.Color
@@ -11873,6 +12276,15 @@ index 0000000..e807484
 +    }
 +
 +    @Test
++    fun secondaryTextOnFrostedBarTextHoldsTheTextFloorOverSaturatedBackdrops() {
++        val secondary = Color.White.copy(alpha = FoldGlassTokens.SecondaryContentAlpha)
++        listOf(Color.Magenta, Color.Red, Color.Blue, Color.Yellow, Color.White, Color.Black, Color.Cyan, Color.Green).forEach {
++            val ratio = contrastOver(FoldGlassTokens.BarText, secondary, backdrop = it)
++            assertTrue(ratio >= TEXT_FLOOR, "secondary text over $it: ${"%.2f".format(ratio)}:1")
++        }
++    }
++
++    @Test
 +    fun theFormulaReproducesThePlansTable() {
 +        // Plan §2.4: α 0.55 → 3.84, 0.70 → 6.28 for white text; 0.70 → 4.72 for white α 0.80 text.
 +        assertEquals(3.84, contrastOverWhite(FoldGlassTokens.BarIcons, Color.White), 0.01)
@@ -11898,9 +12310,11 @@ index 0000000..e807484
 +        const val TEXT_FLOOR = 4.5
 +        const val ICON_FLOOR = 3.0
 +
-+        /** sRGB blend of the glass tint over white, then [ink] over that; WCAG contrast of ink against glass. */
-+        fun contrastOverWhite(style: FoldGlassStyle, ink: Color): Double {
-+            val glass = blend(style.tint, Color.White, style.tintAlpha)
++        fun contrastOverWhite(style: FoldGlassStyle, ink: Color): Double = contrastOver(style, ink, Color.White)
++
++        /** sRGB blend of the glass tint over [backdrop], then [ink] over that; WCAG contrast of ink against glass. */
++        fun contrastOver(style: FoldGlassStyle, ink: Color, backdrop: Color): Double {
++            val glass = blend(style.tint, backdrop, style.tintAlpha)
 +            val text = blend(ink.copy(alpha = 1f), glass, ink.alpha)
 +            val (lighter, darker) = listOf(luminance(text), luminance(glass)).sortedDescending()
 +            return (lighter + 0.05) / (darker + 0.05)
@@ -12455,10 +12869,10 @@ index 0000000..42cea30
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFirstRunMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFirstRunMatrixTest.kt
 new file mode 100644
-index 0000000..1b254a3
+index 0000000..fdd2cf8
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFirstRunMatrixTest.kt
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,250 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -12473,6 +12887,7 @@ index 0000000..1b254a3
 +import com.nuvio.app.core.auth.AuthRepository
 +import com.nuvio.app.core.network.NetworkStatusRepository
 +import com.nuvio.app.core.network.SupabaseProvider
++import com.nuvio.app.features.auth.ServerConnectionController
 +import com.nuvio.app.features.library.LibraryRepository
 +import com.nuvio.app.features.profiles.ProfileRepository
 +import org.junit.Assume.assumeTrue
@@ -12521,7 +12936,16 @@ index 0000000..1b254a3
 +            tapText(CONNECT)
 +            capture("auth-connect")
 +            compose.onNode(hasSetTextAction()).performClick().performTextInput(OFFICIAL_SERVER)
-+            tapText(CHECK_SERVER)
++            scrollTo(CHECK_SERVER)
++            compose.onAllNodes(showsText(CHECK_SERVER))[0].performClick()
++            // The check runs on a background thread. Ending it before the next frame keeps the field from being drawn
++            // disabled mid-check, so it keeps its focus ring in every run (r018 m5).
++            val deadline = System.currentTimeMillis() + 10_000
++            while (ServerConnectionController.state.value.run { isDiscovering || failure == null && discoveredServer == null }) {
++                check(System.currentTimeMillis() < deadline) { "the server check did not end on $device" }
++                Thread.sleep(10)
++            }
++            advance(1_000)
 +            capture("auth-connect-official")
 +            assertTrue(hasText(OFFICIAL_SERVER_ERROR), "entering $OFFICIAL_SERVER does not explain itself")
 +        }
@@ -13050,10 +13474,10 @@ index 0000000..a77b812
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
 new file mode 100644
-index 0000000..773670b
+index 0000000..480d27e
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
-@@ -0,0 +1,1373 @@
+@@ -0,0 +1,1439 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -13136,21 +13560,25 @@ index 0000000..773670b
 +import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 +import com.nuvio.app.AppEnvironment
 +import com.nuvio.app.LaunchScreen
++import com.nuvio.app.LocalLaunchAnimationLoading
 +import com.nuvio.app.core.ui.LocalFold
 +import com.nuvio.app.core.ui.nuvio
 +import com.nuvio.app.features.details.MetaDetails
 +import com.nuvio.app.features.details.MetaVideo
 +import com.nuvio.app.features.library.LibraryLayoutMode
++import com.nuvio.app.features.player.AddonSubtitle
 +import com.nuvio.app.features.player.AudioTrack
 +import com.nuvio.app.features.player.AudioTrackModal
 +import com.nuvio.app.features.player.BookPostureSplit
 +import com.nuvio.app.features.player.EpisodeStreamsPanelState
++import com.nuvio.app.features.player.FoldMomentsStore
 +import com.nuvio.app.features.player.PlayerEpisodesPanelBody
 +import com.nuvio.app.features.player.PlayerMovieDetails
 +import com.nuvio.app.features.player.PlayerControlsShell
 +import com.nuvio.app.features.player.PlayerLayoutMetrics
 +import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 +import com.nuvio.app.features.player.PlayerResizeMode
++import com.nuvio.app.features.player.PlayerSettingsStorage
 +import com.nuvio.app.features.player.SleepTimer
 +import com.nuvio.app.features.player.SleepTimerChoice
 +import com.nuvio.app.features.player.SleepTimerHost
@@ -13161,6 +13589,9 @@ index 0000000..773670b
 +import com.nuvio.app.features.player.SubtitleTrack
 +import com.nuvio.app.features.player.TabletopPostureSplit
 +import com.nuvio.app.features.player.bookPostureOrNull
++import com.nuvio.app.features.player.foldMomentsKey
++import com.nuvio.app.features.player.selectionKey
++import com.nuvio.app.features.player.subtitleFromFile
 +import com.nuvio.app.features.player.sleepTimerLabel
 +import com.nuvio.app.features.profiles.PROFILE_COLORS
 +import com.nuvio.app.features.profiles.PinEntryDialog
@@ -13207,7 +13638,11 @@ index 0000000..773670b
 +
 +    @Test
 +    fun launch() = onDevice {
-+        show { AppEnvironment { LaunchIntro() } }
++        var introLoading = true
++        show { AppEnvironment { LaunchIntro(onLoading = { introLoading = it }) } }
++        // The intro starts the frame after its Lottie file loads, which takes real time. Counting from there,
++        // launch-unfold shows the same frame of the morph in every run (r018 m5).
++        advanceUntil { !introLoading }
 +        advance(500)
 +        capture("launch-unfold")
 +        advance(1_500)
@@ -13477,9 +13912,29 @@ index 0000000..773670b
 +        }
 +    }
 +
-+    /** A series episode; in book posture the episode list fills the side pane. */
++    /**
++     * A series episode; in book posture the episode list fills the side pane. On tabletop, where the controls below the
++     * hinge carry Moments, `player-moments` then shows the opened Moments panel with two saved marks (r018 m3).
++     */
 +    @Test
-+    fun player() = player(screen = "player", window = device.playerWindow)
++    fun player() = player(screen = "player", window = device.playerWindow) {
++        if (device.posture == Posture.Tabletop) captureMomentsPanel()
++    }
++
++    private fun FoldWindow.captureMomentsPanel() {
++        PlayerSettingsStorage.initialize(RuntimeEnvironment.getApplication())
++        FoldMomentsStore.Default.setMarks(MOMENTS_KEY, SAVED_MOMENTS_MS)
++        try {
++            show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
++            advance(1_000)
++            scrollTo(hasContentDescription(OPEN_MOMENTS))
++            tap(OPEN_MOMENTS)
++            advance(1_000)
++            capture("player-moments")
++        } finally {
++            FoldMomentsStore.Default.setMarks(MOMENTS_KEY, emptyList())
++        }
++    }
 +
 +    /** A movie in book posture, where the side pane shows what it is about. Other postures match [player]. */
 +    @Test
@@ -13496,6 +13951,7 @@ index 0000000..773670b
 +            show(posture = State.FLAT) { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID)) } }
 +            advance(1_000)
 +            fold(State.HALF_OPENED)
++            settleImages() // the side pane's episode thumbnails
 +            advance(TRANSITION_MIDPOINT_MS)
 +            capture("player-fold-midway")
 +            advance(1_000)
@@ -13641,6 +14097,22 @@ index 0000000..773670b
 +    fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) {
 +        FixtureSubtitlePanel()
 +    }.also { logDelayLabel("en") }
++
++    /**
++     * The subtitle panel with a file opened from the device selected: "From file: Movie.srt" under Unknown (r018 m3).
++     * Opened over the settled player, as a user opens it, so the language list scrolls Unknown into view on a frame.
++     */
++    @Test
++    fun playerSubtitlesFromFile() = onDevice(device.playerWindow) {
++        var open by mutableStateOf(false)
++        val panel: @Composable () -> Unit = { FixtureSubtitlePanel(openedFile = OPENED_FILE) }
++        show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = panel.takeIf { open }) } }
++        advance(1_000)
++        open = true
++        advance(1_000)
++        capture("player-subtitles-file")
++        assertClearOfHinge(OPENED_FILE.display)
++    }
 +
 +    /**
 +     * The subtitle panel in German on the short windows (r016 U1): the 640×360 phone and the cover's 800×360 player,
@@ -13962,6 +14434,7 @@ index 0000000..773670b
 +        window: DeviceWindow,
 +        movie: Boolean = false,
 +        sleepTimer: SleepTimer? = null,
++        then: FoldWindow.() -> Unit = {},
 +    ) = onDevice(window) {
 +        // A split-screen pane (no hinge of its own) has no posture to publish.
 +        show(posture = window.hinge?.let { device.posture.state }) {
@@ -13975,6 +14448,7 @@ index 0000000..773670b
 +        }
 +        advance(1_000)
 +        capture(screen)
++        then()
 +    }
 +
 +    /** A chip row whose end fade is showing: it can still scroll forward. */
@@ -14109,24 +14583,34 @@ index 0000000..773670b
 +    }
 +}
 +
-+/** The cold-start screen while the unfold intro plays. */
++/** The cold-start screen while the unfold intro plays; [onLoading] hears when its animation file is loading. */
 +@Composable
-+private fun LaunchIntro() = LaunchScreen(
-+    profile = null,
-+    backdropVisible = false,
-+    showProfiles = false,
-+    playIntro = true,
-+    onIntroFinished = {},
-+    onLoadingShown = {},
-+    modifier = Modifier.fillMaxSize(),
-+    profiles = {},
-+)
++private fun LaunchIntro(onLoading: (Boolean) -> Unit) = CompositionLocalProvider(LocalLaunchAnimationLoading provides onLoading) {
++    LaunchScreen(
++        profile = null,
++        backdropVisible = false,
++        showProfiles = false,
++        playIntro = true,
++        onIntroFinished = {},
++        onLoadingShown = {},
++        modifier = Modifier.fillMaxSize(),
++        profiles = {},
++    )
++}
 +
 +private const val SERIES_ID = "fx-s1"
 +private const val MOVIE_ID = "fx-m1"
 +
 +/** Late in fx-s1's 12-episode season, so the book-posture episode list has to scroll to it. */
 +private const val PLAYING_EPISODE = 8
++
++/** S1E8's Moments: empty but in [FoldScreenMatrixTest.player]'s tabletop `player-moments`, which saves two. */
++private val MOMENTS_KEY = foldMomentsKey(SERIES_ID, 1, PLAYING_EPISODE)
++private val SAVED_MOMENTS_MS = listOf(4 * 60_000L + 12_000L, 17 * 60_000L + 40_000L)
++private const val OPEN_MOMENTS = "Open moments"
++
++/** A subtitle file the user opened from the device, as the picker hands it to the player. */
++private val OPENED_FILE = subtitleFromFile("file:///cache/opened-subtitles/1.srt", "Movie.srt")
 +
 +private const val EPISODE_DURATION_MS = 48 * 60_000L
 +private const val PLAYING_POSITION_MS = 17 * 60_000L
@@ -14160,6 +14644,7 @@ index 0000000..773670b
 +    title = "The Tabletop Society",
 +    streamTitle = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
 +    episode = PLAYING_EPISODE,
++    momentsKey = MOMENTS_KEY,
 +    sleepTimer = sleepTimer,
 +    modals = modals,
 +    sidePanel = {
@@ -14214,6 +14699,7 @@ index 0000000..773670b
 +    title: String,
 +    streamTitle: String,
 +    episode: Int?,
++    momentsKey: String? = null,
 +    sleepTimer: SleepTimer? = null,
 +    modals: (@Composable () -> Unit)? = null,
 +    sidePanel: @Composable () -> Unit,
@@ -14248,6 +14734,7 @@ index 0000000..773670b
 +            ),
 +            displayedPositionMs = displayedPositionMs,
 +            metrics = PlayerLayoutMetrics.fromWidth(maxWidth),
++            momentsKey = momentsKey,
 +            resizeMode = PlayerResizeMode.Fit,
 +            isLocked = false,
 +            onLockToggle = {},
@@ -14319,20 +14806,23 @@ index 0000000..773670b
 +    SubtitleTrack(index = 2, id = "s2", label = "Deutsch", language = "de"),
 +)
 +
-+/** The subtitle panel over [tracks], the first selected. */
++/** The subtitle panel over [tracks], the first selected, or [openedFile] when one is given. */
 +@Composable
-+private fun FixtureSubtitlePanel(tracks: List<SubtitleTrack> = FIXTURE_SUBTITLE_TRACKS) = SubtitleModal(
++private fun FixtureSubtitlePanel(
++    tracks: List<SubtitleTrack> = FIXTURE_SUBTITLE_TRACKS,
++    openedFile: AddonSubtitle? = null,
++) = SubtitleModal(
 +    visible = true,
 +    subtitleTracks = tracks,
-+    selectedSubtitleIndex = 0,
-+    addonSubtitles = emptyList(),
-+    selectedAddonSubtitleId = null,
++    selectedSubtitleIndex = if (openedFile == null) 0 else -1,
++    addonSubtitles = listOfNotNull(openedFile),
++    selectedAddonSubtitleId = openedFile?.selectionKey,
 +    isLoadingAddonSubtitles = false,
 +    preferredSubtitleLanguage = "en",
 +    secondaryPreferredSubtitleLanguage = null,
 +    subtitleStyle = SubtitleStyleState.DEFAULT,
 +    subtitleDelayMs = 0,
-+    selectedAddonSubtitle = null,
++    selectedAddonSubtitle = openedFile,
 +    subtitleAutoSyncState = SubtitleAutoSyncUiState(),
 +    onBuiltInTrackSelected = {},
 +    onAddonSubtitleSelected = {},
@@ -14429,10 +14919,10 @@ index 0000000..773670b
 +)
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt
 new file mode 100644
-index 0000000..6d187e3
+index 0000000..006cf46
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,299 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.graphics.Bitmap
@@ -14467,6 +14957,12 @@ index 0000000..6d187e3
 +import androidx.window.testing.layout.FoldingFeature
 +import androidx.window.testing.layout.TestWindowLayoutInfo
 +import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import coil3.ImageLoader
++import coil3.SingletonImageLoader
++import coil3.annotation.DelicateCoilApi
++import coil3.intercept.Interceptor
++import coil3.request.CachePolicy
++import coil3.size.Size
 +import com.nuvio.app.foldable.ProvideFoldPosture
 +import org.robolectric.RuntimeEnvironment
 +import java.io.File
@@ -14490,6 +14986,16 @@ index 0000000..6d187e3
 +
 +    init {
 +        RuntimeEnvironment.setQualifiers(window.qualifiers)
++        // Coil decoded a poster at the size its card had when it asked (mid-layout, sometimes) and reused that bitmap
++        // for other sizes, so the title's edges changed with timing and with the order tests ran in (r018 m5). Here
++        // fixture art is decoded whole and uncached, and only drawing scales it, to the card's final size.
++        SingletonImageLoader.setUnsafe(
++            ImageLoader.Builder(RuntimeEnvironment.getApplication())
++                .components { add(Interceptor { chain -> chain.withSize(Size.ORIGINAL).proceed() }) }
++                .memoryCachePolicy(CachePolicy.DISABLED)
++                .diskCachePolicy(CachePolicy.DISABLED)
++                .build(),
++        )
 +        scenario = ActivityScenario.launch(ComponentActivity::class.java)
 +        compose.mainClock.autoAdvance = false
 +    }
@@ -14532,6 +15038,30 @@ index 0000000..6d187e3
 +            compose.waitForIdle()
 +            left -= step
 +        }
++    }
++
++    /**
++     * Advances frame by frame, with real time for background loads, until [done]; fails after [timeoutMs] of real
++     * time. Lets a capture count frames from an event that takes real time, such as a file load.
++     */
++    fun advanceUntil(timeoutMs: Long = 10_000, done: () -> Boolean) {
++        val deadline = System.currentTimeMillis() + timeoutMs // wall time: Robolectric's SystemClock stands still
++        while (!done()) {
++            check(System.currentTimeMillis() < deadline) { "timed out after $timeoutMs ms on $device" }
++            compose.mainClock.advanceTimeByFrame()
++            Thread.sleep(REAL_TIME_PER_STEP_MS)
++            compose.waitForIdle()
++        }
++    }
++
++    /**
++     * Runs one frame, then gives the images it requested real time to load before the next, so a capture taken
++     * mid-animation shows them in every run rather than when the fixture server happened to answer.
++     */
++    fun settleImages() {
++        compose.mainClock.advanceTimeByFrame()
++        Thread.sleep(IMAGE_LOAD_MS)
++        compose.waitForIdle()
 +    }
 +
 +    /** Taps the element a user would find by its accessibility label, such as a nav-bar tab. */
@@ -14660,7 +15190,15 @@ index 0000000..6d187e3
 +        Canvas(bitmap).drawRect(area, paint)
 +    }
 +
-+    override fun close() = scenario.close()
++    /** Also hands later tests in this JVM back Coil's default loader, not the uncached whole-size one set above. */
++    @OptIn(DelicateCoilApi::class)
++    override fun close() {
++        try {
++            scenario.close()
++        } finally {
++            SingletonImageLoader.reset()
++        }
++    }
 +
 +    companion object {
 +        /** Override with `-Dnuvio.foldScreensDir=...`; defaults to `composeApp/build/fold-screens`. */
@@ -14669,6 +15207,7 @@ index 0000000..6d187e3
 +        private const val FRAME_STEP_MS = 100L
 +        private const val PAGE_SETTLE_MS = 1_000L
 +        private const val REAL_TIME_PER_STEP_MS = 15L
++        private const val IMAGE_LOAD_MS = 500L
 +        private const val HINGE_MARK_PX = 6
 +        private const val FLAT_HINGE = 0x5500E5FF
 +        private const val BENT_HINGE = 0x88FF2D95.toInt()
@@ -14811,6 +15350,20 @@ index 8ec2901..bf9f14e 100644
                  }
                  Box(
                      Modifier.matchParentSize().drawWithContent {
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarShader.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarShader.kt
+index a42393b..95ed37f 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarShader.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarShader.kt
+@@ -93,6 +93,9 @@ half4 main(float2 position) {
+     half luminance = dot(scene, half3(0.2126, 0.7152, 0.0722));
+     // Keep the dock clear over dark posters, cap brightness behind labels.
+     float strength = mix(0.65, 0.26, smoothstep(0.12, 0.76, luminance));
++    // Saturated backdrops (magenta, red) glow through the 1.16 boost: add tint so labels keep 4.5:1.
++    half chroma = max(scene.r, max(scene.g, scene.b)) - min(scene.r, min(scene.g, scene.b));
++    strength *= 1.0 - 0.2 * smoothstep(0.5, 1.0, chroma);
+     half3 tint = half3(0.065, 0.077, 0.104);
+     half3 color = mix(tint, mix(half3(luminance), scene, 1.16), strength);
+     color += half3(0.016, 0.021, 0.029) * inside;
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarSurface.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarSurface.kt
 index 4e85fac..38bcb03 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/glass/GlassBarSurface.kt
@@ -14915,10 +15468,22 @@ index 4e85fac..38bcb03 100644
  
  private fun Modifier.barBackdrop(hazeState: HazeState): Modifier = hazeEffect(state = hazeState) {
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyTabs.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyTabs.kt
-index 602f238..8465f5a 100644
+index 602f238..3c8a364 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyTabs.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyTabs.kt
-@@ -45,6 +45,7 @@ import com.nuvio.app.core.ui.gradientMask
+@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.wrapContentHeight
+ import androidx.compose.foundation.selection.selectable
+ import androidx.compose.foundation.selection.selectableGroup
+ import androidx.compose.material3.Icon
++import androidx.compose.material3.LocalContentColor
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+@@ -45,6 +47,7 @@ import com.nuvio.app.core.ui.gradientMask
  import com.nuvio.app.core.ui.nuvio
  import com.nuvio.app.core.ui.themePalette
  import com.nuvio.app.core.ui.visualNavIndex
@@ -14926,7 +15491,7 @@ index 602f238..8465f5a 100644
  import org.jetbrains.compose.resources.painterResource
  import kotlin.math.abs
  
-@@ -82,7 +83,7 @@ internal fun JellyTabRow(
+@@ -82,7 +85,7 @@ internal fun JellyTabRow(
  ) {
      val tokens = MaterialTheme.nuvio
      val palette = MaterialTheme.themePalette
@@ -14935,6 +15500,27 @@ index 602f238..8465f5a 100644
      val labelStyle = jellyTabLabelStyle(compactSize, active)
      val iconModifier = Modifier.size(iconSize)
          .then(if (active) Modifier.gradientMask(palette.accentBrush()) else Modifier)
+@@ -135,6 +138,9 @@ internal fun JellyTabTargets(
+     modifier: Modifier,
+ ) {
+     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
++    // A content slot (the profile tab) takes the same idle and selected colours as JellyTabRow's icons.
++    val accent = MaterialTheme.nuvio.colors.accent
++    val idle = Color.White.copy(alpha = FoldGlassTokens.SecondaryContentAlpha)
+     Row(modifier.padding(horizontal = 4.dp).selectableGroup()) {
+         items.forEachIndexed { index, item ->
+             val visualIndex = visualNavIndex(index, items.size, isRtl)
+@@ -175,7 +181,9 @@ internal fun JellyTabTargets(
+                                 .then(if (compactSize) Modifier.size(24.dp) else Modifier)
+                                 .graphicsLayer { translationY = 2.dp.toPx() * labelFraction },
+                         ) {
+-                            item.content(onClick)
++                            CompositionLocalProvider(LocalContentColor provides if (item.selected) accent else idle) {
++                                item.content(onClick)
++                            }
+                         }
+                         Spacer(Modifier.height(labelHeight * labelFraction))
+                     }
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt
 index aa1470a..e7eff3d 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt
@@ -22983,8 +23569,32 @@ index c62b0de..93d3108 100644
              fixSubtitleSyncCuesForDisplay(PlayerSubtitleCueParser.parse(body, subtitle.url))
          }
          result.fold(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
+index fcac6bc..28ffc11 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
+@@ -81,6 +81,19 @@ internal fun PlayerScreenRuntime.persistInternalSubtitlePreference(track: Subtit
+     }
+ }
+ 
++/** The user picked [addon] in the subtitle panel. A file opened this session plays without being saved as the preference. */
++internal fun PlayerScreenRuntime.selectAddonSubtitle(addon: AddonSubtitle) {
++    if (isFromFile(addon)) return selectSubtitleFile(addon)
++    isUserExplicitSubtitleSelection = true
++    selectedAddonSubtitleId = addon.selectionKey
++    selectedSubtitleIndex = -1
++    useCustomSubtitles = true
++    preferredSubtitleSelectionApplied = true
++    persistAddonSubtitlePreference(addon)
++    attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
++    if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
++}
++
+ internal fun PlayerScreenRuntime.persistAddonSubtitlePreference(subtitle: AddonSubtitle) {
+     updateTrackPreference { current ->
+         current.copy(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
-index 3ea5e8a..05ff951 100644
+index 3ea5e8a..15a8b52 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
 @@ -14,8 +14,6 @@ import androidx.compose.ui.preferredFrameRate
@@ -23144,7 +23754,7 @@ index 3ea5e8a..05ff951 100644
  }
  
  @Composable
-@@ -671,260 +715,273 @@ private fun BoxScope.RenderPlaybackOverlays(
+@@ -671,260 +715,263 @@ private fun BoxScope.RenderPlaybackOverlays(
              onDismissError = {
                  flushWatchProgress()
                  args.onBack()
@@ -23231,6 +23841,16 @@ index 3ea5e8a..05ff951 100644
 -        onBuiltInSubtitleTrackSelected = { index ->
 -            if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
 -                selectServerSubtitleTrack(index)
+-            } else {
+-                val wasCustom = useCustomSubtitles
+-                isUserExplicitSubtitleSelection = true
+-                preferredSubtitleSelectionApplied = true
+-                selectedSubtitleIndex = index
+-                selectedAddonSubtitleId = null
+-                useCustomSubtitles = false
+-                persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
+-                if (wasCustom) {
+-                    playerController?.clearExternalSubtitleAndSelect(index)
 +private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long, split: BookPostureSplit, modifier: Modifier) {
 +    // Outside the pane, so a posture change that moves the pane keeps the picker and this session's opened files.
 +    val openSubtitleFilePicker = rememberSubtitleFilePicker { url, name -> openSubtitleFile(subtitleFromFile(url, name)) }
@@ -23262,11 +23882,28 @@ index 3ea5e8a..05ff951 100644
 +            onAudioTrackSelected = { index ->
 +                if (serverAudioTracks.isNotEmpty()) {
 +                    selectServerAudioTrack(index)
-+                } else {
+                 } else {
+-                    playerController?.selectSubtitleTrack(index)
 +                    selectedAudioIndex = index
 +                    persistAudioPreference(audioTracks.firstOrNull { it.index == index })
 +                    playerController?.selectAudioTrack(index)
-+                }
+                 }
+-                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
+-            }
+-        },
+-        onAddonSubtitleSelected = { addon ->
+-            isUserExplicitSubtitleSelection = true
+-            selectedAddonSubtitleId = addon.selectionKey
+-            selectedSubtitleIndex = -1
+-            useCustomSubtitles = true
+-            preferredSubtitleSelectionApplied = true
+-            persistAddonSubtitlePreference(addon)
+-            attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
+-            if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
+-        },
+-        onSubtitleStyleChanged = { style ->
+-            if (isAssSubtitleStyleActive) {
+-                PlayerSettingsRepository.setAssSubtitleStyle(style)
 +                scope.launch {
 +                    kotlinx.coroutines.delay(200)
 +                    showAudioModal = false
@@ -23293,76 +23930,6 @@ index 3ea5e8a..05ff951 100644
 +            selectedSubtitleIndex = if (serverSubtitleTracks.isEmpty()) {
 +                selectedSubtitleIndex
              } else {
--                val wasCustom = useCustomSubtitles
-+                serverSubtitleTracks.firstOrNull { it.isSelected }?.index ?: -1
-+            },
-+            addonSubtitles = visibleAddonSubtitles,
-+            selectedAddonSubtitleId = selectedAddonSubtitleId,
-+            isLoadingAddonSubtitles = isLoadingAddonSubtitles,
-+            subtitleStyle = activeSubtitleStyle,
-+            subtitleDelayMs = subtitleDelayMs,
-+            selectedAddonSubtitle = selectedAddonSubtitle,
-+            subtitleAutoSyncState = subtitleAutoSyncState,
-+            onBuiltInSubtitleTrackSelected = { index ->
-+                if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
-+                    selectServerSubtitleTrack(index)
-+                } else {
-+                    val wasCustom = useCustomSubtitles
-+                    isUserExplicitSubtitleSelection = true
-+                    preferredSubtitleSelectionApplied = true
-+                    selectedSubtitleIndex = index
-+                    selectedAddonSubtitleId = null
-+                    useCustomSubtitles = false
-+                    persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
-+                    if (wasCustom) {
-+                        playerController?.clearExternalSubtitleAndSelect(index)
-+                    } else {
-+                        playerController?.selectSubtitleTrack(index)
-+                    }
-+                    if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
-+                }
-+            },
-+            onAddonSubtitleSelected = { addon ->
-+                if (isFromFile(addon)) return@PlayerScreenModalHosts selectSubtitleFile(addon)
-                 isUserExplicitSubtitleSelection = true
-+                selectedAddonSubtitleId = addon.selectionKey
-+                selectedSubtitleIndex = -1
-+                useCustomSubtitles = true
-                 preferredSubtitleSelectionApplied = true
--                selectedSubtitleIndex = index
--                selectedAddonSubtitleId = null
--                useCustomSubtitles = false
--                persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
--                if (wasCustom) {
--                    playerController?.clearExternalSubtitleAndSelect(index)
-+                persistAddonSubtitlePreference(addon)
-+                attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
-+                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
-+            },
-+            onSubtitleStyleChanged = { style ->
-+                if (isAssSubtitleStyleActive) {
-+                    PlayerSettingsRepository.setAssSubtitleStyle(style)
-                 } else {
--                    playerController?.selectSubtitleTrack(index)
-+                    PlayerSettingsRepository.setSubtitleStyle(style)
-                 }
--                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
--            }
--        },
--        onAddonSubtitleSelected = { addon ->
--            isUserExplicitSubtitleSelection = true
--            selectedAddonSubtitleId = addon.selectionKey
--            selectedSubtitleIndex = -1
--            useCustomSubtitles = true
--            preferredSubtitleSelectionApplied = true
--            persistAddonSubtitlePreference(addon)
--            attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook
--            if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
--        },
--        onSubtitleStyleChanged = { style ->
--            if (isAssSubtitleStyleActive) {
--                PlayerSettingsRepository.setAssSubtitleStyle(style)
--            } else {
 -                PlayerSettingsRepository.setSubtitleStyle(style)
 -            }
 -        },
@@ -23508,8 +24075,42 @@ index 3ea5e8a..05ff951 100644
 -            onConfirm = {
 -                showSwitchEngineConfirm = false
 -                switchPlaybackEngine()
-             },
--            onDismiss = { showSwitchEngineConfirm = false },
++                serverSubtitleTracks.firstOrNull { it.isSelected }?.index ?: -1
++            },
++            addonSubtitles = visibleAddonSubtitles,
++            selectedAddonSubtitleId = selectedAddonSubtitleId,
++            isLoadingAddonSubtitles = isLoadingAddonSubtitles,
++            subtitleStyle = activeSubtitleStyle,
++            subtitleDelayMs = subtitleDelayMs,
++            selectedAddonSubtitle = selectedAddonSubtitle,
++            subtitleAutoSyncState = subtitleAutoSyncState,
++            onBuiltInSubtitleTrackSelected = { index ->
++                if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
++                    selectServerSubtitleTrack(index)
++                } else {
++                    val wasCustom = useCustomSubtitles
++                    isUserExplicitSubtitleSelection = true
++                    preferredSubtitleSelectionApplied = true
++                    selectedSubtitleIndex = index
++                    selectedAddonSubtitleId = null
++                    useCustomSubtitles = false
++                    persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
++                    if (wasCustom) {
++                        playerController?.clearExternalSubtitleAndSelect(index)
++                    } else {
++                        playerController?.selectSubtitleTrack(index)
++                    }
++                    if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
++                }
++            },
++            onAddonSubtitleSelected = { addon -> selectAddonSubtitle(addon) },
++            onSubtitleStyleChanged = { style ->
++                if (isAssSubtitleStyleActive) {
++                    PlayerSettingsRepository.setAssSubtitleStyle(style)
++                } else {
++                    PlayerSettingsRepository.setSubtitleStyle(style)
++                }
++            },
 +            onSubtitleDelayChanged = { delayMs -> setSubtitleDelay(delayMs) },
 +            onSubtitleDelayReset = { setSubtitleDelay(0) },
 +            onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
@@ -23595,8 +24196,9 @@ index 3ea5e8a..05ff951 100644
 +                submitIntroEndTimeStr = "00:00"
 +                submitIntroSegmentType = "intro"
 +                showSubmitIntroModal = false
-+            },
-+        )
+             },
+-            onDismiss = { showSwitchEngineConfirm = false },
+         )
 +        StreamInfoOverlay(
 +            visible = showStreamInfo,
 +            addonName = activeProviderName,
@@ -23610,7 +24212,7 @@ index 3ea5e8a..05ff951 100644
 +            subtitleTrack = subtitleTracks.firstOrNull { it.index == selectedSubtitleIndex }.takeIf { !useCustomSubtitles },
 +            addonSubtitle = selectedAddonSubtitle.takeIf { useCustomSubtitles },
 +            onDismiss = { showStreamInfo = false },
-         )
++        )
 +        val switchEngineTarget = playerController?.playbackEngine?.switchTarget
 +        if (switchEngineTarget != null) {
 +            NuvioStatusModal(
@@ -24037,18 +24639,20 @@ index f1e5962..bfa8564 100644
                          .semantics { contentDescription = "$title ${swatch.toStorageHexString()}" }
                          .selectable(selected, role = Role.RadioButton, onClick = { onColorSelected(swatch) }),
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
-index 79cca6f..859dea5 100644
+index 79cca6f..3f08126 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
-@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
+@@ -4,8 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.fadeIn
  import androidx.compose.animation.fadeOut
  import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
  import androidx.compose.foundation.border
 -import androidx.compose.foundation.horizontalScroll
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.BoxWithConstraints
-@@ -13,22 +12,26 @@ import androidx.compose.foundation.layout.Column
+@@ -13,22 +13,26 @@ import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.ColumnScope
  import androidx.compose.foundation.layout.PaddingValues
  import androidx.compose.foundation.layout.Row
@@ -24077,7 +24681,7 @@ index 79cca6f..859dea5 100644
  import androidx.compose.material3.Icon
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.material3.Text
-@@ -40,15 +43,20 @@ import androidx.compose.runtime.getValue
+@@ -40,15 +44,21 @@ import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
  import androidx.compose.runtime.setValue
@@ -24087,6 +24691,7 @@ index 79cca6f..859dea5 100644
  import androidx.compose.ui.draw.clip
  import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.Role
  import androidx.compose.ui.text.style.TextOverflow
  import androidx.compose.ui.unit.Dp
  import androidx.compose.ui.unit.dp
@@ -24098,7 +24703,7 @@ index 79cca6f..859dea5 100644
  import nuvio.composeapp.generated.resources.Res
  import nuvio.composeapp.generated.resources.addon_title
  import nuvio.composeapp.generated.resources.compose_player_built_in
-@@ -56,10 +64,12 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
+@@ -56,10 +66,19 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
  import nuvio.composeapp.generated.resources.compose_player_languages
  import nuvio.composeapp.generated.resources.compose_player_none
  import nuvio.composeapp.generated.resources.compose_player_style
@@ -24108,10 +24713,17 @@ index 79cca6f..859dea5 100644
  import nuvio.composeapp.generated.resources.subtitle_language_unknown
  import org.jetbrains.compose.resources.stringResource
 +import kotlinx.coroutines.flow.first
++import androidx.compose.foundation.LocalIndication
++import androidx.compose.foundation.indication
++import androidx.compose.foundation.interaction.MutableInteractionSource
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.unit.Constraints
++import kotlin.math.max
  
  @Composable
  fun SubtitleModal(
-@@ -86,6 +96,7 @@ fun SubtitleModal(
+@@ -86,6 +105,7 @@ fun SubtitleModal(
      onDismiss: () -> Unit,
      modifier: Modifier = Modifier,
      supportsAssStyleCustomization: Boolean = false,
@@ -24119,7 +24731,7 @@ index 79cca6f..859dea5 100644
  ) {
      val effectiveSelectedAddonSubtitle = selectedAddonSubtitle
          ?: addonSubtitles.findSelectedAddon(selectedAddonSubtitleId)
-@@ -166,40 +177,146 @@ fun SubtitleModal(
+@@ -166,40 +186,147 @@ fun SubtitleModal(
          }
      }
  
@@ -24269,6 +24881,7 @@ index 79cca6f..859dea5 100644
 -                        width = 200.dp,
 +                        width = LanguageRailWidth,
 +                        stacked = stacked,
++                        action = onOpenFile?.let { { SubtitleOpenFileAction(it) } },
                      ) {
                          LazyColumn(
                              state = languageListState,
@@ -24281,15 +24894,7 @@ index 79cca6f..859dea5 100644
                          ) {
                              items(languageItems, key = { it.key }) { item ->
                                  SubtitleLanguageRow(
-@@ -221,12 +338,16 @@ fun SubtitleModal(
-                                     },
-                                 )
-                             }
-+                            if (onOpenFile != null) {
-+                                item(key = "open-file") { SubtitleOpenFileRow(onOpenFile) }
-+                            }
-                         }
-                     }
+@@ -226,7 +353,8 @@ fun SubtitleModal(
  
                      SubtitleRail(
                          title = stringResource(Res.string.compose_player_subtitles),
@@ -24299,7 +24904,7 @@ index 79cca6f..859dea5 100644
                      ) {
                          when {
                              options.isEmpty() -> {
-@@ -258,9 +379,9 @@ fun SubtitleModal(
+@@ -258,9 +386,9 @@ fun SubtitleModal(
                              else -> {
                                  LazyColumn(
                                      state = optionsListState,
@@ -24312,7 +24917,7 @@ index 79cca6f..859dea5 100644
                                  ) {
                                      items(keyedOptions, key = { it.lazyKey }) { keyedOption ->
                                          val option = keyedOption.value
-@@ -286,38 +407,6 @@ fun SubtitleModal(
+@@ -286,38 +414,6 @@ fun SubtitleModal(
                          }
                      }
  
@@ -24351,7 +24956,7 @@ index 79cca6f..859dea5 100644
                  }
              }
  
-@@ -325,22 +414,120 @@ fun SubtitleModal(
+@@ -325,31 +421,135 @@ fun SubtitleModal(
                  subtitleUrl = effectiveSelectedAddonSubtitle?.url,
                  modifier = Modifier
                      .align(Alignment.BottomStart)
@@ -24464,6 +25069,7 @@ index 79cca6f..859dea5 100644
      title: String,
      width: Dp,
 +    stacked: Boolean,
++    action: (@Composable () -> Unit)? = null,
      content: @Composable ColumnScope.() -> Unit,
  ) {
      val tokens = MaterialTheme.nuvio
@@ -24473,8 +25079,29 @@ index 79cca6f..859dea5 100644
 +        modifier = if (stacked) Modifier.fillMaxWidth() else Modifier.width(width),
          verticalArrangement = Arrangement.spacedBy(8.dp),
      ) {
-         Text(
-@@ -373,7 +560,7 @@ private fun SubtitleLanguageRow(
+-        Text(
+-            text = title,
+-            color = tokens.colors.textMuted,
+-            style = MaterialTheme.typography.labelLarge,
+-            maxLines = 1,
+-            overflow = TextOverflow.Ellipsis,
+-        )
++        // Top-aligned, so a rail with an action keeps its title level with the rails beside it.
++        Row(verticalAlignment = Alignment.Top) {
++            Text(
++                text = title,
++                modifier = Modifier.weight(1f),
++                color = tokens.colors.textMuted,
++                style = MaterialTheme.typography.labelLarge,
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++            action?.invoke()
++        }
+         content()
+     }
+ }
+@@ -373,7 +573,7 @@ private fun SubtitleLanguageRow(
              .clip(RoundedCornerShape(12.dp))
              .background(if (selected) tokens.colors.accent else Color.Transparent)
              .clickableIncludingFlingStop(onClick = onClick)
@@ -24483,37 +25110,73 @@ index 79cca6f..859dea5 100644
          horizontalArrangement = Arrangement.SpaceBetween,
          verticalAlignment = Alignment.CenterVertically,
      ) {
-@@ -403,6 +590,29 @@ private fun SubtitleLanguageRow(
+@@ -403,6 +603,65 @@ private fun SubtitleLanguageRow(
      }
  }
  
-+/** Last in the language rail: opens the system picker for an SRT/VTT/ASS file (FoldSubtitleFile.kt). */
++/**
++ * In the Languages rail's title line: opens the system picker for an SRT/VTT/ASS file (FoldSubtitleFile.kt). Out of
++ * the list, it is in view before any scroll on short windows and never under the list's end fade (r018 m2).
++ */
 +@Composable
-+private fun SubtitleOpenFileRow(onClick: () -> Unit) {
++private fun SubtitleOpenFileAction(onClick: () -> Unit) {
++    val shape = RoundedCornerShape(999.dp)
 +    Row(
 +        modifier = Modifier
-+            .fillMaxWidth()
-+            .clip(RoundedCornerShape(12.dp))
-+            .clickableIncludingFlingStop(onClick = onClick)
-+            .padding(horizontal = 10.dp, vertical = SubtitleListRowVerticalPadding),
-+        horizontalArrangement = Arrangement.spacedBy(8.dp),
++            .outsetTouchTarget(shape = shape, onClick = onClick)
++            .background(Color.White.copy(alpha = 0.12f), shape)
++            .padding(horizontal = 10.dp, vertical = 4.dp),
++        horizontalArrangement = Arrangement.spacedBy(6.dp),
 +        verticalAlignment = Alignment.CenterVertically,
 +    ) {
-+        Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
++        Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
 +        Text(
 +            text = "Open file…",
 +            color = Color.White,
-+            style = MaterialTheme.typography.bodyLarge,
++            style = MaterialTheme.typography.labelLarge,
 +            maxLines = 1,
-+            overflow = TextOverflow.Ellipsis,
 +        )
 +    }
++}
++
++/**
++ * A clickable whose hit area (and semantics/touch bounds) is at least [minSize] square while it still takes only its
++ * visual size in layout (r019 review F1): the ~28 dp Open file pill gets a 48 dp target without pushing the rail
++ * titles out of level. The outer layout reports the pill's size and centres the larger target over it; the ripple
++ * stays inside [shape].
++ */
++@Composable
++private fun Modifier.outsetTouchTarget(
++    shape: Shape,
++    minSize: Dp = 48.dp,
++    onClick: () -> Unit,
++): Modifier {
++    val visualSize = remember { IntArray(2) }
++    val interactionSource = remember { MutableInteractionSource() }
++    val indication = LocalIndication.current
++    return this
++        .layout { measurable, constraints ->
++            val target = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
++            val (width, height) = visualSize
++            layout(width, height) { target.place((width - target.width) / 2, (height - target.height) / 2) }
++        }
++        .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
++        .layout { measurable, constraints ->
++            val visual = measurable.measure(constraints)
++            visualSize[0] = visual.width
++            visualSize[1] = visual.height
++            val width = max(visual.width, minSize.roundToPx())
++            val height = max(visual.height, minSize.roundToPx())
++            layout(width, height) { visual.place((width - visual.width) / 2, (height - visual.height) / 2) }
++        }
++        .clip(shape)
++        .indication(interactionSource, indication)
 +}
 +
  @Composable
  private fun SubtitleOptionRow(
      option: SubtitleSelectionOption,
-@@ -577,8 +787,13 @@ private fun SubtitleRailEmptyState(text: String) {
+@@ -577,8 +836,13 @@ private fun SubtitleRailEmptyState(text: String) {
      )
  }
  
@@ -25590,7 +26253,7 @@ index 5d432d6..1eacf59 100644
  @Composable
  private fun ProfileOptionRow(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
-index 9f833d8..503d884 100644
+index 9f833d8..fe1673b 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
 @@ -33,6 +33,7 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
@@ -25601,7 +26264,15 @@ index 9f833d8..503d884 100644
  import com.nuvio.app.features.usenet.UsenetRepository
  import com.nuvio.app.features.watched.WatchedRepository
  import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
-@@ -290,6 +291,25 @@ object ProfileRepository {
+@@ -148,6 +149,7 @@ object ProfileRepository {
+             if (_state.value.activeProfile != null) {
+                 activeProfileIndex = _state.value.activeProfile!!.profileIndex
+             }
++            forgetMomentsOfRemovedProfiles(profiles)
+             persist()
+             profiles
+         } catch (e: CancellationException) {
+@@ -290,6 +292,25 @@ object ProfileRepository {
          }
      }
  
@@ -25627,7 +26298,7 @@ index 9f833d8..503d884 100644
      suspend fun updateProfile(
          profileIndex: Int,
          name: String,
-@@ -336,6 +356,7 @@ object ProfileRepository {
+@@ -336,6 +357,7 @@ object ProfileRepository {
              ProfilePinCacheStorage.removePayload(profileIndex)
              ServerRepository.removeProfile(profileIndex)
              UsenetRepository.removeProfile(profileIndex)
@@ -25635,7 +26306,7 @@ index 9f833d8..503d884 100644
              _state.value = _state.value.copy(
                  profiles = remaining,
                  activeProfile = if (_state.value.activeProfile?.profileIndex == profileIndex) remaining.firstOrNull() else _state.value.activeProfile,
-@@ -354,6 +375,7 @@ object ProfileRepository {
+@@ -354,6 +376,7 @@ object ProfileRepository {
              SupabaseProvider.client.postgrest.rpc("sync_delete_profile_data", params)
              ServerRepository.removeProfile(profileIndex)
              UsenetRepository.removeProfile(profileIndex)
@@ -25643,7 +26314,7 @@ index 9f833d8..503d884 100644
              pullProfiles()
          } catch (e: Throwable) {
              if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
-@@ -362,7 +384,7 @@ object ProfileRepository {
+@@ -362,7 +385,7 @@ object ProfileRepository {
      }
  
      suspend fun verifyPin(profileIndex: Int, pin: String): PinVerifyResult {
@@ -25652,7 +26323,7 @@ index 9f833d8..503d884 100644
              return verifyPinLocally(profileIndex, pin)
          }
  
-@@ -388,6 +410,9 @@ object ProfileRepository {
+@@ -388,6 +411,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_set_requires_internet))
          }
@@ -25662,7 +26333,7 @@ index 9f833d8..503d884 100644
  
          return runCatching {
              val params = buildJsonObject {
-@@ -410,6 +435,9 @@ object ProfileRepository {
+@@ -410,6 +436,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_clear_requires_internet))
          }
@@ -25672,6 +26343,24 @@ index 9f833d8..503d884 100644
  
          return runCatching {
              val params = buildJsonObject {
+@@ -555,6 +584,17 @@ object ProfileRepository {
+         }
+     }
+ 
++    /**
++     * Profiles deleted on another device drop out of the pulled list; their device-local Moments go with them.
++     * Moments cannot be rebuilt from the server, so an empty pull (an RLS hiccup, or a fresh account whose
++     * primary profile does not exist yet) never prunes. Failed pulls never reach this call.
++     */
++    private fun forgetMomentsOfRemovedProfiles(profiles: List<NuvioProfile>) {
++        if (profiles.isEmpty()) return
++        val kept = profiles.mapTo(HashSet()) { it.profileIndex }
++        (1..MAX_PROFILES).filterNot { it in kept }.forEach(PlayerSettingsStorage::removeFoldMoments)
++    }
++
+     private fun syncPinCache(profiles: List<NuvioProfile>) {
+         val profilesByIndex = profiles.associateBy { it.profileIndex }
+         for (profileIndex in 1..MAX_PROFILES) {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
 index fe0f213..0b7e67d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSelectionScreen.kt
@@ -29240,10 +29929,10 @@ index 0000000..23fb77f
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldNavigationRail.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldNavigationRail.kt
 new file mode 100644
-index 0000000..09c0728
+index 0000000..3ef720a
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldNavigationRail.kt
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,244 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.animation.core.animateDpAsState
@@ -29274,10 +29963,12 @@ index 0000000..09c0728
 +import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.foundation.text.TextAutoSize
 +import androidx.compose.material3.Icon
++import androidx.compose.material3.LocalContentColor
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Text
 +import androidx.compose.material3.VerticalDivider
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.staticCompositionLocalOf
 +import androidx.compose.ui.Alignment
@@ -29461,7 +30152,10 @@ index 0000000..09c0728
 +        when {
 +            item.icon != null -> Icon(item.icon, null, iconModifier, tint)
 +            item.drawable != null -> Icon(painterResource(item.drawable), null, iconModifier, tint)
-+            else -> Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) { item.content?.invoke(item.onClick) }
++            else -> Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
++                val slotTint = if (item.selected) tokens.colors.accent else idle
++                CompositionLocalProvider(LocalContentColor provides slotTint) { item.content?.invoke(item.onClick) }
++            }
 +        }
 +        Spacer(Modifier.height(4.dp))
 +        Text(
