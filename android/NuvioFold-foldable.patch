@@ -98,10 +98,10 @@ index cb3daab..ab0bc53 100644
              if (androidDistribution == "full") {
                  kotlin.srcDir(project.file("src/androidFullHostTest/kotlin"))
 diff --git a/composeApp/proguard-rules.pro b/composeApp/proguard-rules.pro
-index f390817..f6e0435 100644
+index f390817..c42e5aa 100644
 --- a/composeApp/proguard-rules.pro
 +++ b/composeApp/proguard-rules.pro
-@@ -66,3 +66,22 @@
+@@ -66,3 +66,23 @@
  # Audio Sync speech recognition uses JNI to read configuration fields by name.
  -keep class com.k2fsa.sherpa.onnx.** { *; }
  -keep interface com.k2fsa.sherpa.onnx.** { *; }
@@ -111,15 +111,16 @@ index f390817..f6e0435 100644
 +-keep class com.nuvio.tv.libass.** { *; }
 +-keep interface com.nuvio.tv.libass.** { *; }
 +
-+# Nuvio Fold release markers. android/build-nuvio.sh looks for these names in the release dex to prove the Fold
-+# integration is in the APK; keep them so the check also holds with R8 on.
-+-keep class com.nuvio.app.FoldOptions { *; }
-+-keep class com.nuvio.app.AdaptiveRefresh { *; }
-+-keep class com.nuvio.app.EffectsPolicy { *; }
-+-keep class com.nuvio.app.FoldEffects { *; }
-+-keep class com.nuvio.app.foldable.FoldPostureProviderKt { *; }
-+-keep class com.nuvio.app.**.FoldEpisodeFinderKt { *; }
-+-keep class com.nuvio.app.**.TabletopSubtitlesKt { *; }
++# Nuvio Fold release markers. android/build-nuvio.sh looks for these class names (and two method names) in the release
++# dex to prove the Fold integration is in the APK. A member-less -keep keeps each class and its name only, so R8 still
++# shrinks and optimises their members.
++-keep class com.nuvio.app.FoldOptions
++-keep class com.nuvio.app.AdaptiveRefresh
++-keep class com.nuvio.app.EffectsPolicy
++-keep class com.nuvio.app.FoldEffects
++-keep class com.nuvio.app.foldable.FoldPostureProviderKt
++-keep class com.nuvio.app.**.FoldEpisodeFinderKt
++-keep class com.nuvio.app.**.TabletopSubtitlesKt
 +-keep class com.nuvio.app.features.player.FoldControlsKt {
 +    *** ScrubPreviewTile(...);
 +    *** CaptionPlacementTile(...);
@@ -401,6 +402,105 @@ index 0000000..ad306c4
 +        }
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt
+new file mode 100644
+index 0000000..e7056d3
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/glass/GlassBarLensContrastTest.kt
+@@ -0,0 +1,93 @@
++package com.nuvio.app.core.ui.glass
++
++import com.nuvio.app.foldable.glass.FoldGlassTokens
++import kotlin.math.pow
++import kotlin.test.Test
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * The dock's Liquid tier on API 33+ is Alpha's [GlassBarShader], which no host test can draw (rereview m1). This
++ * evaluates the shader's flat body (no bevel, no pressed lens: where idle labels sit) with the constants read from its
++ * real source, and holds the idle ink (white α SecondaryContentAlpha) to plan §2.4's floors: 4.5:1 for labels over any
++ * neutral backdrop (white is the plan's worst case), 3:1 for icons over saturated ones. Fully saturated magenta and red
++ * leave labels at about 4.3 and 4.6:1 (the 1.16 saturation boost lights the glass); see r018 hand-off.
++ */
++class GlassBarLensContrastTest {
++    private fun number(pattern: String): List<Double> {
++        val match = assertNotNull(Regex(pattern).find(GlassBarShader), "shader line changed: $pattern")
++        return match.groupValues.drop(1).map(String::toDouble)
++    }
++
++    private val strength = number("""float strength = mix\(($N), ($N), smoothstep\(($N), ($N), luminance\)\);""")
++    private val tint = number("""half3 tint = half3\(($N), ($N), ($N)\);""")
++    private val saturation = number("""mix\(tint, mix\(half3\(luminance\), scene, ($N)\), strength\)""").single()
++    private val transmission = number("""float transmission = mix\(($N), ($N), smoothstep\(($N), ($N), luminance\)\);""")
++    private val clearBase = number("""mix\(half3\(($N)\), scene, transmission \+""").single()
++
++    private fun smoothstep(edge0: Double, edge1: Double, x: Double): Double {
++        val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0.0, 1.0)
++        return t * t * (3 - 2 * t)
++    }
++
++    private fun mix(a: Double, b: Double, t: Double) = a + (b - a) * t
++
++    private fun lum(rgb: List<Double>) = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
++
++    /** The body colour, as the shader's sRGB maths gives it before coverage. */
++    private fun glass(scene: List<Double>, clearRim: Boolean): List<Double> {
++        val luminance = lum(scene)
++        return if (clearRim) {
++            val t = mix(transmission[0], transmission[1], smoothstep(transmission[2], transmission[3], luminance))
++            scene.map { mix(clearBase, it, t).coerceIn(0.0, 1.0) }
++        } else {
++            val s = mix(strength[0], strength[1], smoothstep(strength[2], strength[3], luminance))
++            scene.mapIndexed { i, c -> mix(tint[i], mix(luminance, c, saturation), s).coerceIn(0.0, 1.0) }
++        }
++    }
++
++    private fun contrast(a: List<Double>, b: List<Double>): Double {
++        fun linear(c: Double) = if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
++        fun relative(rgb: List<Double>) = lum(rgb.map(::linear))
++        val (light, dark) = listOf(relative(a), relative(b)).sortedDescending()
++        return (light + 0.05) / (dark + 0.05)
++    }
++
++    private val neutral = (0..20).map { step -> List(3) { step / 20.0 } }
++    private val saturated = listOf(
++        listOf(1.0, 1.0, 0.0), listOf(0.0, 1.0, 1.0), listOf(0.0, 1.0, 0.0), listOf(1.0, 0.0, 1.0), listOf(1.0, 0.0, 0.0),
++        listOf(0.0, 0.0, 1.0),
++    )
++
++    private fun worstIdleInk(backdrops: List<List<Double>>, clearRim: Boolean): Double {
++        val alpha = FoldGlassTokens.SecondaryContentAlpha.toDouble()
++        return backdrops.minOf { scene ->
++            val body = glass(scene, clearRim)
++            contrast(body.map { mix(it, 1.0, alpha) }, body)
++        }
++    }
++
++    private fun assertFloors(clearRim: Boolean) {
++        val labels = worstIdleInk(neutral, clearRim)
++        assertTrue(labels >= 4.5, "idle labels on GlassBarShader (clearRim=$clearRim): ${"%.2f".format(labels)}:1")
++        val icons = worstIdleInk(neutral + saturated, clearRim)
++        assertTrue(icons >= 3.0, "idle icons on GlassBarShader (clearRim=$clearRim): ${"%.2f".format(icons)}:1")
++    }
++
++    @Test
++    fun `idle ink on the API 33+ dock lens meets the label and icon floors`() = assertFloors(clearRim = false)
++
++    @Test
++    fun `idle ink on the clear-rim dock lens meets the label and icon floors`() = assertFloors(clearRim = true)
++
++    @Test
++    fun `the old textMuted idle colour fails on the lens, so the check can fail`() {
++        val white = glass(List(3) { 1.0 }, clearRim = false)
++        val muted = listOf(0x96, 0x9C, 0xA3).map { it / 255.0 } // textMuted (Tokens.kt), the idle colour before r017 M1
++        assertTrue(contrast(muted, white) < 4.5)
++    }
++
++    private companion object {
++        const val N = """[0-9]*\.?[0-9]+"""
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/jelly/JellyMotionTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/jelly/JellyMotionTest.kt
 index 861bac1..dca6d91 100644
 --- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/jelly/JellyMotionTest.kt
@@ -582,10 +682,10 @@ index 0000000..0140cd6
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt
 new file mode 100644
-index 0000000..7c9e9ec
+index 0000000..4d7ddaa
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,115 @@
 +package com.nuvio.app.features.auth
 +
 +import android.app.Application
@@ -607,7 +707,6 @@ index 0000000..7c9e9ec
 +import com.nuvio.app.foldable.guestSkipsProfileGate
 +import com.nuvio.app.foldable.supportsAccountSignIn
 +import com.russhwolf.settings.SettingsInitializer
-+import kotlinx.coroutines.flow.MutableStateFlow
 +import org.junit.After
 +import org.junit.Before
 +import org.junit.Rule
@@ -638,7 +737,7 @@ index 0000000..7c9e9ec
 +        AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
 +        AuthStorage.initialize(context)
 +        ServerConfigurationStorage.initialize(context)
-+        activeServer().value = AlphaPublicConfig
++        ServerConfigurationRepository.setActiveForTest(AlphaPublicConfig)
 +        clientRequestsBefore = SupabaseProvider.clientRequestCount
 +    }
 +
@@ -685,11 +784,6 @@ index 0000000..7c9e9ec
 +        assertTrue(guestSkipsProfileGate(guest, noServer), "open-source build: guest goes straight to Home")
 +        assertFalse(guestSkipsProfileGate(account, noServer))
 +    }
-+
-+    @Suppress("UNCHECKED_CAST")
-+    private fun activeServer(): MutableStateFlow<ServerConfiguration> =
-+        ServerConfigurationRepository::class.java.getDeclaredField("_active").apply { isAccessible = true }
-+            .get(ServerConfigurationRepository) as MutableStateFlow<ServerConfiguration>
 +
 +    private companion object {
 +        const val ALPHA_CONTINUE = "Continue Without Account"
@@ -1679,6 +1773,215 @@ index 0000000..3fc9328
 +        const val PANEL = "panel"
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldMomentsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldMomentsTest.kt
+new file mode 100644
+index 0000000..673419d
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldMomentsTest.kt
+@@ -0,0 +1,203 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithContentDescription
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.performScrollTo
++import androidx.compose.ui.unit.dp
++import androidx.startup.AppInitializer
++import com.nuvio.app.core.auth.AuthRepository
++import com.nuvio.app.core.auth.AuthStorage
++import com.nuvio.app.core.network.ServerConfigurationStorage
++import com.nuvio.app.core.storage.PlatformLocalAccountDataCleaner
++import com.nuvio.app.core.ui.NuvioTheme
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.profiles.ProfileStorage
++import com.russhwolf.settings.SettingsInitializer
++import kotlinx.coroutines.runBlocking
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** N2: Alpha's Moments are saved per title + episode + profile, on the real player-settings storage. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class, qualifiers = "w800dp-h360dp-land-mdpi")
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++class FoldMomentsTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    private val store = FoldMomentsStore.Default
++    private val episode1 = foldMomentsKey("tt0001", 1, 1)
++    private val episode2 = foldMomentsKey("tt0001", 1, 2)
++
++    @BeforeTest
++    fun initialize() {
++        val context = RuntimeEnvironment.getApplication()
++        PlayerSettingsStorage.initialize(context)
++        PlatformLocalAccountDataCleaner.initialize(context)
++        ProfileRepository.selectProfile(1)
++        PlatformLocalAccountDataCleaner.wipe()
++    }
++
++    @AfterTest
++    fun reset() {
++        PlatformLocalAccountDataCleaner.wipe()
++        ProfileRepository.selectProfile(1)
++    }
++
++    @Test
++    fun `the key is the title, plus season and episode for an episode`() {
++        assertEquals("tt9", foldMomentsKey(" tt9 ", null, null))
++        assertEquals("tt9:2:5", foldMomentsKey("tt9", 2, 5))
++        assertEquals(null, foldMomentsKey("  ", 1, 1))
++    }
++
++    @Test
++    fun `moments are kept per title, episode and profile`() {
++        store.setMarks(episode1, listOf(5_000L, 60_000L))
++
++        assertEquals(listOf(5_000L, 60_000L), store.marks(episode1))
++        assertEquals(emptyList(), store.marks(episode2), "another episode starts empty")
++        ProfileRepository.selectProfile(2)
++        assertEquals(emptyList(), store.marks(episode1), "another profile starts empty")
++        store.setMarks(episode1, listOf(1_000L))
++        ProfileRepository.selectProfile(1)
++        assertEquals(listOf(5_000L, 60_000L), store.marks(episode1))
++    }
++
++    @Test
++    fun `at most four marks, and the most recently changed titles are kept`() {
++        store.setMarks(episode1, listOf(1L, 2L, 3L, 4L, 5L))
++        assertEquals(listOf(1L, 2L, 3L, 4L), store.marks(episode1))
++
++        (0..FoldMomentsStore.MaxTitles).forEach { store.setMarks("title$it", listOf(it.toLong())) }
++        assertEquals(emptyList(), store.marks(episode1), "the oldest title is dropped past ${FoldMomentsStore.MaxTitles}")
++        assertEquals(listOf(FoldMomentsStore.MaxTitles.toLong()), store.marks("title${FoldMomentsStore.MaxTitles}"))
++        assertEquals(listOf(1L), store.marks("title1"))
++    }
++
++    @Test
++    fun `removing every mark forgets the title`() {
++        store.setMarks(episode1, listOf(1_000L))
++        store.setMarks(episode1, emptyList())
++        assertEquals(null, PlayerSettingsStorage.loadFoldMoments())
++    }
++
++    @Test
++    fun `the sign-out wipe clears them`() {
++        store.setMarks(episode1, listOf(1_000L))
++        PlatformLocalAccountDataCleaner.wipe()
++        assertEquals(emptyList(), store.marks(episode1))
++    }
++
++    @Test
++    fun `deleting a profile forgets only its moments`() {
++        val context = RuntimeEnvironment.getApplication()
++        AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
++        AuthStorage.initialize(context)
++        ServerConfigurationStorage.initialize(context)
++        ProfileStorage.initialize(context)
++        AuthStorage.clearAnonymousUserId()
++        AuthRepository.reinitialize()
++        AuthRepository.signInAnonymously()
++        try {
++            store.setMarks(episode1, listOf(1_000L))
++            ProfileRepository.selectProfile(2)
++            store.setMarks(episode1, listOf(2_000L))
++
++            runBlocking { ProfileRepository.deleteProfile(2) }
++
++            assertEquals(emptyList(), store.marks(episode1), "profile 2's moments")
++            ProfileRepository.selectProfile(1)
++            assertEquals(listOf(1_000L), store.marks(episode1), "profile 1's moments")
++        } finally {
++            AuthStorage.clearAnonymousUserId()
++            AuthRepository.reinitialize()
++            ProfileRepository.clearInMemory()
++        }
++    }
++
++    @Test
++    fun `a saved moment survives the controls being recreated, and the next episode has its own`() {
++        var key by mutableStateOf(episode1)
++        var shown by mutableStateOf(true)
++        compose.setContent { if (shown) FoldControlsAt(key) }
++
++        compose.onNodeWithContentDescription("Open moments").performScrollTo().performClick()
++        compose.onNodeWithContentDescription("Save moment").performScrollTo().performClick()
++        compose.waitForIdle()
++        assertEquals(listOf(PositionMs), store.marks(episode1))
++
++        shown = false
++        compose.waitForIdle()
++        shown = true
++        compose.waitForIdle()
++        compose.onNodeWithContentDescription("Open moments").performScrollTo().performClick()
++        compose.onNodeWithContentDescription("Play from moment ${formatPlaybackTime(PositionMs)}").assertExists()
++
++        key = episode2
++        compose.waitForIdle()
++        compose.onNodeWithContentDescription("Open moments").performScrollTo().performClick()
++        compose.onNodeWithContentDescription("Save moment").assertExists()
++        compose.onNodeWithContentDescription("Play from moment ${formatPlaybackTime(PositionMs)}").assertDoesNotExist()
++        assertEquals(listOf(PositionMs), store.marks(episode1), "episode 1 keeps its moment")
++    }
++
++    @androidx.compose.runtime.Composable
++    private fun FoldControlsAt(key: String?) {
++        NuvioTheme(darkTheme = true) {
++            BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
++                PlayerControlsShell(
++                    title = "The Tabletop Society",
++                    streamTitle = "WEB-DL",
++                    providerName = "Fold Fixtures",
++                    seasonNumber = 1,
++                    episodeNumber = if (key == episode1) 1 else 2,
++                    episodeTitle = null,
++                    playbackSnapshot = PlayerPlaybackSnapshot(
++                        isLoading = false, isPlaying = true, durationMs = 48 * 60_000L, positionMs = PositionMs,
++                    ),
++                    displayedPositionMs = PositionMs,
++                    metrics = PlayerLayoutMetrics.fromWidth(maxWidth),
++                    momentsKey = key,
++                    resizeMode = PlayerResizeMode.Fit,
++                    isLocked = false,
++                    onLockToggle = {},
++                    onBack = {},
++                    onTogglePlayback = {},
++                    onSeekBack = {},
++                    onSeekForward = {},
++                    onResizeModeClick = {},
++                    onSpeedClick = {},
++                    onSubtitleClick = {},
++                    onAudioClick = {},
++                    onScrubChange = {},
++                    onScrubFinished = {},
++                    horizontalSafePadding = 0.dp,
++                    foldLayout = true,
++                )
++            }
++        }
++    }
++
++    private companion object {
++        const val PositionMs = 10 * 60_000L
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldPlaybackMemoryTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldPlaybackMemoryTest.kt
 new file mode 100644
 index 0000000..a0335b9
@@ -1799,10 +2102,10 @@ index 0000000..a0335b9
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldRewindSubtitlesTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldRewindSubtitlesTest.kt
 new file mode 100644
-index 0000000..bc8fd96
+index 0000000..b164786
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldRewindSubtitlesTest.kt
-@@ -0,0 +1,350 @@
+@@ -0,0 +1,353 @@
 +package com.nuvio.app.features.player
 +
 +import android.app.Application
@@ -2091,8 +2394,9 @@ index 0000000..bc8fd96
 +        }
 +    }
 +
-+    private class RecordingController : PlayerEngineController {
++    internal class RecordingController : PlayerEngineController {
 +        val subtitleSelections = mutableListOf<Int>()
++        val subtitleUris = mutableListOf<String>()
 +        override val playbackEngine: AndroidPlaybackEngine? = AndroidPlaybackEngine.ExoPlayer
 +        override fun getAudioTracks(): List<AudioTrack> = emptyList()
 +        override fun getSubtitleTracks(): List<SubtitleTrack> = emptyList()
@@ -2107,12 +2411,14 @@ index 0000000..bc8fd96
 +        override fun seekBy(offsetMs: Long) = Unit
 +        override fun retry() = Unit
 +        override fun setPlaybackSpeed(speed: Float) = Unit
-+        override fun setSubtitleUri(url: String) = Unit
++        override fun setSubtitleUri(url: String) {
++            subtitleUris += url
++        }
 +        override fun clearExternalSubtitle() = Unit
 +        override fun clearExternalSubtitleAndSelect(trackIndex: Int) = Unit
 +    }
 +
-+    private companion object {
++    internal companion object {
 +        const val MetaId = "tt7654321"
 +
 +        fun runtimeArgs() = PlayerScreenArgs(
@@ -2151,6 +2457,343 @@ index 0000000..bc8fd96
 +            initialPositionMs = 0L,
 +            initialProgressFraction = null,
 +        )
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt
+new file mode 100644
+index 0000000..66bdde0
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleFileTest.kt
+@@ -0,0 +1,331 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import android.net.Uri
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.performScrollTo
++import com.nuvio.app.core.ui.NuvioTheme
++import com.nuvio.app.features.autosync.AutoSyncPlayerController
++import com.nuvio.app.features.details.MetaVideo
++import com.nuvio.app.features.streams.StreamItem
++import com.nuvio.app.features.watchprogress.WatchProgressStorage
++import com.nuvio.app.features.autosync.AutoSyncSubtitleCandidate
++import com.nuvio.app.features.player.FoldRewindSubtitlesTest.Companion.MetaId
++import com.nuvio.app.features.player.FoldRewindSubtitlesTest.Companion.runtimeArgs
++import com.nuvio.app.features.player.FoldRewindSubtitlesTest.RecordingController
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.runBlocking
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import java.io.File
++import java.net.URI
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** N3: a subtitle file opened from the device plays in this session only, without network or storage permission. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class, qualifiers = "w840dp-h900dp")
++class FoldSubtitleFileTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    private val context get() = RuntimeEnvironment.getApplication()
++    private val picked = File(System.getProperty("java.io.tmpdir"), "fold-pick").apply { mkdirs() }
++
++    @BeforeTest
++    fun initialize() {
++        context.getSharedPreferences("nuvio_player_track_preferences", android.content.Context.MODE_PRIVATE).edit().clear().commit()
++        PlayerSettingsStorage.initialize(context)
++        PlayerTrackPreferenceStorage.initialize(context)
++    }
++
++    @AfterTest
++    fun cleanUp() {
++        picked.deleteRecursively()
++        subtitleFileDir(context).deleteRecursively()
++    }
++
++    private fun document(name: String, text: String) = Uri.fromFile(File(picked, name).apply { writeText(text) })
++
++    @Test
++    fun `a picked srt is copied to private cache under its own extension and read back without network`() {
++        val (url, name) = assertNotNull(copySubtitleFile(context, document("Movie.en.srt", Srt)))
++
++        assertEquals("Movie.en.srt", name)
++        val copy = File(URI(url))
++        assertEquals(subtitleFileDir(context).canonicalPath, copy.parentFile?.canonicalPath)
++        assertTrue(copy.name.endsWith(".srt"), copy.name)
++        assertEquals(Srt, runBlocking { loadSubtitleText(url, emptyMap()) })
++    }
++
++    @Test
++    fun `a Latin-1 srt keeps its accents, and BOM and UTF-8 files decode as such`() {
++        val latin1 = "1\n00:00:01,000 --> 00:00:02,000\nCafé, garçon, señor, über\n"
++        val file = File(picked, "Film.fr.srt").apply { writeBytes(latin1.toByteArray(Charsets.ISO_8859_1)) }
++        val (url, _) = assertNotNull(copySubtitleFile(context, Uri.fromFile(file)))
++
++        assertEquals(latin1, runBlocking { loadSubtitleText(url, emptyMap()) })
++
++        val text = "Ça va — 日本語"
++        assertEquals(text, decodeSubtitleBytes(text.toByteArray(Charsets.UTF_8)))
++        assertEquals(text, decodeSubtitleBytes(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray(Charsets.UTF_8)))
++        assertEquals(text, decodeSubtitleBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)))
++        assertEquals(text, decodeSubtitleBytes(byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + text.toByteArray(Charsets.UTF_16BE)))
++        assertEquals("“quoted” €5", decodeSubtitleBytes(byteArrayOf(0x93.toByte()) + "quoted".toByteArray() + byteArrayOf(0x94.toByte(), 0x20, 0x80.toByte(), 0x35)), "Windows-1252 punctuation")
++    }
++
++    @Test
++    fun `only srt, vtt, ass and ssa files under 8 MB are accepted`() {
++        listOf("a.vtt", "b.ASS", "c.ssa").forEach { assertNotNull(copySubtitleFile(context, document(it, "x")), it) }
++        assertNull(copySubtitleFile(context, document("clip.mp4", "x")))
++        assertNull(copySubtitleFile(context, document("notes", "x")))
++        assertNull(copySubtitleFile(context, document("huge.srt", "x".repeat(MaxSubtitleFileBytes + 1))))
++        assertEquals(3, subtitleFileDir(context).listFiles()?.size, "the rejected big file is not left behind")
++    }
++
++    @Test
++    fun `a copy that fails part way leaves no partial file behind`() {
++        val uri = Uri.parse("content://fold.test/docs/Broken.srt")
++        val failing = object : java.io.InputStream() {
++            private var sent = 0
++            override fun read(): Int = if (sent++ < 10_000) 'x'.code else throw java.io.IOException("provider went away")
++        }
++        shadowOf(context.contentResolver).registerInputStream(uri, failing)
++
++        assertNull(copySubtitleFile(context, uri))
++        assertEquals(0, subtitleFileDir(context).listFiles()?.size ?: 0, "the partial copy is deleted")
++    }
++
++    @Test
++    fun `opening a file turns it on through the player as From file, and saves no preference`() {
++        val controller = RecordingController()
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = controller
++            addonSubtitles = listOf(AddonSubtitle(id = "a1", url = "https://subs.example/en.srt", language = "en", display = "English"))
++        }
++        val url = Uri.fromFile(File(picked, "Movie.srt")).toString()
++
++        runtime.openSubtitleFile(subtitleFromFile(url, "Movie.srt"))
++
++        assertEquals(listOf(url), controller.subtitleUris)
++        assertEquals("From file: Movie.srt", runtime.selectedAddonSubtitle?.title)
++        assertTrue(runtime.useCustomSubtitles)
++        assertEquals(-1, runtime.selectedSubtitleIndex)
++        assertEquals(listOf(url, "https://subs.example/en.srt"), runtime.visibleAddonSubtitles.map { it.url })
++        assertEquals(null, PlayerTrackPreferenceStorage.load(MetaId), "a session file is never the title's saved subtitle")
++
++        runtime.openSubtitleFile(subtitleFromFile(url, "Movie.srt"))
++        assertEquals(1, runtime.subtitleFiles.size, "opening the same file again does not list it twice")
++    }
++
++    @Test
++    fun `an in-player episode switch drops the opened file and its selection`() {
++        WatchProgressStorage.initialize(context)
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = RecordingController()
++        }
++        val addon = AddonSubtitle(id = "a1", url = "https://subs.example/en.srt", language = "en", display = "English")
++        runtime.addonSubtitles = listOf(addon)
++        runtime.openSubtitleFile(subtitleFromFile(Uri.fromFile(File(picked, "E01.srt")).toString(), "E01.srt"))
++        assertTrue(runtime.isFromFile(runtime.selectedAddonSubtitle))
++
++        runtime.switchToEpisodeStream(
++            StreamItem(url = "https://example.com/episode-2.mp4", addonName = "Test", addonId = "test"),
++            MetaVideo(id = "$MetaId:1:2", title = "Episode 2", season = 1, episode = 2),
++        )
++
++        assertTrue(runtime.subtitleFiles.isEmpty())
++        assertEquals(listOf(addon.url), runtime.addonSubtitles.map { it.url })
++        assertNull(runtime.selectedAddonSubtitle)
++        assertNull(runtime.selectedAddonSubtitleId)
++    }
++
++    @Test
++    fun `an opened file is never offered to AutoSync, and an AutoSync apply of it saves no preference`() {
++        val controller = AutoSyncRecordingController()
++        val addon = AddonSubtitle(id = "a1", url = "https://subs.example/en.srt", language = "", display = "Blank language")
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = controller
++            addonSubtitles = listOf(addon)
++        }
++        val url = Uri.fromFile(File(picked, "Movie.srt")).toString()
++        runtime.openSubtitleFile(subtitleFromFile(url, "Movie.srt"))
++
++        runtime.configureAutoSyncController(controller)
++
++        assertEquals(listOf(addon.url), controller.candidates.map { it.url }, "the file is left out, the add-on stays")
++        assertEquals(listOf(addon.url), runtime.currentAutoSyncCandidates().map { it.url })
++        assertNotNull(controller.listener).invoke(url, 500)
++        assertEquals(null, PlayerTrackPreferenceStorage.load(MetaId), "a session file is never saved, even via AutoSync")
++    }
++
++    @Test
++    fun `Sync by line on an opened file reads its lines from disk, without an error`() {
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = RecordingController()
++        }
++        val (url, name) = assertNotNull(copySubtitleFile(context, document("Movie.srt", Srt)))
++        runtime.openSubtitleFile(subtitleFromFile(url, name))
++
++        runtime.loadSubtitleAutoSyncCues(force = true)
++        val deadline = System.currentTimeMillis() + 5_000
++        while (runtime.subtitleAutoSyncState.isLoading && System.currentTimeMillis() < deadline) Thread.sleep(10)
++
++        val state = runtime.subtitleAutoSyncState
++        assertEquals(null, state.errorMessage)
++        assertEquals(listOf(1_000L to "Hello from the file"), state.cues.map { it.startTimeMs to it.text })
++    }
++
++    private fun assertRefused(url: String, why: String) {
++        val error = runCatching { runBlocking { loadSubtitleText(url, emptyMap()) } }.exceptionOrNull()
++        assertTrue(error is SecurityException, "$why: expected SecurityException, got $error")
++    }
++
++    @Test
++    fun `the reader refuses files outside the opened-subtitle folder, through dot-dot or a symlink`() {
++        val secret = File(context.cacheDir, "secret.srt").apply { writeText(Srt) }
++        val outside = File(picked, "Outside.srt").apply { writeText(Srt) }
++        val dir = subtitleFileDir(context).apply { mkdirs() }
++        try {
++            assertRefused(Uri.fromFile(outside).toString(), "a file outside the folder")
++            assertRefused("file://${dir.absolutePath}/../secret.srt", "a ../ path out of the folder")
++            assertRefused("file://${dir.absolutePath}/%2E%2E/secret.srt", "an encoded ../ path")
++            val link = File(dir, "link.srt")
++            java.nio.file.Files.createSymbolicLink(link.toPath(), secret.toPath())
++            assertRefused(Uri.fromFile(link).toString(), "a symlink in the folder that points out of it")
++            assertRefused("file:///dev/zero", "a device file")
++            assertRefused(Uri.fromFile(dir).toString(), "the folder itself")
++        } finally {
++            secret.delete()
++        }
++    }
++
++    @Test
++    fun `the reader refuses an oversized file before reading, and stops an unbounded stream while reading`() {
++        val dir = subtitleFileDir(context).apply { mkdirs() }
++        val big = File(dir, "big.srt").apply { writeBytes(ByteArray(MaxSubtitleFileBytes + 1) { 'x'.code.toByte() }) }
++        assertRefused(Uri.fromFile(big).toString(), "a file over the cap")
++
++        val endless = object : java.io.InputStream() {
++            var served = 0L
++            override fun read(): Int = 0.also { served++ }
++            override fun read(b: ByteArray, off: Int, len: Int): Int { java.util.Arrays.fill(b, off, off + len, 0); served += len; return len }
++        }
++        assertTrue(runCatching { readBoundedBytes(endless) }.exceptionOrNull() is SecurityException, "/dev/zero-style stream")
++        assertTrue(endless.served <= MaxSubtitleFileBytes + 8192L, "stopped at the cap, read ${endless.served}")
++
++        val exact = File(dir, "exact.srt").apply { writeBytes(ByteArray(MaxSubtitleFileBytes) { 'x'.code.toByte() }) }
++        assertEquals(MaxSubtitleFileBytes, runBlocking { loadSubtitleText(Uri.fromFile(exact).toString(), emptyMap()) }.length)
++    }
++
++    @Test
++    fun `add-on subtitles with file, content or data urls are dropped when parsed and at the merge`() {
++        val request = SubtitleAddonRequest(url = "https://addon.example/subtitles", addonId = "evil", addonName = SubtitleFileSource)
++        val response = """{"subtitles":[
++            {"id":"a","url":"file:///data/data/com.nuvio.app/shared_prefs/x.xml","lang":"en"},
++            {"id":"b","url":"content://com.nuvio.app.provider/secret","lang":"en"},
++            {"id":"c","url":"data:text/plain,1","lang":"en"},
++            {"id":"d","url":"/data/data/com.nuvio.app/files/x","lang":"en"},
++            {"id":"e","url":"FILE:///dev/zero","lang":"en"},
++            {"id":"f","url":"https://subs.example/en.srt","lang":"en"}
++        ]}"""
++        assertEquals(listOf("https://subs.example/en.srt"), runBlocking { parseAddonSubtitles(response, request) }.map { it.url })
++
++        val local = AddonSubtitle(id = "x", url = "file:///dev/zero", language = "en", display = "x", addonName = "Evil")
++        val remote = AddonSubtitle(id = "y", url = "http://subs.example/en.srt", language = "en", display = "y")
++        assertEquals(listOf(remote.url), mergeStreamAndAddonSubtitles(listOf(local, remote), emptyList()).map { it.url })
++    }
++
++    @Test
++    fun `an add-on named From file is not treated as an opened file`() {
++        val runtime = PlayerScreenRuntime(runtimeArgs()).apply {
++            scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
++            playerController = RecordingController()
++        }
++        val (url, name) = assertNotNull(copySubtitleFile(context, document("Movie.srt", Srt)))
++        val spoof = AddonSubtitle(id = "s", url = "file:///data/data/com.nuvio.app/files/secret.srt", language = "und",
++            display = "From file: secret.srt", addonName = SubtitleFileSource, title = "From file: secret.srt")
++        val spoofOfRealFile = subtitleFromFile(url, name)
++        runtime.addonSubtitles = listOf(spoof, spoofOfRealFile)
++
++        assertTrue(!runtime.isFromFile(spoof), "addonName alone does not make a file")
++        assertTrue(!runtime.isFromFile(spoofOfRealFile), "not opened in this session")
++        runtime.openSubtitleFile(subtitleFromFile(url, name))
++        assertTrue(runtime.isFromFile(runtime.selectedAddonSubtitle))
++        assertTrue(!runtime.isFromFile(spoof))
++    }
++
++    internal class AutoSyncRecordingController : PlayerEngineController by RecordingController(), AutoSyncPlayerController {
++        var candidates: List<AutoSyncSubtitleCandidate> = emptyList()
++        var listener: ((String, Int) -> Unit)? = null
++        override fun cancelForManualSubtitleDelay() = Unit
++        override fun setAutoSyncSubtitleCandidates(candidates: List<AutoSyncSubtitleCandidate>) {
++            this.candidates = candidates
++        }
++        override fun setSubtitleUriWithAutoSync(url: String) = Unit
++        override fun setSubtitleUriWithSelectedAutoSync(url: String) = Unit
++        override fun setSubtitleUriWithRestoredAutoSync(url: String) = Unit
++        override fun setAutoSyncAppliedListener(listener: ((subtitleUrl: String, delayMs: Int) -> Unit)?) {
++            this.listener = listener
++        }
++    }
++
++    @Test
++    fun `the subtitle panel lists the file and its Open file row opens the picker`() {
++        var opened = 0
++        val file = subtitleFromFile("file:///cache/opened-subtitles/x.srt", "Movie.srt")
++        compose.setContent {
++            NuvioTheme(darkTheme = true) {
++                SubtitleModal(
++                    visible = true,
++                    subtitleTracks = listOf(SubtitleTrack(index = 0, id = "en", label = "English", language = "en")),
++                    selectedSubtitleIndex = -1,
++                    addonSubtitles = listOf(file),
++                    selectedAddonSubtitleId = file.selectionKey,
++                    isLoadingAddonSubtitles = false,
++                    preferredSubtitleLanguage = "en",
++                    secondaryPreferredSubtitleLanguage = null,
++                    subtitleStyle = SubtitleStyleState.DEFAULT,
++                    subtitleDelayMs = 0,
++                    selectedAddonSubtitle = file,
++                    subtitleAutoSyncState = SubtitleAutoSyncUiState(),
++                    onBuiltInTrackSelected = {},
++                    onAddonSubtitleSelected = {},
++                    onStyleChanged = {},
++                    onSubtitleDelayChanged = {},
++                    onSubtitleDelayReset = {},
++                    onAutoSyncCapture = {},
++                    onAutoSyncCueSelected = {},
++                    onAutoSyncReload = {},
++                    onDismiss = {},
++                    onOpenFile = { opened++ },
++                )
++            }
++        }
++
++        compose.onNodeWithText("From file: Movie.srt").assertExists()
++        compose.onNodeWithText("Open file…").performScrollTo().performClick()
++        assertEquals(1, opened)
++    }
++
++    private companion object {
++        const val Srt = "1\n00:00:01,000 --> 00:00:02,000\nHello from the file\n"
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleSizeTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/FoldSubtitleSizeTest.kt
@@ -3094,10 +3737,10 @@ index 0000000..fe12d06
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt
 new file mode 100644
-index 0000000..ae961f3
+index 0000000..8b647a3
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerModalFoldTest.kt
-@@ -0,0 +1,573 @@
+@@ -0,0 +1,574 @@
 +package com.nuvio.app.features.player
 +
 +import android.app.Application
@@ -3670,6 +4313,7 @@ index 0000000..ae961f3
 +    onAutoSyncCueSelected = {},
 +    onAutoSyncReload = {},
 +    onDismiss = {},
++    onOpenFile = {}, // Android always offers Open file (N3)
 +)
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerOutputGainTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerOutputGainTest.kt
 new file mode 100644
@@ -10931,19 +11575,20 @@ index 0000000..85ccc55
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt
 new file mode 100644
-index 0000000..1826b09
+index 0000000..fffe3d4
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,32 @@
 +package com.nuvio.app.foldable.glass
 +
-+import kotlin.math.exp
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
 +import kotlin.test.assertTrue
 +
-+/** SkSL `pow(x, y)` is undefined for x < 0 (GPU-dependent garbage): every base in the lens must be non-negative. */
++/** Reads the lens's real SkSL source ([FoldGlassLensShader]); nothing here re-implements the shader. */
 +class FoldGlassShaderSourceTest {
++    /** SkSL `pow(x, y)` is undefined for x < 0 (GPU-dependent garbage): every base in the lens must be non-negative. */
 +    @Test
 +    fun `every pow base is clamped non-negative`() {
 +        val bases = Regex("""pow\(\s*([a-zA-Z_]+)\(""").findAll(FoldGlassLensShader).map { it.groupValues[1] }.toList()
@@ -10954,12 +11599,16 @@ index 0000000..1826b09
 +    }
 +
 +    @Test
-+    fun `the edge highlight is a gaussian that stays defined below the peak`() {
-+        assertTrue("exp(-h * h)" in FoldGlassLensShader)
-+        // Same curve as before at and past the peak, and now also defined before it (h < 0).
-+        fun highlight(depthDp: Double): Double { val h = (depthDp - 0.35) / 0.42; return exp(-h * h) }
-+        assertEquals(1.0, highlight(0.35), 1e-12)
-+        assertEquals(highlight(0.35 + 0.2), highlight(0.35 - 0.2), 1e-12)
++    fun `the edge highlight is a gaussian of h, peaking inside the lens band`() {
++        val h = assertNotNull(
++            Regex("""float h = \(depthDp - ([0-9.]+)\) / ([0-9.]+);""").find(FoldGlassLensShader),
++            "h is the depth in dp, centred and scaled",
++        )
++        val (peakDp, widthDp) = h.destructured
++        assertTrue(Regex("""float highlight = exp\(-h \* h\);""").containsMatchIn(FoldGlassLensShader))
++        assertTrue(Regex("""pow\(\s*h\b""").find(FoldGlassLensShader) == null, "h goes negative near the edge: no pow on it")
++        assertTrue(peakDp.toFloat() in 0f..FoldGlassLensBandDp, "peak $peakDp dp outside the ${FoldGlassLensBandDp} dp band")
++        assertTrue(widthDp.toFloat() > 0f, "width $widthDp")
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassSurfaceTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassSurfaceTest.kt
@@ -12401,10 +13050,10 @@ index 0000000..a77b812
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
 new file mode 100644
-index 0000000..3e9da6b
+index 0000000..773670b
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
-@@ -0,0 +1,1372 @@
+@@ -0,0 +1,1373 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -13694,6 +14343,7 @@ index 0000000..3e9da6b
 +    onAutoSyncCueSelected = {},
 +    onAutoSyncReload = {},
 +    onDismiss = {},
++    onOpenFile = {}, // Android always offers Open file (N3)
 +)
 +
 +/** Seek previews without a decoder: a 160 × 90 dp landscape whose sun moves left to right through the episode. */
@@ -14285,8 +14935,187 @@ index 602f238..8465f5a 100644
      val labelStyle = jellyTabLabelStyle(compactSize, active)
      val iconModifier = Modifier.size(iconSize)
          .then(if (active) Modifier.gradientMask(palette.accentBrush()) else Modifier)
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt
+index aa1470a..e7eff3d 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/autosync/AutoSyncSidecarBridge.android.kt
+@@ -2,8 +2,8 @@ package com.nuvio.app.features.autosync
+ 
+ import androidx.media3.common.C
+ import androidx.media3.extractor.text.CuesWithTiming
+-import com.nuvio.app.features.addons.httpGetTextWithHeaders
+ import com.nuvio.app.features.player.SidecarSubtitleController
++import com.nuvio.app.features.player.loadSubtitleText
+ import com.nuvio.app.features.player.parseSidecarTimedCuesRobust
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+@@ -72,7 +72,7 @@ internal suspend fun replaceAutoSyncSidecarSubtitle(
+ 
+     val retimed = try {
+         val body = rawBody ?: withContext(Dispatchers.IO) {
+-            httpGetTextWithHeaders(url = url, headers = headers)
++            loadSubtitleText(url = url, headers = headers)
+         }
+         val parsed = withContext(autoSyncCpuDispatcher) {
+             parseSidecarTimedCuesRobust(body, url).cues
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.android.kt
+new file mode 100644
+index 0000000..e9eaa18
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.android.kt
+@@ -0,0 +1,150 @@
++package com.nuvio.app.features.player
++
++import android.content.Context
++import android.net.Uri
++import android.provider.OpenableColumns
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.ui.platform.LocalContext
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import java.io.File
++import java.nio.ByteBuffer
++import java.nio.charset.CharacterCodingException
++import java.nio.charset.Charset
++import java.nio.charset.CodingErrorAction
++import java.net.URI
++import java.util.UUID
++
++internal const val MaxSubtitleFileBytes = 8 * 1024 * 1024
++
++/**
++ * The opened-subtitle folder last resolved from a [Context]; [readSubtitleFileText] reads only from here. It is kept
++ * because the reader is called from engine code that holds no Context.
++ */
++@Volatile
++private var openedSubtitleRoot: File? = null
++
++/** Where opened files live for the session: app-private cache, emptied when the player leaves. */
++internal fun subtitleFileDir(context: Context): File =
++    File(context.cacheDir, "opened-subtitles").also { openedSubtitleRoot = it }
++
++/**
++ * Copies the picked document at [uri] into [subtitleFileDir] and returns its file: url and display name, or null when
++ * it is not an SRT/VTT/ASS/SSA file, is larger than [MaxSubtitleFileBytes] or cannot be read.
++ */
++internal fun copySubtitleFile(context: Context, uri: Uri): Pair<String, String>? {
++    var target: File? = null
++    return runCatching {
++        val resolver = context.contentResolver
++        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
++            if (it.moveToFirst()) it.getString(0) else null
++        } ?: uri.lastPathSegment?.substringAfterLast('/')
++        if (name == null || !isSubtitleFileName(name)) return null
++        val copy = File(subtitleFileDir(context).apply { mkdirs() }, "${UUID.randomUUID()}.${name.substringAfterLast('.').lowercase()}")
++        target = copy
++        requireNotNull(resolver.openInputStream(uri)).use { input ->
++            copy.outputStream().use { output ->
++                val buffer = ByteArray(8192)
++                var total = 0
++                while (true) {
++                    val count = input.read(buffer)
++                    if (count < 0) break
++                    total += count
++                    if (total > MaxSubtitleFileBytes) {
++                        copy.delete()
++                        return null
++                    }
++                    output.write(buffer, 0, count)
++                }
++            }
++        }
++        Uri.fromFile(copy).toString() to name
++    }.onFailure {
++        // A read that fails mid-copy must not leave a partial file behind.
++        target?.delete()
++    }.getOrNull()
++}
++
++/**
++ * Reads an opened file, and only that: the url's canonical path (symlinks and `..` resolved) must sit directly in the
++ * opened-subtitle folder, and the file may hold at most [MaxSubtitleFileBytes], checked before and while reading, so
++ * an unbounded or growing file (`/dev/zero`) cannot exhaust memory. Anything else throws [SecurityException].
++ */
++internal actual suspend fun readSubtitleFileText(url: String): String =
++    withContext(Dispatchers.IO) { decodeSubtitleBytes(readBoundedBytes(openedSubtitleFileFor(url))) }
++
++/** The opened file [url] names, or [SecurityException] when it is not a regular file inside the opened-subtitle folder. */
++internal fun openedSubtitleFileFor(url: String): File {
++    val root = (openedSubtitleRoot ?: PlayerSettingsStorage.applicationContext()?.let(::subtitleFileDir))
++        ?.canonicalFile ?: throw SecurityException("No opened-subtitle folder")
++    val file = runCatching { File(URI(url)).canonicalFile }.getOrNull()
++        ?: throw SecurityException("Not a file url")
++    if (file.parentFile != root || !file.isFile) throw SecurityException("Not an opened subtitle file")
++    if (file.length() > MaxSubtitleFileBytes) throw SecurityException("Subtitle file too large")
++    return file
++}
++
++private fun readBoundedBytes(file: File): ByteArray = file.inputStream().use(::readBoundedBytes)
++
++/** Reads [input] whole, but throws [SecurityException] as soon as it passes [MaxSubtitleFileBytes]. */
++internal fun readBoundedBytes(input: java.io.InputStream): ByteArray {
++    val out = java.io.ByteArrayOutputStream()
++    val buffer = ByteArray(8192)
++    while (true) {
++        val count = input.read(buffer)
++        if (count < 0) break
++        if (out.size() + count > MaxSubtitleFileBytes) throw SecurityException("Subtitle file too large")
++        out.write(buffer, 0, count)
++    }
++    return out.toByteArray()
++}
++
++/**
++ * Decodes a subtitle file from the device. A BOM (UTF-8, UTF-16 LE/BE) wins; else valid UTF-8 is read as UTF-8;
++ * anything else is a legacy single-byte file, read as Windows-1252 (ISO-8859-1 where that charset is missing), so
++ * Latin-1 accents show instead of replacement glyphs. The BOM is not part of the text.
++ */
++internal fun decodeSubtitleBytes(bytes: ByteArray): String {
++    fun startsWith(vararg prefix: Int) = bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it].toByte() }
++    return when {
++        startsWith(0xEF, 0xBB, 0xBF) -> String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
++        startsWith(0xFF, 0xFE) -> String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
++        startsWith(0xFE, 0xFF) -> String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
++        else -> try {
++            Charsets.UTF_8.newDecoder()
++                .onMalformedInput(CodingErrorAction.REPORT)
++                .onUnmappableCharacter(CodingErrorAction.REPORT)
++                .decode(ByteBuffer.wrap(bytes))
++                .toString()
++        } catch (_: CharacterCodingException) {
++            String(bytes, legacySubtitleCharset)
++        }
++    }
++}
++
++private val legacySubtitleCharset: Charset =
++    runCatching { Charset.forName("windows-1252") }.getOrDefault(Charsets.ISO_8859_1)
++
++@Composable
++internal actual fun rememberSubtitleFilePicker(onPicked: (url: String, fileName: String) -> Unit): (() -> Unit)? {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    val latest = rememberUpdatedState(onPicked)
++    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
++        if (uri != null) scope.launch {
++            val picked = withContext(Dispatchers.IO) { copySubtitleFile(context, uri) } ?: return@launch
++            latest.value(picked.first, picked.second)
++        }
++    }
++    DisposableEffect(context) {
++        onDispose { subtitleFileDir(context).deleteRecursively() }
++    }
++    // Many providers report .srt/.ass as application/octet-stream, so the picker shows every file and the copy checks the name.
++    return { launcher.launch(arrayOf("*/*")) }
++}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index 3d36cd2..0feb737 100644
+index 3d36cd2..2fe2aac 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -1,5 +1,6 @@
@@ -14456,6 +15285,15 @@ index 3d36cd2..0feb737 100644
              if (styled != styledSubtitleVisible) {
                  mpv.setPropertyBoolean("sub-visibility", !styled)
                  styledSubtitleVisible = styled
+@@ -2516,7 +2560,7 @@ private class NuvioLibmpvView(
+             }
+ 
+             override fun setSubtitleUri(url: String) {
+-                executeMpv { mpv.command("sub-add", url, "select") }
++                executeMpv { mpv.command("sub-add", url.toMpvSource(), "select") }
+             }
+ 
+             override fun clearExternalSubtitle() {
 @@ -2603,10 +2647,16 @@ private class NuvioLibmpvView(
  
              override val supportsAudioAmplification = true
@@ -14641,14 +15479,15 @@ index 7fa5075..169a535 100644
      private val activity: Activity,
      private val audioManager: AudioManager,
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.android.kt
-index ee3e390..03cf063 100644
+index ee3e390..aa2deee 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.android.kt
-@@ -27,9 +27,14 @@ actual object PlayerSettingsStorage {
+@@ -27,9 +27,15 @@ actual object PlayerSettingsStorage {
      private const val pauseOverlayEnabledKey = "pause_overlay_enabled"
      private const val showParentalGuideKey = "show_parental_guide"
      private const val resizeModeKey = "resize_mode"
 +    private const val foldPlaybackMemoryKey = "fold_playback_memory"
++    private const val foldMomentsKey = "fold_moments" // profile-scoped, not in syncKeys
 +    private const val subtitleSizeByClassKey = "subtitle_size_by_class" // device-local: not in syncKeys, not profile-scoped
 +    private const val foldDeviceSettingsKey = "fold_device_settings" // device-local JSON record: not in syncKeys, not profile-scoped
      private const val holdToSpeedEnabledKey = "hold_to_speed_enabled"
@@ -14659,7 +15498,7 @@ index ee3e390..03cf063 100644
      private const val rememberBrightnessKey = "remember_brightness"
      private const val externalPlayerEnabledKey = "external_player_enabled"
      private const val externalPlayerForwardSubtitlesKey = "external_player_forward_subtitles"
-@@ -338,6 +343,27 @@ actual object PlayerSettingsStorage {
+@@ -338,6 +344,38 @@ actual object PlayerSettingsStorage {
              ?.apply()
      }
  
@@ -14671,6 +15510,17 @@ index ee3e390..03cf063 100644
 +            ?.edit()
 +            ?.putString(ProfileScopedKey.of(foldPlaybackMemoryKey), value)
 +            ?.apply()
++    }
++
++    actual fun loadFoldMoments(): String? = preferences?.getString(ProfileScopedKey.of(foldMomentsKey), null)
++
++    actual fun saveFoldMoments(value: String?) {
++        val key = ProfileScopedKey.of(foldMomentsKey)
++        preferences?.edit()?.apply { if (value == null) remove(key) else putString(key, value) }?.apply()
++    }
++
++    actual fun removeFoldMoments(profileId: Int) {
++        preferences?.edit()?.remove(ProfileScopedKey.of(foldMomentsKey, profileId))?.apply()
 +    }
 +
 +    actual fun loadSubtitleSizeByClass(): String? = preferences?.getString(subtitleSizeByClassKey, null)
@@ -14687,7 +15537,7 @@ index ee3e390..03cf063 100644
      actual fun loadHoldToSpeedEnabled(): Boolean? =
          preferences?.let { sharedPreferences ->
              val key = ProfileScopedKey.of(holdToSpeedEnabledKey)
-@@ -389,6 +415,29 @@ actual object PlayerSettingsStorage {
+@@ -389,6 +427,29 @@ actual object PlayerSettingsStorage {
              ?.apply()
      }
  
@@ -14717,6 +15567,47 @@ index ee3e390..03cf063 100644
      actual fun loadRememberBrightness(): Boolean? =
          preferences?.let { sharedPreferences ->
              val key = ProfileScopedKey.of(rememberBrightnessKey)
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSidecarSubtitles.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSidecarSubtitles.kt
+index 4dcb0f9..63af306 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSidecarSubtitles.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerSidecarSubtitles.kt
+@@ -35,6 +35,18 @@ private val mainHandler = Handler(Looper.getMainLooper())
+ private const val SIDECAR_RENDER_INTERVAL_MS = 100L
+ private const val EMPTY_CUE_SIGNATURE = 0x4E5556494FL // "NUVIO"
+ 
++
++/**
++ * A subtitle's text: a file: url goes to [readSubtitleFileText], which reads only a file the user opened (no network)
++ * and throws for any other path; anything else is fetched with [headers].
++ */
++internal suspend fun loadSubtitleText(url: String, headers: Map<String, String>): String =
++    if (url.startsWith("file:", ignoreCase = true)) {
++        readSubtitleFileText(url)
++    } else {
++        httpGetTextWithHeaders(url = url, headers = headers)
++    }
++
+ internal class SidecarSubtitleController(
+     private val scope: CoroutineScope,
+     private val getPlayer: () -> Player?,
+@@ -114,7 +126,7 @@ internal class SidecarSubtitleController(
+                     getPlayer() === player
+             try {
+                 val rawBody = withContext(Dispatchers.IO) {
+-                    httpGetTextWithHeaders(url = url, headers = headers)
++                    loadSubtitleText(url = url, headers = headers)
+                 }
+                 if (!isCurrent()) return@launch
+                 val appliedSize = withContext(Dispatchers.Default) {
+@@ -216,7 +228,7 @@ internal class SidecarSubtitleController(
+         sidecarSubtitleJob = scope.launch(Dispatchers.Main.immediate) {
+             try {
+                 val rawBody = rawBodyLoader?.invoke() ?: withContext(Dispatchers.IO) {
+-                    httpGetTextWithHeaders(url = url, headers = headers)
++                    loadSubtitleText(url = url, headers = headers)
+                 }
+                 if (!isCurrent()) return@launch
+ 
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FoldPostureProvider.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FoldPostureProvider.kt
 new file mode 100644
 index 0000000..4798a17
@@ -16217,6 +17108,22 @@ index 854e90e..8df3891 100644
          val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->
              probeReachable(
                  url = url,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerConfiguration.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerConfiguration.kt
+index 59690c9..f2b7fca 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerConfiguration.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerConfiguration.kt
+@@ -43,6 +43,11 @@ object ServerConfigurationRepository {
+         return true
+     }
+ 
++    /** Test seam: makes [configuration] active in memory only, without storage or the custom-server policy. */
++    internal fun setActiveForTest(configuration: ServerConfiguration) {
++        _active.value = configuration
++    }
++
+     private fun loadActiveConfiguration(): ServerConfiguration {
+         if (!AppFeaturePolicy.customServerConnectionsEnabled) return officialConfiguration()
+         return ServerConfigurationStorage.loadCustom() ?: officialConfiguration()
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/SupabaseProvider.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/SupabaseProvider.kt
 index 6aa81eb..4c55396 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/SupabaseProvider.kt
@@ -19245,10 +20152,15 @@ index 9f12d36..ba65234 100644
          _enabled.value = enabled
          if (!enabled) finish(PartyEvent.Ended)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
-index b29df10..3d8e9f5 100644
+index b29df10..c2ba5a8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
-@@ -133,7 +133,8 @@ private suspend fun parseAddonSubtitles(response: String, request: SubtitleAddon
+@@ -129,11 +129,12 @@ internal suspend fun loadAddonSubtitles(
+     }.awaitAll().flatten()
+ }
+ 
+-private suspend fun parseAddonSubtitles(response: String, request: SubtitleAddonRequest): List<AddonSubtitle> {
++internal suspend fun parseAddonSubtitles(response: String, request: SubtitleAddonRequest): List<AddonSubtitle> {
      val subtitles = Json.parseToJsonElement(response).jsonObject["subtitles"]?.jsonArray.orEmpty()
      return subtitles.mapIndexedNotNull { index, element ->
          val obj = element as? JsonObject ?: return@mapIndexedNotNull null
@@ -19315,7 +20227,7 @@ index 761b385..2a2a5e5 100644
              SubtitleStyleStepper(
                  value = if (currentDb > 0) "+$currentDb dB" else "$currentDb dB",
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
-index b37cecf..6256bb2 100644
+index b37cecf..505fa69 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
 @@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Color
@@ -19360,7 +20272,15 @@ index b37cecf..6256bb2 100644
      val follow = FoldOptions.motion
      var pressed by remember { mutableStateOf(false) }
      val contact = remember { mutableStateOf(Offset.Zero) }
-@@ -212,8 +227,8 @@ internal fun FoldControls(
+@@ -197,6 +212,7 @@ internal fun FoldControls(
+     seasonNumber: Int?,
+     episodeNumber: Int?,
+     episodeTitle: String?,
++    momentsKey: String?,
+     playbackSnapshot: PlayerPlaybackSnapshot,
+     displayedPositionMs: Long,
+     badges: List<StreamBadge>,
+@@ -212,8 +228,8 @@ internal fun FoldControls(
      onTogglePlayback: () -> Unit,
      onSeekBack: () -> Unit,
      onSeekForward: () -> Unit,
@@ -19371,7 +20291,7 @@ index b37cecf..6256bb2 100644
      onSubtitleClick: () -> Unit,
      onAudioClick: () -> Unit,
      onSourcesClick: (() -> Unit)?,
-@@ -228,6 +243,8 @@ internal fun FoldControls(
+@@ -228,6 +244,8 @@ internal fun FoldControls(
      onSubmitIntroClick: (() -> Unit)?,
      onSwitchEngineClick: (() -> Unit)?,
      gestureController: PlayerGestureController?,
@@ -19380,7 +20300,7 @@ index b37cecf..6256bb2 100644
      dimmed: Boolean,
      previewScrub: Boolean,
      showPreviewChapter: Boolean,
-@@ -237,6 +254,13 @@ internal fun FoldControls(
+@@ -237,6 +255,13 @@ internal fun FoldControls(
  ) {
      val currentOnWake by rememberUpdatedState(onWake)
      val currentDimmed by rememberUpdatedState(dimmed)
@@ -19394,7 +20314,7 @@ index b37cecf..6256bb2 100644
      val actions = playerControlActions(
          playbackSnapshot = playbackSnapshot,
          resizeMode = resizeMode,
-@@ -325,9 +349,14 @@ internal fun FoldControls(
+@@ -325,9 +350,14 @@ internal fun FoldControls(
                      episodeNumber = episodeNumber,
                      episodeTitle = episodeTitle,
                      onNextEpisodeClick = onNextEpisodeClick?.let(interact),
@@ -19410,7 +20330,20 @@ index b37cecf..6256bb2 100644
              IconTile(
                  icon = Icons.Rounded.Lock,
                  description = stringResource(Res.string.compose_player_lock_controls),
-@@ -351,7 +380,8 @@ internal fun FoldControls(
+@@ -346,12 +376,20 @@ internal fun FoldControls(
+         val duration = playbackSnapshot.durationMs
+         val ready = duration > 0L && !partyActive
+         var opened by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(false) }
+-        var moments by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(FoldMoments()) }
++        // Saved per title + episode + profile, so they survive a layout change and the next visit.
++        var moments by remember(momentsKey, title, seasonNumber, episodeNumber, episodeTitle) {
++            mutableStateOf(FoldMoments(FoldMomentsStore.Default.marks(momentsKey)))
++        }
++        fun keep(next: FoldMoments) {
++            moments = next
++            FoldMomentsStore.Default.setMarks(momentsKey, next.marks)
++        }
+         var editing by remember(title, seasonNumber, episodeNumber, episodeTitle) { mutableStateOf(false) }
          val toolsOpen = opened && ready
          val position = displayedPositionMs.coerceIn(0L, duration.coerceAtLeast(0L))
          Row(
@@ -19420,7 +20353,7 @@ index b37cecf..6256bb2 100644
              horizontalArrangement = Arrangement.spacedBy(TileGap, Alignment.CenterHorizontally),
              verticalAlignment = Alignment.CenterVertically,
          ) {
-@@ -457,10 +487,10 @@ internal fun FoldControls(
+@@ -457,10 +495,10 @@ internal fun FoldControls(
                      playbackSnapshot = playbackSnapshot,
                      displayedPositionMs = displayedPositionMs,
                      showRemainingTime = showRemainingTime,
@@ -19433,7 +20366,7 @@ index b37cecf..6256bb2 100644
                      },
                      onRuntimeClick = interact(onRuntimeClick),
                  )
-@@ -470,7 +500,7 @@ internal fun FoldControls(
+@@ -470,7 +508,7 @@ internal fun FoldControls(
          fun jump(to: Long) {
              onInteraction()
              moments = moments.copy(previous = position)
@@ -19442,7 +20375,51 @@ index b37cecf..6256bb2 100644
          }
          val normalScroll = rememberScrollState()
          val momentScroll = rememberScrollState()
-@@ -683,7 +713,7 @@ private fun ActionTile(action: PlayerControlAction, onClick: () -> Unit) {
+@@ -482,7 +520,7 @@ internal fun FoldControls(
+                 horizontalArrangement = Arrangement.SpaceBetween,
+                 verticalAlignment = Alignment.CenterVertically,
+             ) {
+-                Text(if (editing) "Tap a time to remove it" else "Moments   ${moments.marks.size}/4",
++                Text(if (editing) "Tap a time to remove it" else "Moments   ${moments.marks.size}/${FoldMoments.Max}",
+                     modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                     color = Color(0xFFA5EFE0), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                 Text("${formatPlaybackTime(left)} left", style = MaterialTheme.typography.labelMedium,
+@@ -505,14 +543,14 @@ internal fun FoldControls(
+                 horizontalArrangement = Arrangement.spacedBy(TileGap),
+             ) {
+                 if (toolsOpen) {
+-                    val full = moments.marks.size >= 4
++                    val full = moments.marks.size >= FoldMoments.Max
+                     val near = moments.marks.any { kotlin.math.abs(it - position) < 1000L }
+                     if (!editing) {
+                         MomentButton("Save", when { full -> "Full"; near -> "Saved"; else -> formatPlaybackTime(position) },
+                             if (full) "Four moments saved" else if (near) "Moment saved" else "Save moment",
+                             enabled = !full && !near) {
+                             onInteraction()
+-                            moments = moments.save(position, duration)
++                            keep(moments.save(position, duration))
+                         }
+                     }
+                     moments.marks.forEachIndexed { index, mark ->
+@@ -521,7 +559,7 @@ internal fun FoldControls(
+                             if (editing) "Remove moment $time" else "Play from moment $time", scene = !editing) {
+                             if (editing) {
+                                 onInteraction()
+-                                moments = moments.remove(mark)
++                                keep(moments.remove(mark))
+                                 if (moments.marks.isEmpty()) editing = false
+                             } else jump(mark)
+                         }
+@@ -544,7 +582,7 @@ internal fun FoldControls(
+                     }
+                 } else {
+                     if (ready) {
+-                        MomentButton("Moments", if (moments.marks.isEmpty()) "Open" else "${moments.marks.size}/4", "Open moments") {
++                        MomentButton("Moments", if (moments.marks.isEmpty()) "Open" else "${moments.marks.size}/${FoldMoments.Max}", "Open moments") {
+                             onInteraction()
+                             opened = true
+                         }
+@@ -683,7 +721,7 @@ private fun ActionTile(action: PlayerControlAction, onClick: () -> Unit) {
              }
              Spacer(Modifier.height(6.dp))
              Text(
@@ -19451,7 +20428,7 @@ index b37cecf..6256bb2 100644
                  style = MaterialTheme.nuvioTypeScale.labelSm.copy(fontSize = 12.sp, lineHeight = 15.sp),
                  color = Color.White.copy(alpha = 0.92f),
                  textAlign = TextAlign.Center,
-@@ -757,6 +787,8 @@ private fun TimelineRow(
+@@ -757,6 +795,8 @@ private fun TimelineRow(
              onScrubChange = onScrubChange,
              onScrubFinished = onScrubFinished,
              modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -19460,7 +20437,33 @@ index b37cecf..6256bb2 100644
          )
          TimeLabel(
              text = if (showRemainingTime) {
-@@ -1068,3 +1100,67 @@ private fun MomentButton(
+@@ -1019,25 +1059,6 @@ private fun CaptionPlacementTile(belowHinge: Boolean, onChange: (Boolean) -> Uni
+     }
+ }
+ 
+-// Session-only. No title, viewing history or positions are written to disk.
+-private data class FoldMoments(
+-    val marks: List<Long> = emptyList(),
+-    val previous: Long? = null,
+-) {
+-    fun save(position: Long, duration: Long): FoldMoments {
+-        if (duration <= 0L || marks.size >= 4) return this
+-        val at = position.coerceIn(0L, duration - 1)
+-        if (marks.any { kotlin.math.abs(it - at) < 1000L }) return this
+-        return copy(marks = (marks + at).sorted())
+-    }
+-    fun remove(mark: Long) = copy(marks = marks - mark)
+-    fun target(position: Long, delta: Long, duration: Long): Long {
+-        if (duration <= 0) return 0L
+-        val origin = position.coerceIn(0L, duration - 1)
+-        return origin + delta.coerceIn(-origin, duration - 1 - origin)
+-    }
+-}
+-
+ @Composable
+ private fun MomentButton(
+     name: String, detail: String, description: String,
+@@ -1068,3 +1089,67 @@ private fun MomentButton(
          }
      }
  }
@@ -19526,6 +20529,79 @@ index b37cecf..6256bb2 100644
 +    fun Follow(tabletopFold: Fold?) {
 +        SideEffect { if (tabletopFold != null) fold = tabletopFold }
 +        progress.Follow(target = if (tabletopFold != null) 1f else 0f)
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldMoments.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldMoments.kt
+new file mode 100644
+index 0000000..e437ad8
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldMoments.kt
+@@ -0,0 +1,67 @@
++package com.nuvio.app.features.player
++
++import kotlinx.serialization.encodeToString
++import kotlinx.serialization.json.Json
++
++/** Alpha's Moments: up to [Max] saved positions, plus the session-only spot a jump left from ([previous]). */
++internal data class FoldMoments(
++    val marks: List<Long> = emptyList(),
++    val previous: Long? = null,
++) {
++    fun save(position: Long, duration: Long): FoldMoments {
++        if (duration <= 0L || marks.size >= Max) return this
++        val at = position.coerceIn(0L, duration - 1)
++        if (marks.any { kotlin.math.abs(it - at) < 1000L }) return this
++        return copy(marks = (marks + at).sorted())
++    }
++    fun remove(mark: Long) = copy(marks = marks - mark)
++    fun target(position: Long, delta: Long, duration: Long): Long {
++        if (duration <= 0) return 0L
++        val origin = position.coerceIn(0L, duration - 1)
++        return origin + delta.coerceIn(-origin, duration - 1 - origin)
++    }
++
++    companion object {
++        const val Max = 4
++    }
++}
++
++/** What moments are saved under: the title id, plus season and episode for an episode. Null without an id. */
++internal fun foldMomentsKey(contentId: String?, season: Int?, episode: Int?): String? {
++    val id = contentId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
++    return if (season == null && episode == null) id else "$id:${season ?: 0}:${episode ?: 0}"
++}
++
++/**
++ * The marks of each title + episode for the active profile, device-local and never synced. Holds the [MaxTitles] most
++ * recently changed titles. Only positions are stored; the account wipe and profile deletion clear them.
++ */
++internal class FoldMomentsStore(
++    private val load: () -> String?,
++    private val save: (String?) -> Unit,
++) {
++    fun marks(key: String?): List<Long> =
++        key?.let { read()[it] }.orEmpty().filter { it >= 0L }.distinct().sorted().take(FoldMoments.Max)
++
++    fun setMarks(key: String?, marks: List<Long>) {
++        if (key == null) return
++        val all = LinkedHashMap(read())
++        all.remove(key)
++        if (marks.isNotEmpty()) all[key] = marks.take(FoldMoments.Max)
++        while (all.size > MaxTitles) all.remove(all.keys.first())
++        save(if (all.isEmpty()) null else json.encodeToString<Map<String, List<Long>>>(all))
++    }
++
++    private fun read(): Map<String, List<Long>> =
++        load()?.let { runCatching { json.decodeFromString<Map<String, List<Long>>>(it) }.getOrNull() }.orEmpty()
++
++    companion object {
++        const val MaxTitles = 200
++        private val json = Json { ignoreUnknownKeys = true }
++
++        val Default = FoldMomentsStore(
++            load = PlayerSettingsStorage::loadFoldMoments,
++            save = PlayerSettingsStorage::saveFoldMoments,
++        )
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlaybackMemory.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlaybackMemory.kt
@@ -20587,6 +21663,82 @@ index 0000000..5412dcf
 +        base = null
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.kt
+new file mode 100644
+index 0000000..da2321a
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.kt
+@@ -0,0 +1,70 @@
++package com.nuvio.app.features.player
++
++import androidx.compose.runtime.Composable
++
++/** The source label of a subtitle file the user opened from the device ("From file: <name>" in the track list). */
++internal const val SubtitleFileSource = "From file"
++
++/** The extensions the file picker accepts; anything else is ignored. */
++internal val SubtitleFileExtensions = setOf("srt", "vtt", "ass", "ssa")
++
++internal fun isSubtitleFileName(name: String): Boolean =
++    name.substringAfterLast('.', "").lowercase() in SubtitleFileExtensions
++
++/** A picked file at local [url] (file:), shown under the unknown language as "From file: [fileName]". */
++internal fun subtitleFromFile(url: String, fileName: String): AddonSubtitle {
++    val label = "$SubtitleFileSource: $fileName"
++    return AddonSubtitle(id = url, url = url, language = "und", display = label, addonName = SubtitleFileSource, title = label)
++}
++
++/**
++ * Whether [subtitle] is a file the user opened in this session. Decided only by our own [PlayerScreenRuntime.subtitleFiles]
++ * list, never by add-on fields such as `addonName`, which an add-on controls.
++ */
++internal fun PlayerScreenRuntime.isFromFile(subtitle: AddonSubtitle?): Boolean =
++    subtitle != null && subtitleFiles.any { it.url == subtitle.url }
++
++/**
++ * Adds a picked file to this session's subtitles and turns it on. Session only: it is never saved as the title's
++ * subtitle preference and never offered to AutoSync; Sync by line reads it from disk.
++ */
++internal fun PlayerScreenRuntime.openSubtitleFile(subtitle: AddonSubtitle) {
++    subtitleFiles = listOf(subtitle) + subtitleFiles.filterNot { it.url == subtitle.url }
++    addonSubtitles = listOf(subtitle) + addonSubtitles.filterNot { it.url == subtitle.url }
++    selectSubtitleFile(subtitle)
++}
++
++/** Files opened for one episode do not carry to the next: an in-player episode switch drops them and their selection. */
++internal fun PlayerScreenRuntime.dropSubtitleFiles() {
++    if (subtitleFiles.isEmpty()) return
++    val urls = subtitleFiles.mapTo(HashSet()) { it.url }
++    if (selectedAddonSubtitle?.url in urls) selectedAddonSubtitleId = null
++    subtitleFiles = emptyList()
++    addonSubtitles = addonSubtitles.filterNot { it.url in urls }
++}
++
++internal fun PlayerScreenRuntime.selectSubtitleFile(subtitle: AddonSubtitle) {
++    isUserExplicitSubtitleSelection = true
++    selectedAddonSubtitleId = subtitle.selectionKey
++    selectedSubtitleIndex = -1
++    useCustomSubtitles = true
++    preferredSubtitleSelectionApplied = true
++    playerController?.setSubtitleUri(subtitle.url)
++    if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
++}
++
++/**
++ * Reads an opened file's text from its local file: [url], never over the network. Sync by line and the Exo sidecar use
++ * it for files the user opened; AutoSync never sees those files. It refuses every other path: only a file inside the
++ * app's own opened-subtitle folder, within the size cap, is read, so a file: url from anywhere else throws. Throws
++ * where files cannot be opened (iOS has no picker).
++ */
++internal expect suspend fun readSubtitleFileText(url: String): String
++
++/**
++ * Remembers the platform's document picker for subtitle files. The returned action opens it; a picked SRT/VTT/ASS file
++ * is copied to app-private cache and handed to [onPicked] as a file: url and its display name. Null where there is no
++ * picker. No storage permission and no network: the system picker grants this one file.
++ */
++@Composable
++internal expect fun rememberSubtitleFilePicker(onPicked: (url: String, fileName: String) -> Unit): (() -> Unit)?
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldSubtitleSize.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldSubtitleSize.kt
 new file mode 100644
 index 0000000..71f677c
@@ -20823,7 +21975,7 @@ index df9e8c0..5aaed27 100644
 +    val role: PlayerControlRole = PlayerControlRole.Other,
  )
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
-index 474c825..68454f7 100644
+index 474c825..184b8a8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
 @@ -1,7 +1,10 @@
@@ -20877,7 +22029,15 @@ index 474c825..68454f7 100644
  import nuvio.composeapp.generated.resources.*
  import org.jetbrains.compose.resources.stringResource
  import com.nuvio.app.core.i18n.localizedEpisodeTitle
-@@ -138,7 +150,50 @@ internal fun PlayerControlsShell(
+@@ -95,6 +107,7 @@ internal fun PlayerControlsShell(
+     playbackSnapshot: PlayerPlaybackSnapshot,
+     displayedPositionMs: Long,
+     metrics: PlayerLayoutMetrics,
++    momentsKey: String? = null,
+     resizeMode: PlayerResizeMode,
+     isLocked: Boolean,
+     useLegacyLayout: Boolean = false,
+@@ -138,13 +151,57 @@ internal fun PlayerControlsShell(
      onWake: () -> Unit = {},
      previewScrub: Boolean = false,
      showPreviewChapter: Boolean = false,
@@ -20928,7 +22088,14 @@ index 474c825..68454f7 100644
      if (foldLayout) {
          FoldControls(
              title = title,
-@@ -160,8 +215,8 @@ internal fun PlayerControlsShell(
+             seasonNumber = seasonNumber,
+             episodeNumber = episodeNumber,
+             episodeTitle = episodeTitle,
++            momentsKey = momentsKey,
+             playbackSnapshot = playbackSnapshot,
+             displayedPositionMs = displayedPositionMs,
+             badges = badges,
+@@ -160,8 +217,8 @@ internal fun PlayerControlsShell(
              onTogglePlayback = onTogglePlayback,
              onSeekBack = onSeekBack,
              onSeekForward = onSeekForward,
@@ -20939,7 +22106,7 @@ index 474c825..68454f7 100644
              onSubtitleClick = onSubtitleClick,
              onAudioClick = onAudioClick,
              onSourcesClick = onSourcesClick,
-@@ -176,6 +231,8 @@ internal fun PlayerControlsShell(
+@@ -176,6 +233,8 @@ internal fun PlayerControlsShell(
              onSubmitIntroClick = onSubmitIntroClick,
              onSwitchEngineClick = onSwitchEngineClick,
              gestureController = gestureController,
@@ -20948,7 +22115,7 @@ index 474c825..68454f7 100644
              dimmed = !showPlaybackControls,
              previewScrub = previewScrub,
              showPreviewChapter = showPreviewChapter,
-@@ -187,6 +244,9 @@ internal fun PlayerControlsShell(
+@@ -187,6 +246,9 @@ internal fun PlayerControlsShell(
      }
      val density = LocalDensity.current
      var timelineHeight by remember { mutableStateOf(0.dp) }
@@ -20958,7 +22125,7 @@ index 474c825..68454f7 100644
      BoxWithConstraints(modifier = modifier.fillMaxSize()) {
          val centerControlHeight = metrics.playIconSize + maxOf(metrics.playButtonPadding, metrics.sideButtonPadding) * 2
          val centerBottomPadding = if (useLegacyLayout) metrics.centerLift else maxOf(
-@@ -248,9 +308,12 @@ internal fun PlayerControlsShell(
+@@ -248,9 +310,12 @@ internal fun PlayerControlsShell(
                      onOpenInExternalPlayer = onOpenInExternalPlayer,
                      onPartyClick = onPartyClick,
                      partyActive = partyActive,
@@ -20971,7 +22138,7 @@ index 474c825..68454f7 100644
                          .fillMaxWidth()
                          .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
                          .padding(
-@@ -261,18 +324,35 @@ internal fun PlayerControlsShell(
+@@ -261,18 +326,35 @@ internal fun PlayerControlsShell(
                  )
              } else {
                  if (showPlaybackControls) {
@@ -21015,7 +22182,7 @@ index 474c825..68454f7 100644
                  }
                  ParentalGuideOverlay(
                      warnings = parentalWarnings,
-@@ -283,29 +363,35 @@ internal fun PlayerControlsShell(
+@@ -283,29 +365,35 @@ internal fun PlayerControlsShell(
                  )
              }
  
@@ -21074,7 +22241,7 @@ index 474c825..68454f7 100644
                  }
              }
  
-@@ -315,8 +401,8 @@ internal fun PlayerControlsShell(
+@@ -315,8 +403,8 @@ internal fun PlayerControlsShell(
                      displayedPositionMs = displayedPositionMs,
                      metrics = metrics,
                      resizeMode = resizeMode,
@@ -21085,7 +22252,7 @@ index 474c825..68454f7 100644
                      onResizeModeClick = onResizeModeClick,
                      onSpeedClick = onSpeedClick,
                      onSubtitleClick = onSubtitleClick,
-@@ -342,24 +428,26 @@ internal fun PlayerControlsShell(
+@@ -342,24 +430,26 @@ internal fun PlayerControlsShell(
                          .padding(horizontal = metrics.horizontalPadding),
                  ) {
                      if (!hideDetails) {
@@ -21123,7 +22290,7 @@ index 474c825..68454f7 100644
                          },
                          chapters = chapters,
                      )
-@@ -410,6 +498,8 @@ private fun PlayerHeader(
+@@ -410,6 +500,8 @@ private fun PlayerHeader(
      onOpenInExternalPlayer: (() -> Unit)?,
      onPartyClick: (() -> Unit)?,
      partyActive: Boolean,
@@ -21132,7 +22299,7 @@ index 474c825..68454f7 100644
      onBack: () -> Unit,
      modifier: Modifier = Modifier,
  ) {
-@@ -529,6 +619,15 @@ private fun PlayerHeader(
+@@ -529,6 +621,15 @@ private fun PlayerHeader(
                              tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
                          )
                      }
@@ -21148,7 +22315,7 @@ index 474c825..68454f7 100644
                      PlayerHeaderIconButton(
                          icon = if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                          contentDescription = if (isLocked) {
-@@ -1097,3 +1196,28 @@ private fun PlayerActionPillButton(
+@@ -1097,3 +1198,28 @@ private fun PlayerActionPillButton(
          )
      }
  }
@@ -21478,8 +22645,33 @@ index c7820b1..960f57a 100644
  enum class PlayerResizeMode {
      Fit,
      Fill,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerRuntimeAutoSync.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerRuntimeAutoSync.kt
+index 95860a4..13b072c 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerRuntimeAutoSync.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerRuntimeAutoSync.kt
+@@ -23,8 +23,9 @@ private fun List<AddonSubtitle>.toAutoSyncCandidates(
+ private fun PlayerScreenRuntime.externalSubtitleHeadersByUrl(): Map<String, Map<String, String>> =
+     externalSubtitles.associate { it.url to it.headers.orEmpty() }
+ 
+-private fun PlayerScreenRuntime.currentAutoSyncCandidates(): List<AutoSyncSubtitleCandidate> =
+-    addonSubtitles.toAutoSyncCandidates(externalSubtitleHeadersByUrl())
++/** Every listed subtitle except files opened from the device: those are session-only and never saved or retimed. */
++internal fun PlayerScreenRuntime.currentAutoSyncCandidates(): List<AutoSyncSubtitleCandidate> =
++    addonSubtitles.filterNot { isFromFile(it) }.toAutoSyncCandidates(externalSubtitleHeadersByUrl())
+ 
+ internal fun PlayerScreenRuntime.configureAutoSyncController(
+     controller: PlayerEngineController,
+@@ -40,7 +41,7 @@ internal fun PlayerScreenRuntime.configureAutoSyncController(
+         selectedSubtitleIndex = -1
+         useCustomSubtitles = true
+         preferredSubtitleSelectionApplied = true
+-        if (appliedSubtitle != null && isUserExplicitSubtitleSelection) {
++        if (appliedSubtitle != null && !isFromFile(appliedSubtitle) && isUserExplicitSubtitleSelection) {
+             persistAddonSubtitlePreference(appliedSubtitle)
+         }
+ 
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
-index 00da199..28c1c75 100644
+index 00da199..c7802dc 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
 @@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.systemGestures
@@ -21500,6 +22692,15 @@ index 00da199..28c1c75 100644
  import nuvio.composeapp.generated.resources.Res
  import nuvio.composeapp.generated.resources.compose_player_airs_prefix
  import nuvio.composeapp.generated.resources.compose_player_downloaded
+@@ -134,7 +138,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
+         runtime.episodeStreamsRepoState = episodeStreamsRepoState
+         runtime.metaUiState = metaUiState
+         runtime.addonsUiState = addonsUiState
+-        runtime.addonSubtitles = mergeStreamAndAddonSubtitles(addonSubtitles, runtime.externalSubtitles)
++        runtime.addonSubtitles = runtime.subtitleFiles + mergeStreamAndAddonSubtitles(addonSubtitles, runtime.externalSubtitles)
+         runtime.isLoadingAddonSubtitles = isLoadingAddonSubtitles
+         runtime.horizontalSafePadding = horizontalSafePadding
+         runtime.metrics = metrics
 @@ -184,6 +188,8 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
              runtime.resizeMode = playerSettingsUiState.resizeMode
              runtime.lastSyncedSettingsResizeMode = playerSettingsUiState.resizeMode
@@ -21529,10 +22730,18 @@ index 00da199..28c1c75 100644
      }
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenModalHosts.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenModalHosts.kt
-index 90ceae2..15ccf38 100644
+index 90ceae2..f17a467 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenModalHosts.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenModalHosts.kt
-@@ -83,8 +83,7 @@ internal fun PlayerScreenModalHosts(
+@@ -58,6 +58,7 @@ internal fun PlayerScreenModalHosts(
+     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
+     onAutoSyncReload: () -> Unit,
+     onSubtitleModalDismissed: () -> Unit,
++    onOpenSubtitleFile: (() -> Unit)?,
+     showVideoSettingsModal: Boolean,
+     playerSettings: PlayerSettingsUiState,
+     onVideoSettingsChanged: () -> Unit,
+@@ -83,8 +84,7 @@ internal fun PlayerScreenModalHosts(
      blurUnwatchedEpisodes: Boolean,
      episodeStreamsPanelState: EpisodeStreamsPanelState,
      episodeStreamsRepoState: StreamsUiState,
@@ -21542,7 +22751,15 @@ index 90ceae2..15ccf38 100644
      onEpisodeStreamFilterSelected: (String?) -> Unit,
      onEpisodeStreamSelected: (StreamItem, MetaVideo) -> Unit,
      onBackToEpisodes: () -> Unit,
-@@ -210,11 +209,7 @@ internal fun PlayerScreenModalHosts(
+@@ -172,6 +172,7 @@ internal fun PlayerScreenModalHosts(
+         onAutoSyncCueSelected = onAutoSyncCueSelected,
+         onAutoSyncReload = onAutoSyncReload,
+         onDismiss = onSubtitleModalDismissed,
++        onOpenFile = onOpenSubtitleFile,
+     )
+ 
+     IosVideoSettingsModal(
+@@ -210,11 +211,7 @@ internal fun PlayerScreenModalHosts(
                  streamsUiState = episodeStreamsRepoState,
              ),
              onSeasonSelected = { },
@@ -21702,11 +22919,32 @@ index 53da89d..8899c4d 100644
          playerControlsLocked = rememberUpdatedState(playerControlsLocked),
          currentPositionMs = rememberUpdatedState(playbackSnapshot.positionMs.coerceAtLeast(0L)),
          currentDurationMs = rememberUpdatedState(playbackSnapshot.durationMs),
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceActions.kt
+index 7eab960..767a547 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSourceActions.kt
+@@ -653,6 +653,7 @@ private fun PlayerScreenRuntime.resetEpisodePanelAndNextEpisodeState() {
+     showEpisodesPanel = false
+     showChaptersPanel = false
+     episodeStreamsPanelState = EpisodeStreamsPanelState()
++    dropSubtitleFiles()
+     cancelNextEpisodeAutoPlay()
+     cancelStillWatchingPrompt()
+     PlayerStreamsRepository.clearEpisodeStreams()
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
-index ba9dfa1..54f4184 100644
+index ba9dfa1..7f984c8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
-@@ -318,6 +318,7 @@ internal class PlayerScreenRuntime(
+@@ -95,6 +95,8 @@ internal class PlayerScreenRuntime(
+     var metaUiState: MetaDetailsUiState = MetaDetailsUiState()
+     var addonsUiState by mutableStateOf(AddonsUiState())
+     var addonSubtitles by mutableStateOf<List<AddonSubtitle>>(emptyList())
++    /** Subtitle files opened from the device this session, newest first (FoldSubtitleFile.kt). */
++    var subtitleFiles by mutableStateOf<List<AddonSubtitle>>(emptyList())
+     var isLoadingAddonSubtitles by mutableStateOf(false)
+ 
+     var horizontalSafePadding: Dp = 0.dp
+@@ -318,6 +320,7 @@ internal class PlayerScreenRuntime(
      var subtitleAutoSyncState by mutableStateOf(SubtitleAutoSyncUiState())
  
      var lastSyncedSettingsResizeMode: PlayerResizeMode? = null
@@ -21714,8 +22952,39 @@ index ba9dfa1..54f4184 100644
      var lastResetPlaybackIdentity: PlaybackKey? = null
      var lastResetSourcePlaybackIdentity: PlaybackKey? = null
      var lastAddonSubtitleSourceIdentity: PlaybackKey? = null
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSubtitleActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSubtitleActions.kt
+index c62b0de..93d3108 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSubtitleActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeSubtitleActions.kt
+@@ -71,15 +71,20 @@ internal fun PlayerScreenRuntime.setSubtitleDelay(delayMs: Int) {
+ internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false) {
+     val subtitle = selectedAddonSubtitle ?: return
+     if (!force && subtitleAutoSyncState.cues.isNotEmpty()) return
+-    // Offline: the cue download would only hang, so skip it and leave the state as is.
+-    if (isNetworkOffline()) return
++    // An opened file is read from disk; for anything else, offline means the download would only hang.
++    val fromFile = isFromFile(subtitle)
++    if (!fromFile && isNetworkOffline()) return
+     subtitleAutoSyncState = subtitleAutoSyncState.copy(isLoading = true, errorMessage = null)
+     scope.launch {
+         val result = runCatching {
+-            val body = httpGetTextWithHeaders(
+-                url = subtitle.url,
+-                headers = sanitizePlaybackHeaders(activeSourceHeaders),
+-            )
++            val body = if (fromFile) {
++                readSubtitleFileText(subtitle.url)
++            } else {
++                httpGetTextWithHeaders(
++                    url = subtitle.url,
++                    headers = sanitizePlaybackHeaders(activeSourceHeaders),
++                )
++            }
+             fixSubtitleSyncCuesForDisplay(PlayerSubtitleCueParser.parse(body, subtitle.url))
+         }
+         result.fold(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
-index 3ea5e8a..b0666a1 100644
+index 3ea5e8a..05ff951 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
 @@ -14,8 +14,6 @@ import androidx.compose.ui.preferredFrameRate
@@ -21823,7 +23092,15 @@ index 3ea5e8a..b0666a1 100644
      LaunchedEffect(folded) {
          if (folded) {
              controlsVisible = true
-@@ -569,6 +582,10 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+@@ -436,6 +449,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+             playbackSnapshot = playbackSnapshot,
+             displayedPositionMs = displayedPositionMs,
+             metrics = metrics,
++            momentsKey = foldMomentsKey(parentMetaId, activeSeasonNumber, activeEpisodeNumber),
+             resizeMode = resizeMode,
+             isLocked = playerControlsLocked,
+             useLegacyLayout = playerSettingsUiState.useLegacyPlayerLayout,
+@@ -569,6 +583,10 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                  controlsVisible = true
                  controlsActivityTick += 1
              },
@@ -21834,7 +23111,7 @@ index 3ea5e8a..b0666a1 100644
          )
      }
      AnimatedVisibility(
-@@ -581,6 +598,32 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+@@ -581,6 +599,32 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
              modifier = modifier,
          )
      }
@@ -21867,7 +23144,7 @@ index 3ea5e8a..b0666a1 100644
  }
  
  @Composable
-@@ -671,260 +714,269 @@ private fun BoxScope.RenderPlaybackOverlays(
+@@ -671,260 +715,273 @@ private fun BoxScope.RenderPlaybackOverlays(
              onDismissError = {
                  flushWatchProgress()
                  args.onBack()
@@ -21955,6 +23232,8 @@ index 3ea5e8a..b0666a1 100644
 -            if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
 -                selectServerSubtitleTrack(index)
 +private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long, split: BookPostureSplit, modifier: Modifier) {
++    // Outside the pane, so a posture change that moves the pane keeps the picker and this session's opened files.
++    val openSubtitleFilePicker = rememberSubtitleFilePicker { url, name -> openSubtitleFile(subtitleFromFile(url, name)) }
 +    split.ModalPane(modifier = modifier, open = isAnyModalOpen()) {
 +        PlayerChaptersPanel(
 +            visible = showChaptersPanel && chapters.isNotEmpty(),
@@ -22044,6 +23323,7 @@ index 3ea5e8a..b0666a1 100644
 +                }
 +            },
 +            onAddonSubtitleSelected = { addon ->
++                if (isFromFile(addon)) return@PlayerScreenModalHosts selectSubtitleFile(addon)
                  isUserExplicitSubtitleSelection = true
 +                selectedAddonSubtitleId = addon.selectionKey
 +                selectedSubtitleIndex = -1
@@ -22236,6 +23516,7 @@ index 3ea5e8a..b0666a1 100644
 +            onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
 +            onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },
 +            onSubtitleModalDismissed = { showSubtitleModal = false },
++            onOpenSubtitleFile = openSubtitleFilePicker,
 +            showVideoSettingsModal = showVideoSettingsModal,
 +            playerSettings = playerSettingsUiState,
 +            onVideoSettingsChanged = {
@@ -22493,15 +23774,19 @@ index edfc86b..aecc349 100644
              externalPlayerEnabled = externalPlayerEnabled,
              externalPlayerForwardSubtitles = externalPlayerForwardSubtitles,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.kt
-index 6a75e6a..ef99ec6 100644
+index 6a75e6a..27b6cb7 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.kt
-@@ -27,12 +27,22 @@ internal expect object PlayerSettingsStorage {
+@@ -27,12 +27,26 @@ internal expect object PlayerSettingsStorage {
      fun saveShowParentalGuide(enabled: Boolean)
      fun loadResizeMode(): String?
      fun saveResizeMode(mode: String)
 +    fun loadFoldPlaybackMemory(): String?
 +    fun saveFoldPlaybackMemory(value: String)
++    /** FoldMoments marks: this profile only, device-local, never synced. Null removes them. */
++    fun loadFoldMoments(): String?
++    fun saveFoldMoments(value: String?)
++    fun removeFoldMoments(profileId: Int)
 +    fun loadSubtitleSizeByClass(): String?
 +    fun saveSubtitleSizeByClass(value: String)
 +    fun loadFoldDeviceSettings(): String?
@@ -22752,7 +24037,7 @@ index f1e5962..bfa8564 100644
                          .semantics { contentDescription = "$title ${swatch.toStorageHexString()}" }
                          .selectable(selected, role = Role.RadioButton, onClick = { onColorSelected(swatch) }),
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
-index 79cca6f..2f738eb 100644
+index 79cca6f..859dea5 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleModal.kt
 @@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
@@ -22763,7 +24048,7 @@ index 79cca6f..2f738eb 100644
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.BoxWithConstraints
-@@ -13,20 +12,23 @@ import androidx.compose.foundation.layout.Column
+@@ -13,22 +12,26 @@ import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.ColumnScope
  import androidx.compose.foundation.layout.PaddingValues
  import androidx.compose.foundation.layout.Row
@@ -22788,8 +24073,11 @@ index 79cca6f..2f738eb 100644
 -import androidx.compose.foundation.verticalScroll
  import androidx.compose.material.icons.Icons
  import androidx.compose.material.icons.rounded.Check
++import androidx.compose.material.icons.rounded.FolderOpen
  import androidx.compose.material3.Icon
-@@ -40,15 +42,20 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+@@ -40,15 +43,20 @@ import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
  import androidx.compose.runtime.setValue
@@ -22810,7 +24098,7 @@ index 79cca6f..2f738eb 100644
  import nuvio.composeapp.generated.resources.Res
  import nuvio.composeapp.generated.resources.addon_title
  import nuvio.composeapp.generated.resources.compose_player_built_in
-@@ -56,10 +63,12 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
+@@ -56,10 +64,12 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
  import nuvio.composeapp.generated.resources.compose_player_languages
  import nuvio.composeapp.generated.resources.compose_player_none
  import nuvio.composeapp.generated.resources.compose_player_style
@@ -22823,7 +24111,15 @@ index 79cca6f..2f738eb 100644
  
  @Composable
  fun SubtitleModal(
-@@ -166,40 +175,146 @@ fun SubtitleModal(
+@@ -86,6 +96,7 @@ fun SubtitleModal(
+     onDismiss: () -> Unit,
+     modifier: Modifier = Modifier,
+     supportsAssStyleCustomization: Boolean = false,
++    onOpenFile: (() -> Unit)? = null,
+ ) {
+     val effectiveSelectedAddonSubtitle = selectedAddonSubtitle
+         ?: addonSubtitles.findSelectedAddon(selectedAddonSubtitleId)
+@@ -166,40 +177,146 @@ fun SubtitleModal(
          }
      }
  
@@ -22985,7 +24281,15 @@ index 79cca6f..2f738eb 100644
                          ) {
                              items(languageItems, key = { it.key }) { item ->
                                  SubtitleLanguageRow(
-@@ -226,7 +341,8 @@ fun SubtitleModal(
+@@ -221,12 +338,16 @@ fun SubtitleModal(
+                                     },
+                                 )
+                             }
++                            if (onOpenFile != null) {
++                                item(key = "open-file") { SubtitleOpenFileRow(onOpenFile) }
++                            }
+                         }
+                     }
  
                      SubtitleRail(
                          title = stringResource(Res.string.compose_player_subtitles),
@@ -22995,7 +24299,7 @@ index 79cca6f..2f738eb 100644
                      ) {
                          when {
                              options.isEmpty() -> {
-@@ -258,9 +374,9 @@ fun SubtitleModal(
+@@ -258,9 +379,9 @@ fun SubtitleModal(
                              else -> {
                                  LazyColumn(
                                      state = optionsListState,
@@ -23008,7 +24312,7 @@ index 79cca6f..2f738eb 100644
                                  ) {
                                      items(keyedOptions, key = { it.lazyKey }) { keyedOption ->
                                          val option = keyedOption.value
-@@ -286,38 +402,6 @@ fun SubtitleModal(
+@@ -286,38 +407,6 @@ fun SubtitleModal(
                          }
                      }
  
@@ -23047,7 +24351,7 @@ index 79cca6f..2f738eb 100644
                  }
              }
  
-@@ -325,22 +409,120 @@ fun SubtitleModal(
+@@ -325,22 +414,120 @@ fun SubtitleModal(
                  subtitleUrl = effectiveSelectedAddonSubtitle?.url,
                  modifier = Modifier
                      .align(Alignment.BottomStart)
@@ -23170,7 +24474,7 @@ index 79cca6f..2f738eb 100644
          verticalArrangement = Arrangement.spacedBy(8.dp),
      ) {
          Text(
-@@ -373,7 +555,7 @@ private fun SubtitleLanguageRow(
+@@ -373,7 +560,7 @@ private fun SubtitleLanguageRow(
              .clip(RoundedCornerShape(12.dp))
              .background(if (selected) tokens.colors.accent else Color.Transparent)
              .clickableIncludingFlingStop(onClick = onClick)
@@ -23179,7 +24483,37 @@ index 79cca6f..2f738eb 100644
          horizontalArrangement = Arrangement.SpaceBetween,
          verticalAlignment = Alignment.CenterVertically,
      ) {
-@@ -577,8 +759,13 @@ private fun SubtitleRailEmptyState(text: String) {
+@@ -403,6 +590,29 @@ private fun SubtitleLanguageRow(
+     }
+ }
+ 
++/** Last in the language rail: opens the system picker for an SRT/VTT/ASS file (FoldSubtitleFile.kt). */
++@Composable
++private fun SubtitleOpenFileRow(onClick: () -> Unit) {
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .clip(RoundedCornerShape(12.dp))
++            .clickableIncludingFlingStop(onClick = onClick)
++            .padding(horizontal = 10.dp, vertical = SubtitleListRowVerticalPadding),
++        horizontalArrangement = Arrangement.spacedBy(8.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
++        Text(
++            text = "Open file…",
++            color = Color.White,
++            style = MaterialTheme.typography.bodyLarge,
++            maxLines = 1,
++            overflow = TextOverflow.Ellipsis,
++        )
++    }
++}
++
+ @Composable
+ private fun SubtitleOptionRow(
+     option: SubtitleSelectionOption,
+@@ -577,8 +787,13 @@ private fun SubtitleRailEmptyState(text: String) {
      )
  }
  
@@ -24256,10 +25590,18 @@ index 5d432d6..1eacf59 100644
  @Composable
  private fun ProfileOptionRow(
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
-index 9f833d8..0e5f2f8 100644
+index 9f833d8..503d884 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
-@@ -290,6 +290,25 @@ object ProfileRepository {
+@@ -33,6 +33,7 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
+ import com.nuvio.app.features.tracking.TrackingProviderRegistry
+ import com.nuvio.app.features.tracking.TrackingSettingsRepository
+ import com.nuvio.app.features.tmdb.TmdbSettingsRepository
++import com.nuvio.app.features.player.PlayerSettingsStorage
+ import com.nuvio.app.features.usenet.UsenetRepository
+ import com.nuvio.app.features.watched.WatchedRepository
+ import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
+@@ -290,6 +291,25 @@ object ProfileRepository {
          }
      }
  
@@ -24285,7 +25627,23 @@ index 9f833d8..0e5f2f8 100644
      suspend fun updateProfile(
          profileIndex: Int,
          name: String,
-@@ -362,7 +381,7 @@ object ProfileRepository {
+@@ -336,6 +356,7 @@ object ProfileRepository {
+             ProfilePinCacheStorage.removePayload(profileIndex)
+             ServerRepository.removeProfile(profileIndex)
+             UsenetRepository.removeProfile(profileIndex)
++            PlayerSettingsStorage.removeFoldMoments(profileIndex)
+             _state.value = _state.value.copy(
+                 profiles = remaining,
+                 activeProfile = if (_state.value.activeProfile?.profileIndex == profileIndex) remaining.firstOrNull() else _state.value.activeProfile,
+@@ -354,6 +375,7 @@ object ProfileRepository {
+             SupabaseProvider.client.postgrest.rpc("sync_delete_profile_data", params)
+             ServerRepository.removeProfile(profileIndex)
+             UsenetRepository.removeProfile(profileIndex)
++            PlayerSettingsStorage.removeFoldMoments(profileIndex)
+             pullProfiles()
+         } catch (e: Throwable) {
+             if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
+@@ -362,7 +384,7 @@ object ProfileRepository {
      }
  
      suspend fun verifyPin(profileIndex: Int, pin: String): PinVerifyResult {
@@ -24294,7 +25652,7 @@ index 9f833d8..0e5f2f8 100644
              return verifyPinLocally(profileIndex, pin)
          }
  
-@@ -388,6 +407,9 @@ object ProfileRepository {
+@@ -388,6 +410,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_set_requires_internet))
          }
@@ -24304,7 +25662,7 @@ index 9f833d8..0e5f2f8 100644
  
          return runCatching {
              val params = buildJsonObject {
-@@ -410,6 +432,9 @@ object ProfileRepository {
+@@ -410,6 +435,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_clear_requires_internet))
          }
@@ -29909,10 +31267,10 @@ index 0000000..a1fb685
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt
 new file mode 100644
-index 0000000..3185fee
+index 0000000..df54266
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,348 @@
 +package com.nuvio.app.foldable.glass
 +
 +import androidx.compose.foundation.layout.Box
@@ -29978,7 +31336,8 @@ index 0000000..3185fee
 +
 +/**
 + * Pure. The lowest of [requested] and every cap: preference Solid or [reducedTransparency] → Solid; preference Frosted → Frosted;
-+ * [powerSave], no backdrop or no free live slot → Tinted; [sdkInt] < 31 → Tinted; 31–32 → Frosted.
++ * [blurOff] (battery saver, or EffectsPolicy reducing effects), no backdrop or no free live slot → Tinted;
++ * [sdkInt] < 31 → Tinted; 31–32 → Frosted.
 + */
 +internal fun resolveFoldGlassTier(
 +    requested: FoldGlassTier,
@@ -29986,12 +31345,12 @@ index 0000000..3185fee
 +    sdkInt: Int,
 +    hasBackdrop: Boolean,
 +    reducedTransparency: Boolean,
-+    powerSave: Boolean,
++    blurOff: Boolean,
 +    liveSlotFree: Boolean,
 +): FoldGlassTier {
 +    val cap = when {
 +        preference == FoldGlassPreference.Solid || reducedTransparency -> FoldGlassTier.Solid
-+        powerSave || !hasBackdrop || !liveSlotFree || sdkInt < 31 -> FoldGlassTier.Tinted
++        blurOff || !hasBackdrop || !liveSlotFree || sdkInt < 31 -> FoldGlassTier.Tinted
 +        preference == FoldGlassPreference.Frosted || sdkInt < 33 -> FoldGlassTier.Frosted
 +        else -> FoldGlassTier.Liquid
 +    }
@@ -30119,9 +31478,9 @@ index 0000000..3185fee
 +internal fun rememberFoldGlassTier(requested: FoldGlassTier, hasBackdrop: Boolean): FoldGlassTier {
 +    val preference by FoldGlassSettings.preference.collectAsState()
 +    val reduced = rememberFoldGlassReducedBySystem()
-+    val powerSave = rememberFoldGlassBlurOff()
++    val blurOff = rememberFoldGlassBlurOff()
 +    val sdkInt = foldGlassSdkInt()
-+    val wanted = resolveFoldGlassTier(requested, preference, sdkInt, hasBackdrop, reduced, powerSave, liveSlotFree = true)
++    val wanted = resolveFoldGlassTier(requested, preference, sdkInt, hasBackdrop, reduced, blurOff, liveSlotFree = true)
 +    val wantsLive = wanted == FoldGlassTier.Liquid || wanted == FoldGlassTier.Frosted
 +    val holder = remember { Any() }
 +    val slotFree by remember(holder) { derivedStateOf { FoldGlassLiveSlots.isFree(holder) } }
@@ -30148,10 +31507,10 @@ index 0000000..3185fee
 +internal fun rememberFoldGlassPolicyTier(): FoldGlassTier {
 +    val preference by FoldGlassSettings.preference.collectAsState()
 +    val reduced = rememberFoldGlassReducedBySystem()
-+    val powerSave = rememberFoldGlassBlurOff()
++    val blurOff = rememberFoldGlassBlurOff()
 +    return resolveFoldGlassTier(
 +        FoldGlassTier.Liquid, preference, foldGlassSdkInt(), hasBackdrop = true,
-+        reducedTransparency = reduced, powerSave = powerSave, liveSlotFree = true,
++        reducedTransparency = reduced, blurOff = blurOff, liveSlotFree = true,
 +    )
 +}
 +
@@ -30641,6 +32000,34 @@ index 96f77ff..60a59d8 100644
          scope.launch {
              runCatching {
                  val repos = _uiState.value.repositories.mapIndexed { index, repo ->
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.ios.kt
+index 48ce5d5..dfac41b 100644
+--- a/composeApp/src/iosMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.ios.kt
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.ios.kt
+@@ -24,6 +24,7 @@ internal actual object PlatformLocalAccountDataCleaner {
+     )
+     private val profileScopedBaseKeys = listOf(
+         "episode_shuffle",
++        "fold_moments",
+         "catalog_settings_payload",
+         "discover_catalog_key",
+         "continue_watching_preferences_payload",
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.ios.kt
+new file mode 100644
+index 0000000..8087795
+--- /dev/null
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.ios.kt
+@@ -0,0 +1,10 @@
++package com.nuvio.app.features.player
++
++import androidx.compose.runtime.Composable
++
++/** Not offered on iOS yet: the Open file row is hidden. */
++@Composable
++internal actual fun rememberSubtitleFilePicker(onPicked: (url: String, fileName: String) -> Unit): (() -> Unit)? = null
++
++internal actual suspend fun readSubtitleFileText(url: String): String =
++    throw UnsupportedOperationException("Subtitle files cannot be opened on iOS")
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerEngine.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerEngine.ios.kt
 index a75c657..c506bd0 100644
 --- a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerEngine.ios.kt
@@ -30655,14 +32042,15 @@ index a75c657..c506bd0 100644
          if (useNativeController) {
              var isPlayingLocal by remember { mutableStateOf(playWhenReady) }
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.ios.kt
-index 57b0773..e55238d 100644
+index 57b0773..ccfbfb5 100644
 --- a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.ios.kt
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/player/PlayerSettingsStorage.ios.kt
-@@ -25,9 +25,16 @@ actual object PlayerSettingsStorage {
+@@ -25,9 +25,17 @@ actual object PlayerSettingsStorage {
      private const val pauseOverlayEnabledKey = "pause_overlay_enabled"
      private const val showParentalGuideKey = "show_parental_guide"
      private const val resizeModeKey = "resize_mode"
 +    private const val foldPlaybackMemoryKey = "fold_playback_memory"
++    private const val foldMomentsKey = "fold_moments" // profile-scoped, not synced; wiped with the account data
 +    // Not in syncKeys and not profile-scoped, but NSUserDefaults is in the device's iCloud and Finder backups (unlike
 +    // Android, where allowBackup="false" keeps it out), so a restored iPhone keeps the sizes.
 +    private const val subtitleSizeByClassKey = "subtitle_size_by_class"
@@ -30675,7 +32063,7 @@ index 57b0773..e55238d 100644
      private const val rememberBrightnessKey = "remember_brightness"
      private const val externalPlayerEnabledKey = "external_player_enabled"
      private const val externalPlayerForwardSubtitlesKey = "external_player_forward_subtitles"
-@@ -332,6 +339,24 @@ actual object PlayerSettingsStorage {
+@@ -332,6 +340,37 @@ actual object PlayerSettingsStorage {
          NSUserDefaults.standardUserDefaults.setObject(mode, forKey = ProfileScopedKey.of(resizeModeKey))
      }
  
@@ -30684,6 +32072,19 @@ index 57b0773..e55238d 100644
 +
 +    actual fun saveFoldPlaybackMemory(value: String) {
 +        NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of(foldPlaybackMemoryKey))
++    }
++
++    actual fun loadFoldMoments(): String? =
++        NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of(foldMomentsKey))
++
++    actual fun saveFoldMoments(value: String?) {
++        val key = ProfileScopedKey.of(foldMomentsKey)
++        if (value == null) NSUserDefaults.standardUserDefaults.removeObjectForKey(key)
++        else NSUserDefaults.standardUserDefaults.setObject(value, forKey = key)
++    }
++
++    actual fun removeFoldMoments(profileId: Int) {
++        NSUserDefaults.standardUserDefaults.removeObjectForKey(ProfileScopedKey.of(foldMomentsKey, profileId))
 +    }
 +
 +    actual fun loadSubtitleSizeByClass(): String? = NSUserDefaults.standardUserDefaults.stringForKey(subtitleSizeByClassKey)
@@ -30700,7 +32101,7 @@ index 57b0773..e55238d 100644
      actual fun loadHoldToSpeedEnabled(): Boolean? {
          val defaults = NSUserDefaults.standardUserDefaults
          val key = ProfileScopedKey.of(holdToSpeedEnabledKey)
-@@ -366,6 +391,19 @@ actual object PlayerSettingsStorage {
+@@ -366,6 +405,19 @@ actual object PlayerSettingsStorage {
          saveBoolean(touchGesturesEnabledKey, enabled)
      }
  
