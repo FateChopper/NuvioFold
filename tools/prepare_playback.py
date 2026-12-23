@@ -9,6 +9,9 @@ activity = root/'composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
 copyfile(Path(__file__).with_name('FixtureHome.kt'), activity.parent/'FixtureHome.kt')
 
 code = activity.read_text()
+# Alpha 8 wraps the app in the posture provider; give the entry point its own line.
+code = code.replace('                ProvideFoldPosture { App() }\n',
+                    '                ProvideFoldPosture {\n                App()\n                }\n')
 assert code.count('                App()\n') == 1
 assert code.count('        var loadingAnimation = false') == 1
 assets = root / 'androidApp/src/main/assets'

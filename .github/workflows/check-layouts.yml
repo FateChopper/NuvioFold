@@ -1,7 +1,7 @@
 name: Verify native Home and chapter controls
 on:
   push:
-    branches: [alpha-8]
+    branches: [alpha-7]
     paths: ['.github/workflows/check-layouts.yml']
 permissions:
   actions: read
