@@ -449,7 +449,7 @@ actual fun PlatformPlayerSurface(
             interactive = false,
         )
         val subtitleCues = remember(subtitleText) { parseMpvSubtitleText(subtitleText) }
-        StyledSubtitleOverlay(subtitleCues, subtitleStyle)
+        FoldStyledSubtitleOverlay(subtitleCues, subtitleStyle)
         
         if (useNativeController) {
             var isPlayingLocal by remember { mutableStateOf(playWhenReady) }

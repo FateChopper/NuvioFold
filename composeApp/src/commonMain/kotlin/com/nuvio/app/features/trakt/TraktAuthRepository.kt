@@ -381,6 +381,8 @@ object TraktAuthRepository : TrackingAuthProvider {
 
         authState = TraktAuthState()
         persist(profileId)
+        // Unauthenticated before the sync reset, so a refresh in between is gated off (r016 finding 1).
+        _isAuthenticated.value = false
         TraktSyncRepository.clearCurrentProfile()
         TraktLibraryRepository.clearCurrentProfile()
         publish(

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.nuvio.app.foldable.SubtitleSizeByClass
 import com.nuvio.app.foldable.rememberSubtitleSizeClass
 
@@ -30,3 +31,19 @@ internal class SubtitleStyleGuard {
         return true
     }
 }
+
+/**
+ * [StyledSubtitleOverlay] with the user's "Size on this screen" for the current window: userScale = subtitleClassScale(inPip).
+ * [scale] is the engine's PiP/short-window scale, capped as before; the user's scale applies after the cap.
+ */
+@Composable
+internal fun FoldStyledSubtitleOverlay(
+    cues: StyledSubtitleCues,
+    style: SubtitleStyleState,
+    scale: Float = 1f,
+    inPip: Boolean = false,
+    modifier: Modifier = Modifier,
+) = StyledSubtitleOverlay(cues, style, modifier, scale = scale, userScale = subtitleClassScale(inPip))
+
+/** The libass font scale ExoPlayer applies: the ASS style's own scale times the window's size multiplier. */
+internal fun assFontScale(assScale: Double, classScale: Float): Float = (assScale * classScale).toFloat()

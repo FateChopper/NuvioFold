@@ -38,15 +38,16 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.window.layout.FoldingFeature.Orientation
 import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
@@ -59,6 +60,7 @@ import com.nuvio.app.foldable.ProvideFoldPosture
 import com.nuvio.app.foldable.ScrollEndFadeTag
 import com.nuvio.app.foldable.SubtitleSizeByClass
 import com.nuvio.app.foldable.SubtitleSizeClass
+import com.nuvio.app.foldable.SubtitleSizeControl
 import com.nuvio.app.foldable.SubtitleSizeControlTag
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -197,59 +199,93 @@ class PlayerModalFoldTest {
         assertShortLandscapeLayout(Rect(0f, 0f, 640f, 360f))
     }
 
-    /** Beside the title the English delay label is read whole, not "Subtitle …", and Reset still clears the lock. */
+    /** Beside the title the delay label reads on one line, uncut, and Reset still ends 8 dp before the lock. */
     @Test
     @Config(qualifiers = "w640dp-h360dp-mdpi")
-    fun `phone landscape shows the English delay label whole beside the title, Reset clear of the lock`() {
-        show(orientation = null) {
-            Box(Modifier.fillMaxSize()) {
-                FixtureSubtitleModal()
-                PlayerToolbar(
-                    isLocked = false, onLockToggle = {}, onBack = {},
-                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 20.dp).width(IntrinsicSize.Max),
-                )
-            }
-        }
-        val label = compose.onAllNodesWithText("Subtitle Delay", useUnmergedTree = true).fetchSemanticsNodes()
-            .minBy { it.boundsInRoot.top }
-        val layouts = mutableListOf<TextLayoutResult>()
-        label.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
-        assertFalse(layouts.single().hasVisualOverflow, "the delay label is cut at ${label.boundsInRoot.width} dp")
-        val reset = compose.onAllNodesWithText("Reset").fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
-        val lock = compose.onNodeWithContentDescription("Lock player controls").fetchSemanticsNode().boundsInRoot
-        assertTrue(reset.right <= lock.left - 8f, "Reset ends at ${reset.right} dp, the lock starts at ${lock.left} dp")
-    }
+    fun `phone landscape shows the English delay label on one line, Reset clear of the lock`() =
+        assertDelayLabelOnOneLine("Subtitle Delay", reset = "Reset", lock = "Lock player controls")
 
-    /** Bulgarian has the longest delay label (24 characters); the player's lock and back sit as the player places them. */
+    /** German has no delay label of its own (English shows) but a longer panel title and lock label. */
+    @Test
+    @Config(qualifiers = "de-w640dp-h360dp-mdpi")
+    fun `phone landscape shows the German delay label on one line, Reset clear of the lock`() =
+        assertDelayLabelOnOneLine("Subtitle Delay", reset = "Reset", lock = "Player-Steuerung sperren")
+
+    /** Bulgarian has the longest delay label (24 characters). */
     @Test
     @Config(qualifiers = "bg-w640dp-h360dp-mdpi")
-    fun `phone landscape ends a long delay label's Reset 8 dp before the player's lock`() {
-        show(orientation = null) {
-            Box(Modifier.fillMaxSize()) {
-                FixtureSubtitleModal()
-                PlayerToolbar(
-                    isLocked = false, onLockToggle = {}, onBack = {},
-                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 20.dp).width(IntrinsicSize.Max),
-                )
-            }
-        }
-        compose.onNodeWithText("Закъснение на субтитрите").assertExists()
-        val reset = compose.onAllNodesWithText("Нулиране").fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
-        val lock = compose.onNodeWithContentDescription("Заключи контролите на плейъра").fetchSemanticsNode().boundsInRoot
-        assertTrue(reset.right <= lock.left - 8f, "Reset ends at ${reset.right} dp, the lock starts at ${lock.left} dp")
-    }
+    fun `phone landscape shows the Bulgarian delay label on one line, Reset clear of the lock`() =
+        assertDelayLabelOnOneLine("Закъснение на субтитрите", reset = "Нулиране", lock = "Заключи контролите на плейъра")
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-mdpi")
     fun `on the cover the size control steps the cover's subtitle size only`() {
         show(orientation = null) { FixtureSubtitleModal() }
-        val control = compose.onNodeWithTag(SubtitleSizeControlTag, useUnmergedTree = true).performScrollTo()
+        compose.onNodeWithTag(SubtitleSizeControlTag, useUnmergedTree = true).performScrollTo()
         compose.onNodeWithText("Size on this screen (Cover)", useUnmergedTree = true).assertIsDisplayed()
-        repeat(2) { control.onChildren().filter(hasClickAction())[1].performClick() }
+        repeat(2) { compose.onNodeWithContentDescription(LARGER).performClick() }
         compose.waitForIdle()
         assertEquals(1.2f, SubtitleSizeByClass.scale(SubtitleSizeClass.COVER))
         assertEquals(1f, SubtitleSizeByClass.scale(SubtitleSizeClass.INNER))
         compose.onNodeWithText("120%", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the size control disables plus at 200 percent and minus at 50 percent`() {
+        SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, 2f)
+        show(orientation = null) { SubtitleSizeControl(SubtitleSizeClass.COVER) }
+        compose.onNodeWithContentDescription(LARGER).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(SMALLER).assertIsEnabled()
+
+        SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, 0.5f)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(SMALLER).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(LARGER).assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun `the size control sits directly under Font Size`() {
+        show(orientation = null) { FixtureSubtitleModal() }
+        val size = compose.onNodeWithTag(SubtitleSizeControlTag, useUnmergedTree = true).performScrollTo()
+        compose.waitForIdle()
+        val title = compose.onNodeWithText("Font Size", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // Font Size ends with its stepper, the buttons just below its title.
+        val fontSizeBottom = compose.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }
+            .filter { it.top in title.bottom..title.bottom + 20f }
+            .maxOf { it.bottom }
+        val top = size.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(top >= fontSizeBottom && top - fontSizeBottom <= 16f, "Size starts at $top dp, Font Size ends at $fontSizeBottom dp")
+    }
+
+    /** At 640×360 (Style below the lists) the delay's [label] is on one line, not cut, and [reset] ends 8 dp before [lock]. */
+    private fun assertDelayLabelOnOneLine(label: String, reset: String, lock: String) {
+        show(orientation = null) {
+            Box(Modifier.fillMaxSize()) {
+                FixtureSubtitleModal()
+                PlayerToolbar(
+                    isLocked = false, onLockToggle = {}, onBack = {},
+                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 20.dp).width(IntrinsicSize.Max),
+                )
+            }
+        }
+        val node = compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().minBy { it.boundsInRoot.top }
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        // Not hasVisualOverflow: the semantics layout spans the label's whole max width, so a short line reads as overflow.
+        val layout = layouts.single()
+        assertEquals(1, layout.lineCount, "the delay label wraps at ${node.boundsInRoot.width} dp")
+        assertFalse(layout.isLineEllipsized(0), "the delay label is cut at ${node.boundsInRoot.width} dp")
+        // Uncrowded: the label ends at least the title row's 16 dp gap before the stepper's "−".
+        val value = compose.onNodeWithText("+0.000s", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val minus = compose.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.filter { it.center.y in value.top..value.bottom }.minBy { it.left }
+        assertTrue(node.boundsInRoot.right <= minus.left - 16f, "the label ends at ${node.boundsInRoot.right} dp, − starts at ${minus.left} dp")
+        val resetBounds = compose.onAllNodesWithText(reset).fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
+        val lockBounds = compose.onNodeWithContentDescription(lock).fetchSemanticsNode().boundsInRoot
+        assertTrue(resetBounds.right <= lockBounds.left - 8f, "Reset ends at ${resetBounds.right} dp, the lock starts at ${lockBounds.left} dp")
     }
 
     @AfterTest
@@ -309,6 +345,17 @@ class PlayerModalFoldTest {
      * with no cut swatch or sliver at its end (r011 T6).
      */
     private fun assertSwatchesWhole() {
+        // Size on this screen sits under Font Size, so the first colour row may start below the Style rail's end:
+        // scroll the rail until that row's bottom is in view.
+        val rail = compose.onAllNodes(scrollsVertically and hasAnyDescendant(swatch), useUnmergedTree = true)
+            .fetchSemanticsNodes().minBy { it.size.height }
+        val firstSwatch = compose.onAllNodes(swatch, useUnmergedTree = true).fetchSemanticsNodes().first()
+        val below = firstSwatch.positionInRoot.y + firstSwatch.size.height - rail.boundsInRoot.bottom
+        if (below > 0f) {
+            compose.onNode(SemanticsMatcher("the Style rail") { it.id == rail.id }, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, below) }
+            compose.waitForIdle()
+        }
         val languages = compose.onNodeWithText("Languages", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val style = compose.onNodeWithText("Style", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(languages.top, style.top, "the Style rail is beside Languages")
@@ -461,6 +508,8 @@ class PlayerModalFoldTest {
 
     private companion object {
         const val MODAL = "modal"
+        const val LARGER = "Larger subtitles"
+        const val SMALLER = "Smaller subtitles"
         val hasTextValue = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
         val scrollsVertically = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         val swatch = SemanticsMatcher("a colour swatch") { node ->

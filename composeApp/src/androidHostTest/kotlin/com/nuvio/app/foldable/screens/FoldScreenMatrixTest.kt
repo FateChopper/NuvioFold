@@ -18,6 +18,17 @@ import androidx.compose.ui.text.AnnotatedString
 import com.nuvio.app.features.player.StyledSubtitleBlock
 import com.nuvio.app.features.player.StyledSubtitleCues
 import com.nuvio.app.features.player.StyledSubtitleOverlay
+import com.nuvio.app.features.player.FoldStyledSubtitleOverlay
+import com.nuvio.app.features.player.applySubtitleStyle
+import android.graphics.Color as AndroidColor
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.text.Cue
+import androidx.media3.ui.PlayerView
+import java.util.Locale
 import com.nuvio.app.foldable.TraktUserKeys
 import com.nuvio.app.foldable.HingeClearance
 import com.nuvio.app.foldable.MiniPlayerItem
@@ -29,7 +40,6 @@ import com.nuvio.app.foldable.SubtitleSizeByClass
 import com.nuvio.app.foldable.SubtitleSizeClass
 import com.nuvio.app.foldable.SubtitleSizeControl
 import com.nuvio.app.foldable.SubtitleSizeControlTag
-import com.nuvio.app.features.player.subtitleClassScale
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -150,6 +160,41 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
 
     @Test
     fun home() = app(screen = "home")
+
+    /**
+     * `home-first-run-guide-app` (r016 U2, review minor 4): Home on a first run, with no addon, shows "No content
+     * sources" and the addon guide. Fails if one of their texts lies across a bent hinge (book splits them across it,
+     * tabletop stacks them), if "Open Addons" is not whole on screen without scrolling, or if any text shows a URL.
+     * Logs `first-run-guide:` with the card, guide and hinge bounds. On [GUIDE_OPEN_WINDOWS] "Open Addons" is then
+     * tapped and the Addons page must open (`home-first-run-guide-open`).
+     */
+    @Test
+    fun homeFirstRunGuide() = onDevice {
+        showApp(withAddon = false)
+        capture("home-first-run-guide-app")
+        assertClearOfHinge(NO_SOURCES_TITLE, GUIDE_TITLE, GUIDE_MESSAGE, OPEN_ADDONS)
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithText(OPEN_ADDONS).fetchSemanticsNode()
+        val card = surfaceOf(NO_SOURCES_TITLE)
+        val guide = surfaceOf(GUIDE_TITLE)
+        println("first-run-guide: $device card=$card guide=$guide button=${button.boundsInRoot} hinge=$bentHinge window=$root")
+        check(button.boundsInRoot.bottom <= root.bottom && button.boundsInRoot.height == button.size.height.toFloat()) {
+            "Open Addons at ${button.boundsInRoot} is not whole in the window $root at scroll 0 on $device"
+        }
+        val urls = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+            .filter { "http" in it || "://" in it }
+        check(urls.isEmpty()) { "Home's first run shows URLs on $device: $urls" }
+        if (device in GUIDE_OPEN_WINDOWS) {
+            compose.onNodeWithText(OPEN_ADDONS).performClick()
+            advance(2_000)
+            capture("home-first-run-guide-open")
+            check(hasText(ADDON_URL_FIELD)) { "Open Addons did not open the Addons page on $device" }
+        }
+    }
+
+    /** The bounds of the card showing [text]: its surface is the text's nearest semantics ancestor. */
+    private fun surfaceOf(text: String) = checkNotNull(compose.onNodeWithText(text).fetchSemanticsNode().parent).boundsInRoot
 
     /**
      * Home with the mini player's resume card (r013 U3) for S1E8 at 17 of 48 min. Logs `mini-player:` with the card's
@@ -536,9 +581,44 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
     @Test
     fun playerAudio() = playerPanel("player-audio", AUDIO_PANEL_TEXTS) { FixtureAudioPanel() }
 
-    /** The subtitle panel, placed like [playerAudio]. */
+    /** The subtitle panel, placed like [playerAudio]. Logs `delay-label:` (line count, cut, bounds) for "Subtitle Delay". */
     @Test
-    fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) { FixtureSubtitlePanel() }
+    fun playerSubtitles() = playerPanel("player-subtitles", SUBTITLE_PANEL_TEXTS) {
+        FixtureSubtitlePanel()
+    }.also { logDelayLabel("en") }
+
+    /**
+     * The subtitle panel in German on the short windows (r016 U1): the 640×360 phone and the cover's 800×360 player,
+     * where "Subtitle Delay" sits under the title. Logs `delay-label:` like [playerSubtitles].
+     */
+    @Test
+    fun playerSubtitlesGerman() {
+        assumeTrue("$device has no short player window", device in SHORT_PLAYER_WINDOWS)
+        val english = Locale.getDefault()
+        Locale.setDefault(Locale.GERMAN)
+        try {
+            playerPanel("player-subtitles-de", SUBTITLE_PANEL_TEXTS, device.playerWindow.copy(locale = "de")) {
+                FixtureSubtitlePanel()
+            }.also { logDelayLabel("de") }
+        } finally {
+            Locale.setDefault(english)
+        }
+    }
+
+    /** Logs `delay-label:` with each "Subtitle Delay" label's line count, ellipsis and bounds (the panel is closed by now). */
+    private var delayLabels = emptyList<String>()
+
+    private fun logDelayLabel(language: String) = println("delay-label: $device $language ${delayLabels.joinToString()}")
+
+    /** Reads the delay labels of the open panel into [delayLabels], for [logDelayLabel]. */
+    private fun readDelayLabels() {
+        delayLabels = compose.onAllNodesWithText(DELAY_LABEL, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val layout = layouts.singleOrNull()
+            "lines=${layout?.lineCount} cut=${layout?.isLineEllipsized(0)} at=${node.boundsInRoot}"
+        }
+    }
 
     /**
      * "Size on this screen" (#10, r015 U3 + E2b): one cue drawn by the styled overlay with the window's size as its
@@ -556,7 +636,10 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
                 show { AppEnvironment { SubtitleSizeFrame() } }
                 advance(500)
                 val before = cueHeight()
-                if (sizeClass == SubtitleSizeClass.COVER) repeat(2) { sizeIncrease().performClick(); advance(300) }
+                if (sizeClass == SubtitleSizeClass.COVER) {
+                    capture("player-subtitle-size-100")
+                    repeat(2) { sizeIncrease().performClick(); advance(300) }
+                }
                 advance(500)
                 capture("player-subtitle-size")
                 val after = cueHeight()
@@ -566,6 +649,8 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
                 )
                 if (sizeClass == SubtitleSizeClass.COVER) {
                     check(after > before) { "the cue is $after px at 120 %, not larger than $before px at 100 %, on $device" }
+                    assertStepperBound(SIZE_MAX, "player-subtitle-size-200", disabled = SIZE_LARGER, enabled = SIZE_SMALLER)
+                    assertStepperBound(SIZE_MIN, "player-subtitle-size-50", disabled = SIZE_SMALLER, enabled = SIZE_LARGER)
                 } else {
                     check(after == before) { "COVER's 120 % changed the inner cue from $before to $after px on $device" }
                 }
@@ -573,6 +658,60 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         } finally {
             SubtitleSizeClass.entries.forEach { SubtitleSizeByClass.setScale(it, 1f) }
         }
+    }
+
+    /** At COVER = [scale] the step button [disabled] is disabled (TalkBack reads it so) and [enabled] is not. */
+    private fun FoldWindow.assertStepperBound(scale: Float, screen: String, disabled: String, enabled: String) {
+        SubtitleSizeByClass.setScale(SubtitleSizeClass.COVER, scale)
+        advance(500)
+        capture(screen)
+        fun isEnabled(label: String) = SemanticsProperties.Disabled !in compose.onNodeWithContentDescription(label).fetchSemanticsNode().config
+        println("subtitle-size-bound: $device scale=$scale '$disabled' enabled=${isEnabled(disabled)} '$enabled' enabled=${isEnabled(enabled)}")
+        check(!isEnabled(disabled) && isEnabled(enabled)) { "at ${scale * 100} % '$disabled' should be disabled and '$enabled' enabled on $device" }
+    }
+
+    /**
+     * Exo's own `SubtitleView` (SRT and other text cues; ASS goes through libass, which the host cannot draw) at the
+     * cover's 100 % and 120 %, through the engine's [applySubtitleStyle]: `player-exo-subtitle-size-100` and
+     * `player-exo-subtitle-size`. Fails unless the cue's ink grows; logs `exo-subtitle-size:`.
+     */
+    @Test
+    fun playerExoSubtitleSize() {
+        assumeTrue("$device is not a cover-class subtitle window", device in EXO_SIZE_WINDOWS)
+        onDevice(device.playerWindow) {
+            var scale by mutableStateOf(1f)
+            show {
+                AndroidView(
+                    factory = { context ->
+                        PlayerView(context).apply {
+                            setShutterBackgroundColor(AndroidColor.rgb(0x22, 0x30, 0x40))
+                            subtitleView?.setCues(listOf(Cue.Builder().setText(SIZE_CUE_TEXT).build()))
+                        }
+                    },
+                    update = { it.applySubtitleStyle(SubtitleStyleState.DEFAULT, pipVideoHeightPx = null, classScale = scale) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            advance(500)
+            capture("player-exo-subtitle-size-100")
+            val before = cueInkHeight()
+            scale = SIZE_STEPPED
+            advance(500)
+            capture("player-exo-subtitle-size")
+            val after = cueInkHeight()
+            println("exo-subtitle-size: $device ink before=$before after=$after ratio=${after.toFloat() / before}")
+            check(after > before) { "Exo's cue ink is $after px at 120 %, $before px at 100 %, on $device" }
+        }
+    }
+
+    /** Rows of the window holding near-white (cue text) pixels, first to last. */
+    private fun cueInkHeight(): Int {
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val rows = (0 until pixels.height).filter { y ->
+            (0 until pixels.width step 2).any { x -> pixels[x, y].let { it.red > 0.9f && it.green > 0.9f && it.blue > 0.9f } }
+        }
+        check(rows.isNotEmpty()) { "no cue drawn on $device" }
+        return rows.last() - rows.first() + 1
     }
 
     private fun cueHeight(): Float = compose.onAllNodesWithText(SIZE_CUE_TEXT, substring = true)[0].fetchSemanticsNode().boundsInRoot.height
@@ -759,6 +898,7 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
             show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = panel) } }
             advance(1_000)
             capture(screen)
+            readDelayLabels()
             assertClearOfHinge(*texts.toTypedArray())
         }
 
@@ -866,6 +1006,20 @@ class FoldScreenMatrixTest(private val device: FoldDevice) {
         /** The cover in landscape (800×360 player), a 640×360 phone (both COVER) and the inner screen (INNER). */
         private val SUBTITLE_SIZE_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.PhoneLandscape, FoldDevice.FoldInnerFlat)
         private const val SIZE_STEPPED = 1.2f
+        private const val SIZE_MAX = 2f
+        private const val SIZE_MIN = 0.5f
+        private const val SIZE_LARGER = "Larger subtitles"
+        private const val SIZE_SMALLER = "Smaller subtitles"
+        private val EXO_SIZE_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.PhoneLandscape)
+        /** Windows whose player is 360 dp tall: the 640×360 phone and the cover's 800×360 landscape player. */
+        private val SHORT_PLAYER_WINDOWS = setOf(FoldDevice.PhoneLandscape, FoldDevice.FoldCover)
+        private const val DELAY_LABEL = "Subtitle Delay"
+        private const val NO_SOURCES_TITLE = "No content sources"
+        private const val GUIDE_TITLE = "What are addons?"
+        private const val GUIDE_MESSAGE = "Addons supply the catalogs and streams you see in Nuvio. You choose which ones to add."
+        private const val OPEN_ADDONS = "Open Addons"
+        private const val ADDON_URL_FIELD = "Addon URL"
+        private val GUIDE_OPEN_WINDOWS = setOf(FoldDevice.FoldCover, FoldDevice.FoldInnerBook, FoldDevice.PhoneLandscape)
         private val SUBTITLE_PANEL_TEXTS = listOf("English", "English SDH", "Deutsch")
         private val LONG_SUBTITLE_LANGUAGES = listOf(
             "en", "de", "es", "fr", "it", "pt", "nl", "sv", "da", "fi", "pl", "cs", "ja", "ko",
@@ -1167,11 +1321,11 @@ private val PIP_CUE = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedStr
 private const val SIZE_CUE_TEXT = "Fold it away, the night is young."
 private val SIZE_CUE = StyledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString(SIZE_CUE_TEXT))))
 
-/** A player-sized frame with [SIZE_CUE] at the window's "Size on this screen" `userScale`, the control on top. */
+/** A player-sized frame with [SIZE_CUE] drawn by the engines' [FoldStyledSubtitleOverlay], the size control on top. */
 @Composable
 private fun SubtitleSizeFrame() {
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF34506B), Color(0xFF11161C))))) {
-        StyledSubtitleOverlay(SIZE_CUE, SubtitleStyleState.DEFAULT, userScale = subtitleClassScale(inPip = false))
+        FoldStyledSubtitleOverlay(SIZE_CUE, SubtitleStyleState.DEFAULT)
         Column(Modifier.padding(16.dp).background(Color.Black.copy(alpha = 0.6f)).padding(12.dp)) {
             SubtitleSizeControl()
         }

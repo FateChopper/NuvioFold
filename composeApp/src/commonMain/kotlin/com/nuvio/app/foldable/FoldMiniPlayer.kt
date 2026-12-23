@@ -257,6 +257,9 @@ internal fun Modifier.foldMiniPlayerPane(): Modifier {
 /** The window (root) px of the start edge of the pane [foldMiniPlayerEndPane] marks; NaN while none is shown. */
 private val endPaneStart = mutableFloatStateOf(Float.NaN)
 
+/** The pane that last published [endPaneStart]; only it clears the start, so a pane leaving late keeps a newer one's. */
+private var endPaneOwner: EndPaneNode? = null
+
 /**
  * Marks the pane the docked card belongs to. While a pane carrying this modifier is in composition, the card's start
  * stays at or after that pane's start (window coordinates), and its width shrinks to fit (never below 280 dp).
@@ -287,11 +290,17 @@ private class EndPaneNode :
         publish()
     }
 
-    override fun onDetach() {
-        endPaneStart.floatValue = Float.NaN
-    }
+    override fun onDetach() = clear()
 
     private fun publish() {
-        endPaneStart.floatValue = if (screenActive) start else Float.NaN
+        if (!screenActive) return clear()
+        endPaneOwner = this
+        endPaneStart.floatValue = start
+    }
+
+    private fun clear() {
+        if (endPaneOwner !== this) return
+        endPaneOwner = null
+        endPaneStart.floatValue = Float.NaN
     }
 }

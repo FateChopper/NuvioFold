@@ -23,7 +23,8 @@ internal val fixtures by lazy { FixtureAddon(port = FIXTURE_PORT) }
 /**
  * Starts the app shell on Home (or [route]) the way a cold start does, then taps the nav-bar [tab], if any.
  * The hinge starts in [posture]. Repositories outlive a test, so the default [navBarStyle] is put back afterwards.
- * [traktDisconnect] is the disconnect the Trakt keys card waits for.
+ * [traktDisconnect] is the disconnect the Trakt keys card waits for. With [withAddon] false the app starts with no addon
+ * at all, as a first run does.
  */
 internal fun FoldWindow.showApp(
     route: AppRoute = TabsRoute,
@@ -31,9 +32,10 @@ internal fun FoldWindow.showApp(
     navBarStyle: NavBarStyle = NavBarStyle.ADAPTIVE,
     posture: State? = device.posture.state,
     traktDisconnect: suspend () -> Unit = ::disconnectTraktAndAwait,
+    withAddon: Boolean = true,
 ) {
     initializeAppPlatforms()
-    installFixtureAddon()
+    if (withAddon) installFixtureAddon() else clearInstalledAddons()
     ThemeSettingsRepository.setNavBarStyle(navBarStyle)
     try {
         show(posture) {
@@ -77,6 +79,16 @@ internal fun installFixtureAddon() {
     if (AddonRepository.uiState.value.addons.none { it.manifestUrl == fixtures.manifestUrl }) {
         runBlocking { AddonRepository.addAddon(fixtures.manifestUrl) }
     }
+}
+
+/**
+ * Removes every installed addon (an earlier test of this JVM may have installed the fixture) and fails if one stays:
+ * `removeAddon` is a silent no-op on a secondary profile that uses the primary's addons (r016 review minor 5).
+ */
+internal fun clearInstalledAddons() {
+    AddonRepository.uiState.value.addons.forEach { AddonRepository.removeAddon(it.manifestUrl) }
+    val left = AddonRepository.uiState.value.addons.map { it.manifestUrl }
+    check(left.isEmpty()) { "addons still installed after removing them all: $left" }
 }
 
 private const val FIXTURE_PORT = 47_805

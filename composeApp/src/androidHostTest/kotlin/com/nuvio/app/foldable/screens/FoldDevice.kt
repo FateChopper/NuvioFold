@@ -54,13 +54,14 @@ enum class FoldDevice(
         get() = name.replace(Regex("(?<=[a-z])(?=[A-Z])"), "-").lowercase()
 }
 
-/** A window size in dp and its hinge axis, if any. */
-data class DeviceWindow(val widthDp: Int, val heightDp: Int, val hinge: Orientation?) {
+/** A window size in dp and its hinge axis, if any; [locale] (e.g. `de`) switches the app's language, English when null. */
+data class DeviceWindow(val widthDp: Int, val heightDp: Int, val hinge: Orientation?, val locale: String? = null) {
     /** Robolectric resource qualifiers for this window, rendered at 2x so text stays legible in the PNGs. */
     val qualifiers: String
-        get() = "w${widthDp}dp-h${heightDp}dp-${if (widthDp > heightDp) "land" else "port"}-xhdpi"
+        get() = listOfNotNull(locale, "w${widthDp}dp-h${heightDp}dp-${if (widthDp > heightDp) "land" else "port"}-xhdpi")
+            .joinToString("-")
 
-    fun rotated() = DeviceWindow(
+    fun rotated() = copy(
         widthDp = heightDp,
         heightDp = widthDp,
         hinge = when (hinge) {

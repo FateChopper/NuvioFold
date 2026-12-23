@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 
@@ -1347,7 +1348,7 @@ private fun ExoPlayerSurface(
 
                 override fun applySubtitleStyle(style: SubtitleStyleState) {
                     currentSubtitleStyle = style
-                    exoPlayer.getAssHandlerCompat()?.applyAssFontScaleCompat(style.assScale.toFloat())
+                    exoPlayer.getAssHandlerCompat()?.applyAssFontScaleCompat(assFontScale(style.assScale, subtitleSizeScale))
                     playerViewRef?.subtitleView?.setCues(subtitlePresenter.refresh())
                     playerViewRef?.applySubtitleStyle(style, pipVideoHeightPx, subtitleSizeScale)
                 }
@@ -1475,7 +1476,7 @@ private fun ExoPlayerSurface(
                 }
             },
         )
-        StyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), userScale = subtitleSizeScale)
+        FoldStyledSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), inPip = isInPip)
     }
 }
 
@@ -2003,7 +2004,7 @@ private fun LibmpvPlayerSurface(
             null
         }
         playerViewRef?.let { view ->
-            StyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), userScale = subtitleSizeScale)
+            FoldStyledSubtitleOverlay(view.subtitleCues, view.subtitleStyle, scale = pipSubtitleScale(pipVideoHeightPx), inPip = isInPip)
         }
     }
 }
@@ -3235,8 +3236,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
  * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
  * so subtitles shrink and grow with the video exactly as it is shown full screen.
  */
-private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHeightPx: Float? = null, classScale: Float = 1f) {
-    (player as? ExoPlayer)?.getAssHandlerCompat()?.applyAssFontScaleCompat(style.assScale.toFloat())
+@VisibleForTesting
+internal fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHeightPx: Float? = null, classScale: Float = 1f) {
+    (player as? ExoPlayer)?.getAssHandlerCompat()?.applyAssFontScaleCompat(assFontScale(style.assScale, classScale))
     findViewById<android.widget.FrameLayout>(R.id.libass_overlay_container_gl)
         ?.findAssOverlayChild()
         ?.invalidateSubtitles()
