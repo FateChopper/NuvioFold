@@ -26671,6 +26671,49 @@ index 5b9f0f4..22b4539 100644
  @Composable
  private fun librarySourceModeLabel(source: LibrarySourceMode): String = when (source) {
      LibrarySourceMode.TRAKT -> stringResource(Res.string.trakt_library_source_trakt)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamFetchSupport.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamFetchSupport.kt
+index 9cb5ffd..2fd1964 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamFetchSupport.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamFetchSupport.kt
+@@ -2,6 +2,7 @@ package com.nuvio.app.features.streams
+ 
+ import com.nuvio.app.features.addons.AddonManifest
+ import com.nuvio.app.features.addons.ManagedAddon
++import com.nuvio.app.features.player.isRemoteSubtitleUrl
+ import com.nuvio.app.features.plugins.PluginRepositoryItem
+ import com.nuvio.app.features.plugins.PluginRuntimeResult
+ import com.nuvio.app.features.plugins.PluginScraper
+@@ -128,7 +129,8 @@ internal fun PluginRuntimeResult.toStreamItem(
+                 clearKeys = clearKeys,
+             )
+         },
+-        externalSubtitles = subtitles?.map {
++        // Plugins name remote subtitles only, as add-ons do.
++        externalSubtitles = subtitles?.filter { it.url.isRemoteSubtitleUrl() }?.map {
+             StreamSubtitle(
+                 url = it.url,
+                 language = it.language,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamParser.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamParser.kt
+index 0965491..4b63c04 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamParser.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamParser.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.streams
+ 
++import com.nuvio.app.features.player.isRemoteSubtitleUrl
+ import kotlinx.serialization.json.Json
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonObject
+@@ -75,7 +76,8 @@ object StreamParser {
+     private fun JsonObject.subtitles(): List<StreamSubtitle> =
+         (this["subtitles"] as? JsonArray)?.mapNotNull { element ->
+             val subtitle = element as? JsonObject ?: return@mapNotNull null
+-            val url = subtitle.subtitleText("url") ?: return@mapNotNull null
++            // Add-ons name remote subtitles only; a file:, content: or data: url would make the player read local data.
++            val url = subtitle.subtitleText("url")?.takeIf { it.isRemoteSubtitleUrl() } ?: return@mapNotNull null
+             StreamSubtitle(
+                 url = url,
+                 language = subtitle.subtitleText("lang") ?: subtitle.subtitleText("language") ?: "und",
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/trakt/TraktAuthRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/trakt/TraktAuthRepository.kt
 index df10792..9fc1d9f 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/trakt/TraktAuthRepository.kt
@@ -30440,6 +30483,80 @@ index 6fb520f..50695ff 100644
 +            streamSubtitles = listOf(StreamSubtitle(url = "https://stream.example/en.srt", language = "en", name = "Stream")),
 +        )
 +        assertEquals(listOf("https://stream.example/en.srt", safe.url), withStream.map { it.url })
++    }
+ }
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamModelsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamModelsTest.kt
+index 546a357..e0d1750 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamModelsTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamModelsTest.kt
+@@ -2,6 +2,7 @@ package com.nuvio.app.features.streams
+ 
+ import com.nuvio.app.features.plugins.PluginRuntimeResult
+ import com.nuvio.app.features.plugins.PluginScraper
++import com.nuvio.app.features.plugins.PluginSubtitleResult
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -25,6 +26,25 @@ class StreamModelsTest {
+     }
+ 
+ 
++    @Test
++    fun pluginStreamsKeepOnlyRemoteSubtitles() {
++        val scraper = PluginScraper(
++            id = "one", repositoryUrl = "https://example.org/manifest.json", name = "First",
++            description = "", version = "1", filename = "one.js", supportedTypes = listOf("movie"),
++            enabled = true, manifestEnabled = true, logo = null, code = "",
++        )
++        val result = PluginRuntimeResult(
++            title = "Movie",
++            url = "https://example.org/video.mp4",
++            subtitles = listOf(
++                PluginSubtitleResult(url = "https://example.org/en.srt", language = "en"),
++                PluginSubtitleResult(url = "file:///data/data/com.nuviofold.mobile/files/x", language = "en"),
++                PluginSubtitleResult(url = "content://x/y", language = "en"),
++            ),
++        )
++        assertEquals(listOf("https://example.org/en.srt"), result.toStreamItem(scraper).externalSubtitles.map { it.url })
++    }
++
+     private val hexHash = "0123456789abcdef0123456789abcdef01234567"
+     private val base32Hash = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+ 
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamParserTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamParserTest.kt
+index 1c793bf..85d6391 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamParserTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamParserTest.kt
+@@ -319,4 +319,31 @@ class StreamParserTest {
+         assertEquals(null, stream.youTubeIdToResolve)
+         assertEquals("https://example.com/video.mp4", stream.playableDirectUrl)
+     }
++
++    @Test
++    fun `parse keeps only remote stream subtitles`() {
++        val streams = StreamParser.parse(
++            payload =
++                """
++                {
++                  "streams": [
++                    {
++                      "url": "https://example.com/video.mp4",
++                      "subtitles": [
++                        { "url": "https://example.com/en.srt", "lang": "en" },
++                        { "url": "file:///data/data/com.nuviofold.mobile/shared_prefs/auth.xml", "lang": "en" },
++                        { "url": "content://com.nuviofold.mobile.provider/x", "lang": "en" },
++                        { "url": "data:text/plain;base64,MQ==", "lang": "en" },
++                        { "url": "/dev/zero", "lang": "en" }
++                      ]
++                    }
++                  ]
++                }
++                """.trimIndent(),
++            addonName = "Addon",
++            addonId = "addon.id",
++        )
++
++        assertEquals(listOf("https://example.com/en.srt"), streams.single().externalSubtitles.map { it.url })
 +    }
  }
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/trakt/TraktHistoryServiceTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/trakt/TraktHistoryServiceTest.kt
