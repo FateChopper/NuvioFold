@@ -1,3 +1,79 @@
+diff --git a/androidApp/src/main/AndroidManifest.xml b/androidApp/src/main/AndroidManifest.xml
+index 1fadd04..4798104 100644
+--- a/androidApp/src/main/AndroidManifest.xml
++++ b/androidApp/src/main/AndroidManifest.xml
+@@ -32,7 +32,7 @@
+         <activity
+             android:exported="true"
+             android:name="com.nuvio.app.MainActivity"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:supportsPictureInPicture="true"
+             android:theme="@style/Theme.Nuvio.Splash" />
+ 
+@@ -96,7 +96,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconDefault"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="true"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher"
+@@ -111,7 +111,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconArcticBlue"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_arctic_blue"
+@@ -126,7 +126,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconEmerald"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_emerald"
+@@ -141,7 +141,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconRoseGold"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_rose_gold"
+@@ -156,7 +156,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconCopper"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_copper"
+@@ -171,7 +171,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconGraphite"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_graphite"
+@@ -186,7 +186,7 @@
+ 
+         <activity
+             android:name="com.nuvio.app.launcher.AppIconGold"
+-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
++            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+             android:enabled="false"
+             android:exported="true"
+             android:icon="@mipmap/ic_launcher_gold"
 diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
 index cb3daab..ab0bc53 100644
 --- a/composeApp/build.gradle.kts
@@ -21,16 +97,82 @@ index cb3daab..ab0bc53 100644
              }
              if (androidDistribution == "full") {
                  kotlin.srcDir(project.file("src/androidFullHostTest/kotlin"))
+diff --git a/composeApp/proguard-rules.pro b/composeApp/proguard-rules.pro
+index f390817..f6e0435 100644
+--- a/composeApp/proguard-rules.pro
++++ b/composeApp/proguard-rules.pro
+@@ -66,3 +66,22 @@
+ # Audio Sync speech recognition uses JNI to read configuration fields by name.
+ -keep class com.k2fsa.sherpa.onnx.** { *; }
+ -keep interface com.k2fsa.sherpa.onnx.** { *; }
++
++# libass JNI (ASS subtitles): the AAR keeps only native method names; native code may also read or create these
++# wrappers (not verified), so keep them whole.
++-keep class com.nuvio.tv.libass.** { *; }
++-keep interface com.nuvio.tv.libass.** { *; }
++
++# Nuvio Fold release markers. android/build-nuvio.sh looks for these names in the release dex to prove the Fold
++# integration is in the APK; keep them so the check also holds with R8 on.
++-keep class com.nuvio.app.FoldOptions { *; }
++-keep class com.nuvio.app.AdaptiveRefresh { *; }
++-keep class com.nuvio.app.EffectsPolicy { *; }
++-keep class com.nuvio.app.FoldEffects { *; }
++-keep class com.nuvio.app.foldable.FoldPostureProviderKt { *; }
++-keep class com.nuvio.app.**.FoldEpisodeFinderKt { *; }
++-keep class com.nuvio.app.**.TabletopSubtitlesKt { *; }
++-keep class com.nuvio.app.features.player.FoldControlsKt {
++    *** ScrubPreviewTile(...);
++    *** CaptionPlacementTile(...);
++}
 diff --git a/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt b/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt
-index 5ec5a53..12ac2db 100644
+index 5ec5a53..3c067e0 100644
 --- a/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt
 +++ b/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt
-@@ -126,8 +126,24 @@ class AppUpdaterControllerTest {
+@@ -3,7 +3,9 @@ package com.nuvio.app.features.updater
+ import android.app.Application
+ import android.content.Context
+ import android.content.pm.ApplicationInfo
++import com.nuvio.app.core.build.AppFeaturePolicy
+ import com.nuvio.app.core.build.AppVersionConfig
++import com.nuvio.app.features.settings.aboutPageDescription
+ import kotlinx.coroutines.CompletableDeferred
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -11,6 +13,8 @@ import kotlinx.coroutines.NonCancellable
+ import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.withContext
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.compose_settings_root_about_description
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.RuntimeEnvironment
+@@ -126,8 +130,44 @@ class AppUpdaterControllerTest {
          assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
      }
  
 -    private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =
 -        AppUpdaterController(scope, preferences, fetch)
++    /** Alpha's full release keeps its in-app updater: the default controller auto-checks Alpha's feed, About says so. */
++    @Test
++    fun fullReleaseUpdaterIsOnByDefault() {
++        val context = RuntimeEnvironment.getApplication()
++        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
++        assertTrue(AppFeaturePolicy.inAppUpdaterEnabled)
++        assertTrue(AppUpdaterPlatform.isSupported)
++        assertEquals(Res.string.compose_settings_root_about_description, aboutPageDescription)
++        var fetches = 0
++        val controller = AppUpdaterController(scope, preferences, {
++            fetches++
++            Result.success(update("999.0.0"))
++        })
++
++        controller.ensureAutoCheckStarted()
++
++        assertEquals(1, fetches)
++        assertTrue(controller.uiState.value.isUpdateAvailable)
++    }
++
 +    @Test
 +    fun disabledUpdaterNeverFetches() {
 +        val context = RuntimeEnvironment.getApplication()
@@ -52,6 +194,76 @@ index 5ec5a53..12ac2db 100644
  
      private fun update(tag: String) = AppUpdate(
          tag = tag,
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/BaselineProfileTargetTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/BaselineProfileTargetTest.kt
+new file mode 100644
+index 0000000..ed23b03
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/BaselineProfileTargetTest.kt
+@@ -0,0 +1,19 @@
++package com.nuvio.app.core.build
++
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertTrue
++
++/** O4: the baseline profile generator drives Alpha's debug app id, not upstream's com.nuviodebug.com or our old id. */
++class BaselineProfileTargetTest {
++    private fun repoFile(path: String) = listOf(File("../$path"), File(path)).first { it.isFile }
++
++    @Test
++    fun `baseline profile generator targets Alpha's debug package`() {
++        val generator = repoFile("baselineprofile/src/main/kotlin/com/nuvio/baselineprofile/BaselineProfileGenerator.kt").readText()
++        val app = repoFile("androidApp/build.gradle.kts").readText()
++
++        assertTrue("TARGET_PACKAGE = \"com.nuviofold.mobile.debug\"" in generator)
++        assertTrue("variant.applicationId.set(\"com.nuviofold.mobile.debug\")" in app)
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/ReleaseManifestTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/ReleaseManifestTest.kt
+new file mode 100644
+index 0000000..78659c4
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/ReleaseManifestTest.kt
+@@ -0,0 +1,39 @@
++package com.nuvio.app.core.build
++
++import org.w3c.dom.Element
++import java.io.File
++import javax.xml.parsers.DocumentBuilderFactory
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/**
++ * O2: a display-size (density) change must not recreate the player. MainActivity and every launcher-icon activity keep
++ * Alpha's configChanges and add `density`.
++ */
++class ReleaseManifestTest {
++    private fun repoFile(path: String) = listOf(File("../$path"), File(path)).first { it.isFile }
++
++    @Test
++    fun `MainActivity and all icon activities handle density with Alpha's other flags kept`() {
++        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
++        val doc = factory.newDocumentBuilder().parse(repoFile("androidApp/src/main/AndroidManifest.xml"))
++        val activities = doc.getElementsByTagName("activity").let { list -> (0 until list.length).map { list.item(it) as Element } } +
++            doc.getElementsByTagName("activity-alias").let { list -> (0 until list.length).map { list.item(it) as Element } }
++        fun Element.attr(name: String) = getAttributeNS(ANDROID_NS, name)
++        val handling = activities.filter {
++            it.attr("name") == "com.nuvio.app.MainActivity" || it.attr("name").startsWith("com.nuvio.app.launcher.AppIcon")
++        }
++
++        assertEquals(8, handling.size, "MainActivity + 7 icon activities")
++        handling.forEach { activity ->
++            val flags = activity.attr("configChanges").split('|').toSet()
++            assertTrue(flags.containsAll(AlphaFlags + "density"), "${activity.attr("name")}: $flags")
++        }
++    }
++
++    private companion object {
++        const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
++        val AlphaFlags = setOf("screenSize", "smallestScreenSize", "screenLayout", "orientation")
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/FloatingNavigationBarContrastTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/ui/FloatingNavigationBarContrastTest.kt
 new file mode 100644
 index 0000000..ad306c4
@@ -365,6 +577,133 @@ index 0000000..0140cd6
 +            publishableKey = "k",
 +            capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = true),
 +            isCustom = true,
++        )
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt
+new file mode 100644
+index 0000000..7c9e9ec
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/auth/AuthScreenPublicConfigTest.kt
+@@ -0,0 +1,121 @@
++package com.nuvio.app.features.auth
++
++import android.app.Application
++import androidx.compose.ui.test.assertCountEquals
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onAllNodesWithText
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.test.performSemanticsAction
++import androidx.startup.AppInitializer
++import com.nuvio.app.core.auth.AuthRepository
++import com.nuvio.app.core.auth.AuthState
++import com.nuvio.app.core.auth.AuthStorage
++import com.nuvio.app.core.network.ServerCapabilities
++import com.nuvio.app.core.network.ServerConfiguration
++import com.nuvio.app.core.network.ServerConfigurationRepository
++import com.nuvio.app.core.network.ServerConfigurationStorage
++import com.nuvio.app.core.network.SupabaseProvider
++import com.nuvio.app.core.ui.NuvioTheme
++import com.nuvio.app.foldable.guestSkipsProfileGate
++import com.nuvio.app.foldable.supportsAccountSignIn
++import com.russhwolf.settings.SettingsInitializer
++import kotlinx.coroutines.flow.MutableStateFlow
++import org.junit.After
++import org.junit.Before
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/**
++ * Alpha's release ships the official public client config (build-nuvio.sh: api.nuvio.tv + a publishable key). With it, our
++ * guest-only guards must be inert: the auth screen is Alpha 7's sign-in, and a guest keeps Alpha's profile gate.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class AuthScreenPublicConfigTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    private var clientRequestsBefore = 0
++
++    @Before
++    fun setUp() {
++        val context = RuntimeEnvironment.getApplication()
++        AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
++        AuthStorage.initialize(context)
++        ServerConfigurationStorage.initialize(context)
++        activeServer().value = AlphaPublicConfig
++        clientRequestsBefore = SupabaseProvider.clientRequestCount
++    }
++
++    @After
++    fun tearDown() {
++        AuthStorage.clearAnonymousUserId()
++        ServerConfigurationRepository.useOfficial()
++        AuthRepository.reinitialize()
++    }
++
++    @Test
++    fun publicConfigShowsAlphasSignInAndNoGuestOnlyScreen() {
++        assertTrue(AlphaPublicConfig.supportsAccountSignIn())
++
++        compose.setContent { NuvioTheme(darkTheme = true) { AuthScreen() } }
++
++        listOf("Email", "Password", ALPHA_CONTINUE).forEach { compose.onAllNodesWithText(it).assertCountEquals(1) }
++        assertTrue(compose.onAllNodesWithText("Sign In").fetchSemanticsNodes().isNotEmpty(), "Alpha's Sign In button")
++        listOf(GUEST_ONLY_CONTINUE, GUEST_ONLY_WELCOME, GUEST_ONLY_BODY).forEach {
++            compose.onAllNodesWithText(it).assertCountEquals(0)
++        }
++        assertEquals(clientRequestsBefore, SupabaseProvider.clientRequestCount, "showing the screen creates no client")
++    }
++
++    @Test
++    fun alphasContinueWithoutAccountStillStartsAGuest() {
++        compose.setContent { NuvioTheme(darkTheme = true) { AuthScreen() } }
++
++        compose.onAllNodesWithText(ALPHA_CONTINUE)[0].performSemanticsAction(SemanticsActions.OnClick)
++        compose.waitForIdle()
++
++        val state = AuthRepository.state.value
++        assertTrue(state is AuthState.Authenticated && state.isAnonymous, "was $state")
++    }
++
++    @Test
++    fun guestKeepsAlphasProfileGateWithThePublicConfig() {
++        val guest = AuthState.Authenticated(userId = "guest", email = null, isAnonymous = true)
++        val account = AuthState.Authenticated(userId = "u", email = "a@example.test", isAnonymous = false)
++        val noServer = AlphaPublicConfig.copy(backendUrl = "", publishableKey = "")
++
++        assertFalse(guestSkipsProfileGate(guest, AlphaPublicConfig), "public config: Alpha's Who's watching gate")
++        assertFalse(guestSkipsProfileGate(account, AlphaPublicConfig))
++        assertTrue(guestSkipsProfileGate(guest, noServer), "open-source build: guest goes straight to Home")
++        assertFalse(guestSkipsProfileGate(account, noServer))
++    }
++
++    @Suppress("UNCHECKED_CAST")
++    private fun activeServer(): MutableStateFlow<ServerConfiguration> =
++        ServerConfigurationRepository::class.java.getDeclaredField("_active").apply { isAccessible = true }
++            .get(ServerConfigurationRepository) as MutableStateFlow<ServerConfiguration>
++
++    private companion object {
++        const val ALPHA_CONTINUE = "Continue Without Account"
++        const val GUEST_ONLY_CONTINUE = "Continue without account"
++        const val GUEST_ONLY_WELCOME = "Welcome to Nuvio Fold"
++        const val GUEST_ONLY_BODY =
++            "This build has no account server. Your library and settings stay on this device. Connect your own server any time."
++
++        /** The shape of Alpha's official config; the key is a stand-in, nothing is contacted. */
++        val AlphaPublicConfig = ServerConfiguration(
++            backendUrl = "https://api.nuvio.tv",
++            publishableKey = "sb_publishable_hosttest",
++            capabilities = ServerCapabilities(emailPasswordAuth = true, tvLogin = true, watchParty = true),
++            isCustom = false,
 +        )
 +    }
 +}
@@ -4132,6 +4471,104 @@ index 0000000..dd3d61b
 +        const val CONTROLS = "controls"
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/TabletopSubtitleScaleTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/TabletopSubtitleScaleTest.kt
+new file mode 100644
+index 0000000..c57da6d
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/TabletopSubtitleScaleTest.kt
+@@ -0,0 +1,92 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.test.getBoundsInRoot
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.height
++import androidx.media3.common.text.Cue
++import com.nuvio.app.foldable.SubtitleSizeByClass
++import com.nuvio.app.foldable.SubtitleSizeClass
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/**
++ * Below-hinge subtitles: Alpha's band scale ("Text size", expanded band only) times our "Size on this screen", applied
++ * once. Exo and mpv hand their text cues to the band, so their own size multiplier draws nothing on top of it.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")
++@GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text metrics: legacy Robolectric text height ignores the font size.
++class TabletopSubtitleScaleTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    @AfterTest
++    fun resetScales() = SubtitleSizeClass.entries.forEach { SubtitleSizeByClass.setScale(it, 1f) }
++
++    @Test
++    fun `band text scale is Alpha's band scale times the user's size`() {
++        assertEquals(1f, foldCaptionTextScale(expanded = false, large = false, userScale = 1f))
++        assertEquals(1.5f, foldCaptionTextScale(expanded = false, large = true, userScale = 1.5f), 1e-4f, "Text size only grows the expanded band")
++        assertEquals(1.35f * 1.5f, foldCaptionTextScale(expanded = true, large = false, userScale = 1.5f), 1e-4f)
++        assertEquals(1.8f * 0.5f, foldCaptionTextScale(expanded = true, large = true, userScale = 0.5f), 1e-4f)
++    }
++
++    /** Doubling "Size on this screen" doubles the band's text, not quadruples it (no second multiplier on the path). */
++    @Test
++    fun `the band draws the user's size once`() {
++        compose.setContent {
++            CompositionLocalProvider(LocalCaptionBand provides CaptionBand(top = 0.dp, height = 600.dp, expanded = false)) {
++                FoldSubtitleOverlay(
++                    styledSubtitleCues(listOf(StyledSubtitleBlock(AnnotatedString(SAMPLE)))),
++                    SubtitleStyleState.DEFAULT,
++                )
++            }
++        }
++        val heights = listOf(1f, 2f).map { userScale ->
++            SubtitleSizeClass.entries.forEach { SubtitleSizeByClass.setScale(it, userScale) }
++            compose.waitForIdle()
++            compose.onNodeWithText(SAMPLE, substring = true).getBoundsInRoot().height.value
++        }
++        val ratio = heights[1] / heights[0]
++        assertTrue(ratio in 1.8f..2.2f, "2x size drew ${ratio}x (heights $heights)")
++    }
++
++    @Test
++    fun `Exo sends text cues to the band and keeps only bitmaps natively`() {
++        val presenter = SubtitleCuePresenter { SubtitleStyleState.DEFAULT }
++        presenter.tabletopText = true
++        val text = Cue.Builder().setText(SAMPLE).build()
++        val bitmap = Cue.Builder().setBitmap(android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)).build()
++
++        val native = presenter.present(listOf(text, bitmap))
++
++        assertEquals(listOf(bitmap), native, "the SubtitleView, sized by its own multiplier, gets no text")
++        assertEquals(SAMPLE, presenter.cues.blocks.single().text.text)
++    }
++
++    @Test
++    fun `mpv hides its text when the band is up, so sub-scale stacks on nothing`() {
++        assertTrue(mpvTextInOverlay(lowerCaptions = true, styledOverlay = false, textCodec = true))
++        assertFalse(mpvTextInOverlay(lowerCaptions = true, styledOverlay = false, textCodec = false), "bitmap subs stay native")
++        assertFalse(mpvTextInOverlay(lowerCaptions = false, styledOverlay = false, textCodec = true))
++        assertEquals(1.5, mpvSubScale("no", assScale = 1.2, classScale = 1.5), 1e-9)
++        assertEquals(1.8, mpvSubScale("scale", assScale = 1.2, classScale = 1.5), 1e-9)
++    }
++
++    private companion object {
++        const val SAMPLE = "Below the hinge"
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileEditGuestTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/profiles/ProfileEditGuestTest.kt
 new file mode 100644
 index 0000000..630c8a0
@@ -4733,6 +5170,55 @@ index 0000000..d868e88
 +        const val MOVIES = "Movies"
 +        const val FIRST_TITLE = "Hinge of Dawn"
 +        const val SETTLE_MS = 3_000L
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/AboutFooterVersionTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/AboutFooterVersionTest.kt
+new file mode 100644
+index 0000000..c821103
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/AboutFooterVersionTest.kt
+@@ -0,0 +1,43 @@
++package com.nuvio.app.features.settings
++
++import android.app.Application
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.ui.test.assertCountEquals
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onAllNodesWithText
++import com.nuvio.app.core.build.AppVersionConfig
++import com.nuvio.app.core.ui.NuvioTheme
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * The About footer shows Alpha's release version: the one Version.xcconfig carries (prepare-nuvio.py writes
++ * version.properties into it, e.g. 1.2.0-alpha.8 / 181), never our old fold version (0.2.0).
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class AboutFooterVersionTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    @Test
++    fun footerShowsTheReleaseVersionOnly() {
++        val xcconfig = listOf("../iosApp/Configuration/Version.xcconfig", "iosApp/Configuration/Version.xcconfig")
++            .map(::File).first { it.isFile }.readLines()
++        fun value(key: String) = xcconfig.first { it.startsWith("$key=") }.substringAfter('=').trim()
++        assertEquals(value("MARKETING_VERSION"), AppVersionConfig.VERSION_NAME)
++        assertEquals(value("CURRENT_PROJECT_VERSION").toInt(), AppVersionConfig.VERSION_CODE)
++
++        compose.setContent { NuvioTheme(darkTheme = true) { LazyColumn { settingsFooterContent(isTablet = false) } } }
++
++        compose.onAllNodesWithText("Version ${AppVersionConfig.VERSION_NAME} (${AppVersionConfig.VERSION_CODE})")
++            .assertCountEquals(1)
++        compose.onAllNodesWithText("0.2.0", substring = true).assertCountEquals(0)
++        compose.onAllNodesWithText("Fold ", substring = true).assertCountEquals(0)
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt
@@ -8439,10 +8925,10 @@ index 0000000..ec0f3da
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SeekPreviewTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SeekPreviewTest.kt
 new file mode 100644
-index 0000000..053984f
+index 0000000..9cbc3dc
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SeekPreviewTest.kt
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,304 @@
 +package com.nuvio.app.foldable
 +
 +import android.app.Application
@@ -8463,6 +8949,7 @@ index 0000000..053984f
 +import androidx.compose.ui.test.onNodeWithContentDescription
 +import androidx.compose.ui.test.getBoundsInRoot
 +import androidx.compose.ui.test.onNodeWithTag
++import androidx.compose.ui.test.onAllNodesWithText
 +import androidx.compose.ui.test.onNodeWithText
 +import androidx.compose.ui.test.performTouchInput
 +import androidx.compose.ui.unit.DpSize
@@ -8603,6 +9090,23 @@ index 0000000..053984f
 +        compose.onNodeWithContentDescription("Playback position").performTouchInput { up() }
 +    }
 +
++    /** Alpha's tabletop tile already shows the scrub time: our bubble drops it, the large top-pane frame stays. */
++    @Test
++    fun `in Alpha's tabletop controls the time shows once and the frame stays`() {
++        showTimeline(CountingFrames(), fold = Fold(top = 400.dp, bottom = 420.dp), showScrubTime = false)
++
++        compose.onNodeWithContentDescription("Playback position").performTouchInput {
++            down(center)
++            moveBy(Offset(width / 10f, 0f))
++        }
++        compose.mainClock.advanceTimeBy(100)
++        compose.waitForIdle()
++
++        compose.onNodeWithTag(SeekPreviewTag).assertExists()
++        assertEquals(0, compose.onAllNodesWithText(":", substring = true).fetchSemanticsNodes().size, "no second scrub time")
++        compose.onNodeWithContentDescription("Playback position").performTouchInput { up() }
++    }
++
 +    @Test
 +    fun `in tabletop frames are decoded for the top pane, at most twice the bubble`() {
 +        val flat = seekPreviewFrameSize(fold = null, windowWidth = 900.dp)
@@ -8687,7 +9191,7 @@ index 0000000..053984f
 +        assertEquals(1, opened)
 +    }
 +
-+    private fun showTimeline(frames: SeekPreviewFrames?, fold: Fold? = null) {
++    private fun showTimeline(frames: SeekPreviewFrames?, fold: Fold? = null, showScrubTime: Boolean = true) {
 +        compose.setContent {
 +            var positionMs by remember { mutableLongStateOf(0L) }
 +            NuvioTheme {
@@ -8698,6 +9202,7 @@ index 0000000..053984f
 +                        onScrubChange = { positionMs = it },
 +                        onScrubFinished = { positionMs = it },
 +                        modifier = Modifier.fillMaxWidth().padding(top = 200.dp),
++                        showScrubTime = showScrubTime,
 +                    )
 +                }
 +            }
@@ -9959,6 +10464,116 @@ index 0000000..855ce9c
 +        const val PAYLOAD = "payload"
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassCopyTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassCopyTest.kt
+new file mode 100644
+index 0000000..40a2943
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassCopyTest.kt
+@@ -0,0 +1,33 @@
++package com.nuvio.app.foldable.glass
++
++import android.app.Application
++import androidx.compose.material3.Text
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithText
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.fold_glass_liquid_footer
++import org.jetbrains.compose.resources.stringResource
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The Liquid footer must not promise Frosted on old Android: below SDK 31 the tier is Tinted. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class FoldGlassCopyTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    @Test
++    fun `the Liquid footer says a simpler effect, which covers Frosted and Tinted`() {
++        assertEquals(FoldGlassTier.Frosted, resolveFoldGlassTier(FoldGlassTier.Liquid, FoldGlassPreference.Liquid, 31, true, false, false, true))
++        assertEquals(FoldGlassTier.Tinted, resolveFoldGlassTier(FoldGlassTier.Liquid, FoldGlassPreference.Liquid, 30, true, false, false, true))
++
++        compose.setContent { Text(stringResource(Res.string.fold_glass_liquid_footer)) }
++
++        compose.onNodeWithText("Blur with light bending at the edges. Older Android versions show a simpler effect.").assertExists()
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassEffectsAgreementTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassEffectsAgreementTest.kt
+new file mode 100644
+index 0000000..b229e9f
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassEffectsAgreementTest.kt
+@@ -0,0 +1,65 @@
++package com.nuvio.app.foldable.glass
++
++import android.app.Application
++import androidx.compose.material3.Text
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithText
++import com.nuvio.app.FoldOptions
++import com.nuvio.app.features.player.PlayerSettingsStorage
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Alpha's slow-device effects reduction (EffectsPolicy → FoldOptions.reduced) and the FoldGlass tiers make one decision. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class FoldGlassEffectsAgreementTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    @BeforeTest
++    fun initialize() {
++        PlayerSettingsStorage.initialize(RuntimeEnvironment.getApplication())
++        FoldGlassSettings.setPreference(FoldGlassPreference.Liquid)
++        FoldOptions.reduced = false
++    }
++
++    @AfterTest
++    fun reset() {
++        FoldOptions.reduced = false
++        PlayerSettingsStorage.saveFoldDeviceSettings("")
++    }
++
++    @Test
++    fun `the blur-off rule`() {
++        assertFalse(foldGlassBlurOff(powerSave = false, automaticEffects = true, effectsReduced = false))
++        assertTrue(foldGlassBlurOff(powerSave = false, automaticEffects = true, effectsReduced = true))
++        assertFalse(foldGlassBlurOff(powerSave = false, automaticEffects = false, effectsReduced = true), "automatic off: user's choice")
++        assertTrue(foldGlassBlurOff(powerSave = true, automaticEffects = false, effectsReduced = false))
++    }
++
++    @Test
++    fun `when Alpha turns effects down, glass surfaces drop their blur too and come back after`() {
++        assertTrue(FoldOptions.automatic)
++        compose.setContent {
++            Text("policy ${rememberFoldGlassPolicyTier()} surface ${rememberFoldGlassTier(FoldGlassTier.Liquid, hasBackdrop = true)}")
++        }
++        compose.onNodeWithText("policy Liquid surface Liquid").assertExists()
++
++        FoldOptions.reduced = true
++        compose.waitForIdle()
++        assertTrue(FoldOptions.useSolidBar && FoldOptions.simpleDock, "Alpha's dock and tiles go opaque")
++        compose.onNodeWithText("policy Tinted surface Tinted").assertExists()
++
++        FoldOptions.reduced = false
++        compose.waitForIdle()
++        compose.onNodeWithText("policy Liquid surface Liquid").assertExists()
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassLayerTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassLayerTest.kt
 new file mode 100644
 index 0000000..ffd1c91
@@ -10312,6 +10927,39 @@ index 0000000..85ccc55
 +        val record = PlayerSettingsStorage.loadFoldDeviceSettings().orEmpty()
 +        assertTrue("\"future\":\"kept\"" in record, record)
 +        assertTrue("\"glass\":\"solid\"" in record, record)
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt
+new file mode 100644
+index 0000000..1826b09
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassShaderSourceTest.kt
+@@ -0,0 +1,27 @@
++package com.nuvio.app.foldable.glass
++
++import kotlin.math.exp
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** SkSL `pow(x, y)` is undefined for x < 0 (GPU-dependent garbage): every base in the lens must be non-negative. */
++class FoldGlassShaderSourceTest {
++    @Test
++    fun `every pow base is clamped non-negative`() {
++        val bases = Regex("""pow\(\s*([a-zA-Z_]+)\(""").findAll(FoldGlassLensShader).map { it.groupValues[1] }.toList()
++        val calls = Regex("""pow\(""").findAll(FoldGlassLensShader).count()
++
++        assertEquals(calls, bases.size, "a pow whose base is not a function call: ${FoldGlassLensShader.lines().filter { "pow(" in it }}")
++        assertTrue(bases.all { it in setOf("max", "abs", "clamp") }, "unclamped pow bases: $bases")
++    }
++
++    @Test
++    fun `the edge highlight is a gaussian that stays defined below the peak`() {
++        assertTrue("exp(-h * h)" in FoldGlassLensShader)
++        // Same curve as before at and past the peak, and now also defined before it (h < 0).
++        fun highlight(depthDp: Double): Double { val h = (depthDp - 0.35) / 0.42; return exp(-h * h) }
++        assertEquals(1.0, highlight(0.35), 1e-12)
++        assertEquals(highlight(0.35 + 0.2), highlight(0.35 - 0.2), 1e-12)
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassSurfaceTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassSurfaceTest.kt
@@ -13638,7 +14286,7 @@ index 602f238..8465f5a 100644
      val iconModifier = Modifier.size(iconSize)
          .then(if (active) Modifier.gradientMask(palette.accentBrush()) else Modifier)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index 3d36cd2..7491ec4 100644
+index 3d36cd2..0feb737 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -1,5 +1,6 @@
@@ -13741,7 +14389,7 @@ index 3d36cd2..7491ec4 100644
          AndroidView(
              modifier = if (belowHinge) modifier else Modifier.fillMaxSize(),
              factory = { viewContext ->
-@@ -1975,13 +1995,24 @@ private fun LibmpvPlayerSurface(
+@@ -1975,16 +1995,38 @@ private fun LibmpvPlayerSurface(
                  playerViewRef = view
                  view.applyResizeMode(resizeMode)
                  view.setLowerCaptionMode(belowHinge)
@@ -13767,7 +14415,21 @@ index 3d36cd2..7491ec4 100644
      }
  }
  
-@@ -2035,6 +2066,8 @@ private class NuvioLibmpvView(
++/** mpv's native sub-scale: the ASS style's scale (only when overriding by scale) times the window's "Size on this screen". */
++internal fun mpvSubScale(assOverride: String?, assScale: Double, classScale: Double): Double =
++    (if (assOverride == "scale") assScale else 1.0) * classScale
++
++/**
++ * Whether mpv hides its own text subtitles and hands them to the Compose overlay (the below-hinge band or the styled
++ * overlay), which applies the window's size itself. Then mpv's sub-scale draws nothing, so the size is applied once.
++ */
++internal fun mpvTextInOverlay(lowerCaptions: Boolean, styledOverlay: Boolean, textCodec: Boolean): Boolean =
++    (lowerCaptions || styledOverlay) && textCodec
++
+ private tailrec fun Context.findActivity(): Activity? =
+     when (this) {
+         is Activity -> this
+@@ -2035,6 +2077,8 @@ private class NuvioLibmpvView(
      private var appliedAssScale = 1.0
      private var appliedAssBold: Boolean? = null
      private var appliedSubPos: Int? = null
@@ -13776,16 +14438,25 @@ index 3d36cd2..7491ec4 100644
  
      fun updateStyledSubtitle() {
          executeMpv {
-@@ -2045,7 +2078,7 @@ private class NuvioLibmpvView(
+@@ -2045,7 +2089,7 @@ private class NuvioLibmpvView(
                  mpv.setPropertyString("sub-ass-override", assOverride)
                  appliedAssOverride = assOverride
              }
 -            val scale = if (assOverride == "scale") style.assScale else 1.0
-+            val scale = (if (assOverride == "scale") style.assScale else 1.0) * subtitleSizeScale
++            val scale = mpvSubScale(assOverride, style.assScale, subtitleSizeScale)
              if (appliedAssScale != scale) {
                  mpv.setPropertyDouble("sub-scale", scale)
                  appliedAssScale = scale
-@@ -2603,10 +2636,16 @@ private class NuvioLibmpvView(
+@@ -2064,7 +2108,7 @@ private class NuvioLibmpvView(
+                 }
+                 appliedAssBold = assBold
+             }
+-            val styled = (useLowerCaptions || style.usesStyledOverlay) && SubtitleRendering.supportsTextOverlay(codec)
++            val styled = mpvTextInOverlay(useLowerCaptions, style.usesStyledOverlay, SubtitleRendering.supportsTextOverlay(codec))
+             if (styled != styledSubtitleVisible) {
+                 mpv.setPropertyBoolean("sub-visibility", !styled)
+                 styledSubtitleVisible = styled
+@@ -2603,10 +2647,16 @@ private class NuvioLibmpvView(
  
              override val supportsAudioAmplification = true
  
@@ -13806,7 +14477,7 @@ index 3d36cd2..7491ec4 100644
              }
          }
  
-@@ -2844,6 +2883,26 @@ internal fun extractMpvUserAgentAndHeaders(
+@@ -2844,6 +2894,26 @@ internal fun extractMpvUserAgentAndHeaders(
  
  private const val LIBMPV_MAX_VOLUME_PERCENT = 400
  
@@ -13833,7 +14504,7 @@ index 3d36cd2..7491ec4 100644
  private fun libmpvCacheBytes(): Int =
      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 * 1024 * 1024 else 32 * 1024 * 1024
  
-@@ -3099,7 +3158,12 @@ private fun PlayerView.releaseLibassOverlay() {
+@@ -3099,7 +3169,12 @@ private fun PlayerView.releaseLibassOverlay() {
      setTag(R.id.libass_overlay_bound_player, null)
  }
  
@@ -13847,7 +14518,7 @@ index 3d36cd2..7491ec4 100644
  
  /** Height of a fitted video inside [viewSize], or null if either size is unknown. */
  private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Float? {
-@@ -3108,26 +3172,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
+@@ -3108,26 +3183,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
      return minOf(viewSize.height.toFloat(), viewSize.width / videoAspect)
  }
  
@@ -13874,7 +14545,7 @@ index 3d36cd2..7491ec4 100644
  /**
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
-@@ -3207,8 +3251,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
+@@ -3207,8 +3262,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
   */
@@ -13886,7 +14557,7 @@ index 3d36cd2..7491ec4 100644
      findViewById<android.widget.FrameLayout>(R.id.libass_overlay_container_gl)
          ?.findAssOverlayChild()
          ?.invalidateSubtitles()
-@@ -3230,7 +3275,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3230,7 +3286,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                  if (style.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT,
              )
          )
@@ -13895,7 +14566,7 @@ index 3d36cd2..7491ec4 100644
          when {
              pipVideoHeightPx == null -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp)
              // The PiP window matches the video, so a fraction of its height follows window resizes.
-@@ -3239,7 +3284,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3239,7 +3295,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                      pipVideoHeightPx,
              )
              // Full-screen size unknown: fall back to a fixed PiP scale.
@@ -14478,10 +15149,10 @@ index 0000000..8839291
 +internal actual fun foldGlassTraceEnd() = Trace.endSection()
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassShader.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassShader.kt
 new file mode 100644
-index 0000000..dd96d76
+index 0000000..75fe63e
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassShader.kt
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,206 @@
 +/*
 + * Fold's glass lens (AGSL, API 33+).
 + *
@@ -14552,7 +15223,8 @@ index 0000000..dd96d76
 +    float rimAlpha = mix(rimTop, rimBottom, vertical);
 +    float rimLine = 1.0 - smoothstep(0.0, 0.75 * density, depth);
 +    float depthDp = depth / density;
-+    float highlight = exp(-pow((depthDp - 0.35) / 0.42, 2.0));
++    float h = (depthDp - 0.35) / 0.42; // Negative near the edge, and SkSL pow is undefined for a negative base.
++    float highlight = exp(-h * h);
 +    float upperLight = 0.18 + 0.82 * pow(max(-normal.y, 0.0), 0.65);
 +    half3 sheen = half3(refracted) * 0.08 * upperLight * edge;
 +    color += half3(rimAlpha * rimLine) + half3(0.25 * highlight * upperLight) * edge + sheen;
@@ -15008,7 +15680,7 @@ index 0000000..ae11349
 +</resources>
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_glass.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_glass.xml
 new file mode 100644
-index 0000000..b056156
+index 0000000..69c33c2
 --- /dev/null
 +++ b/composeApp/src/commonMain/composeResources/values/strings_fold_glass.xml
 @@ -0,0 +1,13 @@
@@ -15020,7 +15692,7 @@ index 0000000..b056156
 +    <string name="fold_glass_frosted">Frosted</string>
 +    <string name="fold_glass_solid">Solid</string>
 +    <string name="fold_glass_solid_system">Solid (system setting)</string>
-+    <string name="fold_glass_liquid_footer">Blur with light bending at the edges. Older Android versions show Frosted.</string>
++    <string name="fold_glass_liquid_footer">Blur with light bending at the edges. Older Android versions show a simpler effect.</string>
 +    <string name="fold_glass_frosted_footer">Blur and tint, without light bending. Lighter on the battery.</string>
 +    <string name="fold_glass_solid_footer">No transparency: opaque surfaces with the same layout.</string>
 +    <string name="fold_glass_system_footer">Your device's contrast setting is on, so glass stays solid. Your choice applies when it is off.</string>
@@ -15125,26 +15797,29 @@ index 0000000..38215eb
 +    <string name="fold_subtitle_size_larger">Larger subtitles</string>
 +</resources>
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt
-index bcc6b40..bbcc61f 100644
+index bcc6b40..dce76e4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt
-@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
- import com.nuvio.app.core.auth.AuthRepository
+@@ -30,6 +30,7 @@ import com.nuvio.app.core.auth.AuthRepository
  import com.nuvio.app.core.auth.AuthState
  import com.nuvio.app.core.auth.DeviceSessionRegistration
-+import com.nuvio.app.core.auth.isAnonymous
  import com.nuvio.app.core.network.NetworkCondition
++import com.nuvio.app.core.network.ServerConfigurationRepository
  import com.nuvio.app.core.network.NetworkStatusRepository
  import com.nuvio.app.core.sync.SyncManager
-@@ -52,6 +53,7 @@ import com.nuvio.app.features.settings.ThemeSettingsRepository
+ import com.nuvio.app.core.ui.LocalVerticalBarPadding
+@@ -50,8 +51,10 @@ import com.nuvio.app.features.profiles.ProfileSelectionScreen
+ import com.nuvio.app.features.profiles.profileAvatarImageUrl
+ import com.nuvio.app.features.settings.ThemeSettingsRepository
  import com.nuvio.app.features.settings.rememberPreloadedWordmark
++import com.nuvio.app.foldable.guestSkipsProfileGate
  import com.nuvio.app.navigation.AppRoute
  import kotlinx.coroutines.Job
 +import kotlinx.coroutines.ensureActive
  import kotlinx.coroutines.launch
  
  private enum class AppGateScreen {
-@@ -318,9 +320,29 @@ internal fun AppGate(
+@@ -318,9 +321,30 @@ internal fun AppGate(
          return true
      }
  
@@ -15154,8 +15829,9 @@ index bcc6b40..bbcc61f 100644
 +        if (guestProfileJob?.isActive == true) return
          profileSelectionLoading = false
          if (profiles.isEmpty()) {
-+            if (authState.isAnonymous) {
-+                // A guest goes straight to Home with a default local profile; never flash "Who's watching?".
++            if (guestSkipsProfileGate(authState, ServerConfigurationRepository.active.value)) {
++                // Without an account server a guest goes straight to Home with a default local profile; never flash
++                // "Who's watching?". With one (Alpha's public config) the gate below is Alpha's, unchanged.
 +                gateScreen = AppGateScreen.Loading.name
 +                guestProfileJob = scope.launch {
 +                    val guestProfile = runCatching { ProfileRepository.ensureGuestDefaultProfile() }.getOrNull()
@@ -18625,7 +19301,7 @@ index 761b385..2a2a5e5 100644
              SubtitleStyleStepper(
                  value = if (currentDb > 0) "+$currentDb dB" else "$currentDb dB",
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
-index b37cecf..8ceb5ca 100644
+index b37cecf..6256bb2 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt
 @@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Color
@@ -18761,7 +19437,16 @@ index b37cecf..8ceb5ca 100644
                  style = MaterialTheme.nuvioTypeScale.labelSm.copy(fontSize = 12.sp, lineHeight = 15.sp),
                  color = Color.White.copy(alpha = 0.92f),
                  textAlign = TextAlign.Center,
-@@ -1068,3 +1098,67 @@ private fun MomentButton(
+@@ -757,6 +787,8 @@ private fun TimelineRow(
+             onScrubChange = onScrubChange,
+             onScrubFinished = onScrubFinished,
+             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
++            // Alpha's ScrubPreviewTile shows the scrub time (and delta, chapter) in the title slot: show it once.
++            showScrubTime = false,
+         )
+         TimeLabel(
+             text = if (showRemainingTime) {
+@@ -1068,3 +1100,67 @@ private fun MomentButton(
          }
      }
  }
@@ -21891,7 +22576,7 @@ index bf2acce..1b287be 100644
  
                      PlayerGestureMode.Brightness -> {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
-index 91fa8bc..d756527 100644
+index 91fa8bc..32655da 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
 @@ -42,6 +42,7 @@ import com.nuvio.app.core.ui.accentBrush
@@ -21902,7 +22587,16 @@ index 91fa8bc..d756527 100644
  import nuvio.composeapp.generated.resources.*
  import org.jetbrains.compose.resources.stringResource
  import com.nuvio.app.core.i18n.localizedEpisodeTitle
-@@ -184,7 +185,15 @@ internal fun PlayerTimeline(
+@@ -108,6 +109,8 @@ internal fun PlayerTimeline(
+     enabled: Boolean = true,
+     /** Each chapter after the first gets a mark where it starts. */
+     chapters: List<PlayerChapter> = emptyList(),
++    /** False where another control already shows the scrub time (Alpha's tabletop ScrubPreviewTile): the bubble drops it. */
++    showScrubTime: Boolean = true,
+ ) {
+     val durationMs = snapshot.durationMs.coerceAtLeast(0L)
+     val rangeEnd = durationMs.coerceAtLeast(1L).toFloat()
+@@ -184,7 +187,16 @@ internal fun PlayerTimeline(
                                  }
                              }
                          },
@@ -21913,6 +22607,7 @@ index 91fa8bc..d756527 100644
 +                            positionMs = scrubPosition ?: state.value.toLong(),
 +                            durationMs = durationMs,
 +                            fraction = (state.value / rangeEnd).coerceIn(0f, 1f),
++                            showTime = showScrubTime,
 +                        )
 +                    }
 +                }
@@ -22535,7 +23230,7 @@ index 837d5cf..4fbe812 100644
  internal fun SubtitleStyleSection(
      title: String,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/TabletopSubtitles.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/TabletopSubtitles.kt
-index 8469e7b..242fe6d 100644
+index 8469e7b..882ddc8 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/TabletopSubtitles.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/TabletopSubtitles.kt
 @@ -45,7 +45,11 @@ internal fun expandAfterFade(below: Boolean, dimmed: Boolean, faded: Boolean) =
@@ -22561,7 +23256,23 @@ index 8469e7b..242fe6d 100644
  }
  
  internal fun foldCaptionScale(expanded: Boolean, large: Boolean): Float = when {
-@@ -84,21 +89,31 @@ internal fun foldCaptionTop(available: Int, drawn: Float, low: Boolean): Int {
+@@ -73,6 +78,15 @@ internal fun foldCaptionScale(expanded: Boolean, large: Boolean): Float = when {
+     else -> 1.35f
+ }
+ 
++/**
++ * The below-hinge band's one text scale, applied once to the user's font size: Alpha's band scale (its "Text size"
++ * only grows the expanded band) times our "Size on this screen" [userScale]. Nothing else in the band path scales the
++ * text again; [foldCaptionFit] may only shrink it to fit the band. Exo's SubtitleView and mpv's native renderer draw no
++ * text cues while the band is up (their cues come here), so their own size multiplier cannot stack on top.
++ */
++internal fun foldCaptionTextScale(expanded: Boolean, large: Boolean, userScale: Float): Float =
++    foldCaptionScale(expanded, large) * userScale
++
+ internal fun foldCaptionFit(available: Int, measured: Int): Float =
+     (available.coerceAtLeast(0).toFloat() / measured.coerceAtLeast(1)).coerceAtMost(1f)
+ 
+@@ -84,21 +98,31 @@ internal fun foldCaptionTop(available: Int, drawn: Float, low: Boolean): Int {
      return (available * anchor - drawn / 2f).coerceIn(0f, room).toInt()
  }
  
@@ -22591,7 +23302,7 @@ index 8469e7b..242fe6d 100644
      val large = band.expanded && com.nuvio.app.FoldOptions.largeCaptions
      val low = band.expanded && com.nuvio.app.FoldOptions.lowCaptions
 -    val scale = foldCaptionScale(band.expanded, large)
-+    val bandScale = foldCaptionScale(band.expanded, large) * userScale
++    val bandScale = foldCaptionTextScale(band.expanded, large, userScale)
      Layout(
 -        content = { StyledSubtitleText(lines, style, scale = scale) },
 +        content = { StyledSubtitleText(lines, style, scale = bandScale) },
@@ -26285,12 +26996,14 @@ index 51769d6..76ff187 100644
          accountScopeSnapshot().launch {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/AccountAvailability.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/AccountAvailability.kt
 new file mode 100644
-index 0000000..21a4d38
+index 0000000..c2d8397
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/AccountAvailability.kt
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,21 @@
 +package com.nuvio.app.foldable
 +
++import com.nuvio.app.core.auth.AuthState
++import com.nuvio.app.core.auth.isAnonymous
 +import com.nuvio.app.core.network.ServerConfiguration
 +import com.nuvio.app.core.network.SupabaseConfig
 +
@@ -26301,6 +27014,13 @@ index 0000000..21a4d38
 +/** Whether this server can take an email sign-in: a self-hosted server, or the official one when configured. */
 +internal fun ServerConfiguration.supportsAccountSignIn(): Boolean =
 +    backendUrl.isNotBlank() && publishableKey.isNotBlank()
++
++/**
++ * Whether a guest with no profiles skips "Who's watching?" and gets a default local profile. Only when [server] cannot
++ * take a sign-in (open-source builds); with an account server, such as Alpha's public config, the profile gate is unchanged.
++ */
++internal fun guestSkipsProfileGate(authState: AuthState, server: ServerConfiguration): Boolean =
++    authState.isAnonymous && !server.supportsAccountSignIn()
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FirstRunAddonGuide.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FirstRunAddonGuide.kt
 new file mode 100644
 index 0000000..5a2f1d4
@@ -28411,10 +29131,10 @@ index 0000000..79e7d96
 +    fadeScrollEnd(state, Orientation.Vertical).verticalScroll(state)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SeekPreview.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SeekPreview.kt
 new file mode 100644
-index 0000000..55bc634
+index 0000000..a83cc9b
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SeekPreview.kt
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,197 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.foundation.Image
@@ -28515,10 +29235,11 @@ index 0000000..55bc634
 + * The scrub bubble: the frame at [positionMs] (when [LocalSeekPreviewFrames] gives one) over the scrub time. Call it
 + * inside the timeline's track, only while scrubbing: it opens a popup above the track at [fraction] of its width,
 + * kept inside the track's horizontal bounds and, in tabletop, below the hinge (under the track when there is no room).
-+ * In tabletop the bubble keeps only the time, and the frame is shown large in the top pane instead.
++ * In tabletop the bubble keeps only the time, and the frame is shown large in the top pane instead. With [showTime]
++ * false (another control shows the scrub time, as Alpha's tabletop tile does) the bubble shows only a frame, if any.
 + */
 +@Composable
-+internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Float) {
++internal fun SeekPreviewBubble(positionMs: Long, durationMs: Long, fraction: Float, showTime: Boolean = true) {
 +    val frames = LocalSeekPreviewFrames.current
 +    val bucketMs = seekPreviewBucketMs(positionMs, durationMs)
 +    var frame by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -28529,6 +29250,8 @@ index 0000000..55bc634
 +    if (fold != null) frame?.let { TopPaneSeekFrame(it, hingeTop = fold.top) }
 +    val hingeBottomPx = fold?.bottom?.let { with(LocalDensity.current) { it.roundToPx() } }
 +    val position = remember(fraction, hingeBottomPx) { SeekPreviewBubblePosition(fraction, hingeBottomPx) }
++    val bubbleFrame = frame.takeIf { fold == null }
++    if (!showTime && bubbleFrame == null) return
 +    Popup(popupPositionProvider = position) {
 +        Column(
 +            horizontalAlignment = Alignment.CenterHorizontally,
@@ -28536,17 +29259,17 @@ index 0000000..55bc634
 +                .background(Color.Black.copy(alpha = 0.78f), BubbleShape)
 +                .padding(4.dp),
 +        ) {
-+            if (fold == null) {
-+                frame?.let {
-+                    Image(bitmap = it, contentDescription = null, modifier = Modifier.clip(BubbleShape).testTag(SeekPreviewTag))
-+                }
++            bubbleFrame?.let {
++                Image(bitmap = it, contentDescription = null, modifier = Modifier.clip(BubbleShape).testTag(SeekPreviewTag))
 +            }
-+            Text(
-+                text = formatPlaybackTime(positionMs),
-+                style = MaterialTheme.nuvioTypeScale.bodyMd,
-+                color = Color.White,
-+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-+            )
++            if (showTime) {
++                Text(
++                    text = formatPlaybackTime(positionMs),
++                    style = MaterialTheme.nuvioTypeScale.bodyMd,
++                    color = Color.White,
++                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
++                )
++            }
 +        }
 +    }
 +}
@@ -29101,10 +29824,10 @@ index 0000000..a1fb685
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt
 new file mode 100644
-index 0000000..46303b9
+index 0000000..3185fee
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,347 @@
 +package com.nuvio.app.foldable.glass
 +
 +import androidx.compose.foundation.layout.Box
@@ -29261,6 +29984,18 @@ index 0000000..46303b9
 +internal expect fun rememberFoldGlassPowerSave(): Boolean
 +
 +/**
++ * One blur-off decision for both glass systems: battery saver, or Alpha's EffectsPolicy/FoldEffects having turned effects
++ * down after sustained missed frames ([com.nuvio.app.FoldOptions.reduced] while "automatic" is on). Alpha's dock and
++ * tiles go opaque on that same flag (FoldOptions.simpleDock/useSolidBar); every FoldGlass surface drops its blur (Tinted).
++ */
++internal fun foldGlassBlurOff(powerSave: Boolean, automaticEffects: Boolean, effectsReduced: Boolean): Boolean =
++    powerSave || (automaticEffects && effectsReduced)
++
++@Composable
++private fun rememberFoldGlassBlurOff(): Boolean =
++    foldGlassBlurOff(rememberFoldGlassPowerSave(), com.nuvio.app.FoldOptions.automatic, com.nuvio.app.FoldOptions.reduced)
++
++/**
 + * The lens for [style] on this platform, or null when it can't draw one (below API 33, iOS, or a shader failure). The returned
 + * modifier refracts, tints and rims whatever is drawn after it (the haze blur), in one pass.
 + */
@@ -29299,7 +30034,7 @@ index 0000000..46303b9
 +internal fun rememberFoldGlassTier(requested: FoldGlassTier, hasBackdrop: Boolean): FoldGlassTier {
 +    val preference by FoldGlassSettings.preference.collectAsState()
 +    val reduced = rememberFoldGlassReducedBySystem()
-+    val powerSave = rememberFoldGlassPowerSave()
++    val powerSave = rememberFoldGlassBlurOff()
 +    val sdkInt = foldGlassSdkInt()
 +    val wanted = resolveFoldGlassTier(requested, preference, sdkInt, hasBackdrop, reduced, powerSave, liveSlotFree = true)
 +    val wantsLive = wanted == FoldGlassTier.Liquid || wanted == FoldGlassTier.Frosted
@@ -29328,7 +30063,7 @@ index 0000000..46303b9
 +internal fun rememberFoldGlassPolicyTier(): FoldGlassTier {
 +    val preference by FoldGlassSettings.preference.collectAsState()
 +    val reduced = rememberFoldGlassReducedBySystem()
-+    val powerSave = rememberFoldGlassPowerSave()
++    val powerSave = rememberFoldGlassBlurOff()
 +    return resolveFoldGlassTier(
 +        FoldGlassTier.Liquid, preference, foldGlassSdkInt(), hasBackdrop = true,
 +        reducedTransparency = reduced, powerSave = powerSave, liveSlotFree = true,
