@@ -46,7 +46,7 @@ def origin():
     info = api(f'actions/runs/{build}')
     require(info['repository']['full_name'] == info['head_repository']['full_name'] == REPO
             and info['path'] == '.github/workflows/android-alpha.yml'
-            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-7')
+            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-8')
             and info['status'] == 'completed' and info['conclusion'] == 'success',
             'A successful Android run from this repository on a release branch is required')
     jobs = api(f'actions/runs/{build}/jobs')['jobs']

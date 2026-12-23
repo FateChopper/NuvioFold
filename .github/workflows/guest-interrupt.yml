@@ -1,7 +1,7 @@
 name: Verify guest interruptions on build 179
 on:
   push:
-    branches: [alpha-7]
+    branches: [alpha-8]
     paths: ['.github/workflows/guest-interrupt.yml']
 permissions:
   contents: read
