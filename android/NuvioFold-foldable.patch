@@ -19244,6 +19244,20 @@ index 9f12d36..ba65234 100644
          val enabled = runRemote { PartyApi.enabled() } ?: return
          _enabled.value = enabled
          if (!enabled) finish(PartyEvent.Ended)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
+index b29df10..3d8e9f5 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AddonSubtitleLoader.kt
+@@ -133,7 +133,8 @@ private suspend fun parseAddonSubtitles(response: String, request: SubtitleAddon
+     val subtitles = Json.parseToJsonElement(response).jsonObject["subtitles"]?.jsonArray.orEmpty()
+     return subtitles.mapIndexedNotNull { index, element ->
+         val obj = element as? JsonObject ?: return@mapIndexedNotNull null
+-        val url = obj.stringValue("url") ?: return@mapIndexedNotNull null
++        // An add-on only names remote subtitles: a file:, content: or data: url would make the player read local data.
++        val url = obj.stringValue("url")?.takeIf { it.isRemoteSubtitleUrl() } ?: return@mapIndexedNotNull null
+         val language = listOf("lang", "language", "languageCode", "locale", "label")
+             .firstNotNullOfOrNull(obj::stringValue) ?: "unknown"
+         val addonProvidedId = obj.stringValue("id")
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AudioTrackModal.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AudioTrackModal.kt
 index 761b385..2a2a5e5 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AudioTrackModal.kt
@@ -22505,6 +22519,34 @@ index 6a75e6a..ef99ec6 100644
      fun loadRememberBrightness(): Boolean?
      fun saveRememberBrightness(enabled: Boolean)
      fun loadExternalPlayerEnabled(): Boolean?
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitles.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitles.kt
+index 42986ee..0f5d59d 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitles.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitles.kt
+@@ -13,6 +13,12 @@ internal fun String.isLocalSubtitleUri(): Boolean {
+     }
+ }
+ 
++/** Whether an add-on may hand the player this subtitle url: only http(s); file:, content:, data: and the like are refused. */
++internal fun String.isRemoteSubtitleUrl(): Boolean {
++    val scheme = trim().substringBefore(':', missingDelimiterValue = "").lowercase()
++    return scheme == "http" || scheme == "https"
++}
++
+ internal fun StreamSubtitle.toAddonSubtitle(): AddonSubtitle = AddonSubtitle(
+     id = url,
+     url = url,
+@@ -26,7 +32,8 @@ internal fun mergeStreamAndAddonSubtitles(
+     streamSubtitles: List<StreamSubtitle>,
+ ): List<AddonSubtitle> {
+     val remoteStreamSubtitles = streamSubtitles.filterNot { it.url.isLocalSubtitleUri() }
+-    if (remoteStreamSubtitles.isEmpty()) return addonSubtitles
+-    return (remoteStreamSubtitles.map { it.toAddonSubtitle() } + addonSubtitles)
++    val remoteAddonSubtitles = addonSubtitles.filter { it.url.isRemoteSubtitleUrl() }
++    if (remoteStreamSubtitles.isEmpty()) return remoteAddonSubtitles
++    return (remoteStreamSubtitles.map { it.toAddonSubtitle() } + remoteAddonSubtitles)
+         .distinctBy { "${it.id}|${it.url}" }
+ }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSurfaceGestures.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSurfaceGestures.kt
 index bf2acce..1b287be 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerSurfaceGestures.kt
@@ -30361,6 +30403,45 @@ index 0000000..2a5ff95
 +    // actionGridFitsOneRowWhenWide / actionGridBalancesRowsWhenNarrow were removed in the Alpha 8 port: the tabletop
 +    // actions are Alpha's scrolling row (with Moments and caption tiles), so our actionGridColumns no longer exists.
 +}
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitlesTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitlesTest.kt
+index 6fb520f..50695ff 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitlesTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/player/PlayerStartupSubtitlesTest.kt
+@@ -49,4 +49,34 @@ class PlayerStartupSubtitlesTest {
+             merged.map { it.url },
+         )
+     }
++
++    @Test
++    fun addonsMayOnlyNameRemoteSubtitles() {
++        assertTrue("https://addon.example/en.srt".isRemoteSubtitleUrl())
++        assertTrue(" HTTP://addon.example/en.srt".isRemoteSubtitleUrl())
++        for (url in listOf(
++            "file:///data/data/com.nuviofold.mobile/shared_prefs/auth.xml",
++            "content://com.nuviofold.mobile.provider/x",
++            "data:text/plain;base64,MQ==",
++            "/dev/zero",
++            "fd://3",
++            "",
++        )) assertFalse(url.isRemoteSubtitleUrl(), url)
++    }
++
++    @Test
++    fun localAddonUrlsNeverReachThePlayer() {
++        fun addon(url: String) = AddonSubtitle(id = url, url = url, language = "en", display = "English", addonName = "Hostile")
++        val safe = addon("https://addon.example/en.srt")
++        val merged = mergeStreamAndAddonSubtitles(
++            addonSubtitles = listOf(addon("file:///data/data/com.nuviofold.mobile/files/x"), safe, addon("content://x/y")),
++            streamSubtitles = emptyList(),
++        )
++        assertEquals(listOf(safe), merged)
++        val withStream = mergeStreamAndAddonSubtitles(
++            addonSubtitles = listOf(addon("file:///etc/hosts"), safe),
++            streamSubtitles = listOf(StreamSubtitle(url = "https://stream.example/en.srt", language = "en", name = "Stream")),
++        )
++        assertEquals(listOf("https://stream.example/en.srt", safe.url), withStream.map { it.url })
++    }
+ }
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/trakt/TraktHistoryServiceTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/trakt/TraktHistoryServiceTest.kt
 index 301e50c..f5e3b69 100644
 --- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/trakt/TraktHistoryServiceTest.kt
