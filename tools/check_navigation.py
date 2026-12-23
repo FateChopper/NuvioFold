@@ -199,7 +199,8 @@ assert setting_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
 find('Larger tabletop subtitles', scroll=True)
 find('Lower tabletop subtitles', scroll=True)
-find('Solid navigation bar', scroll=True)
+# Alpha 8 moves Solid into Settings → Layout → Glass effect (Liquid, Frosted, Solid).
+assert not any(label.startswith('Solid navigation bar') for label,x,y in screen()), 'Old Solid switch still shown'
 for step, expected in enumerate(('true', 'false', 'true')):
     point, state = setting_switch('Clear rim')
     assert state == expected, ('Clear rim', state, expected)
