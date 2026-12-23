@@ -45,7 +45,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     assert any(n.startswith('lib/'+sys.argv[2]+'/') for n in z.namelist())
     markers=[os.environ[k].encode() for k in ('NUVIO_SUPABASE_URL','NUVIO_SUPABASE_ANON_KEY')]
-    markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/FoldPostureKt;',
+    markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/foldable/FoldPostureProviderKt;',
                 b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;',b'TabletopSubtitlesKt;',
                 b'Lcom/nuvio/app/EffectsPolicy;',b'Lcom/nuvio/app/FoldEffects;',b'ScrubPreviewTile',b'CaptionPlacementTile']
     for n in z.namelist():
