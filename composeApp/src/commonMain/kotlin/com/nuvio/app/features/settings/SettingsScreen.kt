@@ -62,6 +62,7 @@ import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.isLiquidGlassNativeTabBarSupported
+import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.addons.AddonListRow
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
@@ -961,7 +962,7 @@ private fun TabletSettingsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(top = topOffset, bottom = com.nuvio.app.core.ui.nuvioSafeBottomPadding()),
+                        .padding(top = topOffset, bottom = nuvioSafeBottomPadding()),
                 ) {
                     Text(
                         text = stringResource(Res.string.compose_settings_page_root),

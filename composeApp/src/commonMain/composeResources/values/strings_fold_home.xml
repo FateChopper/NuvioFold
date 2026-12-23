@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_home_addon_guide_title">What are addons?</string>
+    <string name="fold_home_addon_guide_message">Addons supply the catalogs and streams you see in Nuvio. You choose which ones to add.</string>
+    <string name="fold_home_open_addons">Open Addons</string>
+</resources>

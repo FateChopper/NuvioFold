@@ -13,4 +13,6 @@
     <string name="fold_subtitle_size_inner">Inner</string>
     <string name="fold_subtitle_size_tabletop">Tabletop</string>
     <string name="fold_subtitle_size_pip">PiP</string>
+    <string name="fold_subtitle_size_smaller">Smaller subtitles</string>
+    <string name="fold_subtitle_size_larger">Larger subtitles</string>
 </resources>

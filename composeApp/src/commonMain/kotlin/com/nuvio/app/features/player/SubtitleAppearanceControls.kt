@@ -48,6 +48,7 @@ internal fun SubtitleAppearanceControls(
     spacing: Dp,
     supportsAssStyleCustomization: Boolean = false,
     onStyleChanged: (SubtitleStyleState) -> Unit,
+    belowFontSize: @Composable () -> Unit = {},
 ) {
     var showFonts by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
@@ -78,6 +79,7 @@ internal fun SubtitleAppearanceControls(
             stringResource(Res.string.compose_player_font_size), style.fontSizeSp, subtitleFontSizeRangeSp, 2,
             display = stringResource(Res.string.compose_player_font_size_value, style.fontSizeSp),
         ) { onStyleChanged(style.copy(fontSizeSp = it)) }
+        belowFontSize()
         SubtitleToggleControl(stringResource(Res.string.compose_player_bold), style.bold) {
             onStyleChanged(style.copy(bold = it))
         }

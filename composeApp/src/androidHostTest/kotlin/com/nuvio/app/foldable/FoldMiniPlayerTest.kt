@@ -348,6 +348,35 @@ class FoldMiniPlayerTest {
         assertNear(FoldMiniPlayerMaxWidth.value, cardBounds().width.value, "card width")
     }
 
+    /** In a page transition a second marked pane arrives before the first leaves; the late leave keeps the second's start. */
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-mdpi")
+    fun `the first end pane leaving after a second arrives keeps the second's start`() {
+        val first = mutableStateOf(true)
+        val second = mutableStateOf(false)
+        compose.setContent {
+            NuvioTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize()) {
+                    listOf(first to 300.dp, second to 340.dp).forEach { (shown, start) ->
+                        if (shown.value) {
+                            Row(Modifier.fillMaxSize()) {
+                                Spacer(Modifier.width(start))
+                                Box(Modifier.fillMaxSize().foldMiniPlayerEndPane())
+                            }
+                        }
+                    }
+                    FoldMiniPlayer(Item, {}, {}, Modifier.foldMiniPlayerPane().testTag(CARD))
+                }
+            }
+        }
+        second.value = true
+        compose.waitForIdle()
+        first.value = false
+        compose.waitForIdle()
+        val card = cardBounds()
+        assertTrue(card.left >= 340.dp, "the card starts at ${card.left}, the second end pane at 340 dp")
+    }
+
     /** A [startPaneWidth] start pane and a [foldMiniPlayerEndPane] beside it, while [paneShown], on a [screenActive] tab. */
     private fun showCardBesideEndPane(
         startPaneWidth: Dp,

@@ -36,6 +36,7 @@ import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
+import com.nuvio.app.foldable.FoldNoSourcesEmptyState
 import com.nuvio.app.foldable.endBeforeVerticalHinge
 import com.nuvio.app.core.ui.rememberHeroStretchState
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
@@ -141,6 +142,7 @@ fun HomeScreen(
     onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
     continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
+    onAddonsClick: (() -> Unit)? = null,
     onInitialContentRendered: (() -> Unit)? = null,
 ) {
     LaunchedEffect(Unit) {
@@ -1231,10 +1233,11 @@ fun HomeScreen(
                                 }
 
                                 else -> {
-                                    HomeEmptyStateCard(
-                                        modifier = Modifier.padding(horizontal = 16.dp).endBeforeVerticalHinge(),
+                                    FoldNoSourcesEmptyState(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
                                         title = stringResource(Res.string.home_empty_no_sources_title),
                                         message = stringResource(Res.string.home_empty_no_sources_message),
+                                        onOpenAddons = onAddonsClick,
                                     )
                                 }
                             }

@@ -100,8 +100,8 @@ fun SubtitleStylePanel(
             spacing = sectionGap,
             supportsAssStyleCustomization = supportsAssStyleCustomization,
             onStyleChanged = onStyleChanged,
+            belowFontSize = { SubtitleSizeControl() },
         )
-        SubtitleSizeControl()
 
         SubtitleAutoSyncSection(
             selectedAddonSubtitle = selectedAddonSubtitle,
