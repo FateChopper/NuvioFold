@@ -38,6 +38,11 @@ class ResumeCardsTest(unittest.TestCase):
     def test_resume_time_and_fallbacks(self):
         check = """
 fun main() {
+    check(foldTimecode(999L, 120_000L) == null)
+    check(foldTimecode(76_750L, 120_000L) == "1:16")
+    check(foldTimecode(3_601_000L, 0L) == "1:00:01")
+    check(foldTimecode(3_600_000L, 3_600_000L) == null)
+    check(foldTimecode(Long.MAX_VALUE, 0L) == null)
     // Explicit positions outrank stale percentages. One second over a
     // minute is shown as two minutes, never as a zero-minute resume.
     check(foldResume(false, 60_000, 120_000, 0.1f, null) == FoldResume(0.5f, 1L))

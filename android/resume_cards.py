@@ -6,7 +6,19 @@ import sys
 PATH = Path("composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeContinueWatchingSection.kt")
 
 # Also compiled by the standalone JVM test. No repository writes or playback decisions.
-TIMING = """private data class FoldResume(val fraction: Float, val minutesLeft: Long?)
+TIMING = """private fun foldTimecode(position: Long, duration: Long): String? {
+    // Only show a precise clock when the provider supplied a real offset.
+    if (position < 1000L || (duration > 0L && position >= duration)) return null
+    val seconds = position / 1000L
+    val hours = seconds / 3600L
+    if (hours > 99L) return null
+    val minutes = seconds / 60L % 60L
+    val tail = (seconds % 60L).toString().padStart(2, '0')
+    return if (hours == 0L) "$minutes:$tail"
+        else "$hours:${minutes.toString().padStart(2, '0')}:$tail"
+}
+
+private data class FoldResume(val fraction: Float, val minutesLeft: Long?)
 
 private fun foldResume(
     nextUp: Boolean, position: Long, duration: Long, fraction: Float, resumeFraction: Float?,
@@ -31,6 +43,45 @@ private fun foldResume(
 """
 
 SUPPORT = """
+private val FoldInk = Color(0xFF080D14)
+private val FoldMint = Color(0xFF85F5D3)
+
+@Composable
+private fun FoldClock(time: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.clip(RoundedCornerShape(50))
+            .background(FoldInk.copy(alpha = 0.86f))
+            .padding(start = 5.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Rounded.PlayArrow, null,
+            modifier = Modifier.size(15.dp), tint = FoldMint)
+        Text(text = time, color = Color.White, fontSize = 12.sp, lineHeight = 15.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun FoldTimeline(progress: Float, modifier: Modifier, height: Dp,
+    trackColor: Color, ink: Color = FoldMint) {
+    // Paint all three parts in one draw, without a layer per segment.
+    androidx.compose.foundation.Canvas(modifier.height(maxOf(height, 6.dp))) {
+        val r = minOf(size.height / 2f, size.width / 2f)
+        if (r > 0f) {
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val start = if (rtl) size.width - r else r
+            val end = size.width - start
+            val y = size.height / 2f
+            val marker = Offset(start + (end - start) * progress.coerceIn(0f, 1f), y)
+            val cap = androidx.compose.ui.graphics.StrokeCap.Round
+            drawLine(trackColor, Offset(start,y), Offset(end,y), r, cap)
+            drawLine(ink, Offset(start,y), marker, r, cap)
+            drawCircle(ink, r, marker)
+        }
+    }
+}
+
 private fun ContinueWatchingItem.foldResumeInfo() = foldResume(
     isNextUp, resumePositionMs, durationMs, progressFraction, resumeProgressFraction,
 )
@@ -67,9 +118,9 @@ WIDE = """                Column(verticalArrangement = Arrangement.spacedBy(5.dp
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (resume.minutesLeft != null && resume.minutesLeft > 0L && !largeText) {
+                        if (resume.minutesLeft != null && resume.minutesLeft > 0L && !largeText && (clock != null || !isCompact)) {
                             Text(
-                                text = "${continueWatchingProgressPercent(resume.fraction)}%",
+                                text = clock ?: "${continueWatchingProgressPercent(resume.fraction)}%",
                                 modifier = Modifier.padding(start = 6.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = if (layout.progressLabelSize.value < 12f) 12.sp else layout.progressLabelSize,
@@ -77,16 +128,21 @@ WIDE = """                Column(verticalArrangement = Arrangement.spacedBy(5.dp
                             )
                         }
                     }
-                    NuvioProgressBar(
+                    FoldTimeline(
                         progress = resume.fraction,
                         modifier = Modifier.fillMaxWidth(),
                         height = layout.progressHeight,
                         trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                        ink = MaterialTheme.colorScheme.primary,
                     )
                 }
 """
 
-POSTER = """                Column(
+POSTER = """                if (clock != null && !item.shufflePlayback && layout.posterCardWidth >= 112.dp &&
+                    androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f) {
+                    FoldClock(clock, Modifier.align(Alignment.TopEnd).padding(6.dp))
+                }
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
@@ -114,7 +170,7 @@ POSTER = """                Column(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    NuvioProgressBar(
+                    FoldTimeline(
                         progress = resume.fraction,
                         modifier = Modifier.fillMaxWidth(),
                         height = layout.progressHeight,
@@ -170,8 +226,54 @@ def apply(root):
     poster = poster[:start] + POSTER.rstrip() + poster[end:]
     poster = once(poster,"\n            if (item.seasonNumber != null && item.episodeNumber != null) {",
                   "\n            if (resume.fraction <= 0f && item.seasonNumber != null && item.episodeNumber != null) {")
+    # Cache the gradient until size changes. Keep the scrim behind the text
+    # even if loading artwork fails or the provider has no image at all.
+    prefix = once(prefix, "import androidx.compose.ui.draw.drawWithContent",
+                  "import androidx.compose.ui.draw.drawWithCache" + "\n" +
+                  "import androidx.compose.material.icons.rounded.PlayArrow")
+    a = card.index("                    .drawWithContent {")
+    b = card.index("                contentScale = ContentScale.Crop,", a)
+    card = card[:a].rstrip() + "," + "\n" + card[b:]
+    a = card.index("        if (item.shufflePlayback)")
+    card = card[:a] + """        Spacer(Modifier.fillMaxSize().drawWithCache {
+            val shade = Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.32f to FoldInk.copy(alpha = 0.12f),
+                0.70f to FoldInk.copy(alpha = 0.82f),
+                1f to FoldInk,
+            )
+            onDrawBehind { drawRect(shade) }
+        })
+        val showClock = !item.shufflePlayback && !largeText && cardMetrics.width >= 215.dp
+        if (clock != null && showClock) {
+            FoldClock(clock, Modifier.align(Alignment.TopStart).padding(cardMetrics.badgeInset))
+        }
+""" + card[a:]
+    card = card.replace("    val backgroundColor = MaterialTheme.colorScheme.background" + "\n", "")
+    card = card.replace("MaterialTheme.colorScheme.onBackground", "Color.White")
+    card = once(card, "fontSize = cardMetrics.badgeTextSize,", "fontSize = maxOf(11f, cardMetrics.badgeTextSize.value).sp,")
+    card = once(card, ".background(badgeBackground)", ".background(if (resume.fraction > 0f) FoldInk.copy(alpha = 0.86f) else badgeBackground)")
+    card = once(card, ".align(Alignment.TopEnd)", """.align(Alignment.TopEnd)
+                .fillMaxWidth(if ((clock != null && showClock) || item.shufflePlayback) 0.52f else 1f)
+                .wrapContentWidth(Alignment.End)""")
+    prefix = once(prefix, "import androidx.compose.foundation.layout.width" + "\n",
+                  "import androidx.compose.foundation.layout.width" + "\n" +
+                  "import androidx.compose.foundation.layout.wrapContentWidth" + "\n")
+    a = card.index("            Box(", card.index("        if (item.progressFraction > 0f) {"))
+    b = card.index("\n" + "        }" + "\n", a)
+    card = card[:a] + """            FoldTimeline(
+                progress = item.progressFraction,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .padding(horizontal = cardMetrics.progressHorizontalPadding, vertical = 1.dp),
+                height = cardMetrics.progressHeight,
+                trackColor = Color.White.copy(alpha = 0.30f),
+            )""" + card[b:]
     def prepare(part, large):
         intro = "    val resume = item.foldResumeInfo()\n"
+        intro += """    val clock = if (resume.fraction > 0f)
+        remember(item.resumePositionMs, item.durationMs) { foldTimecode(item.resumePositionMs, item.durationMs) }
+        else null
+"""
         if large:
             intro += "    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f\n"
         return once(part.replace("item.progressFraction", "resume.fraction"), "\n) {\n    val ", "\n) {\n" + intro + "    val ")

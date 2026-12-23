@@ -26,13 +26,15 @@ URL = f'{DOWNLOAD}/{TAG}/{APK}'
 API = f'repos/{REPO}'
 NOTES = f"""**[Download Android APK · ARM64]({URL})**
 
-Android 7+ · ARM64 · Build 178. Install over Alpha 3, 4 or 5. Earlier previews need a separate install.
+Android 7+ · ARM64 · Build {CODE}. Install over Alpha 6 or 7.
 
-In tabletop mode, tap **Moments → Save** to mark a scene. Tap its time to replay it, then **Return** to jump back. You can keep four marks during playback. Changing episodes or layouts can clear them.
+**Foldables** — Layouts avoid the hinge. In tabletop, video sits above the fold and controls below, with captions below the hinge. A mini player keeps playing while you browse, and each screen remembers its caption size.
 
-Home adapts artwork to your screen. Search uses two columns when space allows. Under **Profile → Appearance → Browsing**, you can pause featured rotation, make posters roomier or keep tab labels visible.
+**Liquid Glass** — A new glass navigation bar and rail. Choose Liquid, Frosted or Solid under **Settings → Layout → Glass effect**.
 
-**Performance** — The app requests up to 120 Hz on supported screens. A 60 Hz emulator missed 35 of 37 frames during wide tab switches. Sustained 120 fps on hardware remains unverified.
+**Playback** — Seek thumbnails, a sleep timer and subtitles that return when you rewind. Torrent and Usenet are unchanged.
+
+**Performance** — Code shrinking cuts the download from 92 MB to 70 MB. Folding no longer restarts the app.
 """
 
 
@@ -46,7 +48,7 @@ def origin():
     info = api(f'actions/runs/{build}')
     require(info['repository']['full_name'] == info['head_repository']['full_name'] == REPO
             and info['path'] == '.github/workflows/android-alpha.yml'
-            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-6')
+            and info['event'] in ('push', 'workflow_dispatch') and info['head_branch'] in ('main', 'alpha-8')
             and info['status'] == 'completed' and info['conclusion'] == 'success',
             'A successful Android run from this repository on a release branch is required')
     jobs = api(f'actions/runs/{build}/jobs')['jobs']

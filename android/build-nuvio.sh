@@ -25,9 +25,13 @@ trap 'rm -rf "$tmp"; rm -f local.properties' EXIT
 : > local.properties
 source ../version.properties
 bash gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full \
-  "-Pnuvio.app.versionName=$VERSION" -PreleaseMinifyEnabled=false \
+  "-Pnuvio.app.versionName=$VERSION" \
   -Pkotlin.compiler.execution.strategy=in-process --no-daemon --no-configuration-cache --max-workers=2 \
   '-Dorg.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' --console=plain
+# R8 is on (androidApp's default): keep the mapping with the release to read its stack traces.
+mapping=$(find androidApp/build/outputs/mapping -name mapping.txt -path '*fullRelease*' -print -quit)
+test -s "$mapping"
+cp "$mapping" ../output/mapping.txt
 tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
 for abi in arm64-v8a x86_64; do
     file=$(find androidApp/build/outputs/apk/full/release -name "*$abi*.apk" -print -quit)
@@ -45,7 +49,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     assert any(n.startswith('lib/'+sys.argv[2]+'/') for n in z.namelist())
     markers=[os.environ[k].encode() for k in ('NUVIO_SUPABASE_URL','NUVIO_SUPABASE_ANON_KEY')]
-    markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/FoldPostureKt;',
+    markers += [b'api.github.com/repos/FateChopper/NuvioFold/',b'Lcom/nuvio/app/MainActivity;',b'Lcom/nuvio/app/foldable/FoldPostureProviderKt;',
                 b'Lcom/nuvio/app/FoldOptions;',b'Lcom/nuvio/app/AdaptiveRefresh;',b'FoldEpisodeFinderKt;',b'TabletopSubtitlesKt;',
                 b'Lcom/nuvio/app/EffectsPolicy;',b'Lcom/nuvio/app/FoldEffects;',b'ScrubPreviewTile',b'CaptionPlacementTile']
     for n in z.namelist():
@@ -78,4 +82,4 @@ XML
         unset TEST_PASS
     fi
 done
-(cd ../output && sha256sum arm64.unsigned NuvioFold-Mobile-source.zip)
+(cd ../output && sha256sum arm64.unsigned NuvioFold-Mobile-source.zip mapping.txt)

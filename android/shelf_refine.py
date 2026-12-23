@@ -52,10 +52,16 @@ internal fun FoldPosterCaption(title: String, detail: String?) {
 @Composable
 internal fun FoldMissingArtwork(title: String) {
     val colors = MaterialTheme.colorScheme
+    // Keep the fallback recognisable when a title moves between shelves.
+    val accent = when (title.hashCode().and(3)) {
+        0 -> colors.secondary
+        1 -> colors.tertiary
+        else -> colors.primary
+    }
     Box(
         modifier = Modifier.fillMaxSize().drawWithCache {
-            val wash = Brush.verticalGradient(
-                listOf(colors.primary.copy(alpha = 0.14f), colors.surfaceContainerHigh),
+            val wash = Brush.linearGradient(
+                listOf(accent.copy(alpha = 0.28f), colors.surfaceContainerHigh, colors.surface),
             )
             onDrawBehind { drawRect(wash) }
         }.padding(10.dp),
@@ -63,7 +69,8 @@ internal fun FoldMissingArtwork(title: String) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 3,
@@ -77,6 +84,7 @@ internal fun FoldMissingArtwork(title: String) {
 
 HEADER = """    val tokens = MaterialTheme.nuvio
     val viewAll = stringResource(Res.string.home_view_all)
+    val palette = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -85,7 +93,39 @@ HEADER = """    val tokens = MaterialTheme.nuvio
                 onClickLabel = viewAll,
                 onClick = onViewAllClick,
             ))
-            .semantics { heading() },
+            .semantics { heading() }
+            .drawWithCache {
+                val ink = palette.primary
+                val track = palette.onSurface.copy(alpha = 0.15f)
+                val stroke = 2.dp.toPx()
+                val cap = androidx.compose.ui.graphics.StrokeCap.Round
+                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                // Draw only. A fling never recomposes the header or its posters.
+                onDrawBehind {
+                    if (state.canScrollBackward || state.canScrollForward) {
+                        val layout = state.layoutInfo
+                        val first = layout.visibleItemsInfo.firstOrNull()
+                        val last = layout.visibleItemsInfo.lastOrNull()
+                        val count = layout.totalItemsCount
+                        if (first != null && last != null && count > 0 && size.width > stroke) {
+                            val start = if (!state.canScrollBackward) 0f else
+                                (first.index + ((layout.viewportStartOffset - first.offset).toFloat() /
+                                    first.size.coerceAtLeast(1)).coerceIn(0f, 1f)) / count
+                            val end = if (!state.canScrollForward) 1f else
+                                (last.index + ((layout.viewportEndOffset - last.offset).toFloat() /
+                                    last.size.coerceAtLeast(1)).coerceIn(0f, 1f)) / count
+                            val y = size.height - stroke
+                            val span = size.width - stroke
+                            val left = stroke / 2f
+                            val a = if (rtl) 1f - end else start
+                            val b = if (rtl) 1f - start else end
+                            drawLine(track, Offset(left, y), Offset(left + span, y), stroke, cap)
+                            drawLine(ink, Offset(left + span * a, y), Offset(left + span * b, y), stroke, cap)
+                        }
+                    }
+                }
+            }
+            .padding(bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -102,10 +142,11 @@ HEADER = """    val tokens = MaterialTheme.nuvio
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = palette.onSecondaryContainer,
                 modifier = Modifier.size(
-                    if (viewAllPillSize == NuvioViewAllPillSize.Compact) 24.dp else 28.dp,
-                ),
+                    if (viewAllPillSize == NuvioViewAllPillSize.Compact) 30.dp else 34.dp,
+                ).background(palette.secondaryContainer, androidx.compose.foundation.shape.CircleShape)
+                    .padding(5.dp),
             )
         }
     }
@@ -117,16 +158,25 @@ HEADER = """    val tokens = MaterialTheme.nuvio
 def shelf(text):
     text = replace(text, "import androidx.compose.ui.draw.alpha", """import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics""")
     text = replace(text, "import androidx.compose.ui.semantics.clearAndSetSemantics\n", "")
     text = replace(text, "itemSpacing: Dp = 10.dp", "itemSpacing: Dp = 12.dp")
+    text = replace(text, "NuvioShelfSectionHeader(\n                title = title,",
+                   "NuvioShelfSectionHeader(\n                state = state,\n                title = title,")
+    text = replace(text, "private fun NuvioShelfSectionHeader(\n",
+                   "private fun NuvioShelfSectionHeader(\n    state: LazyListState,\n")
+    text = replace(text, "            if (!imageUrl.isNullOrBlank()) {", """            val failed = remember(imageUrl, fallbackImageUrl) { androidx.compose.runtime.mutableStateOf(false) }
+            if (!imageUrl.isNullOrBlank() && !failed.value) {""")
+    text = replace(text, "model = foldShelfImage(imageUrl, fallbackImageUrl),",
+                   "model = foldShelfImage(imageUrl, fallbackImageUrl),\n                    onError = { failed.value = true },")
     text = replace(text, "Arrangement.spacedBy(NuvioTokens.Space.s6)", "Arrangement.spacedBy(8.dp)")
     text = section(text, "                Text(\n                    text = title,\n                    modifier = Modifier.padding(horizontal = NuvioTokens.Space.s14)",
                    "            }\n\n            if (!bottomLeftLogoUrl", "                FoldMissingArtwork(title)\n")
     text = replace(text, "if (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank()) {",
-                   "if (!imageUrl.isNullOrBlank() && (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank())) {")
+                   "if (!failed.value && !imageUrl.isNullOrBlank() && (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank())) {")
     text = section(text, "        if (shouldShowTitleBelow) {", "@Composable\nprivate fun NuvioShelfSectionHeader",
                    "        if (shouldShowTitleBelow) FoldPosterCaption(title, detailLine)\n    }\n}\n" + LABELS)
     header = text.index("private fun NuvioShelfSectionHeader(")
@@ -146,7 +196,9 @@ import com.nuvio.app.core.ui.FoldMissingArtwork""")
         modifier = modifier,""")
     text = replace(text, ".clip(RoundedCornerShape(cornerRadiusDp.dp))", ".clip(shape)")
     text = replace(text, "shape = RoundedCornerShape(cornerRadiusDp.dp),", "shape = shape,")
-    text = replace(text, "if (item.poster != null)", "if (!item.poster.isNullOrBlank())")
+    text = replace(text, "if (item.poster != null)", """val failed = remember(item.poster, item.rawPosterUrl) { androidx.compose.runtime.mutableStateOf(false) }
+            if (!item.poster.isNullOrBlank() && !failed.value)""")
+    text = replace(text, "model = imageModel,", "model = imageModel,\n                    onError = { failed.value = true },")
     text = section(text, "                // A missing poster", "            }\n            NuvioPosterWatchedOverlay(",
                    "                FoldMissingArtwork(item.name)\n")
     return section(text, "        if (!hideLabels) {", "private fun PosterShape.posterGridAspectRatio", """        if (!hideLabels) {

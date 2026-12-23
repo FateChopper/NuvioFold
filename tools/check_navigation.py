@@ -199,7 +199,8 @@ assert setting_switch()[1] == 'false', 'Subtitle switch did not turn off'
 print('Subtitles below the hinge toggled off, on and off.', flush=True)
 find('Larger tabletop subtitles', scroll=True)
 find('Lower tabletop subtitles', scroll=True)
-find('Solid navigation bar', scroll=True)
+# Alpha 8 moves Solid into Settings → Layout → Glass effect (Liquid, Frosted, Solid).
+assert not any(label.startswith('Solid navigation bar') for label,x,y in screen()), 'Old Solid switch still shown'
 for step, expected in enumerate(('true', 'false', 'true')):
     point, state = setting_switch('Clear rim')
     assert state == expected, ('Clear rim', state, expected)
@@ -235,6 +236,16 @@ if baseline is not None:
     frame_summary('Wide tab switches (Library, Home, Profile):', 'framestats', baseline)
 else:
     print('Wide tab metrics skipped because startup counters could not be isolated.', flush=True)
+# Retain the cold, animations-off comparison with Alpha 6. Measure a
+# separate warm pass with Android animation scales restored on the test AVD.
+for key in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'):
+    adb('shell', 'settings', 'put', 'global', key, '1')
+sleep(1.0)
+warm = frame_summary('Before animated tab pass:', 'reset')
+for tab in ('Library', 'Home', 'Profile'):
+    find(tab, click=True)
+if warm is not None:
+    frame_summary('Warm wide tab switches with animations:', 'framestats', warm)
 display_snapshot()
 find('Profile')
 capture('wide-profile')

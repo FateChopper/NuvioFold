@@ -1,7 +1,7 @@
 name: Verify signed Android candidate
 on:
   push:
-    branches: [alpha-6]
+    branches: [alpha-8]
     paths: ['tools/signed-build.json']
 permissions:
   actions: read

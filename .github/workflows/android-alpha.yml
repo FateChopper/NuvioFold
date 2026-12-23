@@ -2,14 +2,14 @@ name: Nuvio Mobile Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha-6]
+    branches: [main, alpha-8]
     paths: ['android/*.sh', 'android/*.py', 'android/*.kt', 'android/*.patch', 'android/*.properties', 'android/*.java', 'android/*.pem']
 permissions:
   contents: read
 concurrency: nuvio-mobile
 jobs:
   build:
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-6') && github.repository == 'FateChopper/NuvioFold'
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha-8') && github.repository == 'FateChopper/NuvioFold'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:

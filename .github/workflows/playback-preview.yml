@@ -1,7 +1,7 @@
 name: Tabletop playback preview
 on:
   push:
-    branches: [alpha-6]
+    branches: [alpha-8]
     paths: ['.github/workflows/playback-preview.yml', 'tools/prepare_playback.py', 'tools/build_preview.sh', 'android/player_polish.py', 'android/player_refine.py', 'android/tabletop_quick.py', 'android/caption_options.py', 'android/AndroidPlayerLens.kt']
 permissions:
   contents: read

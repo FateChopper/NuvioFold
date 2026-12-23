@@ -14,9 +14,15 @@ def harness(load):
     height = layout.split('internal fun captionHeightDp', 1)[1].split('internal data class TabletopLayout', 1)[0]
     rendering = load('SubtitleAppearance.kt').split('object SubtitleRendering {', 1)[1].split('\n}', 1)[0]
     engine = load('PlayerEngine.android.kt')
-    decision = engine.split('val styled = (useLowerCaptions', 1)[1].splitlines()[0]
-    assert 'FoldSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle)' in engine
-    assert 'FoldSubtitleOverlay(view.subtitleCues, view.subtitleStyle)' in engine
+    if 'internal fun mpvTextInOverlay(' in engine:
+        # Alpha 8 names the decision; test the same function the engine calls.
+        rule = 'internal fun mpvTextInOverlay(' + engine.split('internal fun mpvTextInOverlay(', 1)[1].split('\n\n', 1)[0]
+        assert 'val styled = mpvTextInOverlay(useLowerCaptions, style.usesStyledOverlay, SubtitleRendering.supportsTextOverlay(codec))' in engine
+        decision = ' || true) && mpvTextInOverlay(useLowerCaptions, style.usesStyledOverlay, SubtitleRendering.supportsTextOverlay(codec))\n' + rule
+    else:
+        decision = engine.split('val styled = (useLowerCaptions', 1)[1].splitlines()[0]
+    assert 'FoldSubtitleOverlay(subtitlePresenter.cues, currentSubtitleStyle' in engine
+    assert 'FoldSubtitleOverlay(view.subtitleCues, view.subtitleStyle' in engine
     assert 'setPropertyBoolean("sub-visibility", !styled)' in engine
     assert 'subtitlePresenter.refresh()' in engine
     runtime = load('PlayerScreenRuntimeUi.kt')

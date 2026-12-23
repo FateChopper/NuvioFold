@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Add a chapter-relative progress preview to the tabletop scrub header."""
+"""Build the tabletop transport, chapter navigation and scrub preview."""
 from pathlib import Path
 import sys
 
@@ -45,6 +45,85 @@ PREVIEW = """    // Visual feedback only. Keep the actual seek bar as the single
     ) {"""
 
 
+TRANSPORT = """                Box(
+                    modifier = Modifier.size(72.dp).drawBehind {
+                        // One clock, shared with the seek bar. No animation loop or extra surface.
+                        if (dimmed || duration <= 0L) return@drawBehind
+                        val radius = size.minDimension / 2f - 3.dp.toPx()
+                        if (radius < 20.dp.toPx()) return@drawBehind
+                        val bounds = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f)
+                        val offset = Offset(center.x - radius, center.y - radius)
+                        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        )
+                        drawCircle(Color(0x664D646F), radius, center, style = stroke)
+                        if (position > 0L) {
+                            drawArc(Color(0xFFA5EFE0), -90f, 360f * (position.toFloat() / duration),
+                                false, offset, bounds, style = stroke)
+                        }
+                        if (ready) for (mark in moments.marks) {
+                            val angle = (mark.toDouble() / duration - 0.25) * 2.0 * kotlin.math.PI
+                            val pin = Offset(center.x + radius * kotlin.math.cos(angle).toFloat(),
+                                center.y + radius * kotlin.math.sin(angle).toFloat())
+                            drawCircle(Color(0xFF081C1C), 3.dp.toPx(), pin)
+                            drawCircle(Color(0xFFFFDA92), 2.dp.toPx(), pin)
+                        }
+                    }.padding(9.dp).background(
+                        if (playbackSnapshot.isPlaying) Color(0xFFF0FAFF) else Color(0xFFA5EFE0),
+                        androidx.compose.foundation.shape.CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {"""
+
+CHAPTERS = """                    if (ready && chapters.isNotEmpty()) {
+                        val current = PlayerChapters.indexAt(chapters, position)
+                        val start = chapters.getOrNull(current)?.startMs
+                        // At a chapter boundary, step back instead of seeking to the same frame.
+                        val back = if (start != null && position - start >= 3000L) current else current - 1
+                        val previous = chapters.getOrNull(back)?.startMs
+                        val next = chapters.getOrNull(current + 1)?.startMs
+                        if (previous != null && previous >= 0L && previous < position) {
+                            val action = if (back == current) "Restart" else "Previous"
+                            MomentButton(action, formatPlaybackTime(previous),
+                                if (back == current) "Restart chapter" else "Previous chapter") {
+                                jump(previous)
+                            }
+                        }
+                        if (next != null && next > position && next < duration) {
+                            MomentButton("Next", formatPlaybackTime(next), "Next chapter") { jump(next) }
+                        }
+                    }
+"""
+
+
+def transport(source):
+    def replace(old, new):
+        nonlocal source
+        if source.count(old) != 1:
+            raise ValueError("Unexpected transport anchor " + old[:64])
+        source = source.replace(old, new)
+
+    origin = source.index("        val duration = playbackSnapshot.durationMs\n")
+    state = source[origin:source.index("        fun jump(to: Long)", origin)]
+    replace(state, "")
+    row = "        Row(\n            modifier = Modifier.fillMaxWidth().height(if (captionLayout) 76.dp else 84.dp),"
+    replace(row, state + row)
+    replace("""                Box(
+                    modifier = Modifier.size(56.dp).background(Color(0xFFF0FAFF), androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {""", TRANSPORT)
+    replace('MomentButton("Moments", "Open", "Open moments")',
+            'MomentButton("Moments", if (moments.marks.isEmpty()) "Open" else "${moments.marks.size}/4", "Open moments")')
+    anchor = "                    actions.forEach { action ->"
+    replace(anchor, CHAPTERS + anchor)
+    replace('else "Play from moment $time") {', 'else "Play from moment $time", scene = !editing) {')
+    replace("primary: Boolean = false, enabled: Boolean = true, action: () -> Unit,",
+            "primary: Boolean = false, enabled: Boolean = true, scene: Boolean = false, action: () -> Unit,")
+    replace("primary -> Color(0xFF081C1C)", "primary -> Color(0xFF081C1C)\n        scene -> Color(0xFFFFDA92)")
+    replace("primary -> Color(0xFFA5EFE0)", "primary -> Color(0xFFA5EFE0)\n        scene -> Color(0xFF352B1F)")
+    return source
+
+
 def apply(root):
     path = Path(root) / "composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldControls.kt"
     source = path.read_text()
@@ -71,7 +150,7 @@ def apply(root):
         if tile.count(old) != 1:
             raise ValueError("Unexpected tabletop preview at " + old[:50])
         tile = tile.replace(old, new)
-    path.write_text(before + anchor + tile + end + after)
+    path.write_text(transport(before + anchor + tile + end + after))
 
 
 if __name__ == "__main__":
