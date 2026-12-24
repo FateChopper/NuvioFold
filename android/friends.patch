@@ -1,0 +1,3008 @@
+diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
+index b28d33d..6b73c0d 100644
+--- a/composeApp/build.gradle.kts
++++ b/composeApp/build.gradle.kts
+@@ -51,6 +51,12 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
+     @get:Input
+     abstract val tmdbApiKey: Property<String>
+ 
++    @get:Input
++    abstract val friendsUrl: Property<String>
++
++    @get:Input
++    abstract val friendsKey: Property<String>
++
+     @TaskAction
+     fun generate() {
+         val props = Properties()
+@@ -70,6 +76,17 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
+                 |}
+                 """.trimMargin()
+             )
++            resolve("FriendsConfig.kt").writeText(
++                """
++                |package com.nuvio.app.core.network
++                |
++                |object FriendsConfig {
++                |    const val URL = "${friendsUrl.get()}"
++                |    const val KEY = "${friendsKey.get()}"
++                |    const val LINK = "https://fatechopper.github.io/NuvioFold/friend/"
++                |}
++                """.trimMargin()
++            )
+         }
+ 
+         outDir.resolve("com/nuvio/app/core/diagnostics").apply {
+@@ -330,6 +347,9 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
+     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
+     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
+     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
++    // Both are public by design: the key only names the project, and server/friends.sql decides what a caller may do.
++    friendsUrl.set(runtimeConfigValue("NUVIO_FRIENDS_URL", "https://lzcqfbtvjvmksnkcjpkm.supabase.co"))
++    friendsKey.set(runtimeConfigValue("NUVIO_FRIENDS_KEY", "sb_publishable_A1CLFpu92RSEAm8vEuciBA_N04anC8G"))
+     sentryEnvironment.set(
+         when {
+             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/DiscordRepositoryTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/DiscordRepositoryTest.kt
+new file mode 100644
+index 0000000..821ec13
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/DiscordRepositoryTest.kt
+@@ -0,0 +1,79 @@
++package com.nuvio.app.features.friends
++
++import android.app.Application
++import com.nuvio.app.foldable.FoldProfileStorage
++import io.ktor.client.HttpClient
++import io.ktor.client.engine.mock.MockEngine
++import io.ktor.client.engine.mock.respond
++import io.ktor.http.HttpStatusCode
++import io.ktor.http.content.TextContent
++import kotlinx.coroutines.runBlocking
++import org.junit.After
++import org.junit.Before
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class DiscordRepositoryTest {
++    private val token = "Ab-_".repeat(17)
++    private val before = DiscordRepository.client
++    private var status = HttpStatusCode.NoContent
++    private val sent = mutableListOf<Pair<String, String>>()
++
++    @Before
++    fun start() {
++        FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
++        DiscordRepository.client = {
++            HttpClient(MockEngine { request ->
++                sent += request.url.toString() to (request.body as TextContent).text
++                respond("", status)
++            })
++        }
++        listOf(1, 2).forEach(DiscordRepository::forgetProfile)
++        DiscordRepository.activate(1)
++    }
++
++    @After
++    fun stop() {
++        DiscordRepository.client = before
++        DiscordRepository.clearLocalState()
++    }
++
++    private suspend fun send() = DiscordRepository.send("Join", "@everyone", "Party code: ABC-DEF", "https://nuvio.tv/party/ABCDEF", null)
++
++    @Test
++    fun onlyRealWebhooksConnect() {
++        listOf(
++            "", "https://discord.com/channels/1/2", "http://discord.com/api/webhooks/123456789012345678/$token",
++            "https://discord.com.evil.example/api/webhooks/123456789012345678/$token",
++            "https://evil.example/https://discord.com/api/webhooks/123456789012345678/$token",
++            "https://discord.com/api/webhooks/123456789012345678/$token?x=1", "https://discord.com@evil.example/api/webhooks/123456789012345678/$token",
++        ).forEach { assertFalse(DiscordRepository.connect(it), it) }
++        assertFalse(DiscordRepository.connected.value)
++        assertTrue(DiscordRepository.connect(" https://ptb.discordapp.com/api/v10/webhooks/123456789012345678/$token\n"))
++        assertTrue(DiscordRepository.connected.value)
++        DiscordRepository.activate(2)
++        assertFalse(DiscordRepository.connected.value, "Another profile has its own channel")
++    }
++
++    @Test
++    fun sendsAnInviteThatPingsNobody() = runBlocking {
++        assertEquals(DiscordResult.Gone, send())
++        assertTrue(sent.isEmpty())
++        DiscordRepository.connect("https://discord.com/api/webhooks/123456789012345678/$token")
++        assertEquals(DiscordResult.Sent, send())
++        assertEquals("https://discord.com/api/webhooks/123456789012345678/$token", sent.single().first)
++        assertTrue("\"allowed_mentions\":{\"parse\":[]}" in sent.single().second)
++        status = HttpStatusCode.NotFound
++        assertEquals(DiscordResult.Gone, send())
++        status = HttpStatusCode.TooManyRequests
++        assertEquals(DiscordResult.Failed, send())
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/FriendsRepositoryTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/FriendsRepositoryTest.kt
+new file mode 100644
+index 0000000..501b4bc
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/friends/FriendsRepositoryTest.kt
+@@ -0,0 +1,181 @@
++package com.nuvio.app.features.friends
++
++import android.app.Application
++import com.nuvio.app.core.storage.ProfileScopedKey
++import com.nuvio.app.features.party.PartyMedia
++import com.nuvio.app.foldable.FoldProfileStorage
++import io.ktor.client.HttpClient
++import io.ktor.client.engine.mock.MockEngine
++import io.ktor.client.engine.mock.respond
++import io.ktor.http.HttpHeaders
++import io.ktor.http.HttpStatusCode
++import io.ktor.http.content.TextContent
++import io.ktor.http.headersOf
++import kotlinx.coroutines.runBlocking
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import org.junit.After
++import org.junit.Before
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import java.util.concurrent.CopyOnWriteArrayList
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class FriendsRepositoryTest {
++    private val calls = CopyOnWriteArrayList<Pair<String, JsonObject>>()
++    private val headers = CopyOnWriteArrayList<Map<String, List<String>>>()
++    private var sharing = false
++    private var answer: suspend (String) -> Pair<Int, String> = { 200 to snapshot() }
++    private val before = FriendsRepository.api
++    private val state get() = FriendsRepository.state.value
++    private val names get() = calls.map { it.first }
++
++    private fun snapshot(friend: String = "Mara") = """{"me":{"id":"m","name":"Nuvio","avatar_url":null,"avatar_color":null,"code":"ABCD2345","sharing":$sharing},
++        "friends":[{"id":"f","name":"$friend","avatar_url":null,"avatar_color":null,"sharing":true,"parties":2,"seen_ago":12,
++        "activity":[{"type":"series","id":"tt1","title":"Show","poster":null,"season":2,"episode":4,"finished":false,"ago":30}]}],
++        "received":[],"sent":[],"blocked":[],"invites":[],"added_later":1}"""
++
++    @Before
++    fun start() {
++        FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
++        listOf(1, 2).forEach { FoldProfileStorage.save(ProfileScopedKey.of("fold_friends_token", it), null) }
++        FriendsRepository.clearLocalState()
++        FriendsRepository.api = FriendsApi("https://friends.test", "public-key") {
++            HttpClient(MockEngine { request ->
++                val function = request.url.encodedPath.removePrefix("/rest/v1/rpc/friends_")
++                calls += function to Json.parseToJsonElement((request.body as TextContent).text).jsonObject
++                headers += request.headers.entries().associate { it.key to it.value }
++                if (function == "set_sharing") sharing = calls.last().second.getValue("p_sharing").jsonPrimitive.content == "true"
++                val (status, body) = answer(function)
++                respond(body, HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, "application/json"))
++            })
++        }
++        FriendsRepository.activate(1)
++    }
++
++    @After
++    fun stop() {
++        FriendsRepository.clearLocalState()
++        FriendsRepository.api = before
++    }
++
++    private val media = PartyMedia(type = "movie", metaId = "tt0111161", metaType = "movie", title = "Film")
++
++    @Test
++    fun joiningMakesATokenAndSharesNothingUntilAsked() = runBlocking {
++        assertFalse(state.joined)
++        assertNull(FriendsRepository.join(sharing = false))
++        assertEquals(listOf("start"), names)
++        val token = calls.single().second.getValue("p_token").jsonPrimitive.content
++        assertTrue(Regex("[0-9a-f]{64}").matches(token))
++        assertEquals(token, FriendsRepository.key)
++        assertEquals("public-key", headers.single().getValue("apikey").single())
++        assertFalse(HttpHeaders.Authorization in headers.single())
++        assertEquals(4, state.snapshot?.friends?.single()?.activity?.single()?.episode)
++
++        assertFalse(FriendsRepository.report(media, finished = false))
++        assertEquals(1, calls.size, "Nothing about playback is sent while sharing is off")
++        assertNull(FriendsRepository.setSharing(true))
++        answer = { 200 to """{"ok":true}""" }
++        assertTrue(FriendsRepository.report(media, finished = false))
++        assertFalse(FriendsRepository.report(media.copy(metaId = "m3u:7"), finished = false))
++        assertEquals(listOf("start", "set_sharing", "watching"), names)
++    }
++
++    @Test
++    fun eachProfileIsItsOwnPerson() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        val first = FriendsRepository.key
++        FriendsRepository.activate(2)
++        assertFalse(state.joined)
++        assertNull(state.snapshot)
++        FriendsRepository.join(sharing = false)
++        assertNotEquals(first, FriendsRepository.key)
++        FriendsRepository.activate(1)
++        assertTrue(state.joined)
++        assertEquals(first, FriendsRepository.key)
++    }
++
++    @Test
++    fun anAnswerForAnotherProfileIsDropped() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        answer = {
++            FriendsRepository.activate(2)
++            200 to snapshot(friend = "Late")
++        }
++        FriendsRepository.refresh()
++        assertEquals(2, state.profileId)
++        assertNull(state.snapshot)
++    }
++
++    @Test
++    fun aLostConnectionKeepsWhatWasLoaded() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        listOf(503 to "down", 200 to "<html>paused</html>", 200 to "[]").forEach { reply ->
++            answer = { reply }
++            assertEquals(FriendsProblem.Network, FriendsRepository.refresh())
++            assertEquals("Mara", state.snapshot?.friends?.single()?.name)
++            assertEquals(FriendsProblem.Network, state.problem)
++        }
++        answer = { 200 to snapshot() }
++        assertNull(FriendsRepository.refresh())
++        assertNull(state.problem)
++    }
++
++    @Test
++    fun aProfileDeletedElsewhereStartsOver() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        answer = { 200 to """{"error":"unknown"}""" }
++        assertEquals(FriendsProblem.Unknown, FriendsRepository.refresh())
++        assertFalse(state.joined)
++        assertNull(FriendsRepository.key)
++    }
++
++    @Test
++    fun aWrongKeyChangesNothingAndARightOneMovesTheProfile() = runBlocking {
++        assertEquals(FriendsProblem.Invalid, FriendsRepository.join(sharing = false, key = "nope"))
++        assertTrue(calls.isEmpty())
++        answer = { 200 to """{"error":"unknown"}""" }
++        assertEquals(FriendsProblem.Unknown, FriendsRepository.join(sharing = false, key = "a".repeat(64)))
++        assertFalse(state.joined)
++        answer = { 200 to snapshot() }
++        assertNull(FriendsRepository.join(sharing = false, key = " " + "A".repeat(64) + "\n"))
++        assertEquals("a".repeat(64), FriendsRepository.key)
++        assertFalse("start" in names, "Moving in must not make a new person")
++    }
++
++    @Test
++    fun invitesRememberWhoGotOne() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        answer = { 200 to """{"invited":["f"]}""" }
++        assertNull(FriendsRepository.invite("f", "PARTY1", media))
++        assertEquals(setOf("f"), state.invited["PARTY1"])
++        answer = { 200 to """{"invited":[]}""" }
++        assertEquals(FriendsProblem.NotFound, FriendsRepository.invite("g", "PARTY1", media))
++        assertEquals(setOf("f"), state.invited["PARTY1"])
++    }
++
++    @Test
++    fun leavingDeletesOnTheServerFirst() = runBlocking {
++        FriendsRepository.join(sharing = false)
++        answer = { 503 to "" }
++        assertEquals(FriendsProblem.Network, FriendsRepository.leave())
++        assertNotNull(FriendsRepository.key, "Without the token the profile could never be deleted")
++        answer = { 200 to """{"ok":true}""" }
++        assertNull(FriendsRepository.leave())
++        assertNull(FriendsRepository.key)
++        assertFalse(state.joined)
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt
+index 45173db..b5317d4 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/settings/SettingsPagesTest.kt
+@@ -16,6 +16,8 @@ import androidx.compose.ui.test.hasText
+ import androidx.compose.ui.test.junit4.createComposeRule
+ import androidx.compose.ui.test.onNodeWithText
+ import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.hasScrollAction
++import androidx.compose.ui.test.performScrollToNode
+ import androidx.compose.ui.test.performScrollTo
+ import androidx.compose.ui.test.performScrollToIndex
+ import com.nuvio.app.core.ui.NuvioTheme
+@@ -72,7 +74,8 @@ class SettingsPagesTest {
+         assertEquals(SettingsPage.Layout, opened)
+         compose.onNodeWithText("Playback").performScrollTo().performClick()
+         assertEquals(SettingsPage.Playback, opened)
+-        compose.onNodeWithText("Tracking").performScrollTo().performClick()
++        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Tracking"))
++        compose.onNodeWithText("Tracking").performClick()
+         assertEquals(SettingsPage.TraktAuthentication, opened)
+     }
+ 
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFriendsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFriendsTest.kt
+new file mode 100644
+index 0000000..031a88e
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldFriendsTest.kt
+@@ -0,0 +1,163 @@
++package com.nuvio.app.foldable.screens
++
++import android.app.Application
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.test.onAllNodesWithText
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.performScrollTo
++import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import com.nuvio.app.AppEnvironment
++import com.nuvio.app.features.friends.DiscordRepository
++import com.nuvio.app.features.friends.Friend
++import com.nuvio.app.features.friends.FriendInvite
++import com.nuvio.app.features.friends.FriendMedia
++import com.nuvio.app.features.friends.FriendsApi
++import com.nuvio.app.features.friends.FriendsContent
++import com.nuvio.app.features.friends.FriendsMe
++import com.nuvio.app.features.friends.FriendsRepository
++import com.nuvio.app.features.friends.FriendsSnapshot
++import com.nuvio.app.features.friends.FriendsUiState
++import com.nuvio.app.features.party.ActiveParty
++import com.nuvio.app.features.party.PartyContent
++import com.nuvio.app.features.party.PartyMedia
++import com.nuvio.app.features.party.PartyMember
++import com.nuvio.app.features.party.PartyPage
++import com.nuvio.app.foldable.FoldProfileStorage
++import com.nuvio.app.foldable.glass.FoldPageGlass
++import com.nuvio.app.core.storage.ProfileScopedKey
++import io.ktor.client.HttpClient
++import io.ktor.client.engine.mock.MockEngine
++import io.ktor.client.engine.mock.respond
++import kotlinx.coroutines.runBlocking
++import kotlinx.serialization.encodeToString
++import kotlinx.serialization.json.Json
++import org.junit.After
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import java.util.concurrent.CopyOnWriteArrayList
++import kotlin.test.assertEquals
++
++/** The friends page and the invites inside a watch party. Writes `all-friends*_<device>.png`. */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [36], application = Application::class)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++class FoldFriendsTest(private val device: FoldDevice) {
++    @get:Rule
++    val publisher = WindowLayoutInfoPublisherRule()
++
++    @get:Rule
++    val compose = createEmptyComposeRule()
++
++    private val api = FriendsRepository.api
++
++    @After
++    fun reset() {
++        DiscordRepository.forgetProfile(1)
++        FriendsRepository.clearLocalState()
++        FriendsRepository.api = api
++    }
++
++    private val hour = 60 * 60L
++    private val friends = listOf(
++        Friend(
++            "1", "Mara", avatarColor = "#7A4DD8", sharing = true, parties = 3, seenAgo = 20,
++            activity = listOf(
++                FriendMedia("series", "tt14452776", "The Bear", season = 2, episode = 4, ago = 60),
++                FriendMedia("movie", "tt15239678", "Dune: Part Two", finished = true, ago = 30 * hour),
++            ),
++        ),
++        Friend(
++            "2", "Theo", avatarColor = "#1E8E6E", sharing = true, seenAgo = 4 * hour,
++            activity = listOf(
++                FriendMedia("movie", "tt15239678", "Dune: Part Two", finished = true, ago = 5 * hour),
++                FriendMedia("movie", "tt6710474", "Everything Everywhere All at Once", finished = true, ago = 80 * hour),
++            ),
++        ),
++        Friend("3", "Ines", avatarColor = "#C2553B"),
++    )
++    private val snapshot = FriendsSnapshot(
++        me = FriendsMe("0", "Costa", code = "K7MP2QXR", sharing = true),
++        friends = friends,
++        received = listOf(Friend("4", "Jonah", avatarColor = "#356AC3")),
++        invites = listOf(FriendInvite("i", friends[0], "FOLD26", "series", "tt14452776", "The Bear", season = 2, episode = 5)),
++    )
++
++    @Test
++    fun friendsPage() = page("friends", check = {
++        compose.onNodeWithText("Watching The Bear S2 E4").assertExists()
++        compose.onNodeWithText("Mara and Theo").assertExists()
++        compose.onNodeWithText("K7MP-2QXR").assertExists()
++    }) { FriendsContent(FriendsUiState(1, joined = true, snapshot = snapshot), emptySet(), "", {}, { _, _, _, _ -> }, {}) }
++
++    @Test
++    fun intro() = page("friends-intro", check = { compose.onNodeWithText("Get started").assertExists() }) {
++        FriendsContent(FriendsUiState(1), emptySet(), "", {}, { _, _, _, _ -> }, {})
++    }
++
++    @Test
++    fun partySuggestsFriendsAndInvitesThem() {
++        val sent = CopyOnWriteArrayList<String>()
++        FriendsRepository.api = FriendsApi("https://friends.test", "key") {
++            HttpClient(MockEngine { request ->
++                val function = request.url.encodedPath.substringAfterLast("friends_")
++                sent += function
++                respond(if (function == "invite") """{"invited":["1"]}""" else Json.encodeToString(snapshot))
++            })
++        }
++        page("friends-party", before = {
++            FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
++            FoldProfileStorage.save(ProfileScopedKey.of("fold_friends_token", 1), null)
++            FriendsRepository.activate(1)
++            runBlocking { FriendsRepository.join(sharing = false) }
++            DiscordRepository.connect("https://discord.com/api/webhooks/123456789012345678/" + "a".repeat(68))
++        }, check = {
++            assertEquals(3, compose.onAllNodesWithText("Invite").fetchSemanticsNodes().size)
++            compose.onNodeWithText("Watching this too").assertExists()
++            compose.onNodeWithText("Send invite to Discord").assertExists()
++            compose.onAllNodesWithText("Invite")[0].performScrollTo()
++            advance(700)
++            compose.onAllNodesWithText("Invite")[0].performClick()
++            repeat(40) {
++                advance(100)
++                if (compose.onAllNodesWithText("Invited").fetchSemanticsNodes().isEmpty()) Thread.sleep(50)
++            }
++            assertEquals("invite", sent.last())
++            compose.onNodeWithText("Invited").assertExists()
++        }) {
++            val media = PartyMedia("series", "tt14452776", "series", season = 2, episode = 5, title = "The Bear")
++            val members = listOf(PartyMember(id = "0", displayName = "Costa"))
++            PartyPage({}) {
++                Box(Modifier.verticalScroll(rememberScrollState())) { PartyContent(ActiveParty("p", "FOLD26", "0", "0", members, emptyMap(), media, 3, true), {}) }
++            }
++        }
++    }
++
++    private fun page(screen: String, before: () -> Unit = {}, check: FoldWindow.() -> Unit, content: @Composable () -> Unit) =
++        FoldWindow(compose, publisher, device).use { window ->
++            window.warmUpGraphics()
++            initializeAppPlatforms()
++            before()
++            window.show { AppEnvironment { FoldPageGlass { Box(Modifier.fillMaxSize()) { content() } } } }
++            window.advance(1_500)
++            window.capture("all-$screen")
++            window.check()
++        }
++
++    companion object {
++        @JvmStatic
++        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++        fun devices() = listOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldCover, FoldDevice.FoldInnerBook)
++    }
++}
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_friends.xml b/composeApp/src/commonMain/composeResources/values/strings_friends.xml
+new file mode 100644
+index 0000000..3709174
+--- /dev/null
++++ b/composeApp/src/commonMain/composeResources/values/strings_friends.xml
+@@ -0,0 +1,107 @@
++<resources>
++    <string name="friends_title">Friends</string>
++    <string name="friends_settings_description">Share what you watch, see what friends watch, and invite them</string>
++    <string name="friends_intro_title">Watch with friends</string>
++    <string name="friends_intro_message">See what your friends are watching, get recommendations from it, and invite them to watch parties. Friends see your profile name and picture.</string>
++    <string name="friends_start">Get started</string>
++    <string name="friends_have_key">I have a friends key</string>
++    <string name="friends_key_enter_title">Move your friends here</string>
++    <string name="friends_key_enter_message">Paste the friends key you copied on your other device.</string>
++    <string name="friends_key_placeholder">Friends key</string>
++    <string name="friends_key_wrong">That friends key isn't right.</string>
++    <string name="friends_key_copy">Copy friends key</string>
++    <string name="friends_key_copy_description">Keeps the same friends on another device</string>
++    <string name="friends_key_warning">Anyone with this key can use your friends profile. Paste it only on your own devices.</string>
++    <string name="friends_key_copied">Friends key copied</string>
++    <string name="friends_share_title">Share what I watch</string>
++    <string name="friends_share_description">Friends see the movies and shows you play from now on, and when you're online. Playlists, files and home servers are never shared.</string>
++    <string name="friends_share_off_title">Stop sharing?</string>
++    <string name="friends_share_off_message">What you shared is deleted, and friends no longer see when you're online.</string>
++    <string name="friends_share_off_confirm">Stop sharing</string>
++    <string name="friends_shared_title">What friends see</string>
++    <string name="friends_shared_empty">Nothing yet. A title appears here after you play it for two minutes.</string>
++    <string name="friends_shared_failed">Couldn't load this. Check your connection.</string>
++    <string name="friends_shared_remove">Remove %1$s</string>
++    <string name="friends_loading">Loading your friends</string>
++    <string name="friends_empty">No friends yet. Send someone your code to get started.</string>
++    <string name="friends_activity_now">Watching %1$s</string>
++    <string name="friends_activity_finished">Finished %1$s, %2$s</string>
++    <string name="friends_activity_watched">Watched %1$s, %2$s</string>
++    <string name="friends_activity_none">Nothing shared yet</string>
++    <string name="friends_not_sharing">Not sharing</string>
++    <string name="friends_online">Online</string>
++    <string name="friends_episode">%1$s S%2$d E%3$d</string>
++    <string name="friends_ago_now">just now</string>
++    <string name="friends_ago_minutes">%1$d min ago</string>
++    <string name="friends_ago_hours">%1$d h ago</string>
++    <string name="friends_ago_days">%1$d d ago</string>
++    <string name="friends_picks_title">Because friends watch</string>
++    <string name="friends_picks_empty">Recommendations appear here when friends share what they watch.</string>
++    <string name="friends_reason_one">%1$s</string>
++    <string name="friends_reason_two">%1$s and %2$s</string>
++    <string name="friends_reason_more">%1$s and %2$d more</string>
++    <string name="friends_requests_title">Friend requests</string>
++    <string name="friends_request_received">Wants to be friends</string>
++    <string name="friends_request_sent">Request sent</string>
++    <string name="friends_accept">Accept</string>
++    <string name="friends_decline">Decline</string>
++    <string name="friends_add_title">Add a friend</string>
++    <string name="friends_add_placeholder">Their code</string>
++    <string name="friends_add_action">Add</string>
++    <string name="friends_add_done">Request sent. You're friends once they accept.</string>
++    <string name="friends_code_label">Your code</string>
++    <string name="friends_code_copy">Copy invite</string>
++    <string name="friends_code_copied">Invite copied</string>
++    <string name="friends_code_message">Add me on NUVIO MAX. My friend code is %1$s: %2$s</string>
++    <string name="friends_code_new">Get a new code</string>
++    <string name="friends_code_new_description">Your old code and its links stop working</string>
++    <string name="friends_code_new_done">You have a new code</string>
++    <string name="friends_privacy_title">Sharing and privacy</string>
++    <string name="friends_remove">Remove friend</string>
++    <string name="friends_remove_title">Remove %1$s?</string>
++    <string name="friends_remove_message">You no longer see each other's activity.</string>
++    <string name="friends_block">Block</string>
++    <string name="friends_block_title">Block %1$s?</string>
++    <string name="friends_block_message">They can't see you, add you or invite you. They aren't told.</string>
++    <string name="friends_unblock">Unblock</string>
++    <string name="friends_blocked_title">Blocked</string>
++    <string name="friends_leave">Delete friends profile</string>
++    <string name="friends_leave_description">Removes you and everything you shared</string>
++    <string name="friends_leave_title">Delete your friends profile?</string>
++    <string name="friends_leave_message">Your friends, invites and everything you shared are deleted for good.</string>
++    <string name="friends_leave_confirm">Delete</string>
++    <string name="friends_invites_title">Party invites</string>
++    <string name="friends_invite_from">%1$s invites you to a watch party</string>
++    <string name="friends_invite_join">Join</string>
++    <string name="friends_invite_decline">Not now</string>
++    <string name="friends_party_suggested">Invite friends</string>
++    <string name="friends_party_watching_this">Watching this too</string>
++    <string name="friends_party_together">You've watched together</string>
++    <string name="friends_party_invite">Invite</string>
++    <string name="friends_party_invited">Invited</string>
++    <string name="friends_error_network">Couldn't reach the friends service. Check your connection.</string>
++    <string name="friends_error_not_found">Nobody has that code.</string>
++    <string name="friends_error_own_code">That's your own code.</string>
++    <string name="friends_error_already">You're already friends.</string>
++    <string name="friends_error_full">That friends list is full.</string>
++    <string name="friends_error_rate_limited">Too many tries. Wait a while and try again.</string>
++    <string name="friends_error_unknown">Your friends profile no longer exists.</string>
++    <string name="friends_error_invalid">That didn't work. Try again.</string>
++    <string name="friends_error_unavailable">They can't be invited right now.</string>
++    <string name="discord_title">Discord</string>
++    <string name="discord_connect">Connect a Discord channel</string>
++    <string name="discord_connect_description">Post watch party invites to your server</string>
++    <string name="discord_connected">Discord channel connected</string>
++    <string name="discord_connected_description">Party invites can be sent there. Tap to change or disconnect.</string>
++    <string name="discord_help">In Discord, open your channel's settings, then Integrations, then Webhooks. Make one, copy its link and paste it here. The link stays on this device.</string>
++    <string name="discord_placeholder">Webhook link</string>
++    <string name="discord_save">Connect</string>
++    <string name="discord_disconnect">Disconnect</string>
++    <string name="discord_wrong_link">That isn't a Discord webhook link.</string>
++    <string name="discord_send">Send invite to Discord</string>
++    <string name="discord_sent">Sent to Discord</string>
++    <string name="discord_gone">Discord no longer accepts this webhook. Connect the channel again.</string>
++    <string name="discord_failed">Couldn't send it to Discord. Try again in a moment.</string>
++    <string name="discord_message">Join my watch party on NUVIO MAX</string>
++    <string name="discord_message_code">Party code: %1$s</string>
++</resources>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
+index ad53d81..8893de5 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
+@@ -18,6 +18,7 @@ import com.nuvio.app.features.streams.StreamsRepository
+ import com.nuvio.app.features.watchprogress.ResumePromptRepository
+ import com.nuvio.app.features.watchprogress.WatchProgressRepository
+ import com.nuvio.app.navigation.*
++import com.nuvio.app.navigation.FriendsRoute
+ import com.nuvio.app.navigation.LiveTvPlaylistsRoute
+ import kotlinx.serialization.modules.SerializersModule
+ import kotlinx.serialization.modules.polymorphic
+@@ -38,6 +39,7 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
+             subclass(DownloadsRoute::class, DownloadsRoute.serializer())
+             subclass(CalendarRoute::class, CalendarRoute.serializer())
+             subclass(PartyRoute::class, PartyRoute.serializer())
++            subclass(FriendsRoute::class, FriendsRoute.serializer())
+             subclass(LiveTvPlaylistsRoute::class, LiveTvPlaylistsRoute.serializer())
+             subclass(DownloadShowRoute::class, DownloadShowRoute.serializer())
+             subclass(AddonsSettingsRoute::class, AddonsSettingsRoute.serializer())
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index 92f308d..69fbf93 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -1,5 +1,9 @@
+ package com.nuvio.app
+ 
++import com.nuvio.app.features.friends.FriendsInvitePrompt
++import com.nuvio.app.features.friends.FriendsRepository
++import com.nuvio.app.features.friends.FriendsScreen
++import com.nuvio.app.features.home.MetaPreview
+ import com.nuvio.app.foldable.details.FoldDetailPage
+ import com.nuvio.app.foldable.glass.FoldPageGlass
+ import com.nuvio.app.features.livetv.LiveTvPlayback
+@@ -63,6 +67,7 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
+ import com.nuvio.app.core.ui.PosterCardStyleRepository
+ import com.nuvio.app.core.ui.collectMappedAsState
+ import com.nuvio.app.features.usenet.UsenetRepository
++import com.nuvio.app.navigation.FriendsRoute
+ import com.nuvio.app.navigation.LiveTvPlaylistsRoute
+ import com.nuvio.app.navigation.PosterNavigationState
+ import com.nuvio.app.navigation.posterNavigationEntry
+@@ -226,6 +231,7 @@ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import nuvio.composeapp.generated.resources.*
++import nuvio.composeapp.generated.resources.friends_title
+ import org.jetbrains.compose.resources.getString
+ import org.jetbrains.compose.resources.stringResource
+ 
+@@ -728,6 +734,10 @@ internal fun MainAppContent(
+         // Without a playlist the bar has no Live TV tab, so nothing may be left standing on it.
+         LiveTvRepository.state.collect { if (selectedTab == AppScreenTab.LiveTv && it.playlists.isEmpty()) activateTab(AppScreenTab.Home) }
+     }
++    LaunchedEffect(activePlaybackProfileId) {
++        FriendsRepository.activate(activePlaybackProfileId)
++        if (ownsAppRuntime) FriendsRepository.follow()
++    }
+     val launchExternalPlayer = rememberExternalPlayerLauncher { result ->
+         // Back from the external player: nothing plays its Usenet session any more.
+         UsenetPlayback.release(lastExternalPlayerLaunch?.sourceUrl)
+@@ -838,6 +848,16 @@ internal fun MainAppContent(
+                         AppDeepLinkRepository.markConsumed(deepLink)
+                     }
+ 
++                    is AppDeepLink.Friends -> {
++                        appGateController?.appReady?.first { it }
++                        if (FriendsRepository.available) {
++                            navController.navigate(FriendsRoute(code = deepLink.code, title = getString(Res.string.friends_title))) {
++                                launchSingleTop = true
++                            }
++                        }
++                        AppDeepLinkRepository.markConsumed(deepLink)
++                    }
++
+                     null -> Unit
+                 }
+             }
+@@ -1805,6 +1825,17 @@ internal fun MainAppContent(
+                         )
+                     }
+                 }
++                entry<FriendsRoute> { route ->
++                    SettingsDestination(route, navController) { onBack ->
++                        val openMeta = rememberOpenMeta(navController)
++                        FriendsScreen(
++                            initialCode = route.code,
++                            onBack = onBack,
++                            onOpen = { type, id, title, poster -> openMeta(MetaPreview(id = id, type = type, name = title, poster = poster)) },
++                            onJoinParty = { code -> navController.navigate(PartyRoute(code = code, title = watchPartyTitle)) },
++                        )
++                    }
++                }
+                 entry<LiveTvPlaylistsRoute> { route ->
+                     SettingsDestination(route, navController) { onBack ->
+                         LiveTvPlaylistsScreen(
+@@ -2270,6 +2301,13 @@ internal fun MainAppContent(
+                 }
+             }
+ 
++            FriendsInvitePrompt(
++                enabled = resumePromptItem == null && currentRoute !is PlayerRoute && currentRoute !is StreamRoute &&
++                    currentRoute !is PartyRoute && currentRoute !is FriendsRoute,
++                onJoin = { code -> navController.navigate(PartyRoute(code = code, title = watchPartyTitle)) },
++                modifier = Modifier.align(Alignment.BottomCenter).zIndex(17f),
++            )
++
+             NuvioFloatingPrompt(
+                 visible = resumePromptItem != null,
+                 imageUrl = resumePromptItem?.poster ?: resumePromptItem?.imageUrl,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/deeplink/AppUrlBridge.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/deeplink/AppUrlBridge.kt
+index 5f8e33f..1cdfea7 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/deeplink/AppUrlBridge.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/deeplink/AppUrlBridge.kt
+@@ -1,6 +1,8 @@
+ package com.nuvio.app.core.deeplink
+ 
+ import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
++import com.nuvio.app.features.friends.FriendCodeLength
++import com.nuvio.app.features.friends.normalizeFriendCode
+ import com.nuvio.app.features.party.PARTY_CODE_LENGTH
+ import com.nuvio.app.features.party.normalizePartyCode
+ import com.nuvio.app.features.player.infusePlaybackCallbacks
+@@ -26,6 +28,11 @@ internal sealed interface AppDeepLink {
+     data class Party(
+         val code: String,
+     ) : AppDeepLink
++
++    /** The friends page, with the [code] of someone to add when the link carries one. */
++    data class Friends(
++        val code: String = "",
++    ) : AppDeepLink
+ }
+ 
+ internal object AppDeepLinkRepository {
+@@ -38,6 +45,10 @@ internal object AppDeepLinkRepository {
+         }
+     }
+ 
++    fun open(deepLink: AppDeepLink) {
++        _pendingDeepLink.value = deepLink
++    }
++
+     fun markConsumed(deepLink: AppDeepLink) {
+         if (_pendingDeepLink.value == deepLink) {
+             _pendingDeepLink.value = null
+@@ -104,6 +115,10 @@ internal fun parseAppDeepLink(url: String): AppDeepLink? {
+ 
+         "party" -> partyDeepLink(pathSegments.firstOrNull() ?: firstParameter(parsedUrl, "code"))
+ 
++        "friend", "friends" -> AppDeepLink.Friends(
++            normalizeFriendCode(pathSegments.firstOrNull().orEmpty()).takeIf { it.length == FriendCodeLength }.orEmpty(),
++        )
++
+         "auth" -> null
+ 
+         else -> {
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+index f2c19eb..de3a081 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+@@ -78,6 +78,8 @@ internal object AccountDefaultsWipeKeys {
+         "fold_up_next_hides",
+         "fold_addon_timeouts",
+         "fold_live_tv",
++        "fold_friends_token",
++        "fold_discord_webhook",
+     )
+ 
+     /** Every key the sign-out wipe removes, for profiles 1..[maxProfiles]. */
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+index c2afcad..1cb385c 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+@@ -11,6 +11,7 @@ import com.nuvio.app.features.collection.CollectionRepository
+ import com.nuvio.app.features.collection.FolderDetailRepository
+ import com.nuvio.app.features.details.MetaDetailsRepository
+ import com.nuvio.app.features.details.MetaScreenSettingsRepository
++import com.nuvio.app.features.friends.FriendsRepository
+ import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+ import com.nuvio.app.features.home.HomeRepository
+ import com.nuvio.app.features.calendar.CalendarRepository
+@@ -86,6 +87,7 @@ internal object LocalAccountDataCleaner {
+         AddonTimeouts.clearLocalState()
+         AddonHealth.clearLocalState()
+         LiveTvRepository.clearLocalState()
++        FriendsRepository.clearLocalState()
+         ThemeSettingsRepository.clearLocalState()
+         PosterCardStyleRepository.clearLocalState()
+         CardDepthStyleRepository.clearLocalState()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/Discord.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/Discord.kt
+new file mode 100644
+index 0000000..70b44e2
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/Discord.kt
+@@ -0,0 +1,228 @@
++package com.nuvio.app.features.friends
++
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Forum
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.network.createApiHttpClient
++import com.nuvio.app.core.storage.ProfileScopedKey
++import com.nuvio.app.core.ui.DialogButton
++import com.nuvio.app.core.ui.DialogButtonStyle
++import com.nuvio.app.core.ui.DialogButtons
++import com.nuvio.app.core.ui.DialogSurface
++import com.nuvio.app.core.ui.NuvioInputField
++import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.features.party.ActiveParty
++import com.nuvio.app.features.party.formatPartyCode
++import com.nuvio.app.features.party.partyInviteLink
++import com.nuvio.app.features.settings.SettingsGroup
++import com.nuvio.app.features.settings.SettingsNavigationRow
++import com.nuvio.app.features.settings.SettingsSection
++import com.nuvio.app.foldable.FoldProfileStorage
++import io.ktor.client.HttpClient
++import io.ktor.client.request.preparePost
++import io.ktor.client.request.setBody
++import io.ktor.http.ContentType
++import io.ktor.http.contentType
++import io.ktor.http.isSuccess
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.launch
++import kotlinx.serialization.json.addJsonObject
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import kotlinx.serialization.json.putJsonArray
++import kotlinx.serialization.json.putJsonObject
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.action_cancel
++import nuvio.composeapp.generated.resources.discord_connect
++import nuvio.composeapp.generated.resources.discord_connect_description
++import nuvio.composeapp.generated.resources.discord_connected
++import nuvio.composeapp.generated.resources.discord_connected_description
++import nuvio.composeapp.generated.resources.discord_disconnect
++import nuvio.composeapp.generated.resources.discord_failed
++import nuvio.composeapp.generated.resources.discord_gone
++import nuvio.composeapp.generated.resources.discord_help
++import nuvio.composeapp.generated.resources.discord_message
++import nuvio.composeapp.generated.resources.discord_message_code
++import nuvio.composeapp.generated.resources.discord_placeholder
++import nuvio.composeapp.generated.resources.discord_save
++import nuvio.composeapp.generated.resources.discord_send
++import nuvio.composeapp.generated.resources.discord_sent
++import nuvio.composeapp.generated.resources.discord_title
++import nuvio.composeapp.generated.resources.discord_wrong_link
++import org.jetbrains.compose.resources.getString
++import org.jetbrains.compose.resources.stringResource
++
++internal enum class DiscordResult { Sent, Gone, Failed }
++
++/**
++ * Posts watch party invites to a Discord channel through a webhook its owner made. The link lets anyone post there, so
++ * it stays on this device, is never logged, and is wiped at sign-out.
++ */
++internal object DiscordRepository {
++    private const val BaseKey = "fold_discord_webhook"
++    private val Link = Regex("^https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com/api/(?:v[0-9]{1,2}/)?webhooks/([0-9]{15,22})/([A-Za-z0-9_-]{30,100})/?$")
++
++    internal var client: () -> HttpClient = ::createApiHttpClient
++    private var profileId: Int? = null
++    private val mutableConnected = MutableStateFlow(false)
++    val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
++
++    fun activate(profile: Int) {
++        profileId = profile
++        mutableConnected.value = stored() != null
++    }
++
++    /** Returns false when [link] isn't a Discord webhook. */
++    fun connect(link: String): Boolean {
++        val profile = profileId ?: return false
++        val (id, token) = Link.matchEntire(link.trim())?.destructured ?: return false
++        // Rebuilt from its parts, so the invite can only ever go to Discord itself.
++        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profile), "https://discord.com/api/webhooks/$id/$token")
++        mutableConnected.value = true
++        return true
++    }
++
++    fun disconnect() {
++        profileId?.let(::forgetProfile)
++    }
++
++    fun forgetProfile(profile: Int) {
++        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profile), null)
++        if (profile == profileId) mutableConnected.value = false
++    }
++
++    fun clearLocalState() {
++        profileId = null
++        mutableConnected.value = false
++    }
++
++    suspend fun send(message: String, title: String, detail: String, link: String, poster: String?): DiscordResult {
++        val webhook = stored() ?: return DiscordResult.Gone
++        val body = buildJsonObject {
++            put("username", "NUVIO MAX")
++            put("content", message)
++            // Titles come from catalogues, so nothing in them may ping a server.
++            putJsonObject("allowed_mentions") { putJsonArray("parse") {} }
++            putJsonArray("embeds") {
++                addJsonObject {
++                    put("title", title.take(256))
++                    put("description", detail)
++                    put("url", link)
++                    if (poster != null) putJsonObject("thumbnail") { put("url", poster) }
++                }
++            }
++        }
++        val http = client()
++        return try {
++            val status = http.preparePost(webhook) {
++                contentType(ContentType.Application.Json)
++                setBody(body.toString())
++            }.execute { it.status }
++            when {
++                status.isSuccess() -> DiscordResult.Sent
++                status.value == 401 || status.value == 404 -> DiscordResult.Gone
++                else -> DiscordResult.Failed
++            }
++        } catch (error: CancellationException) {
++            throw error
++        } catch (_: Exception) {
++            DiscordResult.Failed
++        } finally {
++            http.close()
++        }
++    }
++
++    private fun stored(): String? = profileId?.let { FoldProfileStorage.load(ProfileScopedKey.of(BaseKey, it)) }?.takeIf(Link::matches)
++}
++
++@Composable
++internal fun DiscordSettings() {
++    val connected by DiscordRepository.connected.collectAsStateWithLifecycle()
++    val scope = rememberCoroutineScope()
++    var editing by remember { mutableStateOf(false) }
++    SettingsSection(title = stringResource(Res.string.discord_title), isTablet = false) {
++        SettingsGroup(isTablet = false) {
++            SettingsNavigationRow(
++                title = stringResource(if (connected) Res.string.discord_connected else Res.string.discord_connect),
++                description = stringResource(if (connected) Res.string.discord_connected_description else Res.string.discord_connect_description),
++                icon = Icons.Rounded.Forum,
++                isTablet = false,
++                onClick = { editing = true },
++            )
++        }
++    }
++    if (!editing) return
++    var link by remember { mutableStateOf("") }
++    DialogSurface(
++        onDismissRequest = { editing = false },
++        title = stringResource(Res.string.discord_connect),
++        message = stringResource(Res.string.discord_help),
++    ) {
++        NuvioInputField(value = link, onValueChange = { link = it }, placeholder = stringResource(Res.string.discord_placeholder))
++        if (connected) {
++            DialogButton(
++                text = stringResource(Res.string.discord_disconnect),
++                onClick = {
++                    DiscordRepository.disconnect()
++                    editing = false
++                },
++                style = DialogButtonStyle.Destructive,
++                modifier = Modifier.fillMaxWidth(),
++            )
++        }
++        DialogButtons {
++            DialogButton(text = stringResource(Res.string.action_cancel), onClick = { editing = false })
++            DialogButton(
++                text = stringResource(Res.string.discord_save),
++                onClick = {
++                    if (DiscordRepository.connect(link)) editing = false
++                    else scope.launch { NuvioToastController.show(getString(Res.string.discord_wrong_link)) }
++                },
++                enabled = link.isNotBlank(),
++                style = DialogButtonStyle.Primary,
++            )
++        }
++    }
++}
++
++/** Sends the invite to [party] to the connected channel, once for each tap and only on a tap. */
++@Composable
++internal fun PartyDiscordInvite(party: ActiveParty) {
++    val connected by DiscordRepository.connected.collectAsStateWithLifecycle()
++    if (!connected || party.members.size >= party.maxMembers) return
++    val scope = rememberCoroutineScope()
++    var sending by remember { mutableStateOf(false) }
++    var sent by remember(party.code) { mutableStateOf(false) }
++    val message = stringResource(Res.string.discord_message)
++    val title = titleLine(party.media.title, party.media.season, party.media.episode)
++    val detail = stringResource(Res.string.discord_message_code, formatPartyCode(party.code))
++    DialogButton(
++        text = stringResource(if (sent) Res.string.discord_sent else Res.string.discord_send),
++        onClick = {
++            sending = true
++            scope.launch {
++                val poster = posterOf(party.media.metaId, party.media.poster)
++                when (DiscordRepository.send(message, title, detail, partyInviteLink(party.code), poster)) {
++                    DiscordResult.Sent -> sent = true
++                    DiscordResult.Gone -> NuvioToastController.show(getString(Res.string.discord_gone))
++                    DiscordResult.Failed -> NuvioToastController.show(getString(Res.string.discord_failed))
++                }
++                sending = false
++            }
++        },
++        enabled = !sent && !sending,
++        loading = sending,
++        modifier = Modifier.fillMaxWidth(),
++    )
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsApi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsApi.kt
+new file mode 100644
+index 0000000..eced75d
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsApi.kt
+@@ -0,0 +1,153 @@
++package com.nuvio.app.features.friends
++
++import com.nuvio.app.core.network.FriendsConfig
++import com.nuvio.app.core.network.createApiHttpClient
++import com.nuvio.app.core.network.readBoundedResponseBody
++import io.ktor.client.HttpClient
++import io.ktor.client.request.header
++import io.ktor.client.request.preparePost
++import io.ktor.client.request.setBody
++import io.ktor.client.statement.bodyAsChannel
++import io.ktor.http.ContentType
++import io.ktor.http.contentLength
++import io.ktor.http.contentType
++import io.ktor.http.isSuccess
++import kotlinx.coroutines.CancellationException
++import kotlinx.serialization.SerializationException
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonNull
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonObjectBuilder
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.add
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.contentOrNull
++import kotlinx.serialization.json.decodeFromJsonElement
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import kotlinx.serialization.json.put
++import kotlinx.serialization.json.putJsonArray
++import kotlinx.serialization.json.putJsonObject
++
++internal class FriendsException(val problem: FriendsProblem) : Exception(problem.name)
++
++/** The calls server/friends.sql offers. [token] proves who asks, so nothing here logs a request. */
++internal class FriendsApi(
++    private val url: String = FriendsConfig.URL,
++    private val key: String = FriendsConfig.KEY,
++    client: () -> HttpClient = ::createApiHttpClient,
++) {
++    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
++    private val http by lazy(client)
++
++    suspend fun start(token: String, name: String, avatarUrl: String?, avatarColor: String?): FriendsSnapshot =
++        snapshot("start", token) {
++            put("p_name", name)
++            put("p_avatar_url", avatarUrl)
++            put("p_avatar_color", avatarColor)
++        }
++
++    suspend fun sync(token: String): FriendsSnapshot = snapshot("sync", token)
++
++    suspend fun request(token: String, code: String): FriendsSnapshot = snapshot("request", token) { put("p_code", code) }
++
++    suspend fun answer(token: String, person: String, accept: Boolean): FriendsSnapshot = snapshot("answer", token) {
++        put("p_person", person)
++        put("p_accept", accept)
++    }
++
++    suspend fun remove(token: String, person: String): FriendsSnapshot = snapshot("remove", token) { put("p_person", person) }
++
++    suspend fun block(token: String, person: String, blocked: Boolean): FriendsSnapshot = snapshot("block", token) {
++        put("p_person", person)
++        put("p_blocked", blocked)
++    }
++
++    suspend fun setSharing(token: String, sharing: Boolean): FriendsSnapshot = snapshot("set_sharing", token) { put("p_sharing", sharing) }
++
++    suspend fun newCode(token: String): FriendsSnapshot = snapshot("new_code", token)
++
++    suspend fun watching(token: String, media: FriendMedia, finished: Boolean) {
++        call("watching", token) {
++            putMedia(media)
++            put("p_finished", finished)
++        }
++    }
++
++    suspend fun shared(token: String): List<FriendMedia> =
++        decode { json.decodeFromJsonElement(call("shared", token).getValue("activity")) }
++
++    suspend fun unshare(token: String, media: FriendMedia) {
++        call("unshare", token) {
++            put("p_type", media.type)
++            put("p_id", media.id)
++        }
++    }
++
++    /** Returns the ids of the friends who got the invite. */
++    suspend fun invite(token: String, people: List<String>, partyCode: String, media: FriendMedia): Set<String> {
++        val answer = call("invite", token) {
++            putJsonArray("p_people") { people.forEach { add(it) } }
++            put("p_party_code", partyCode)
++            putMedia(media)
++        }
++        return decode { answer.getValue("invited").jsonArray.mapTo(HashSet()) { it.jsonPrimitive.content } }
++    }
++
++    suspend fun answerInvite(token: String, invite: String, accept: Boolean): FriendsSnapshot = snapshot("invite_answer", token) {
++        put("p_invite", invite)
++        put("p_accept", accept)
++    }
++
++    suspend fun delete(token: String) {
++        call("delete", token)
++    }
++
++    private fun JsonObjectBuilder.putMedia(media: FriendMedia) = putJsonObject("p_media") {
++        put("type", media.type)
++        put("id", media.id)
++        put("title", media.title)
++        put("poster", media.poster)
++        put("season", media.season)
++        put("episode", media.episode)
++    }
++
++    private suspend fun snapshot(function: String, token: String, params: JsonObjectBuilder.() -> Unit = {}): FriendsSnapshot {
++        val answer = call(function, token, params)
++        return decode { json.decodeFromJsonElement(answer) }
++    }
++
++    private suspend fun call(function: String, token: String, params: JsonObjectBuilder.() -> Unit = {}): JsonObject {
++        val body = try {
++            http.preparePost("$url/rest/v1/rpc/friends_$function") {
++                header("apikey", key)
++                contentType(ContentType.Application.Json)
++                setBody(buildJsonObject { put("p_token", token); params() }.toString())
++            }.execute { response ->
++                if (!response.status.isSuccess()) throw FriendsException(FriendsProblem.Network)
++                readBoundedResponseBody(response.bodyAsChannel(), response.contentLength())
++            }
++        } catch (error: CancellationException) {
++            throw error
++        } catch (error: FriendsException) {
++            throw error
++        } catch (_: Exception) {
++            throw FriendsException(FriendsProblem.Network)
++        }
++        val answer = decode { json.parseToJsonElement(body).jsonObject }
++        (answer["error"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull?.let { throw FriendsException(friendsProblemOf(it)) }
++        return answer
++    }
++
++    /** An answer that isn't what the service sends, such as a paused project's page, reads as no connection. */
++    private inline fun <T> decode(block: () -> T): T = try {
++        block()
++    } catch (_: SerializationException) {
++        throw FriendsException(FriendsProblem.Network)
++    } catch (_: IllegalArgumentException) {
++        throw FriendsException(FriendsProblem.Network)
++    } catch (_: NoSuchElementException) {
++        throw FriendsException(FriendsProblem.Network)
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsModels.kt
+new file mode 100644
+index 0000000..fe11e10
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsModels.kt
+@@ -0,0 +1,196 @@
++package com.nuvio.app.features.friends
++
++import com.nuvio.app.core.network.FriendsConfig
++import com.nuvio.app.features.party.PartyMedia
++import kotlinx.serialization.SerialName
++import kotlinx.serialization.Serializable
++import kotlin.math.pow
++
++/** A title as friends see it. [ago] is in seconds, measured by the server. */
++@Serializable
++internal data class FriendMedia(
++    val type: String,
++    val id: String,
++    val title: String,
++    val poster: String? = null,
++    val season: Int? = null,
++    val episode: Int? = null,
++    val finished: Boolean = false,
++    val ago: Long = 0,
++) {
++    val key: String get() = "$type:$id"
++
++    /** A playing title is reported again every few minutes, so an older report means it stopped. */
++    val isPlaying: Boolean get() = !finished && ago < PlayingWithinSeconds
++}
++
++@Serializable
++internal data class Friend(
++    val id: String,
++    val name: String,
++    @SerialName("avatar_url") val avatarUrl: String? = null,
++    @SerialName("avatar_color") val avatarColor: String? = null,
++    val sharing: Boolean = false,
++    /** Watch parties the two joined together. */
++    val parties: Int = 0,
++    @SerialName("seen_ago") val seenAgo: Long? = null,
++    val activity: List<FriendMedia> = emptyList(),
++) {
++    val isOnline: Boolean get() = seenAgo != null && seenAgo < OnlineWithinSeconds
++}
++
++@Serializable
++internal data class FriendsMe(
++    val id: String,
++    val name: String,
++    @SerialName("avatar_url") val avatarUrl: String? = null,
++    @SerialName("avatar_color") val avatarColor: String? = null,
++    val code: String,
++    val sharing: Boolean = false,
++)
++
++@Serializable
++internal data class FriendInvite(
++    val id: String,
++    val from: Friend,
++    @SerialName("party_code") val partyCode: String,
++    val type: String,
++    @SerialName("media_id") val mediaId: String,
++    val title: String,
++    val poster: String? = null,
++    val season: Int? = null,
++    val episode: Int? = null,
++)
++
++@Serializable
++internal data class FriendsSnapshot(
++    val me: FriendsMe,
++    val friends: List<Friend> = emptyList(),
++    val received: List<Friend> = emptyList(),
++    val sent: List<Friend> = emptyList(),
++    val blocked: List<Friend> = emptyList(),
++    val invites: List<FriendInvite> = emptyList(),
++)
++
++internal data class FriendsUiState(
++    val profileId: Int? = null,
++    /** This profile has made a friends profile on this device. */
++    val joined: Boolean = false,
++    val snapshot: FriendsSnapshot? = null,
++    /** Why the last update failed. What was loaded before stays on screen. */
++    val problem: FriendsProblem? = null,
++    /** Who was invited from this device, by party code. */
++    val invited: Map<String, Set<String>> = emptyMap(),
++)
++
++internal enum class FriendsProblem { Network, NotFound, OwnCode, AlreadyFriends, Full, RateLimited, Unknown, Invalid }
++
++internal fun friendsProblemOf(error: String): FriendsProblem = when (error) {
++    "not_found" -> FriendsProblem.NotFound
++    "own_code" -> FriendsProblem.OwnCode
++    "already_friends" -> FriendsProblem.AlreadyFriends
++    "full" -> FriendsProblem.Full
++    "rate_limited" -> FriendsProblem.RateLimited
++    "unknown" -> FriendsProblem.Unknown
++    else -> FriendsProblem.Invalid
++}
++
++// Friend codes --------------------------------------------------------------------------------------------------------
++
++internal const val FriendCodeLength = 8
++private const val FriendCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
++
++internal fun normalizeFriendCode(input: String): String = input.uppercase().filter { it in FriendCodeAlphabet }.take(FriendCodeLength)
++
++internal fun formatFriendCode(code: String): String = code.chunked(FriendCodeLength / 2).joinToString("-")
++
++/** The page behind this link opens the app. The code follows a #, so the web server never receives it. */
++internal fun friendLink(code: String): String = "${FriendsConfig.LINK}#$code"
++
++// What may leave the device -------------------------------------------------------------------------------------------
++
++private val PublicId = Regex("^(tt[0-9]{5,12}|(tmdb|tvdb|kitsu|mal|anilist):[0-9]{1,12})$")
++private val PosterHosts = setOf(
++    "image.tmdb.org", "images.metahub.space", "live.metahub.space", "m.media-amazon.com", "artworks.thetvdb.com",
++    "media.kitsu.app", "media.kitsu.io", "s4.anilist.co", "cdn.myanimelist.net",
++)
++
++/**
++ * A poster link only when a public catalogue serves it. Custom poster services put the person's own key in the link, and
++ * a link of a friend's choosing would tell its server who looks at it, so this is checked both when sending and showing.
++ */
++internal fun publicPoster(url: String?): String? = url?.takeIf {
++    it.length <= 512 && it.startsWith("https://") && it.none { char -> char == '?' || char == '#' || char == '@' || char == '\\' || char.isWhitespace() } &&
++        it.removePrefix("https://").substringBefore('/') in PosterHosts
++}
++
++/** This title as friends may see it. Null for playlists, home servers, files and anything else without a public id. */
++internal fun PartyMedia.toFriendMedia(): FriendMedia? {
++    val type = when (metaType.lowercase()) {
++        "movie", "film" -> "movie"
++        "series", "show", "tvshow", "anime" -> "series"
++        else -> return null
++    }
++    if (!PublicId.matches(metaId) || title.isBlank()) return null
++    return FriendMedia(type, metaId, title.trim().take(200), publicPoster(poster), season, episode)
++}
++
++/** Titles this person hid, and whatever plays from an add-on that calls itself adult, are never shared. */
++internal fun isPrivateTitle(media: PartyMedia, hidden: Set<String>, adultAddonUrls: List<String>): Boolean =
++    // The player names an add-on "addon:<manifest id>:<manifest url>".
++    media.metaId in hidden || adultAddonUrls.any { media.source?.addonId?.endsWith(":$it") == true }
++
++/** The poster to show: the one sent along, or the public one for an IMDb id. */
++internal fun posterOf(id: String, poster: String?): String? =
++    publicPoster(poster) ?: id.takeIf { it.startsWith("tt") && PublicId.matches(it) }?.let { "https://images.metahub.space/poster/medium/$it/img" }
++
++// Recommendations -----------------------------------------------------------------------------------------------------
++
++internal data class FriendPick(val media: FriendMedia, val friends: List<Friend>)
++
++/**
++ * What to watch next, from what friends watch. A title counts for more when several friends watch it, when they did
++ * recently, and when a friend's taste overlaps with [seen], the ids this person has started or watched. Those are left out.
++ */
++internal fun pickFromFriends(friends: List<Friend>, seen: Set<String>, limit: Int = 20): List<FriendPick> {
++    class Tally(val media: FriendMedia, val friends: MutableList<Friend> = mutableListOf(), var score: Double = 0.0)
++
++    val tallies = LinkedHashMap<String, Tally>()
++    friends.forEach { friend ->
++        val shared = friend.activity.count { it.id in seen }
++        val taste = 1 + 0.25 * shared.coerceAtMost(6)
++        friend.activity.filter { it.id !in seen }.forEach { media ->
++            val tally = tallies.getOrPut(media.key) { Tally(media) }
++            tally.friends += friend
++            tally.score += taste * 0.5.pow(media.ago.coerceAtLeast(0) / HalfLifeSeconds)
++        }
++    }
++    return tallies.values.sortedWith(compareByDescending<Tally> { it.score }.thenBy { it.media.ago })
++        .take(limit)
++        .map { FriendPick(it.media, it.friends) }
++}
++
++/** Why a friend is suggested for a party, strongest reason first. */
++internal enum class PartyReason { WatchingThis, WatchedTogether, Online, None }
++
++internal data class PartySuggestion(val friend: Friend, val reason: PartyReason)
++
++/** Friends in the order they are worth inviting to a party that watches [mediaId]. */
++internal fun suggestForParty(friends: List<Friend>, mediaId: String): List<PartySuggestion> = friends
++    .map { friend ->
++        val following = friend.activity.any { it.id == mediaId && !(it.type == "movie" && it.finished) }
++        val score = (if (friend.isOnline) 4 else 0) + (if (following) 3 else 0) + friend.parties.coerceAtMost(4) * 0.5
++        val reason = when {
++            following -> PartyReason.WatchingThis
++            friend.isOnline -> PartyReason.Online
++            friend.parties > 0 -> PartyReason.WatchedTogether
++            else -> PartyReason.None
++        }
++        PartySuggestion(friend, reason) to score
++    }
++    .sortedByDescending { it.second }
++    .map { it.first }
++
++private const val PlayingWithinSeconds = 10 * 60L
++private const val OnlineWithinSeconds = 3 * 60L
++private const val HalfLifeSeconds = 5.0 * 24 * 60 * 60
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsParty.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsParty.kt
+new file mode 100644
+index 0000000..ebeaed0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsParty.kt
+@@ -0,0 +1,120 @@
++package com.nuvio.app.features.friends
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.padding
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.DialogButton
++import com.nuvio.app.core.ui.DialogButtonStyle
++import com.nuvio.app.core.ui.NuvioFloatingPrompt
++import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.features.party.ActiveParty
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.friends_error_unavailable
++import nuvio.composeapp.generated.resources.friends_invite_from
++import nuvio.composeapp.generated.resources.friends_invite_join
++import nuvio.composeapp.generated.resources.friends_online
++import nuvio.composeapp.generated.resources.friends_party_invite
++import nuvio.composeapp.generated.resources.friends_party_invited
++import nuvio.composeapp.generated.resources.friends_party_suggested
++import nuvio.composeapp.generated.resources.friends_party_together
++import nuvio.composeapp.generated.resources.friends_party_watching_this
++import org.jetbrains.compose.resources.stringResource
++
++/** Friends worth inviting to [party], under its open seats. */
++@Composable
++internal fun PartyFriendSuggestions(party: ActiveParty) {
++    val state by FriendsRepository.state.collectAsStateWithLifecycle()
++    PartyFriendSuggestions(party, state)
++}
++
++@Composable
++internal fun PartyFriendSuggestions(party: ActiveParty, state: FriendsUiState) {
++    if (party.members.size >= party.maxMembers || party.media.toFriendMedia() == null) return
++    val invited = state.invited[party.code].orEmpty()
++    val names = party.members.mapTo(HashSet()) { it.displayName }
++    val suggestions = remember(state.snapshot?.friends, party.media.metaId, invited, names) {
++        suggestForParty(state.snapshot?.friends.orEmpty(), party.media.metaId)
++            // Seats carry no friend id, so whoever was invited and now sits here is known by name.
++            .filterNot { it.friend.id in invited && it.friend.name in names }
++            .take(MaxSuggestions)
++    }
++    if (suggestions.isEmpty()) return
++    val tokens = MaterialTheme.nuvio
++    val runner = rememberFriendsRunner()
++    Column {
++        Text(
++            text = stringResource(Res.string.friends_party_suggested),
++            modifier = Modifier.padding(bottom = 6.dp),
++            style = MaterialTheme.typography.labelLarge,
++            color = tokens.colors.textMuted,
++        )
++        suggestions.forEach { (friend, reason) ->
++            val sent = friend.id in invited
++            FriendRow(
++                friend = friend,
++                detail = when (reason) {
++                    PartyReason.WatchingThis -> stringResource(Res.string.friends_party_watching_this)
++                    PartyReason.Online -> stringResource(Res.string.friends_online)
++                    PartyReason.WatchedTogether -> stringResource(Res.string.friends_party_together)
++                    PartyReason.None -> null
++                },
++                flush = true,
++            ) {
++                DialogButton(
++                    text = stringResource(if (sent) Res.string.friends_party_invited else Res.string.friends_party_invite),
++                    onClick = {
++                        runner.run(messages = { if (it == FriendsProblem.NotFound) Res.string.friends_error_unavailable else it.messageRes }) {
++                            FriendsRepository.invite(friend.id, party.code, party.media)
++                        }
++                    },
++                    enabled = !sent && !runner.busy,
++                    style = if (sent) DialogButtonStyle.Secondary else DialogButtonStyle.Primary,
++                )
++            }
++        }
++    }
++}
++
++/** Shows a new watch party invite once, over any page but the player's. Later it waits on the friends page. */
++@Composable
++internal fun FriendsInvitePrompt(enabled: Boolean, onJoin: (partyCode: String) -> Unit, modifier: Modifier = Modifier) {
++    val state by FriendsRepository.state.collectAsStateWithLifecycle()
++    val runner = rememberFriendsRunner()
++    val shown = remember { mutableSetOf<String>() }
++    var current by remember { mutableStateOf<FriendInvite?>(null) }
++    val invites = state.snapshot?.invites.orEmpty()
++    LaunchedEffect(invites, enabled, current == null) {
++        // Withdrawn, answered elsewhere, or another profile's.
++        if (current != null && invites.none { it.id == current?.id }) current = null
++        if (enabled && current == null) current = invites.firstOrNull { shown.add(it.id) }
++    }
++    val invite = current
++    NuvioFloatingPrompt(
++        visible = enabled && invite != null,
++        imageUrl = invite?.let { posterOf(it.mediaId, it.poster) },
++        title = invite?.let { titleLine(it.title, it.season, it.episode) }.orEmpty(),
++        subtitle = invite?.let { stringResource(Res.string.friends_invite_from, it.from.name) }.orEmpty(),
++        progressFraction = 0f,
++        actionLabel = stringResource(Res.string.friends_invite_join),
++        onAction = {
++            invite?.let {
++                current = null
++                runner.run(onDone = { onJoin(it.partyCode) }) { FriendsRepository.answerInvite(it.id, true) }
++            }
++        },
++        onDismiss = { current = null },
++        modifier = modifier,
++    )
++}
++
++private const val MaxSuggestions = 4
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsRepository.kt
+new file mode 100644
+index 0000000..96200e0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsRepository.kt
+@@ -0,0 +1,240 @@
++package com.nuvio.app.features.friends
++
++import com.nuvio.app.core.network.FriendsConfig
++import com.nuvio.app.core.storage.ProfileScopedKey
++import com.nuvio.app.core.sync.AppForegroundMonitor
++import com.nuvio.app.core.sync.AppVisibility
++import com.nuvio.app.features.addons.AddonRepository
++import com.nuvio.app.features.party.PartyMedia
++import com.nuvio.app.features.profiles.AvatarRepository
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.watchprogress.WatchProgressRepository
++import com.nuvio.app.foldable.FoldProfileStorage
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.flow.collectLatest
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.map
++import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.sync.Mutex
++import kotlinx.coroutines.sync.withLock
++import kotlin.time.Duration.Companion.seconds
++import kotlin.uuid.ExperimentalUuidApi
++import kotlin.uuid.Uuid
++
++/**
++ * The active profile's friends. Each profile is its own person here, known to the server by a random token that is kept
++ * on this device and wiped at sign-out.
++ */
++internal object FriendsRepository {
++    private const val BaseKey = "fold_friends_token"
++    private val TokenPattern = Regex("^[0-9a-f]{64}$")
++
++    internal var api = FriendsApi()
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
++
++    /** One call at a time, so an older answer never replaces a newer one. */
++    private val calls = Mutex()
++    private val mutableState = MutableStateFlow(FriendsUiState())
++    val state: StateFlow<FriendsUiState> = mutableState.asStateFlow()
++
++    /** Whether the friends page is on screen, which updates it more often. */
++    internal val pageOpen = MutableStateFlow(false)
++
++    val available: Boolean get() = FriendsConfig.URL.isNotEmpty() && FriendsConfig.KEY.isNotEmpty()
++
++    /** The active profile's key, to carry its friends to another device. */
++    val key: String? get() = mutableState.value.profileId?.let(::storedToken)
++
++    fun activate(profileId: Int) {
++        DiscordRepository.activate(profileId)
++        if (mutableState.value.profileId == profileId) return
++        mutableState.value = FriendsUiState(profileId = profileId, joined = storedToken(profileId) != null)
++    }
++
++    /** Keeps friends, activity and invites current while the app is on screen. Runs until cancelled. */
++    suspend fun follow() {
++        if (!available) return
++        val joined = state.map { it.profileId.takeIf { _ -> it.joined } }.distinctUntilChanged()
++        combine(AppForegroundMonitor.events(), joined, pageOpen) { visibility, profile, open ->
++            if (visibility == AppVisibility.Foreground && profile != null) open else null
++        }.collectLatest { open ->
++            if (open == null) return@collectLatest
++            while (true) {
++                refresh()
++                delay(if (open) PageInterval else AppInterval)
++            }
++        }
++    }
++
++    suspend fun refresh(): FriendsProblem? = update { token ->
++        val (name, avatarUrl, avatarColor) = profileCard()
++        val me = mutableState.value.snapshot?.me
++        // A renamed profile, or a new picture, reaches friends with the next update.
++        if (me != null && (me.name != name || me.avatarUrl != avatarUrl || me.avatarColor != avatarColor)) {
++            api.start(token, name, avatarUrl, avatarColor)
++        } else {
++            api.sync(token)
++        }
++    }
++
++    /** Makes the friends profile. With a [key] from another device, takes over that one and its friends. */
++    @OptIn(ExperimentalUuidApi::class)
++    suspend fun join(sharing: Boolean, key: String? = null): FriendsProblem? {
++        val profileId = mutableState.value.profileId ?: return FriendsProblem.Invalid
++        val moved = key?.trim()?.lowercase()
++        if (moved != null && !TokenPattern.matches(moved)) return FriendsProblem.Invalid
++        // Two version 4 ids hold 244 bits from the platform's secure random source.
++        val token = moved ?: (Uuid.random().toHexString() + Uuid.random().toHexString())
++        return calls.withLock {
++            attempt(profileId) {
++                var snapshot = if (moved != null) api.sync(token) else profileCard().let { api.start(token, it.name, it.avatarUrl, it.avatarColor) }
++                if (moved == null && sharing) snapshot = api.setSharing(token, true)
++                FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profileId), token)
++                snapshot
++            }
++        }
++    }
++
++    suspend fun request(code: String): FriendsProblem? = update { api.request(it, normalizeFriendCode(code)) }
++
++    suspend fun answer(person: String, accept: Boolean): FriendsProblem? = update { api.answer(it, person, accept) }
++
++    suspend fun remove(person: String): FriendsProblem? = update { api.remove(it, person) }
++
++    suspend fun block(person: String, blocked: Boolean): FriendsProblem? = update { api.block(it, person, blocked) }
++
++    suspend fun setSharing(sharing: Boolean): FriendsProblem? = update { api.setSharing(it, sharing) }
++
++    suspend fun newCode(): FriendsProblem? = update { api.newCode(it) }
++
++    suspend fun answerInvite(invite: String, accept: Boolean): FriendsProblem? = update { api.answerInvite(it, invite, accept) }
++
++    /** What friends see of this profile now, or null when it couldn't be read. */
++    suspend fun shared(): List<FriendMedia>? = key?.let { token -> runCatchingFriends { api.shared(token) } }
++
++    suspend fun unshare(media: FriendMedia): Boolean = key?.let { token -> runCatchingFriends { api.unshare(token, media) } } != null
++
++    /** Tells friends what is playing, if this profile shares. Returns whether it was sent. */
++    suspend fun report(media: PartyMedia, finished: Boolean): Boolean {
++        val current = mutableState.value
++        if (current.snapshot?.me?.sharing != true) return false
++        val shown = media.toFriendMedia()?.takeUnless { isPrivate(media) } ?: return false
++        val token = key ?: return false
++        return runCatchingFriends { api.watching(token, shown, finished) } != null
++    }
++
++    private fun isPrivate(media: PartyMedia): Boolean = isPrivateTitle(
++        media,
++        hidden = WatchProgressRepository.uiState.value.hiddenContentIds,
++        adultAddonUrls = AddonRepository.uiState.value.addons.filter { it.manifest?.behaviorHints?.adult == true }.map { it.manifestUrl },
++    )
++
++    suspend fun invite(person: String, partyCode: String, media: PartyMedia): FriendsProblem? {
++        val token = key ?: return FriendsProblem.Unknown
++        val shown = media.toFriendMedia() ?: return FriendsProblem.Invalid
++        return try {
++            val invited = api.invite(token, listOf(person), partyCode, shown)
++            if (person !in invited) return FriendsProblem.NotFound
++            mutableState.update { it.copy(invited = it.invited + (partyCode to it.invited[partyCode].orEmpty() + invited)) }
++            null
++        } catch (error: FriendsException) {
++            error.problem
++        }
++    }
++
++    /** Deletes this profile from the server, then from the device. */
++    suspend fun leave(): FriendsProblem? {
++        val profileId = mutableState.value.profileId ?: return null
++        val token = storedToken(profileId) ?: return null
++        return calls.withLock {
++            try {
++                api.delete(token)
++                drop(profileId)
++                null
++            } catch (error: FriendsException) {
++                error.problem
++            }
++        }
++    }
++
++    /** A deleted profile leaves the friends service too, so friends don't keep seeing it. */
++    fun forgetProfile(profileIndex: Int) {
++        DiscordRepository.forgetProfile(profileIndex)
++        val token = storedToken(profileIndex) ?: return
++        drop(profileIndex)
++        if (available) scope.launch { runCatchingFriends { api.delete(token) } }
++    }
++
++    /** Sign-out: memory goes here, and the platform wipe removes the stored tokens. */
++    fun clearLocalState() {
++        DiscordRepository.clearLocalState()
++        mutableState.value = FriendsUiState()
++    }
++
++    private suspend fun update(call: suspend (token: String) -> FriendsSnapshot): FriendsProblem? {
++        val profileId = mutableState.value.profileId ?: return FriendsProblem.Unknown
++        return calls.withLock {
++            // Read inside the lock: leaving may have dropped it while this waited.
++            val token = storedToken(profileId) ?: return@withLock FriendsProblem.Unknown
++            attempt(profileId) { call(token) }
++        }
++    }
++
++    /** Runs [call] and shows its answer, unless another profile became active meanwhile. */
++    private suspend fun attempt(profileId: Int, call: suspend () -> FriendsSnapshot): FriendsProblem? = try {
++        val snapshot = call()
++        change(profileId) { it.copy(joined = true, snapshot = snapshot, problem = null) }
++        null
++    } catch (error: FriendsException) {
++        when (error.problem) {
++            // The server no longer knows this profile, because it was deleted from another device.
++            FriendsProblem.Unknown -> if (storedToken(profileId) != null) drop(profileId)
++            FriendsProblem.Network -> change(profileId) { it.copy(problem = error.problem) }
++            else -> Unit
++        }
++        error.problem
++    }
++
++    private fun drop(profileId: Int) {
++        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profileId), null)
++        change(profileId) { FriendsUiState(profileId = profileId) }
++    }
++
++    private fun change(profileId: Int, transform: (FriendsUiState) -> FriendsUiState) =
++        mutableState.update { if (it.profileId == profileId) transform(it) else it }
++
++    private fun storedToken(profileId: Int): String? =
++        FoldProfileStorage.load(ProfileScopedKey.of(BaseKey, profileId))?.takeIf(TokenPattern::matches)
++
++    private suspend fun <T : Any> runCatchingFriends(block: suspend () -> T): T? = try {
++        block()
++    } catch (_: FriendsException) {
++        null
++    }
++
++    private data class ProfileCard(val name: String, val avatarUrl: String?, val avatarColor: String?)
++
++    private suspend fun profileCard(): ProfileCard {
++        val profile = ProfileRepository.state.value.activeProfile
++        return ProfileCard(
++            name = profile?.name?.filterNot(Char::isISOControl)?.trim()?.take(40)?.trim()?.ifEmpty { null } ?: "Nuvio",
++            // A supporter picture only has signed links that run out within a day, so friends see the initial instead.
++            avatarUrl = profile?.takeUnless { AvatarRepository.avatars.value.any { avatar -> avatar.id == it.avatarId && avatar.memberOnly } }
++                ?.let { AvatarRepository.shareableImageUrl(it) }
++                ?.takeIf { it.startsWith("https://") && it.length <= 512 && it.none { char -> char == '?' || char == '#' } },
++            avatarColor = profile?.avatarColorHex?.takeIf { ColorPattern.matches(it) },
++        )
++    }
++
++    private val ColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
++    private val PageInterval = 20.seconds
++    private val AppInterval = 60.seconds
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsScreen.kt
+new file mode 100644
+index 0000000..9c1bf4e
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsScreen.kt
+@@ -0,0 +1,671 @@
++package com.nuvio.app.features.friends
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ExperimentalLayoutApi
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.asPaddingValues
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.imePadding
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.statusBars
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Block
++import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material.icons.rounded.ContentCopy
++import androidx.compose.material.icons.rounded.DeleteOutline
++import androidx.compose.material.icons.rounded.Key
++import androidx.compose.material.icons.rounded.PersonRemove
++import androidx.compose.material.icons.rounded.Refresh
++import androidx.compose.material.icons.rounded.Visibility
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalClipboardManager
++import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.DialogButton
++import com.nuvio.app.core.ui.DialogButtonStyle
++import com.nuvio.app.core.ui.DialogButtons
++import com.nuvio.app.core.ui.DialogSurface
++import com.nuvio.app.core.ui.NuvioIconActionButton
++import com.nuvio.app.core.ui.NuvioInputField
++import com.nuvio.app.core.ui.NuvioModalBottomSheet
++import com.nuvio.app.core.ui.NuvioPosterCard
++import com.nuvio.app.core.ui.NuvioScreenHeader
++import com.nuvio.app.core.ui.NuvioShelfSection
++import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.core.ui.nuvioPlatformExtraTopPadding
++import com.nuvio.app.core.ui.nuvioSafeBottomPadding
++import com.nuvio.app.features.party.ConfirmDialog
++import com.nuvio.app.features.settings.SettingsGroup
++import com.nuvio.app.features.settings.SettingsGroupDivider
++import com.nuvio.app.features.settings.SettingsNavigationRow
++import com.nuvio.app.features.settings.SettingsSection
++import com.nuvio.app.features.settings.SettingsSwitchRow
++import com.nuvio.app.features.watched.WatchedRepository
++import com.nuvio.app.features.watchprogress.WatchProgressRepository
++import com.nuvio.app.foldable.FoldWidthClass
++import com.nuvio.app.foldable.HingeSplit
++import com.nuvio.app.foldable.glass.foldScreenBackground
++import com.nuvio.app.foldable.hasVerticalHinge
++import com.nuvio.app.foldable.of
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.getString
++import org.jetbrains.compose.resources.stringResource
++
++@Composable
++internal fun FriendsScreen(
++    initialCode: String,
++    onBack: () -> Unit,
++    onOpen: (type: String, id: String, title: String, poster: String?) -> Unit,
++    onJoinParty: (code: String) -> Unit,
++) {
++    val state by FriendsRepository.state.collectAsStateWithLifecycle()
++    val watched by WatchedRepository.uiState.collectAsStateWithLifecycle()
++    val progress by WatchProgressRepository.uiState.collectAsStateWithLifecycle()
++    val seen = remember(watched.items, progress.entries) {
++        watched.items.mapTo(HashSet()) { it.id }.apply { progress.entries.mapTo(this) { it.parentMetaId } }
++    }
++    DisposableEffect(Unit) {
++        FriendsRepository.pageOpen.value = true
++        onDispose { FriendsRepository.pageOpen.value = false }
++    }
++    FriendsContent(state, seen, initialCode, onBack, onOpen, onJoinParty)
++}
++
++@Composable
++internal fun FriendsContent(
++    state: FriendsUiState,
++    seen: Set<String>,
++    initialCode: String,
++    onBack: () -> Unit,
++    onOpen: (type: String, id: String, title: String, poster: String?) -> Unit,
++    onJoinParty: (code: String) -> Unit,
++) {
++    val tokens = MaterialTheme.nuvio
++    val runner = rememberFriendsRunner()
++    val snapshot = state.snapshot
++    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
++    val open = { media: FriendMedia -> onOpen(media.type, media.id, media.title, posterOf(media.id, media.poster)) }
++    var selected by remember { mutableStateOf<String?>(null) }
++    BoxWithConstraints(
++        Modifier
++            .fillMaxSize()
++            .foldScreenBackground(tokens.colors.background)
++            .imePadding()
++            .padding(top = tokens.spacing.screenTop + statusBarTop + nuvioPlatformExtraTopPadding)
++            .padding(horizontal = tokens.spacing.screenHorizontal),
++    ) {
++        val wide = snapshot != null && (hasVerticalHinge() || FoldWidthClass.of(maxWidth) != FoldWidthClass.Compact)
++        val paneWidth = maxWidth / 2
++        Column(Modifier.fillMaxSize()) {
++            NuvioScreenHeader(title = stringResource(Res.string.friends_title), onBack = onBack, includeStatusBarPadding = false)
++            when {
++                snapshot == null -> Pane(Modifier.widthIn(max = 520.dp).align(Alignment.CenterHorizontally)) {
++                    if (state.joined) Waiting(state.problem) else Intro(runner)
++                    DiscordSettings()
++                }
++                wide -> HingeSplit(
++                    modifier = Modifier.weight(1f),
++                    fallbackStartWidth = paneWidth,
++                    start = {
++                        Pane(Modifier.padding(end = PaneGap)) {
++                            Requests(snapshot, runner)
++                            FriendsList(snapshot, state.problem) { selected = it.id }
++                            AddFriend(snapshot.me, initialCode, runner)
++                            Privacy(snapshot, runner)
++                            DiscordSettings()
++                        }
++                    },
++                    end = {
++                        Pane(Modifier.padding(start = PaneGap)) {
++                            Invites(snapshot, runner, onJoinParty)
++                            Picks(snapshot, seen, wrap = true, open)
++                        }
++                    },
++                )
++                else -> Pane(Modifier.weight(1f)) {
++                    Invites(snapshot, runner, onJoinParty)
++                    Requests(snapshot, runner)
++                    FriendsList(snapshot, state.problem) { selected = it.id }
++                    Picks(snapshot, seen, wrap = false, open)
++                    AddFriend(snapshot.me, initialCode, runner)
++                    Privacy(snapshot, runner)
++                    DiscordSettings()
++                }
++            }
++        }
++    }
++    snapshot?.friends?.firstOrNull { it.id == selected }?.let { friend ->
++        FriendSheet(friend, runner, onDismiss = { selected = null }) { media ->
++            selected = null
++            open(media)
++        }
++    }
++}
++
++@Composable
++private fun Pane(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Column(
++    modifier = modifier
++        .fillMaxSize()
++        .verticalScroll(rememberScrollState())
++        .padding(top = 12.dp, bottom = nuvioSafeBottomPadding(MaterialTheme.nuvio.spacing.screenBottom)),
++    verticalArrangement = Arrangement.spacedBy(24.dp),
++) { content() }
++
++@Composable
++private fun Note(text: String, modifier: Modifier = Modifier) = Text(
++    text = text,
++    modifier = modifier.fillMaxWidth(),
++    style = MaterialTheme.typography.bodyMedium,
++    color = MaterialTheme.nuvio.colors.textSecondary,
++)
++
++@Composable
++private fun Waiting(problem: FriendsProblem?) =
++    Note(stringResource(problem?.messageRes ?: Res.string.friends_loading), Modifier.padding(vertical = 24.dp))
++
++@Composable
++private fun Intro(runner: FriendsRunner) {
++    val tokens = MaterialTheme.nuvio
++    var sharing by rememberSaveable { mutableStateOf(false) }
++    var enteringKey by rememberSaveable { mutableStateOf(false) }
++    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        Text(
++            text = stringResource(Res.string.friends_intro_title),
++            style = MaterialTheme.typography.headlineMedium,
++            fontWeight = FontWeight.SemiBold,
++            color = tokens.colors.textPrimary,
++        )
++        Note(stringResource(Res.string.friends_intro_message))
++    }
++    SettingsGroup(isTablet = false) {
++        SettingsSwitchRow(
++            title = stringResource(Res.string.friends_share_title),
++            description = stringResource(Res.string.friends_share_description),
++            checked = sharing,
++            isTablet = false,
++            onCheckedChange = { sharing = it },
++        )
++    }
++    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++        DialogButton(
++            text = stringResource(Res.string.friends_start),
++            onClick = { runner.run { FriendsRepository.join(sharing) } },
++            style = DialogButtonStyle.Primary,
++            loading = runner.busy,
++            modifier = Modifier.fillMaxWidth().height(52.dp),
++        )
++        DialogButton(
++            text = stringResource(Res.string.friends_have_key),
++            onClick = { enteringKey = true },
++            enabled = !runner.busy,
++            modifier = Modifier.fillMaxWidth().height(52.dp),
++        )
++    }
++    if (enteringKey) {
++        var key by remember { mutableStateOf("") }
++        DialogSurface(
++            onDismissRequest = { enteringKey = false },
++            title = stringResource(Res.string.friends_key_enter_title),
++            message = stringResource(Res.string.friends_key_enter_message),
++        ) {
++            NuvioInputField(value = key, onValueChange = { key = it }, placeholder = stringResource(Res.string.friends_key_placeholder))
++            DialogButtons {
++                DialogButton(text = stringResource(Res.string.action_cancel), onClick = { enteringKey = false })
++                DialogButton(
++                    text = stringResource(Res.string.friends_start),
++                    onClick = {
++                        runner.run(
++                            messages = { if (it == FriendsProblem.Network || it == FriendsProblem.RateLimited) it.messageRes else Res.string.friends_key_wrong },
++                            onDone = { enteringKey = false },
++                        ) { FriendsRepository.join(sharing = false, key = key) }
++                    },
++                    style = DialogButtonStyle.Primary,
++                    enabled = key.isNotBlank(),
++                    loading = runner.busy,
++                )
++            }
++        }
++    }
++}
++
++@Composable
++private fun Invites(snapshot: FriendsSnapshot, runner: FriendsRunner, onJoinParty: (String) -> Unit) {
++    if (snapshot.invites.isEmpty()) return
++    SettingsSection(title = stringResource(Res.string.friends_invites_title), isTablet = false) {
++        SettingsGroup(isTablet = false) {
++            snapshot.invites.forEach { invite ->
++                Column(Modifier.padding(bottom = 12.dp)) {
++                    FriendRow(
++                        friend = invite.from,
++                        detail = "${stringResource(Res.string.friends_invite_from, invite.from.name)}\n${titleLine(invite.title, invite.season, invite.episode)}",
++                    )
++                    AnswerButtons(
++                        yes = stringResource(Res.string.friends_invite_join),
++                        no = stringResource(Res.string.friends_invite_decline),
++                        enabled = !runner.busy,
++                        onYes = { runner.run(onDone = { onJoinParty(invite.partyCode) }) { FriendsRepository.answerInvite(invite.id, true) } },
++                        onNo = { runner.run { FriendsRepository.answerInvite(invite.id, false) } },
++                    )
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun AnswerButtons(yes: String, no: String, enabled: Boolean, onYes: () -> Unit, onNo: () -> Unit) = Row(
++    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
++    horizontalArrangement = Arrangement.spacedBy(10.dp),
++) {
++    DialogButton(text = no, onClick = onNo, enabled = enabled, modifier = Modifier.weight(1f))
++    DialogButton(text = yes, onClick = onYes, enabled = enabled, style = DialogButtonStyle.Primary, modifier = Modifier.weight(1f))
++}
++
++@Composable
++private fun Requests(snapshot: FriendsSnapshot, runner: FriendsRunner) {
++    if (snapshot.received.isEmpty() && snapshot.sent.isEmpty()) return
++    SettingsSection(title = stringResource(Res.string.friends_requests_title), isTablet = false) {
++        SettingsGroup(isTablet = false) {
++            snapshot.received.forEach { person ->
++                Column(Modifier.padding(bottom = 12.dp)) {
++                    FriendRow(friend = person, detail = stringResource(Res.string.friends_request_received))
++                    AnswerButtons(
++                        yes = stringResource(Res.string.friends_accept),
++                        no = stringResource(Res.string.friends_decline),
++                        enabled = !runner.busy,
++                        onYes = { runner.run { FriendsRepository.answer(person.id, true) } },
++                        onNo = { runner.run { FriendsRepository.answer(person.id, false) } },
++                    )
++                }
++            }
++            snapshot.sent.forEach { person ->
++                FriendRow(friend = person, detail = stringResource(Res.string.friends_request_sent)) {
++                    NuvioIconActionButton(
++                        icon = Icons.Rounded.Close,
++                        contentDescription = stringResource(Res.string.action_cancel),
++                        tint = MaterialTheme.nuvio.colors.textMuted,
++                        onClick = { runner.run { FriendsRepository.remove(person.id) } },
++                    )
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun FriendsList(snapshot: FriendsSnapshot, problem: FriendsProblem?, onSelect: (Friend) -> Unit) {
++    val tokens = MaterialTheme.nuvio
++    SettingsSection(title = stringResource(Res.string.friends_title), isTablet = false) {
++        if (problem == FriendsProblem.Network) Note(stringResource(problem.messageRes), Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
++        SettingsGroup(isTablet = false) {
++            if (snapshot.friends.isEmpty()) Note(stringResource(Res.string.friends_empty), Modifier.padding(16.dp))
++            // Whoever is watching now stands first, then whoever watched last.
++            snapshot.friends.sortedWith(compareBy({ friend -> friend.activity.minOfOrNull { it.ago } ?: Long.MAX_VALUE }, { it.name })).forEach { friend ->
++                val playing = friend.activity.any { it.isPlaying }
++                FriendRow(
++                    friend = friend,
++                    detail = friend.activityLine(),
++                    detailColor = if (playing) tokens.colors.accent else tokens.colors.textMuted,
++                    onClick = { onSelect(friend) },
++                )
++            }
++        }
++    }
++}
++
++@OptIn(ExperimentalLayoutApi::class)
++@Composable
++private fun Picks(snapshot: FriendsSnapshot, seen: Set<String>, wrap: Boolean, onOpen: (FriendMedia) -> Unit) {
++    val picks = remember(snapshot.friends, seen) { pickFromFriends(snapshot.friends, seen) }
++    when {
++        picks.isEmpty() || wrap -> SettingsSection(title = stringResource(Res.string.friends_picks_title), isTablet = false) {
++            if (picks.isEmpty()) {
++                Note(stringResource(Res.string.friends_picks_empty), Modifier.padding(horizontal = 16.dp))
++            } else {
++                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
++                    picks.forEach { PickCard(it, onOpen) }
++                }
++            }
++        }
++        else -> NuvioShelfSection(title = stringResource(Res.string.friends_picks_title), entries = picks, key = { it.media.key }) {
++            PickCard(it, onOpen)
++        }
++    }
++}
++
++@Composable
++private fun PickCard(pick: FriendPick, onOpen: (FriendMedia) -> Unit) = NuvioPosterCard(
++    title = pick.media.title,
++    imageUrl = posterOf(pick.media.id, pick.media.poster),
++    detailLine = pick.reasonLine(),
++    onClick = { onOpen(pick.media) },
++)
++
++@Composable
++private fun AddFriend(me: FriendsMe, initialCode: String, runner: FriendsRunner) {
++    val tokens = MaterialTheme.nuvio
++    val clipboard = LocalClipboardManager.current
++    val scope = rememberCoroutineScope()
++    var code by rememberSaveable { mutableStateOf(formatFriendCode(normalizeFriendCode(initialCode))) }
++    val invite = stringResource(Res.string.friends_code_message, formatFriendCode(me.code), friendLink(me.code))
++    SettingsSection(title = stringResource(Res.string.friends_add_title), isTablet = false) {
++        SettingsGroup(isTablet = false) {
++            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
++                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
++                    NuvioInputField(
++                        value = code,
++                        // A pasted invite holds the code after the #.
++                        onValueChange = { code = formatTyped(it) },
++                        placeholder = stringResource(Res.string.friends_add_placeholder),
++                        modifier = Modifier.weight(1f),
++                    )
++                    DialogButton(
++                        text = stringResource(Res.string.friends_add_action),
++                        onClick = {
++                            runner.run(onDone = {
++                                code = ""
++                                NuvioToastController.show(getString(Res.string.friends_add_done))
++                            }) { FriendsRepository.request(code) }
++                        },
++                        enabled = normalizeFriendCode(code).length == FriendCodeLength,
++                        loading = runner.busy,
++                        style = DialogButtonStyle.Primary,
++                    )
++                }
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    Column(Modifier.weight(1f)) {
++                        Text(
++                            text = stringResource(Res.string.friends_code_label),
++                            style = MaterialTheme.typography.labelLarge,
++                            color = tokens.colors.textMuted,
++                        )
++                        Text(
++                            text = formatFriendCode(me.code),
++                            style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 2.sp),
++                            fontWeight = FontWeight.SemiBold,
++                            color = tokens.colors.textPrimary,
++                            maxLines = 1,
++                        )
++                    }
++                    NuvioIconActionButton(
++                        icon = Icons.Rounded.ContentCopy,
++                        contentDescription = stringResource(Res.string.friends_code_copy),
++                        tint = tokens.colors.textPrimary,
++                        onClick = {
++                            clipboard.setText(AnnotatedString(invite))
++                            scope.launch { NuvioToastController.show(getString(Res.string.friends_code_copied)) }
++                        },
++                    )
++                }
++            }
++        }
++    }
++}
++
++/** What the code field shows for [input], which may be a whole pasted invite. */
++internal fun formatTyped(input: String): String = formatFriendCode(normalizeFriendCode(input.substringAfterLast('#')))
++
++private enum class PrivacyDialog { StopSharing, Key, Leave, Shared }
++
++@Composable
++private fun Privacy(snapshot: FriendsSnapshot, runner: FriendsRunner) {
++    val clipboard = LocalClipboardManager.current
++    val scope = rememberCoroutineScope()
++    var dialog by remember { mutableStateOf<PrivacyDialog?>(null) }
++    SettingsSection(title = stringResource(Res.string.friends_privacy_title), isTablet = false) {
++        SettingsGroup(isTablet = false) {
++            SettingsSwitchRow(
++                title = stringResource(Res.string.friends_share_title),
++                description = stringResource(Res.string.friends_share_description),
++                checked = snapshot.me.sharing,
++                enabled = !runner.busy,
++                isTablet = false,
++                onCheckedChange = { if (it) runner.run { FriendsRepository.setSharing(true) } else dialog = PrivacyDialog.StopSharing },
++            )
++            if (snapshot.me.sharing) {
++                SettingsGroupDivider(isTablet = false)
++                SettingsNavigationRow(
++                    title = stringResource(Res.string.friends_shared_title),
++                    description = null,
++                    icon = Icons.Rounded.Visibility,
++                    isTablet = false,
++                    onClick = { dialog = PrivacyDialog.Shared },
++                )
++            }
++            SettingsGroupDivider(isTablet = false)
++            SettingsNavigationRow(
++                title = stringResource(Res.string.friends_code_new),
++                description = stringResource(Res.string.friends_code_new_description),
++                icon = Icons.Rounded.Refresh,
++                isTablet = false,
++                onClick = {
++                    runner.run(onDone = { NuvioToastController.show(getString(Res.string.friends_code_new_done)) }) { FriendsRepository.newCode() }
++                },
++            )
++            SettingsGroupDivider(isTablet = false)
++            SettingsNavigationRow(
++                title = stringResource(Res.string.friends_key_copy),
++                description = stringResource(Res.string.friends_key_copy_description),
++                icon = Icons.Rounded.Key,
++                isTablet = false,
++                onClick = { dialog = PrivacyDialog.Key },
++            )
++            SettingsGroupDivider(isTablet = false)
++            SettingsNavigationRow(
++                title = stringResource(Res.string.friends_leave),
++                description = stringResource(Res.string.friends_leave_description),
++                icon = Icons.Rounded.DeleteOutline,
++                isTablet = false,
++                onClick = { dialog = PrivacyDialog.Leave },
++            )
++        }
++    }
++    if (snapshot.blocked.isNotEmpty()) {
++        SettingsSection(title = stringResource(Res.string.friends_blocked_title), isTablet = false) {
++            SettingsGroup(isTablet = false) {
++                snapshot.blocked.forEach { person ->
++                    FriendRow(friend = person, detail = null) {
++                        DialogButton(
++                            text = stringResource(Res.string.friends_unblock),
++                            onClick = { runner.run { FriendsRepository.block(person.id, false) } },
++                            enabled = !runner.busy,
++                        )
++                    }
++                }
++            }
++        }
++    }
++    val close = { dialog = null }
++    when (dialog) {
++        null -> Unit
++        PrivacyDialog.Shared -> SharedDialog(close)
++        PrivacyDialog.StopSharing -> ConfirmDialog(
++            title = stringResource(Res.string.friends_share_off_title),
++            message = stringResource(Res.string.friends_share_off_message),
++            confirmLabel = stringResource(Res.string.friends_share_off_confirm),
++            onConfirm = {
++                close()
++                runner.run { FriendsRepository.setSharing(false) }
++            },
++            onDismiss = close,
++        )
++        PrivacyDialog.Key -> ConfirmDialog(
++            title = stringResource(Res.string.friends_key_copy),
++            message = stringResource(Res.string.friends_key_warning),
++            confirmLabel = stringResource(Res.string.friends_key_copy),
++            confirmStyle = DialogButtonStyle.Primary,
++            onConfirm = {
++                close()
++                FriendsRepository.key?.let {
++                    clipboard.setText(AnnotatedString(it))
++                    scope.launch { NuvioToastController.show(getString(Res.string.friends_key_copied)) }
++                }
++            },
++            onDismiss = close,
++        )
++        PrivacyDialog.Leave -> ConfirmDialog(
++            title = stringResource(Res.string.friends_leave_title),
++            message = stringResource(Res.string.friends_leave_message),
++            confirmLabel = stringResource(Res.string.friends_leave_confirm),
++            onConfirm = {
++                close()
++                runner.run { FriendsRepository.leave() }
++            },
++            onDismiss = close,
++        )
++    }
++}
++
++/** What this profile shares now, read from the server so it is exactly what friends get. */
++@Composable
++private fun SharedDialog(onDismiss: () -> Unit) {
++    val scope = rememberCoroutineScope()
++    var loading by remember { mutableStateOf(true) }
++    var shared by remember { mutableStateOf<List<FriendMedia>?>(null) }
++    LaunchedEffect(Unit) {
++        shared = FriendsRepository.shared()
++        loading = false
++    }
++    DialogSurface(onDismissRequest = onDismiss, title = stringResource(Res.string.friends_shared_title)) {
++        val titles = shared
++        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
++            when {
++                loading -> Note(stringResource(Res.string.friends_loading))
++                titles == null -> Note(stringResource(Res.string.friends_shared_failed))
++                titles.isEmpty() -> Note(stringResource(Res.string.friends_shared_empty))
++                else -> titles.forEach { media ->
++                    Row(verticalAlignment = Alignment.CenterVertically) {
++                        Column(Modifier.weight(1f)) {
++                            Text(
++                                text = titleLine(media.title, media.season, media.episode),
++                                style = MaterialTheme.typography.bodyLarge,
++                                color = MaterialTheme.nuvio.colors.textPrimary,
++                            )
++                            Text(
++                                text = media.agoLine(),
++                                style = MaterialTheme.typography.bodySmall,
++                                color = MaterialTheme.nuvio.colors.textMuted,
++                            )
++                        }
++                        NuvioIconActionButton(
++                            icon = Icons.Rounded.Close,
++                            contentDescription = stringResource(Res.string.friends_shared_remove, media.title),
++                            tint = MaterialTheme.nuvio.colors.textMuted,
++                            onClick = {
++                                scope.launch {
++                                    if (FriendsRepository.unshare(media)) {
++                                        shared = shared?.filterNot { it.key == media.key }
++                                    } else {
++                                        NuvioToastController.show(getString(Res.string.friends_error_network))
++                                    }
++                                }
++                            },
++                        )
++                    }
++                }
++            }
++        }
++        DialogButtons { DialogButton(text = stringResource(Res.string.action_close), onClick = onDismiss) }
++    }
++}
++
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++private fun FriendSheet(friend: Friend, runner: FriendsRunner, onDismiss: () -> Unit, onOpen: (FriendMedia) -> Unit) {
++    var confirmRemove by remember { mutableStateOf(false) }
++    var confirmBlock by remember { mutableStateOf(false) }
++    NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
++        Column(
++            Modifier
++                .verticalScroll(rememberScrollState())
++                .padding(bottom = nuvioSafeBottomPadding(16.dp)),
++            verticalArrangement = Arrangement.spacedBy(8.dp),
++        ) {
++            FriendRow(friend = friend, detail = friend.activityLine())
++            if (friend.activity.isNotEmpty()) {
++                NuvioShelfSection(
++                    title = "",
++                    entries = friend.activity,
++                    key = { it.key },
++                    rowContentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
++                ) { media ->
++                    NuvioPosterCard(
++                        title = media.title,
++                        imageUrl = posterOf(media.id, media.poster),
++                        detailLine = media.agoLine(),
++                        onClick = { onOpen(media) },
++                    )
++                }
++            }
++            SettingsNavigationRow(
++                title = stringResource(Res.string.friends_remove),
++                description = null,
++                icon = Icons.Rounded.PersonRemove,
++                isTablet = false,
++                onClick = { confirmRemove = true },
++            )
++            SettingsNavigationRow(
++                title = stringResource(Res.string.friends_block),
++                description = null,
++                icon = Icons.Rounded.Block,
++                isTablet = false,
++                onClick = { confirmBlock = true },
++            )
++        }
++    }
++    if (confirmRemove) {
++        ConfirmDialog(
++            title = stringResource(Res.string.friends_remove_title, friend.name),
++            message = stringResource(Res.string.friends_remove_message),
++            confirmLabel = stringResource(Res.string.action_remove),
++            onConfirm = {
++                confirmRemove = false
++                runner.run { FriendsRepository.remove(friend.id) }
++            },
++            onDismiss = { confirmRemove = false },
++        )
++    }
++    if (confirmBlock) {
++        ConfirmDialog(
++            title = stringResource(Res.string.friends_block_title, friend.name),
++            message = stringResource(Res.string.friends_block_message),
++            confirmLabel = stringResource(Res.string.friends_block),
++            onConfirm = {
++                confirmBlock = false
++                runner.run { FriendsRepository.block(friend.id, true) }
++            },
++            onDismiss = { confirmBlock = false },
++        )
++    }
++}
++
++private val PaneGap = 14.dp
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsSharing.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsSharing.kt
+new file mode 100644
+index 0000000..2ee43e9
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsSharing.kt
+@@ -0,0 +1,35 @@
++package com.nuvio.app.features.friends
++
++import kotlinx.coroutines.delay
++import kotlin.time.Duration
++import kotlin.time.Duration.Companion.minutes
++import kotlin.time.Duration.Companion.seconds
++
++internal data class PlaybackMoment(val playing: Boolean, val positionMs: Long, val durationMs: Long)
++
++/**
++ * Follows one title while it plays and calls [report] once it has really been watched for two minutes, again every five
++ * minutes so friends see it as playing, and a last time when it is nearly over. A report that fails is tried again.
++ */
++internal suspend fun followPlayback(read: () -> PlaybackMoment, report: suspend (finished: Boolean) -> Boolean) {
++    var played = Duration.ZERO
++    var next = FirstReport
++    while (true) {
++        delay(Tick)
++        val moment = read()
++        if (moment.playing) played += Tick
++        if (played < FirstReport) continue
++        if (moment.durationMs > 0 && moment.positionMs >= moment.durationMs * FinishedFraction) {
++            if (report(true)) return
++            delay(Retry)
++        } else if (moment.playing && played >= next) {
++            next = played + if (report(false)) Repeat else Retry
++        }
++    }
++}
++
++private const val FinishedFraction = 0.9
++private val Tick = 5.seconds
++private val FirstReport = 2.minutes
++private val Repeat = 5.minutes
++private val Retry = 1.minutes
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsUi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsUi.kt
+new file mode 100644
+index 0000000..6860d29
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/friends/FriendsUi.kt
+@@ -0,0 +1,188 @@
++package com.nuvio.app.features.friends
++
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.RowScope
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.core.network.ServerConfigurationRepository
++import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.features.party.PartyAvatar
++import com.nuvio.app.features.party.PartyPresenceState
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.friends_activity_finished
++import nuvio.composeapp.generated.resources.friends_activity_none
++import nuvio.composeapp.generated.resources.friends_activity_now
++import nuvio.composeapp.generated.resources.friends_activity_watched
++import nuvio.composeapp.generated.resources.friends_ago_days
++import nuvio.composeapp.generated.resources.friends_ago_hours
++import nuvio.composeapp.generated.resources.friends_ago_minutes
++import nuvio.composeapp.generated.resources.friends_ago_now
++import nuvio.composeapp.generated.resources.friends_episode
++import nuvio.composeapp.generated.resources.friends_error_already
++import nuvio.composeapp.generated.resources.friends_error_full
++import nuvio.composeapp.generated.resources.friends_error_invalid
++import nuvio.composeapp.generated.resources.friends_error_network
++import nuvio.composeapp.generated.resources.friends_error_not_found
++import nuvio.composeapp.generated.resources.friends_error_own_code
++import nuvio.composeapp.generated.resources.friends_error_rate_limited
++import nuvio.composeapp.generated.resources.friends_error_unknown
++import nuvio.composeapp.generated.resources.friends_not_sharing
++import nuvio.composeapp.generated.resources.friends_reason_more
++import nuvio.composeapp.generated.resources.friends_reason_one
++import nuvio.composeapp.generated.resources.friends_reason_two
++import org.jetbrains.compose.resources.StringResource
++import org.jetbrains.compose.resources.getString
++import org.jetbrains.compose.resources.stringResource
++
++internal val FriendsProblem.messageRes: StringResource
++    get() = when (this) {
++        FriendsProblem.Network -> Res.string.friends_error_network
++        FriendsProblem.NotFound -> Res.string.friends_error_not_found
++        FriendsProblem.OwnCode -> Res.string.friends_error_own_code
++        FriendsProblem.AlreadyFriends -> Res.string.friends_error_already
++        FriendsProblem.Full -> Res.string.friends_error_full
++        FriendsProblem.RateLimited -> Res.string.friends_error_rate_limited
++        FriendsProblem.Unknown -> Res.string.friends_error_unknown
++        FriendsProblem.Invalid -> Res.string.friends_error_invalid
++    }
++
++/** Runs one friends action at a time and says in a toast why it failed. */
++internal class FriendsRunner(private val scope: CoroutineScope) {
++    var busy by mutableStateOf(false)
++        private set
++
++    fun run(messages: (FriendsProblem) -> StringResource = { it.messageRes }, onDone: suspend () -> Unit = {}, action: suspend () -> FriendsProblem?) {
++        if (busy) return
++        busy = true
++        scope.launch {
++            try {
++                when (val problem = action()) {
++                    null -> onDone()
++                    else -> NuvioToastController.show(getString(messages(problem)))
++                }
++            } finally {
++                busy = false
++            }
++        }
++    }
++}
++
++@Composable
++internal fun rememberFriendsRunner(): FriendsRunner {
++    val scope = rememberCoroutineScope()
++    return remember(scope) { FriendsRunner(scope) }
++}
++
++@Composable
++internal fun FriendAvatar(friend: Friend, size: Dp = 44.dp, ringColor: Color = MaterialTheme.nuvio.colors.background) {
++    // Only the shared Nuvio storage: any other address would tell its owner who looks at it.
++    val storage = "${ServerConfigurationRepository.active.value.backendUrl}/storage/v1/object/"
++    PartyAvatar(
++        name = friend.name,
++        imageUrl = friend.avatarUrl?.takeIf { it.startsWith(storage) },
++        color = friend.avatarColor,
++        size = size,
++        presence = PartyPresenceState.Watching.takeIf { friend.isOnline },
++        ringColor = ringColor,
++    )
++}
++
++/** A person with a line about them, and what can be done on the right. */
++@Composable
++internal fun FriendRow(
++    friend: Friend,
++    detail: String?,
++    modifier: Modifier = Modifier,
++    detailColor: Color = MaterialTheme.nuvio.colors.textMuted,
++    onClick: (() -> Unit)? = null,
++    /** Lines up with rows that have no card around them. */
++    flush: Boolean = false,
++    trailing: @Composable RowScope.() -> Unit = {},
++) {
++    val tokens = MaterialTheme.nuvio
++    Row(
++        modifier = modifier
++            .fillMaxWidth()
++            .clip(RoundedCornerShape(12.dp))
++            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
++            .padding(horizontal = if (flush) 0.dp else 16.dp, vertical = 8.dp),
++        horizontalArrangement = Arrangement.spacedBy(14.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        FriendAvatar(friend)
++        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++            Text(
++                text = friend.name,
++                style = MaterialTheme.typography.bodyLarge,
++                fontWeight = FontWeight.Medium,
++                color = tokens.colors.textPrimary,
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++            if (detail != null) {
++                Text(
++                    text = detail,
++                    style = MaterialTheme.typography.bodySmall,
++                    color = detailColor,
++                    maxLines = 2,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++        }
++        trailing()
++    }
++}
++
++@Composable
++internal fun titleLine(title: String, season: Int?, episode: Int?): String =
++    if (season != null && episode != null) stringResource(Res.string.friends_episode, title, season, episode) else title
++
++@Composable
++internal fun FriendMedia.agoLine(): String = when {
++    ago < 60 -> stringResource(Res.string.friends_ago_now)
++    ago < 60 * 60 -> stringResource(Res.string.friends_ago_minutes, (ago / 60).toInt())
++    ago < 24 * 60 * 60 -> stringResource(Res.string.friends_ago_hours, (ago / (60 * 60)).toInt())
++    else -> stringResource(Res.string.friends_ago_days, (ago / (24 * 60 * 60)).toInt())
++}
++
++@Composable
++internal fun Friend.activityLine(): String {
++    val latest = activity.minByOrNull { it.ago }
++        ?: return stringResource(if (sharing) Res.string.friends_activity_none else Res.string.friends_not_sharing)
++    val title = titleLine(latest.title, latest.season, latest.episode)
++    return when {
++        latest.isPlaying -> stringResource(Res.string.friends_activity_now, title)
++        latest.finished -> stringResource(Res.string.friends_activity_finished, title, latest.agoLine())
++        else -> stringResource(Res.string.friends_activity_watched, title, latest.agoLine())
++    }
++}
++
++@Composable
++internal fun FriendPick.reasonLine(): String = when (friends.size) {
++    1 -> stringResource(Res.string.friends_reason_one, friends[0].name)
++    2 -> stringResource(Res.string.friends_reason_two, friends[0].name, friends[1].name)
++    else -> stringResource(Res.string.friends_reason_more, friends[0].name, friends.size - 1)
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/party/PartyDetails.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/party/PartyDetails.kt
+index c34fccc..6cf0e25 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/party/PartyDetails.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/party/PartyDetails.kt
+@@ -64,6 +64,8 @@ import com.nuvio.app.core.ui.DialogSurface
+ import com.nuvio.app.core.ui.NuvioIconActionButton
+ import com.nuvio.app.core.ui.NuvioToastController
+ import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.features.friends.PartyDiscordInvite
++import com.nuvio.app.features.friends.PartyFriendSuggestions
+ import com.nuvio.app.features.player.formatPlaybackTime
+ import com.nuvio.app.features.settings.SettingsSwitchRow
+ import kotlinx.coroutines.delay
+@@ -133,6 +135,8 @@ internal fun PartyOverview(
+             onInvite = copyInvite,
+             selfBehindMs = selfBehindMs,
+         )
++        PartyFriendSuggestions(party)
++        PartyDiscordInvite(party)
+     }
+ 
+     memberToRemove?.let { member ->
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
+index 3bab735..c842e7d 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
+@@ -452,6 +452,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+     BindPlayerUiVisibilityEffects()
+     BindPlayerMetadataAndSkipEffects()
+     BindPartyEffects()
++    BindFriendsSharing()
+ 
+     DisposableEffect(activeSourceUrl) {
+         val effectSourceUrl = activeSourceUrl
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeFriends.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeFriends.kt
+new file mode 100644
+index 0000000..2c74eaa
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeFriends.kt
+@@ -0,0 +1,24 @@
++package com.nuvio.app.features.player
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import com.nuvio.app.features.friends.FriendsRepository
++import com.nuvio.app.features.friends.PlaybackMoment
++import com.nuvio.app.features.friends.followPlayback
++
++/** Tells friends what plays here, only while this profile shares. */
++@Composable
++internal fun PlayerScreenRuntime.BindFriendsSharing() {
++    val friends by FriendsRepository.state.collectAsState()
++    val sharing = friends.snapshot?.me?.sharing == true
++    val key = partyKey
++    LaunchedEffect(sharing, key) {
++        if (!sharing) return@LaunchedEffect
++        followPlayback(
++            read = { playbackSnapshot.let { PlaybackMoment(it.isPlaying, it.positionMs, it.durationMs) } },
++            report = { finished -> FriendsRepository.report(currentPartyMedia(), finished) },
++        )
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+index 68fb1bc..12d7c0a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.profiles
+ 
++import com.nuvio.app.features.friends.FriendsRepository
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+@@ -370,6 +371,7 @@ object ProfileRepository {
+             UpNextHideRepository.forgetProfile(profileIndex)
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
++            FriendsRepository.forgetProfile(profileIndex)
+             _state.value = _state.value.copy(
+                 profiles = remaining,
+                 activeProfile = if (_state.value.activeProfile?.profileIndex == profileIndex) remaining.firstOrNull() else _state.value.activeProfile,
+@@ -393,6 +395,7 @@ object ProfileRepository {
+             UpNextHideRepository.forgetProfile(profileIndex)
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
++            FriendsRepository.forgetProfile(profileIndex)
+             pullProfiles()
+         } catch (e: Throwable) {
+             if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
+@@ -617,6 +620,7 @@ object ProfileRepository {
+             UpNextHideRepository.forgetProfile(removed)
+             AddonTimeouts.forgetProfile(removed)
+             LiveTvRepository.forgetProfile(removed)
++            FriendsRepository.forgetProfile(removed)
+         }
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
+index 4493702..c392542 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
+@@ -5,9 +5,15 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.People
+ import androidx.compose.material.icons.rounded.Groups
+ import androidx.compose.material.icons.rounded.LiveTv
++import androidx.compose.material.icons.rounded.PersonAdd
+ import androidx.compose.runtime.Composable
++import com.nuvio.app.core.deeplink.AppDeepLink
++import com.nuvio.app.core.deeplink.AppDeepLinkRepository
++import com.nuvio.app.features.friends.FriendsRepository
+ import com.nuvio.app.foldable.glass.FoldGlassSettingsRows
+ import nuvio.composeapp.generated.resources.*
++import nuvio.composeapp.generated.resources.friends_settings_description
++import nuvio.composeapp.generated.resources.friends_title
+ import org.jetbrains.compose.resources.StringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+@@ -50,6 +56,16 @@ internal fun LazyListScope.settingsRootContent(
+                                 onClick = onWatchPartyClick,
+                             )
+                         }
++                        if (FriendsRepository.available) {
++                            SettingsGroupDivider(isTablet = isTablet)
++                            SettingsNavigationRow(
++                                title = stringResource(Res.string.friends_title),
++                                description = stringResource(Res.string.friends_settings_description),
++                                icon = Icons.Rounded.PersonAdd,
++                                isTablet = isTablet,
++                                onClick = { AppDeepLinkRepository.open(AppDeepLink.Friends()) },
++                            )
++                        }
+                     }
+                     SettingsCategory.Look -> {
+                         SettingsPageRow(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
+index 8f5d318..f1f04ad 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
+@@ -96,6 +96,12 @@ data class PartyRoute(
+     override val title: String = "",
+ ) : SettingsDestinationRoute
+ 
++@Serializable
++data class FriendsRoute(
++    val code: String = "",
++    override val title: String = "",
++) : SettingsDestinationRoute
++
+ @Serializable
+ data class LiveTvPlaylistsRoute(override val title: String = "") : SettingsDestinationRoute
+ 
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/core/deeplink/AppUrlBridgeTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/core/deeplink/AppUrlBridgeTest.kt
+index a1e48f9..effdef4 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/core/deeplink/AppUrlBridgeTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/core/deeplink/AppUrlBridgeTest.kt
+@@ -74,4 +74,11 @@ class AppUrlBridgeTest {
+     fun `does not treat non-host stremio link as addon install`() {
+         assertNull(parseAppDeepLink("stremio://detail/series/tt0944947"))
+     }
++
++    @Test
++    fun `opens the friends page with a whole code only`() {
++        assertEquals(AppDeepLink.Friends("ABCD2345"), parseAppDeepLink("nuvio://friend/abcd-2345"))
++        assertEquals(AppDeepLink.Friends(), parseAppDeepLink("nuvio://friend/abc"))
++        assertEquals(AppDeepLink.Friends(), parseAppDeepLink("nuvio://friends"))
++    }
+ }
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/friends/FriendsModelsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/friends/FriendsModelsTest.kt
+new file mode 100644
+index 0000000..7b2d241
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/friends/FriendsModelsTest.kt
+@@ -0,0 +1,142 @@
++package com.nuvio.app.features.friends
++
++import com.nuvio.app.features.party.PartyMedia
++import com.nuvio.app.features.party.PartySource
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.test.advanceTimeBy
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++class FriendsModelsTest {
++    private fun movie(id: String, ago: Long = 0, finished: Boolean = false) = FriendMedia("movie", id, id, ago = ago, finished = finished)
++
++    private fun friend(name: String, vararg activity: FriendMedia, seenAgo: Long? = null, parties: Int = 0) =
++        Friend(id = name, name = name, sharing = true, seenAgo = seenAgo, parties = parties, activity = activity.toList())
++
++    private fun media(id: String, type: String = "movie", poster: String? = null) =
++        PartyMedia(type = type, metaId = id, metaType = type, title = "Title", poster = poster)
++
++    @Test
++    fun onlyPublicCatalogueTitlesLeaveTheDevice() {
++        assertEquals("movie", media("tt0111161").toFriendMedia()?.type)
++        assertEquals("series", media("tmdb:1399", "series").toFriendMedia()?.type)
++        listOf("m3u:channel-1", "plex:12/34", "file:///movie.mkv", "tt12", "tt0111161/../x", "http://tt0111161", "")
++            .forEach { assertNull(media(it).toFriendMedia(), it) }
++        assertNull(media("tt0111161", "tv").toFriendMedia())
++        assertNull(media("tt0111161").copy(title = " ").toFriendMedia())
++    }
++
++    @Test
++    fun hiddenAndAdultTitlesStayPrivate() {
++        val adult = listOf("https://adult.example/manifest.json")
++        val film = media("tt0111161")
++        assertFalse(isPrivateTitle(film, emptySet(), adult))
++        assertTrue(isPrivateTitle(film, setOf("tt0111161"), adult))
++        assertTrue(isPrivateTitle(film.copy(source = PartySource(addonId = "addon:x:https://adult.example/manifest.json")), emptySet(), adult))
++        assertFalse(isPrivateTitle(film.copy(source = PartySource(addonId = "addon:x:https://other.example/manifest.json")), emptySet(), adult))
++    }
++
++    @Test
++    fun postersNeverCarryKeysOrReachOtherServers() {
++        assertEquals("https://image.tmdb.org/t/p/w500/a.jpg", publicPoster("https://image.tmdb.org/t/p/w500/a.jpg"))
++        listOf(
++            "https://image.tmdb.org/a.jpg?api_key=secret", "http://image.tmdb.org/a.jpg", "https://posters.example/key/a.jpg",
++            "https://image.tmdb.org.evil.example/a.jpg", "https://image.tmdb.org@evil.example/a.jpg", "https://image.tmdb.org\\@evil.example/a.jpg",
++            "https://image.tmdb.org:81/a.jpg", null,
++        ).forEach { assertNull(publicPoster(it), it) }
++        assertEquals("https://images.metahub.space/poster/medium/tt0111161/img", posterOf("tt0111161", "https://evil.example/a.jpg"))
++        assertNull(posterOf("tmdb:5", null))
++    }
++
++    @Test
++    fun recommendsWhatSeveralFriendsWatchedLatelyAndSkipsWhatWasSeen() {
++        val day = 24 * 60 * 60L
++        val picks = pickFromFriends(
++            listOf(
++                friend("Mara", movie("both", 2 * day), movie("seen", 0), movie("old", 25 * day)),
++                friend("Theo", movie("both", day), movie("new", 60)),
++            ),
++            seen = setOf("seen"),
++        )
++        assertEquals(listOf("both", "new", "old"), picks.map { it.media.id })
++        assertEquals(listOf("Mara", "Theo"), picks.first().friends.map { it.name })
++    }
++
++    @Test
++    fun aFriendWithTheSameTasteCountsForMore() {
++        val picks = pickFromFriends(
++            listOf(friend("Stranger", movie("a", 0)), friend("Twin", movie("b", 0), movie("x", 0), movie("y", 0))),
++            seen = setOf("x", "y"),
++        )
++        assertEquals(listOf("b", "a"), picks.map { it.media.id })
++    }
++
++    @Test
++    fun suggestsFriendsWhoAreHereAndFollowTheTitle() {
++        val suggestions = suggestForParty(
++            listOf(
++                friend("Quiet"),
++                friend("Together", parties = 3),
++                friend("Online", seenAgo = 10),
++                friend("Following", movie("tt1", ago = 9000), seenAgo = 10),
++                friend("Finished", movie("tt1", ago = 9000, finished = true)),
++            ),
++            mediaId = "tt1",
++        )
++        assertEquals(listOf("Following", "Online", "Together", "Quiet", "Finished"), suggestions.map { it.friend.name })
++        assertEquals(
++            listOf(PartyReason.WatchingThis, PartyReason.Online, PartyReason.WatchedTogether, PartyReason.None, PartyReason.None),
++            suggestions.map { it.reason },
++        )
++    }
++
++    @Test
++    fun readsACodeFromWhatWasTypedOrPasted() {
++        assertEquals("ABCD-2345", formatTyped("abcd 2345"))
++        assertEquals("ABCD-2345", formatTyped("Add me. My friend code is ABCD-2345: ${friendLink("ABCD2345")}"))
++        assertEquals("ABC", formatTyped("abc"))
++    }
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    @Test
++    fun reportsRealWatchingAndTheEndOnce() = runTest {
++        var moment = PlaybackMoment(playing = false, positionMs = 0, durationMs = 6_000_000)
++        val reports = mutableListOf<Boolean>()
++        var works = false
++        val job = launch { followPlayback({ moment }) { finished -> reports += finished; works } }
++
++        advanceTimeBy(600_000)
++        assertTrue(reports.isEmpty(), "Paused time isn't watching")
++
++        moment = moment.copy(playing = true)
++        advanceTimeBy(121_000)
++        assertEquals(listOf(false), reports)
++        works = true
++        advanceTimeBy(60_000)
++        assertEquals(listOf(false, false), reports, "A failed report is tried again after a minute")
++        advanceTimeBy(290_000)
++        assertEquals(2, reports.size)
++        advanceTimeBy(15_000)
++        assertEquals(3, reports.size)
++
++        moment = moment.copy(positionMs = 5_500_000)
++        advanceTimeBy(600_000)
++        assertEquals(listOf(false, false, false, true), reports)
++        assertFalse(job.isActive)
++    }
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    @Test
++    fun skippingToTheEndIsNotWatching() = runTest {
++        val reports = mutableListOf<Boolean>()
++        val job = launch { followPlayback({ PlaybackMoment(true, 5_990_000, 6_000_000) }) { reports += it; true } }
++        advanceTimeBy(100_000)
++        assertTrue(reports.isEmpty())
++        job.cancel()
++    }
++}
