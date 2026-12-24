@@ -75,10 +75,10 @@ index 1fadd04..4798104 100644
              android:exported="true"
              android:icon="@mipmap/ic_launcher_gold"
 diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
-index cb3daab..efd88d7 100644
+index cb3daab..b28d33d 100644
 --- a/composeApp/build.gradle.kts
 +++ b/composeApp/build.gradle.kts
-@@ -502,10 +502,12 @@ kotlin {
+@@ -502,19 +502,23 @@ kotlin {
                  implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
                  implementation(libs.compose.uiToolingPreview)
                  implementation(libs.androidx.appcompat)
@@ -91,10 +91,25 @@ index cb3daab..efd88d7 100644
 +                implementation("androidx.window:window:1.5.1")
                  implementation(libs.coil.gif)
                  implementation("androidx.recyclerview:recyclerview:1.4.0")
-                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
-@@ -547,6 +549,7 @@ kotlin {
+-                implementation("com.squareup.okhttp3:okhttp:4.12.0")
++                implementation(libs.okhttp)
+                 // Bounded-time matching for the user-written rules of Usenet sorting profiles.
+                 implementation("com.google.re2j:re2j:1.8")
+                 implementation("com.google.code.gson:gson:2.11.0")
+                 // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
+                 implementation(files("libs/nuvio-libass-release.aar"))
+                 implementation(libs.ktor.client.okhttp)
++                // Secure DNS (N12): DNS over HTTPS for the app's OkHttp clients.
++                implementation(libs.okhttp.dnsoverhttps)
+                 implementation(libs.sentry.android)
+                 implementation(libs.androidx.media3.exoplayer.hls)
+                 implementation(libs.androidx.media3.exoplayer.dash)
+@@ -545,8 +549,9 @@ kotlin {
+                 implementation("androidx.compose.ui:ui-test-junit4:${libs.versions.composeMultiplatform.get()}")
+                 implementation("androidx.compose.ui:ui-test-manifest:${libs.versions.composeMultiplatform.get()}")
                  implementation("androidx.work:work-testing:${libs.versions.androidx.work.get()}")
-                 implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
+-                implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
++                implementation(libs.okhttp.mockwebserver)
                  implementation("io.mockk:mockk:1.13.12")
 +                implementation("androidx.window:window-testing:1.5.1")
              }
@@ -128,6 +143,26 @@ index f390817..c42e5aa 100644
 +    *** ScrubPreviewTile(...);
 +    *** CaptionPlacementTile(...);
 +}
+diff --git a/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
+index 0098fc8..7ddb315 100644
+--- a/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
++++ b/composeApp/src/androidFull/kotlin/com/nuvio/app/features/updater/AndroidAppUpdaterPlatform.kt
+@@ -7,6 +7,7 @@ import android.net.Uri
+ import android.os.Build
+ import android.provider.Settings
+ import androidx.core.content.FileProvider
++import com.nuvio.app.foldable.AppDns
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.currentCoroutineContext
+ import kotlinx.coroutines.ensureActive
+@@ -34,6 +35,7 @@ object AndroidAppUpdaterPlatform {
+         .writeTimeout(60, TimeUnit.SECONDS)
+         .followRedirects(true)
+         .followSslRedirects(false)
++        .dns(AppDns)
+         .build()
+ 
+     private var appContext: Context? = null
 diff --git a/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt b/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt
 index 5ec5a53..3c067e0 100644
 --- a/composeApp/src/androidFullHostTest/kotlin/com/nuvio/app/features/updater/AppUpdaterControllerTest.kt
@@ -8401,6 +8436,144 @@ index 0000000..f2dd7fb
 +            .setBody(body)
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcutsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcutsTest.kt
+new file mode 100644
+index 0000000..c8b14f4
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcutsTest.kt
+@@ -0,0 +1,132 @@
++package com.nuvio.app.foldable
++
++import android.app.Application
++import android.content.Intent
++import androidx.core.content.pm.ShortcutInfoCompat
++import androidx.core.content.pm.ShortcutManagerCompat
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.settings.AppIconOption
++import com.nuvio.app.features.settings.AppIconPlatform
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++import kotlinx.coroutines.runBlocking
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class ContinueWatchingShortcutsTest {
++    private val context = RuntimeEnvironment.getApplication()
++
++    @Before
++    fun initialize() = LauncherShortcuts.initialize(context)
++
++    @After
++    fun clear() {
++        ContinueWatchingShortcuts.clear()
++        awaitShortcuts { it.isEmpty() }
++    }
++
++    @Test
++    fun `the first three titles of the row open their details`() {
++        ContinueWatchingShortcuts.update(
++            ProfileRepository.activeProfileId,
++            listOf(
++                item("tt1", "series", "Hinge of Dawn", episode = 4),
++                item("tt1", "series", "Hinge of Dawn", episode = 5),
++                item("tt2", "movie", "Paper Harbor"),
++                item("", "movie", "Local file"),
++                item("tt3", "series", "The Quiet Crease"),
++                item("tt4", "movie", "Glass Orchard"),
++            ),
++        )
++
++        val shortcuts = awaitShortcuts { it.size == ContinueWatchingShortcuts.Limit }.sortedBy { it.rank }
++        assertEquals(listOf("Hinge of Dawn", "Paper Harbor", "The Quiet Crease"), shortcuts.map { it.shortLabel.toString() })
++        val intent = shortcuts[1].intent
++        assertEquals(Intent.ACTION_VIEW, intent.action)
++        assertEquals("nuvio://meta?type=movie&id=tt2", intent.dataString)
++        assertEquals(context.packageName, intent.component?.packageName)
++    }
++
++    @Test
++    fun `a change to the row replaces the shortcuts`() {
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt1", "series", "Hinge of Dawn")))
++        awaitShortcuts { it.size == 1 }
++
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt2", "movie", "Paper Harbor")))
++
++        assertEquals(listOf("Paper Harbor"), awaitShortcuts { it.singleOrNull()?.id == "cw:movie:tt2" }.map { it.shortLabel })
++    }
++
++    @Test
++    fun `a row computed for another profile is not published`() {
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt1", "series", "Hinge of Dawn")))
++        awaitShortcuts { it.size == 1 }
++
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId + 1, listOf(item("tt2", "movie", "Paper Harbor")))
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt1", "series", "Hinge of Dawn")))
++
++        assertEquals(listOf("cw:series:tt1"), awaitShortcuts { true }.map { it.id })
++    }
++
++    @Test
++    fun `a title without a name is left out and the rest are published`() {
++        ContinueWatchingShortcuts.update(
++            ProfileRepository.activeProfileId,
++            listOf(item("tt1", "series", ""), item("tt2", "movie", "Paper Harbor")),
++        )
++
++        assertEquals(listOf("cw:movie:tt2"), awaitShortcuts { it.isNotEmpty() }.map { it.id })
++    }
++
++    @Test
++    fun `after an app icon change the shortcuts open through the new launcher activity`() {
++        AppIconPlatform.initialize(context)
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt1", "series", "Hinge of Dawn")))
++        val original = awaitShortcuts { it.size == 1 }.single().activity
++
++        try {
++            assertTrue(runBlocking { AppIconPlatform.activateIcon(AppIconOption.COPPER.platformName) })
++            val copper = AppIconPlatform.currentLauncherComponent(context)
++            assertTrue(copper != original)
++
++            val shortcut = awaitShortcuts { it.singleOrNull()?.activity == copper }.single()
++            assertEquals(copper, shortcut.activity)
++            assertEquals(copper, shortcut.intent.component)
++        } finally {
++            runBlocking { AppIconPlatform.activateIcon(AppIconOption.ORIGINAL.platformName) }
++        }
++    }
++
++    @Test
++    fun `clearing removes every shortcut`() {
++        ContinueWatchingShortcuts.update(ProfileRepository.activeProfileId, listOf(item("tt1", "series", "Hinge of Dawn")))
++        awaitShortcuts { it.size == 1 }
++
++        ContinueWatchingShortcuts.clear()
++
++        assertTrue(awaitShortcuts { it.isEmpty() }.isEmpty())
++    }
++
++    /** The published shortcuts once [done] holds, or after 5 s; the system is called off the test thread. */
++    private fun awaitShortcuts(done: (List<ShortcutInfoCompat>) -> Boolean): List<ShortcutInfoCompat> {
++        val deadline = System.nanoTime() + 5_000_000_000L
++        while (true) {
++            val shortcuts = ShortcutManagerCompat.getDynamicShortcuts(context)
++            if (done(shortcuts) || System.nanoTime() > deadline) return shortcuts
++            Thread.sleep(20)
++        }
++    }
++
++    private fun item(id: String, type: String, title: String, episode: Int? = null) = ContinueWatchingItem(
++        parentMetaId = id, parentMetaType = type, videoId = "$id:$episode", title = title, subtitle = "",
++        imageUrl = null, episodeNumber = episode, resumePositionMs = 0L, durationMs = 0L, progressFraction = 0f,
++    )
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/FirstRunAddonGuideTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/FirstRunAddonGuideTest.kt
 new file mode 100644
 index 0000000..5d9927d
@@ -12100,6 +12273,263 @@ index 0000000..93a7f2f
 +        const val Tolerance = 0.02f
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt
+new file mode 100644
+index 0000000..d1fd515
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt
+@@ -0,0 +1,251 @@
++package com.nuvio.app.foldable
++
++import android.app.Application
++import android.content.Context
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.ui.test.assertIsDisplayed
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performClick
++import com.nuvio.app.core.ui.NuvioTheme
++import okhttp3.Dns
++import okhttp3.HttpUrl.Companion.toHttpUrl
++import okhttp3.OkHttpClient
++import okhttp3.dnsoverhttps.DnsOverHttps
++import okhttp3.mockwebserver.Dispatcher
++import okhttp3.mockwebserver.MockResponse
++import okhttp3.mockwebserver.MockWebServer
++import okhttp3.mockwebserver.RecordedRequest
++import okio.Buffer
++import okio.ByteString.Companion.decodeBase64
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import java.net.InetAddress
++import java.net.ServerSocket
++import java.net.SocketTimeoutException
++import java.net.UnknownHostException
++import kotlin.time.Duration.Companion.seconds
++import kotlin.time.TestTimeSource
++import kotlin.time.TimeSource
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class SecureDnsTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    private val server = MockWebServer()
++    private val systemAsked = mutableListOf<String>()
++    private val system = Dns { hostname ->
++        systemAsked += hostname
++        listOf(InetAddress.getByAddress(hostname, byteArrayOf(10, 0, 0, 1)))
++    }
++
++    @Before
++    fun start() = server.start()
++
++    @After
++    fun stop() {
++        server.shutdown()
++        SecureDnsSettings.set(SecureDns.Off)
++    }
++
++    @Test
++    fun `off asks the system and never the resolver`() {
++        val lookup = SecureDnsLookup(choice = { SecureDns.Off }, resolverFor = { error("no resolver while off") }, system)
++
++        assertEquals("10.0.0.1", lookup.lookup("media.example.com").single().hostAddress)
++        assertEquals(listOf("media.example.com"), systemAsked)
++    }
++
++    @Test
++    fun `a chosen resolver answers over https and the system is not asked`() {
++        server.dispatcher = dnsAnswering(byteArrayOf(93, -72, -40, 34))
++        val lookup = SecureDnsLookup(choice = { SecureDns.Cloudflare }, resolverFor = { dohAt(server) }, system)
++
++        assertEquals(listOf("93.184.216.34"), lookup.lookup("media.example.com").map { it.hostAddress })
++        assertTrue(systemAsked.isEmpty())
++        assertTrue(server.requestCount > 0)
++    }
++
++    @Test
++    fun `a resolver that fails falls back to the system`() {
++        server.dispatcher = object : Dispatcher() {
++            override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(503)
++        }
++        val lookup = SecureDnsLookup(choice = { SecureDns.Quad9 }, resolverFor = { dohAt(server) }, system)
++
++        assertEquals("10.0.0.1", lookup.lookup("media.example.com").single().hostAddress)
++        assertEquals(listOf("media.example.com"), systemAsked)
++    }
++
++    @Test
++    fun `a name only the local network knows comes back unknown and goes to the system`() {
++        server.dispatcher = dnsAnswering(address = null)
++        val lookup = SecureDnsLookup(choice = { SecureDns.Google }, resolverFor = { dohAt(server) }, system)
++
++        assertEquals("10.0.0.1", lookup.lookup("jellyfin.lan").single().hostAddress)
++        assertEquals(listOf("jellyfin.lan"), systemAsked)
++        val asked = server.requestCount
++        assertTrue(asked > 0)
++
++        lookup.lookup("plex.lan")
++        assertTrue("an unknown name is an answer, so the resolver is asked again", server.requestCount > asked)
++    }
++
++    @Test
++    fun `a resolver that never answers is given up on within the timeout`() {
++        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { silent ->
++            val resolver = dnsOverHttps(dohClient(), "http://127.0.0.1:${silent.localPort}/dns-query".toHttpUrl())
++            val lookup = SecureDnsLookup(choice = { SecureDns.Cloudflare }, resolverFor = { resolver }, system)
++
++            val started = TimeSource.Monotonic.markNow()
++            assertEquals("10.0.0.1", lookup.lookup("media.example.com").single().hostAddress)
++
++            val elapsed = started.elapsedNow()
++            assertTrue("fell back after $elapsed", elapsed < DohCallTimeout + 2.seconds)
++            assertEquals(listOf("media.example.com"), systemAsked)
++        }
++    }
++
++    @Test
++    fun `after the resolver could not be reached the system answers until the back-off ends`() {
++        val time = TestTimeSource()
++        var resolverAsked = 0
++        val unreachable = Dns { hostname ->
++            resolverAsked++
++            throw UnknownHostException(hostname).apply { initCause(SocketTimeoutException("timeout")) }
++        }
++        val lookup = SecureDnsLookup(choice = { SecureDns.Cloudflare }, resolverFor = { unreachable }, system, time)
++
++        lookup.lookup("a.example.com")
++        time += DohBackOff - 1.seconds
++        lookup.lookup("b.example.com")
++        assertEquals(1, resolverAsked)
++
++        time += 1.seconds
++        lookup.lookup("c.example.com")
++        assertEquals(2, resolverAsked)
++        assertEquals(listOf("a.example.com", "b.example.com", "c.example.com"), systemAsked)
++    }
++
++    @Test
++    fun `the app's lookups follow the setting as it changes`() {
++        SecureDnsStorage.initialize(RuntimeEnvironment.getApplication())
++        val resolverAsked = mutableListOf<String>()
++        val dns = appDns(
++            resolverFor = { choice ->
++                Dns { hostname ->
++                    resolverAsked += "$choice $hostname"
++                    listOf(InetAddress.getByAddress(hostname, byteArrayOf(10, 0, 0, 2)))
++                }
++            },
++            system = system,
++        )
++
++        dns.lookup("a.example.com")
++        SecureDnsSettings.set(SecureDns.Google)
++        dns.lookup("b.example.com")
++        SecureDnsSettings.set(SecureDns.Off)
++        dns.lookup("c.example.com")
++
++        assertEquals(listOf("a.example.com", "c.example.com"), systemAsked)
++        assertEquals(listOf("Google b.example.com"), resolverAsked)
++    }
++
++    @Test
++    fun `each provider is reached at its own endpoint through fixed addresses with short timeouts`() {
++        val expected = mapOf(
++            SecureDns.Cloudflare to ("https://cloudflare-dns.com/dns-query" to "1.1.1.1"),
++            SecureDns.Google to ("https://dns.google/dns-query" to "8.8.8.8"),
++            SecureDns.Quad9 to ("https://dns.quad9.net/dns-query" to "9.9.9.9"),
++        )
++        expected.forEach { (choice, endpoint) ->
++            val resolver = DohResolvers.get(choice) as DnsOverHttps
++            assertEquals(endpoint.first, resolver.url.toString())
++            assertEquals(endpoint.second, resolver.client.dns.lookup(resolver.url.host).first().hostAddress)
++            assertEquals(DohConnectTimeout.inWholeMilliseconds, resolver.client.connectTimeoutMillis.toLong())
++            assertEquals(DohCallTimeout.inWholeMilliseconds, resolver.client.callTimeoutMillis.toLong())
++        }
++    }
++
++    @Test
++    fun `the system's own failure still reaches the caller`() {
++        val failing = Dns { throw UnknownHostException("no such host") }
++        val lookup = SecureDnsLookup(choice = { SecureDns.Cloudflare }, resolverFor = { failing }, failing)
++
++        val error = runCatching { lookup.lookup("missing.example.com") }.exceptionOrNull()
++        assertTrue(error is UnknownHostException)
++    }
++
++    @Test
++    fun `the choice is kept on the device and off clears it`() {
++        val context = RuntimeEnvironment.getApplication()
++        SecureDnsStorage.initialize(context)
++        SecureDnsSettings.set(SecureDns.Quad9)
++        assertEquals("Quad9", preferences(context).getString("secure_dns", null))
++
++        SecureDnsStorage.initialize(context)
++        assertEquals(SecureDns.Quad9, SecureDnsSettings.state.value)
++
++        SecureDnsSettings.set(SecureDns.Off)
++        assertNull(preferences(context).getString("secure_dns", null))
++    }
++
++    @Test
++    fun `settings show the choice and change it`() {
++        SecureDnsStorage.initialize(RuntimeEnvironment.getApplication())
++        compose.setContent {
++            NuvioTheme { LazyColumn { secureDnsSection(isTablet = false) } }
++        }
++
++        compose.onNodeWithText("Network").assertIsDisplayed()
++        compose.onNodeWithText("Secure DNS").performClick()
++        compose.onNodeWithText("The device's DNS, including its Private DNS setting.").assertIsDisplayed()
++        compose.onNodeWithText("Cloudflare").performClick()
++
++        assertEquals(SecureDns.Cloudflare, SecureDnsSettings.state.value)
++        compose.onNodeWithText("Secure DNS").assertIsDisplayed()
++        compose.onNodeWithText("Cloudflare").assertIsDisplayed()
++    }
++
++    private fun preferences(context: Context) = context.getSharedPreferences("nuvio_fold_network", Context.MODE_PRIVATE)
++
++    private fun dohAt(server: MockWebServer): Dns = dnsOverHttps(OkHttpClient(), server.url("/dns-query"))
++
++    /**
++     * A DNS-over-HTTPS endpoint (RFC 8484, GET) that answers A queries with [address], AAAA queries with nothing, and
++     * every query with "no such name" (NXDOMAIN) when [address] is null.
++     */
++    private fun dnsAnswering(address: ByteArray?) = object : Dispatcher() {
++        override fun dispatch(request: RecordedRequest): MockResponse {
++            val query = checkNotNull(request.requestUrl?.queryParameter("dns")?.decodeBase64()).toByteArray()
++            val type = ((query[query.size - 4].toInt() and 0xFF) shl 8) or (query[query.size - 3].toInt() and 0xFF)
++            val record = address?.takeIf { type == TYPE_A }
++            val message = Buffer()
++                .write(query, 0, 2) // the query's id
++                .writeShort(if (address == null) 0x8183 else 0x8180) // a response; NXDOMAIN or no error
++                .writeShort(1).writeShort(if (record != null) 1 else 0).writeShort(0).writeShort(0)
++                .write(query, 12, query.size - 12) // the question
++            if (record != null) {
++                message.writeShort(0xC00C) // the name, pointing at the question's
++                    .writeShort(TYPE_A).writeShort(1).writeInt(60).writeShort(record.size)
++                    .write(record)
++            }
++            return MockResponse().setHeader("Content-Type", "application/dns-message").setBody(message)
++        }
++    }
++
++    private companion object {
++        const val TYPE_A = 1
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SeekPreviewTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SeekPreviewTest.kt
 new file mode 100644
 index 0000000..9cbc3dc
@@ -15674,10 +16104,10 @@ index 0000000..534d8a0
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt
 new file mode 100644
-index 0000000..13d8374
+index 0000000..2a76f3c
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,335 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -15691,10 +16121,14 @@ index 0000000..13d8374
 +import androidx.compose.runtime.remember
 +import androidx.compose.runtime.setValue
 +import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.test.SemanticsMatcher
++import androidx.compose.ui.test.assertIsDisplayed
 +import androidx.compose.ui.test.hasContentDescription
++import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.test.onNodeWithText
 +import androidx.compose.ui.unit.dp
 +import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
-+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 +import com.nuvio.app.core.ui.NuvioContinueWatchingActionSheet
 +import com.nuvio.app.core.ui.NuvioPosterZoomActionOverlay
 +import com.nuvio.app.core.ui.PosterZoomAnchor
@@ -15706,6 +16140,8 @@ index 0000000..13d8374
 +import com.nuvio.app.foldable.AddonTimeout
 +import com.nuvio.app.foldable.AddonTimeouts
 +import com.nuvio.app.foldable.FoldProfileStorage
++import com.nuvio.app.foldable.SecureDns
++import com.nuvio.app.foldable.SecureDnsSettings
 +import com.nuvio.app.foldable.UpNextHideRepository
 +import com.nuvio.app.foldable.upNextHideActions
 +import dev.chrisbanes.haze.rememberHazeState
@@ -15733,9 +16169,11 @@ index 0000000..13d8374
 + * Inspection shots of the r021 overlays, which no [FoldScreenMatrixTest] screen opens: the Continue Watching long-press
 + * menu (zoom overlay and sheet) with "Hide this episode" and "Drop show" and the undo bar after each, Settings › Addons
 + * with a Slow and a Failing addon and its timeout choice, the App Language picker, and the P2P consent and Simkl sync
-+ * info dialogs. Each runs over the real app shell on [devices]: the Z Fold and Pixel Fold inner screens bent as a book
-+ * and as a tabletop, and the cover screen. Like the screen matrix, a shot fails only if it throws while rendering or a
-+ * named text lies across a bent hinge; layout quality is judged from the PNGs.
++ * info dialogs; and from r022, Settings › Advanced › Network with the Secure DNS row and its choice. Each runs over
++ * the real app shell on [devices]: the Z Fold and Pixel Fold inner screens bent as a book and as a tabletop, the Flip
++ * bent as a tabletop, and the cover screen. Like the screen matrix, a shot fails if it throws while rendering or a
++ * named text lies across a bent hinge, and a few shots check what they were fixed for; layout quality is judged from
++ * the PNGs.
 + */
 +@RunWith(ParameterizedRobolectricTestRunner::class)
 +@Config(sdk = [32], application = Application::class)
@@ -15755,6 +16193,7 @@ index 0000000..13d8374
 +        UpNextHideRepository.clearLocalState()
 +        AddonTimeouts.clearLocalState()
 +        AddonHealth.clearLocalState()
++        SecureDnsSettings.set(SecureDns.Off)
 +    }
 +
 +    /** Home's long-press on a next-up card (the zoom overlay), then "Hide this episode" and its undo bar. */
@@ -15765,6 +16204,7 @@ index 0000000..13d8374
 +        capture("cw-menu-zoom")
 +        assertClearOfHinge(card.subtitle, HIDE_EPISODE, DROP_SHOW)
 +        assertClearOfHinge(hasContentDescription(card.title))
++        assertPosterShown(card.title)
 +        tapText(HIDE_EPISODE)
 +        capture("cw-undo-hide")
 +        assertClearOfHinge(UNDO)
@@ -15776,6 +16216,7 @@ index 0000000..13d8374
 +        showApp(overlay = { SheetMenu(nextUpCard()) })
 +        capture("cw-menu-sheet")
 +        assertClearOfHinge(HIDE_EPISODE, DROP_SHOW)
++        assertBelowHinge(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
 +        tapText(DROP_SHOW)
 +        capture("cw-undo-drop")
 +        assertClearOfHinge(UNDO)
@@ -15809,6 +16250,24 @@ index 0000000..13d8374
 +        tapText(APP_LANGUAGE)
 +        capture("app-language")
 +        assertClearOfHinge(CHOOSE_LANGUAGE)
++        if (device.posture == Posture.Tabletop) {
++            compose.onNodeWithText(TENTH_LANGUAGE).assertIsDisplayed()
++            assertClearOfHinge(TENTH_LANGUAGE)
++        }
++    }
++
++    /** Settings › Advanced › Network: the Secure DNS row, its choice dialog, and the row after choosing Cloudflare. */
++    @Test
++    fun secureDns() = onDevice {
++        openAdvanced()
++        scrollTo(SECURE_DNS)
++        capture("settings-network")
++        tapText(SECURE_DNS)
++        capture("secure-dns-dialog")
++        // Not the title: the row behind the dialog shows it too, and the page may lie across the hinge.
++        assertClearOfHinge(DNS_OFF_DESCRIPTION, CLOUDFLARE, QUAD9, DONE)
++        tapText(CLOUDFLARE)
++        compose.onNodeWithText(CLOUDFLARE).assertIsDisplayed() // now the row's description
 +    }
 +
 +    @Test
@@ -15832,6 +16291,16 @@ index 0000000..13d8374
 +        showApp(tab = PROFILE_TAB)
 +        if (!hasText(page)) tapText(category)
 +        tapText(page)
++    }
++
++    /**
++     * Settings › Advanced. The cover lists it next to last on Settings' one long page, where scrolling only it into
++     * view leaves it under the floating tab bar and the tap lands on Library, so About, the row after it, goes first.
++     */
++    private fun FoldWindow.openAdvanced() {
++        showApp(tab = PROFILE_TAB)
++        if (hasText(ADVANCED_PAGE)) scrollTo(ABOUT_PAGE) else tapText(SYSTEM_CATEGORY)
++        tapText(ADVANCED_PAGE)
 +    }
 +
 +    /** Settings › Media › Content & Discovery › Addons, with the fixture addon installed. */
@@ -15864,6 +16333,16 @@ index 0000000..13d8374
 +        advance(DIALOG_SETTLE_MS)
 +    }
 +
++    /**
++     * The lifted poster is on screen at a usable size, not a thumbnail. It is the last image of [title]: the overlay
++     * comes after the app, whose shelves may show the same poster.
++     */
++    private fun assertPosterShown(title: String) {
++        val width = compose.onAllNodes(hasContentDescription(title)).fetchSemanticsNodes().last().boundsInWindow.width
++        val least = with(compose.density) { MIN_POSTER_WIDTH.toPx() }
++        check(width >= least) { "the lifted poster is $width px wide, under $least px, on $device" }
++    }
++
 +    private fun onDevice(block: FoldWindow.() -> Unit) = FoldWindow(compose, publisher, device).use(block)
 +
 +    companion object {
@@ -15873,6 +16352,13 @@ index 0000000..13d8374
 +        private const val APP_LANGUAGE = "App Language"
 +        private const val CHOOSE_LANGUAGE = "Choose Language"
 +        private const val MEDIA_CATEGORY = "Media"
++        private const val SYSTEM_CATEGORY = "System"
++        private const val ADVANCED_PAGE = "Advanced"
++        private const val ABOUT_PAGE = "About"
++        private const val SECURE_DNS = "Secure DNS"
++        private const val DNS_OFF_DESCRIPTION = "The device's DNS, including its Private DNS setting."
++        private const val CLOUDFLARE = "Cloudflare"
++        private const val QUAD9 = "Quad9"
 +        private const val CONTENT_PAGE = "Content & Discovery"
 +        private const val ADDONS_PAGE = "Addons"
 +        private const val FIXTURE_ADDON_ID = "org.nuviofold.fixture"
@@ -15887,6 +16373,10 @@ index 0000000..13d8374
 +        private const val CLOSE = "Close"
 +        private const val DIALOG_SETTLE_MS = 1_000L
 +
++        /** The tenth of the App Language options, in view without scrolling when they sit in two columns. */
++        private const val TENTH_LANGUAGE = "German"
++        private val MIN_POSTER_WIDTH = 100.dp
++
 +        @JvmStatic
 +        @Parameters(name = "{0}")
 +        fun devices(): List<FoldDevice> = listOf(
@@ -15895,6 +16385,7 @@ index 0000000..13d8374
 +            FoldDevice.FoldInnerTabletop,
 +            FoldDevice.PixelFoldInnerBook,
 +            FoldDevice.PixelFoldInnerTabletop,
++            FoldDevice.FlipTabletop,
 +        )
 +    }
 +}
@@ -17821,10 +18312,10 @@ index 0000000..f046d8b
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt
 new file mode 100644
-index 0000000..20c91e2
+index 0000000..ac02d95
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldWindow.kt
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,312 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.graphics.Bitmap
@@ -18032,6 +18523,15 @@ index 0000000..20c91e2
 +        }
 +    }
 +
++    /** With a bent horizontal hinge, every node matching [matcher] starts below it, in the bottom pane. */
++    fun assertBelowHinge(matcher: SemanticsMatcher) {
++        val crease = hinge?.takeIf { hingeState == State.HALF_OPENED && it.width() > it.height() } ?: return
++        compose.onAllNodes(matcher).fetchSemanticsNodes().forEach { node ->
++            val bounds = node.boundsInWindow
++            check(bounds.top >= crease.bottom) { "${matcher.description} at $bounds starts above the hinge $crease on $device" }
++        }
++    }
++
 +    /**
 +     * Taps the topmost window (an open dialog, else the activity) at a point given as fractions of the activity's
 +     * size, the way a finger lands outside a dialog's surface.
@@ -18205,6 +18705,80 @@ index 301bb92..5c22c84 100644
              }
          }
      }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/NuvioApplication.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/NuvioApplication.kt
+index a4f7f6a..35d13fd 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/NuvioApplication.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/NuvioApplication.kt
+@@ -15,6 +15,9 @@ import com.nuvio.app.core.network.NetworkErrorInterceptor
+ import com.nuvio.app.core.poster.CustomPosterFallbackInterceptor
+ import com.nuvio.app.features.servers.plex.PlexArtworkInterceptor
+ import com.nuvio.app.features.servers.silo.SiloArtworkInterceptor
++import com.nuvio.app.foldable.AppDns
++import com.nuvio.app.foldable.LauncherShortcuts
++import com.nuvio.app.foldable.SecureDnsStorage
+ import io.ktor.client.HttpClient
+ import io.ktor.client.engine.okhttp.OkHttp
+ 
+@@ -26,6 +29,12 @@ import io.ktor.client.engine.okhttp.OkHttp
+  */
+ class NuvioApplication : Application(), SingletonImageLoader.Factory {
+ 
++    override fun onCreate() {
++        super.onCreate()
++        SecureDnsStorage.initialize(this)
++        LauncherShortcuts.initialize(this)
++    }
++
+     override fun newImageLoader(context: android.content.Context): ImageLoader {
+         return ImageLoader.Builder(context)
+             .crossfade(true)
+@@ -41,6 +50,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
+                         httpClient = {
+                             HttpClient(OkHttp) {
+                                 engine {
++                                    config { dns(AppDns) }
+                                     addInterceptor(NetworkErrorInterceptor())
+                                 }
+                             }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/ApiHttpClient.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/ApiHttpClient.android.kt
+index 5af58f6..3b02e3a 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/ApiHttpClient.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/ApiHttpClient.android.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.core.network
+ 
++import com.nuvio.app.foldable.AppDns
+ import io.ktor.client.HttpClient
+ import io.ktor.client.engine.okhttp.OkHttp
+ import io.ktor.client.plugins.HttpTimeout
+@@ -17,6 +18,7 @@ internal actual fun createApiHttpClient(): HttpClient = HttpClient(OkHttp) {
+             followRedirects(false)
+             followSslRedirects(false)
+             retryOnConnectionFailure(false)
++            dns(AppDns)
+         }
+         addInterceptor(NetworkErrorInterceptor())
+     }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/IPv4FirstDns.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/IPv4FirstDns.kt
+index f2ca0e9..5f694eb 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/IPv4FirstDns.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/network/IPv4FirstDns.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.core.network
+ 
++import com.nuvio.app.foldable.AppDns
+ import okhttp3.Dns
+ import java.net.Inet4Address
+ import java.net.InetAddress
+@@ -8,7 +9,7 @@ import java.net.InetAddress
+  * Reorders DNS results to prefer IPv4 first. This helps avoid broken IPv6 routes
+  * on some emulator and network setups.
+  */
+-class IPv4FirstDns(private val delegate: Dns = Dns.SYSTEM) : Dns {
++class IPv4FirstDns(private val delegate: Dns = AppDns) : Dns {
+     override fun lookup(hostname: String): List<InetAddress> {
+         val addresses = delegate.lookup(hostname)
+         return addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt
 index da0fef7..b58fc7f 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt
@@ -18588,6 +19162,45 @@ index b3c0938..01344cf 100644
 +            ?.apply()
 +    }
  }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/downloads/AndroidDownloadTransfer.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/downloads/AndroidDownloadTransfer.kt
+index 9c2dd19..324397b 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/downloads/AndroidDownloadTransfer.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/downloads/AndroidDownloadTransfer.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.downloads
+ 
++import com.nuvio.app.foldable.AppDns
+ import java.io.File
+ import java.io.FileOutputStream
+ import java.io.IOException
+@@ -19,6 +20,7 @@ internal val downloadHttpClient = OkHttpClient.Builder()
+     .writeTimeout(60, TimeUnit.SECONDS)
+     .followRedirects(true)
+     .followSslRedirects(true)
++    .dns(AppDns)
+     .build()
+ 
+ internal class DownloadHttpException(val statusCode: Int) : IOException("Download failed: HTTP $statusCode")
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationPlatform.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationPlatform.android.kt
+index 6527857..56d7255 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationPlatform.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/notifications/EpisodeReleaseNotificationPlatform.android.kt
+@@ -24,6 +24,7 @@ import androidx.work.WorkManager
+ import com.nuvio.app.core.network.NetworkErrorInterceptor
+ import com.nuvio.app.core.storage.ProfileScopedKey
+ import com.nuvio.app.features.settings.AppIconPlatform
++import com.nuvio.app.foldable.AppDns
+ import io.ktor.client.HttpClient
+ import io.ktor.client.call.body
+ import io.ktor.client.engine.okhttp.OkHttp
+@@ -63,6 +64,7 @@ internal actual object EpisodeReleaseNotificationPlatform {
+                 socketTimeoutMillis = 15_000
+             }
+             engine {
++                config { dns(AppDns) }
+                 addInterceptor(NetworkErrorInterceptor())
+             }
+         }
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/FoldSubtitleFile.android.kt
 new file mode 100644
 index 0000000..e9eaa18
@@ -19277,6 +19890,26 @@ index 4dcb0f9..63af306 100644
                  }
                  if (!isCurrent()) return@launch
  
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/SubtitleFileCache.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/SubtitleFileCache.kt
+index e9c3d4b..2ae4f69 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/SubtitleFileCache.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/SubtitleFileCache.kt
+@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
+ import com.nuvio.app.core.diagnostics.SentryNetworkBreadcrumbInterceptor
+ import com.nuvio.app.core.network.NetworkErrorInterceptor
+ import com.nuvio.app.features.streams.redactedForLogs
++import com.nuvio.app.foldable.AppDns
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+ import okhttp3.OkHttpClient
+@@ -27,6 +28,7 @@ object SubtitleFileCache {
+         OkHttpClient.Builder()
+             .addInterceptor(NetworkErrorInterceptor())
+             .addInterceptor(SentryNetworkBreadcrumbInterceptor())
++            .dns(AppDns)
+             .build()
+     }
+ 
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/profiles/ProfileBiometricPrompt.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/profiles/ProfileBiometricPrompt.android.kt
 new file mode 100644
 index 0000000..630161b
@@ -19556,6 +20189,127 @@ index 0000000..d18aa73
 +        runCatching { keyStore().deleteEntry(profileUnlockKeyAlias(profileIndex)) }
 +    }
 +}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/settings/AppIconPlatform.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/settings/AppIconPlatform.android.kt
+index a854918..6c59f90 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/settings/AppIconPlatform.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/settings/AppIconPlatform.android.kt
+@@ -4,6 +4,7 @@ import android.content.ComponentName
+ import android.content.Context
+ import android.content.pm.PackageManager
+ import android.os.Build
++import com.nuvio.app.foldable.LauncherShortcuts
+ 
+ internal actual object AppIconPlatform {
+     actual val requiresCloseConfirmation: Boolean = true
+@@ -120,7 +121,7 @@ internal actual object AppIconPlatform {
+                     )
+                 }
+             }
+-        }.isSuccess
++        }.onSuccess { LauncherShortcuts.refresh() }.isSuccess
+     }
+ 
+     private fun component(context: Context, className: String): ComponentName =
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/AppDns.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/AppDns.kt
+new file mode 100644
+index 0000000..5274bc4
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/AppDns.kt
+@@ -0,0 +1,94 @@
++package com.nuvio.app.foldable
++
++import okhttp3.Dns
++import okhttp3.HttpUrl
++import okhttp3.HttpUrl.Companion.toHttpUrl
++import okhttp3.OkHttpClient
++import okhttp3.dnsoverhttps.DnsOverHttps
++import java.io.IOException
++import java.net.InetAddress
++import java.net.UnknownHostException
++import kotlin.time.Duration.Companion.seconds
++import kotlin.time.TimeMark
++import kotlin.time.TimeSource
++
++/** How long a lookup over HTTPS may take to connect, and in all, before the system is asked instead. */
++internal val DohConnectTimeout = 2.seconds
++internal val DohCallTimeout = 3.seconds
++
++/** How long the resolver is skipped after it could not be reached: a blocked one costs one wait, not one per host. */
++internal val DohBackOff = 60.seconds
++
++/**
++ * Looks up with the [SecureDns] resolver [choice] names, or with [system] while it is [SecureDns.Off]. A name the
++ * resolver cannot answer (it is down, blocked, or the name is only known on the local network) falls back to [system].
++ * After the resolver could not be reached, names go straight to [system] for [DohBackOff]. Nothing is logged.
++ */
++internal class SecureDnsLookup(
++    private val choice: () -> SecureDns,
++    private val resolverFor: (SecureDns) -> Dns,
++    private val system: Dns = Dns.SYSTEM,
++    private val time: TimeSource = TimeSource.Monotonic,
++) : Dns {
++    @Volatile
++    private var resolverBackAt: TimeMark? = null
++
++    override fun lookup(hostname: String): List<InetAddress> {
++        val secure = choice()
++        if (secure == SecureDns.Off || resolverBackAt?.hasPassedNow() == false) return system.lookup(hostname)
++        return try {
++            resolverFor(secure).lookup(hostname)
++        } catch (e: UnknownHostException) {
++            if (e.cause is IOException) resolverBackAt = time.markNow() + DohBackOff
++            system.lookup(hostname)
++        }
++    }
++}
++
++/** [SecureDnsLookup] following the choice in Settings › Advanced › Network. */
++internal fun appDns(resolverFor: (SecureDns) -> Dns = DohResolvers::get, system: Dns = Dns.SYSTEM): Dns =
++    SecureDnsLookup(choice = { SecureDnsSettings.state.value }, resolverFor = resolverFor, system = system)
++
++/** The DNS of the app's own OkHttp clients: the system's, or the resolver chosen in Settings › Advanced › Network. */
++internal val AppDns: Dns = appDns()
++
++/** The client resolvers use, with short timeouts so a provider that drops packets is given up on quickly. */
++internal fun dohClient(): OkHttpClient = OkHttpClient.Builder()
++    .connectTimeout(DohConnectTimeout)
++    .readTimeout(DohCallTimeout)
++    .callTimeout(DohCallTimeout)
++    .build()
++
++/** One DNS-over-HTTPS resolver per provider, made on first use. Each reaches its endpoint through fixed addresses. */
++internal object DohResolvers {
++    private val client by lazy { dohClient() }
++    private val resolvers = SecureDns.entries.filter { it != SecureDns.Off }.associateWith { lazy { build(it) } }
++
++    fun get(choice: SecureDns): Dns = resolvers.getValue(choice).value
++
++    private fun build(choice: SecureDns): Dns {
++        val (url, bootstrap) = when (choice) {
++            SecureDns.Cloudflare -> "https://cloudflare-dns.com/dns-query" to
++                listOf("1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001")
++            SecureDns.Google -> "https://dns.google/dns-query" to
++                listOf("8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844")
++            SecureDns.Quad9 -> "https://dns.quad9.net/dns-query" to
++                listOf("9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9")
++            SecureDns.Off -> error("Off has no resolver")
++        }
++        return dnsOverHttps(client, url.toHttpUrl(), bootstrap.map(InetAddress::getByName))
++    }
++}
++
++/**
++ * A resolver at [url], reached through [bootstrap] addresses when given. Every name is sent to it: a name that only
++ * the local network knows comes back unknown, so [SecureDnsLookup] asks the system. (Sorting names out first would
++ * need OkHttp's public suffix list, which is not always loaded.)
++ */
++internal fun dnsOverHttps(client: OkHttpClient, url: HttpUrl, bootstrap: List<InetAddress>? = null): Dns =
++    DnsOverHttps.Builder()
++        .client(client)
++        .url(url)
++        .bootstrapDnsHosts(bootstrap)
++        .resolvePrivateAddresses(true)
++        .build()
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FoldPostureProvider.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FoldPostureProvider.kt
 new file mode 100644
 index 0000000..4798a17
@@ -19665,6 +20419,111 @@ index 0000000..7c5cc5c
 +
 +    actual fun save(key: String, payload: String?) {
 +        preferences?.edit()?.apply { if (payload == null) remove(key) else putString(key, payload) }?.apply()
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.android.kt
+new file mode 100644
+index 0000000..5fd6452
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.android.kt
+@@ -0,0 +1,67 @@
++package com.nuvio.app.foldable
++
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import androidx.core.content.pm.ShortcutInfoCompat
++import androidx.core.content.pm.ShortcutManagerCompat
++import androidx.core.graphics.drawable.IconCompat
++import com.nuvio.app.features.settings.AppIconPlatform
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.launch
++
++/**
++ * Dynamic shortcuts through [ShortcutManagerCompat], ranked in order, each a view intent of the title's deep link for
++ * the launcher activity in use, with its icon. Calls go to the system one at a time, off the main thread.
++ */
++internal actual object LauncherShortcuts {
++    private val calls = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
++    private var context: Context? = null
++
++    /** What the system was last given successfully; only touched on [calls]. */
++    private var shown: List<TitleShortcut>? = null
++
++    fun initialize(context: Context) {
++        this.context = context.applicationContext
++    }
++
++    actual fun publish(shortcuts: List<TitleShortcut>) {
++        calls.launch { show(shortcuts) }
++    }
++
++    /** Publishes the shortcuts again for the launcher activity now in use, which an app icon change replaces. */
++    fun refresh() {
++        calls.launch {
++            val current = shown ?: return@launch
++            shown = null
++            show(current)
++        }
++    }
++
++    private fun show(shortcuts: List<TitleShortcut>) {
++        val context = context ?: return
++        if (shortcuts == shown) return
++        shown = null
++        runCatching {
++            if (shortcuts.isEmpty()) {
++                ShortcutManagerCompat.removeAllDynamicShortcuts(context)
++            } else {
++                ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts.mapIndexed { rank, it -> it.toInfo(context, rank) })
++            }
++        }.onSuccess { shown = shortcuts }
++    }
++
++    private fun TitleShortcut.toInfo(context: Context, rank: Int): ShortcutInfoCompat {
++        val launcher = AppIconPlatform.currentLauncherComponent(context)
++        return ShortcutInfoCompat.Builder(context, id)
++            .setShortLabel(label)
++            .setLongLabel(label)
++            .setRank(rank)
++            .setIcon(IconCompat.createWithResource(context, AppIconPlatform.currentLauncherIconResource(context)))
++            .setActivity(launcher)
++            .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).setComponent(launcher))
++            .build()
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.android.kt
+new file mode 100644
+index 0000000..60e2d61
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.android.kt
+@@ -0,0 +1,26 @@
++package com.nuvio.app.foldable
++
++import android.content.Context
++import android.content.SharedPreferences
++
++/** A private preferences file of its own, which the sign-out wipe leaves alone. */
++internal actual object SecureDnsStorage {
++    private const val PreferencesName = "nuvio_fold_network"
++    private const val Key = "secure_dns"
++
++    private var preferences: SharedPreferences? = null
++
++    actual val supported: Boolean = true
++
++    /** Opens the file and reads the stored choice, before the app's first request. */
++    fun initialize(context: Context) {
++        preferences = context.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
++        SecureDnsSettings.load()
++    }
++
++    actual fun load(): String? = preferences?.getString(Key, null)
++
++    actual fun save(name: String?) {
++        preferences?.edit()?.apply { if (name == null) remove(Key) else putString(Key, name) }?.apply()
 +    }
 +}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/SeekPreview.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/SeekPreview.android.kt
@@ -20656,6 +21515,23 @@ index 0000000..10ae816
 +    <string name="fold_trakt_keys_disconnecting">Disconnecting Trakt…</string>
 +    <string name="fold_trakt_keys_disconnect_message">Changing the app keys disconnects Trakt. Connect again afterwards.</string>
 +</resources>
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml
+new file mode 100644
+index 0000000..cedcf6a
+--- /dev/null
++++ b/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="fold_network_section">Network</string>
++    <string name="fold_secure_dns_title">Secure DNS</string>
++    <string name="fold_secure_dns_off">Off</string>
++    <string name="fold_secure_dns_off_description">The device's DNS, including its Private DNS setting.</string>
++    <string name="fold_secure_dns_cloudflare">Cloudflare</string>
++    <string name="fold_secure_dns_google">Google</string>
++    <string name="fold_secure_dns_quad9">Quad9</string>
++    <string name="fold_secure_dns_provider_description">Encrypted lookups for the app's web requests, not for playback in the mpv player. Local network names go to the provider first; when it can't answer, the device's DNS does.</string>
++</resources>
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_playback.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_playback.xml
 new file mode 100644
 index 0000000..32c76ae
@@ -21326,7 +22202,7 @@ index 0000000..f3d4103
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
-index 8e85d5b..55a2fd0 100644
+index 8e85d5b..bbc9f58 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
 @@ -8,6 +8,7 @@ import com.nuvio.app.features.addons.AddonRepository
@@ -21337,22 +22213,24 @@ index 8e85d5b..55a2fd0 100644
  import com.nuvio.app.features.details.MetaDetailsRepository
  import com.nuvio.app.features.details.MetaScreenSettingsRepository
  import com.nuvio.app.features.home.HomeCatalogSettingsRepository
-@@ -41,6 +42,9 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
+@@ -41,6 +42,10 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
  import com.nuvio.app.features.watchprogress.WatchProgressRepository
  import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
  import com.nuvio.app.features.watched.WatchedRepository
 +import com.nuvio.app.foldable.AddonHealth
 +import com.nuvio.app.foldable.AddonTimeouts
++import com.nuvio.app.foldable.ContinueWatchingShortcuts
 +import com.nuvio.app.foldable.UpNextHideRepository
  
  internal object LocalAccountDataCleaner {
      fun wipe() {
-@@ -74,6 +78,10 @@ internal object LocalAccountDataCleaner {
+@@ -74,6 +79,11 @@ internal object LocalAccountDataCleaner {
          CalendarRepository.clearLocalState()
          CollectionMobileSettingsRepository.clearLocalState()
          CollectionRepository.clearLocalState()
 +        FolderDetailRepository.clearLocalState()
 +        UpNextHideRepository.clearLocalState()
++        ContinueWatchingShortcuts.clear()
 +        AddonTimeouts.clearLocalState()
 +        AddonHealth.clearLocalState()
          ThemeSettingsRepository.clearLocalState()
@@ -21391,10 +22269,27 @@ index 53c0787..2a66775 100644
                          .clip(SheetShape)
                          .background(containerColor)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ContinueWatchingActionSheet.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ContinueWatchingActionSheet.kt
-index 8cf116c..0703392 100644
+index 8cf116c..6f5e3c6 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ContinueWatchingActionSheet.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ContinueWatchingActionSheet.kt
-@@ -51,6 +51,7 @@ fun NuvioContinueWatchingActionSheet(
+@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.CheckCircle
+ import androidx.compose.material.icons.filled.DeleteOutline
+@@ -31,6 +33,7 @@ import coil3.compose.AsyncImage
+ import com.nuvio.app.features.cloud.CloudLibraryContentType
+ import com.nuvio.app.features.cloud.cloudLibraryDisplayArtworkUrl
+ import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import com.nuvio.app.foldable.foldSheetBelowHinge
+ import kotlinx.coroutines.launch
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.cw_action_go_to_details
+@@ -51,6 +54,7 @@ fun NuvioContinueWatchingActionSheet(
      onStartFromBeginning: (() -> Unit)? = null,
      onPlayManually: (() -> Unit)? = null,
      onMarkWatched: (() -> Unit)? = null,
@@ -21402,7 +22297,21 @@ index 8cf116c..0703392 100644
      onRemove: () -> Unit,
  ) {
      if (item == null) return
-@@ -108,6 +109,13 @@ fun NuvioContinueWatchingActionSheet(
+@@ -72,10 +76,13 @@ fun NuvioContinueWatchingActionSheet(
+             }
+         },
+         sheetState = sheetState,
++        modifier = Modifier.foldSheetBelowHinge(),
+     ) {
+         Column(
+             modifier = Modifier
+                 .fillMaxWidth()
++                .weight(1f, fill = false)
++                .verticalScroll(rememberScrollState())
+                 .padding(bottom = nuvioSafeBottomPadding(tokens.spacing.screenHorizontal)),
+         ) {
+             ContinueWatchingSheetHeader(item = item)
+@@ -108,6 +115,13 @@ fun NuvioContinueWatchingActionSheet(
                      onClick = { dismissAfter(onMarkWatched) },
                  )
              }
@@ -21490,18 +22399,31 @@ index 6bebb79..ab8c43d 100644
  		extra
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
-index f4c8b02..140563c 100644
+index f4c8b02..361172c 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
-@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
+@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+@@ -59,6 +61,10 @@ import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.max
  import androidx.compose.ui.unit.min
  import coil3.compose.AsyncImage
++import com.nuvio.app.foldable.PosterZoomGap
++import com.nuvio.app.foldable.PosterZoomStage
 +import com.nuvio.app.foldable.foldPane
++import com.nuvio.app.foldable.foldPaneSize
  import dev.chrisbanes.haze.HazeInputScale
  import dev.chrisbanes.haze.HazeState
  import dev.chrisbanes.haze.hazeEffect
-@@ -161,6 +162,7 @@ fun NuvioPosterZoomActionOverlay(
+@@ -161,6 +167,7 @@ fun NuvioPosterZoomActionOverlay(
      val scope = rememberCoroutineScope()
      val source = remember(anchor) { anchor?.source }
      val currentOnDismissed by rememberUpdatedState(onDismissed)
@@ -21509,484 +22431,93 @@ index f4c8b02..140563c 100644
  
      // A context menu shows a snapshot of the moment it was invoked; don't let
      // repository updates mid-animation relabel or reorder the rows.
-@@ -232,26 +234,13 @@ fun NuvioPosterZoomActionOverlay(
-         close()
-     }
- 
--    BoxWithConstraints(
-+    Box(
-         modifier = modifier
-             .fillMaxSize()
--            .onGloballyPositioned { coordinates -> rootOrigin = coordinates.positionInRoot() }
-             .pointerInput(Unit) {
+@@ -240,17 +247,26 @@ fun NuvioPosterZoomActionOverlay(
                  detectTapGestures { close() }
              },
      ) {
--        val anchorAspect = anchor
--            ?.boundsInRoot
--            ?.takeIf { it.height > 0f }
--            ?.let { it.width / it.height }
--            ?: 0.675f
--        val aspect = anchorAspect.coerceIn(0.35f, 2.4f)
++        // Bent, the poster and its menu share one pane: the end pane in book posture, the top pane in tabletop.
++        val pane = foldPaneSize { rootOrigin }
+         val anchorAspect = anchor
+             ?.boundsInRoot
+             ?.takeIf { it.height > 0f }
+             ?.let { it.width / it.height }
+             ?: 0.675f
+         val aspect = anchorAspect.coerceIn(0.35f, 2.4f)
 -        val maxPosterWidth = if (aspect >= 1f) maxWidth * 0.8f else maxWidth * 0.6f
 -        val posterHeight = min(maxPosterWidth / aspect, maxHeight * 0.44f)
--        val posterWidth = posterHeight * aspect
++        val menuWidth = min(280.dp, pane.width - NuvioTokens.Space.s48)
++        // In tabletop the poster sits beside the menu if the pane leaves it room, else above it as when flat; a menu
++        // taller than the space left scrolls.
++        val posterBeside = tabletop && pane.width - menuWidth - PosterZoomGap >= PosterZoomMinWidthBesideMenu
++        val maxPosterWidth = when {
++            posterBeside -> pane.width - menuWidth - PosterZoomGap
++            aspect >= 1f -> pane.width * 0.8f
++            else -> pane.width * 0.6f
++        }
++        val posterHeight = min(maxPosterWidth / aspect, if (posterBeside) pane.height else pane.height * 0.44f)
+         val posterWidth = posterHeight * aspect
 -        val menuWidth = min(280.dp, maxWidth - NuvioTokens.Space.s48)
 -        val columnWidth = max(posterWidth, menuWidth)
--
++        val columnWidth = if (posterBeside) menuWidth else max(posterWidth, menuWidth)
+ 
          Box(
              modifier = Modifier
-                 .fillMaxSize()
-@@ -273,216 +262,260 @@ fun NuvioPosterZoomActionOverlay(
+@@ -273,21 +289,20 @@ fun NuvioPosterZoomActionOverlay(
                  ),
          )
  
 -        Column(
-+        // Bent, the poster and its menu share one pane: the end pane in book posture, side by side in the top pane
-+        // in tabletop.
-+        BoxWithConstraints(
++        PosterZoomStage(
++            posterBeside = posterBeside,
              modifier = Modifier
--                .align(Alignment.Center)
+                 .align(Alignment.Center)
 -                .width(columnWidth),
 -            horizontalAlignment = Alignment.CenterHorizontally,
-+                .fillMaxSize()
-+                .foldPane()
-+                .onGloballyPositioned { coordinates -> rootOrigin = coordinates.positionInRoot() },
-         ) {
-+            val anchorAspect = anchor
-+                ?.boundsInRoot
-+                ?.takeIf { it.height > 0f }
-+                ?.let { it.width / it.height }
-+                ?: 0.675f
-+            val aspect = anchorAspect.coerceIn(0.35f, 2.4f)
-+            val menuWidth = min(280.dp, maxWidth - NuvioTokens.Space.s48)
-+            val maxPosterWidth = when {
-+                tabletop -> maxWidth - menuWidth - NuvioTokens.Space.s18
-+                aspect >= 1f -> maxWidth * 0.8f
-+                else -> maxWidth * 0.6f
-+            }
-+            val posterHeight = min(maxPosterWidth / aspect, if (tabletop) maxHeight else maxHeight * 0.44f)
-+            val posterWidth = posterHeight * aspect
-+            val detailsWidth = if (tabletop) menuWidth else max(posterWidth, menuWidth)
-+
-             // Invisible slot marking where the zoomed poster comes to rest.
--            Box(
--                modifier = Modifier
--                    .size(width = posterWidth, height = posterHeight)
--                    .onGloballyPositioned { coordinates -> slotBounds = coordinates.boundsInRoot() },
--            )
-+            val posterSlot = @Composable {
++                .foldPane(),
++            poster = {
++                // Invisible slot marking where the zoomed poster comes to rest.
 +                Box(
 +                    modifier = Modifier
 +                        .size(width = posterWidth, height = posterHeight)
 +                        .onGloballyPositioned { coordinates -> slotBounds = coordinates.boundsInRoot() },
 +                )
-+            }
-+            val details = @Composable {
-+                Column(
-+                    modifier = Modifier.width(detailsWidth),
-+                    horizontalAlignment = Alignment.CenterHorizontally,
-+                ) {
-+                    Column(
-+                        modifier = Modifier
-+                            .fillMaxWidth()
-+                            .graphicsLayer {
-+                                val progress = menu.value.coerceIn(0f, 1f)
-+                                alpha = progress
-+                                translationY = (1f - progress) * NuvioTokens.Space.s10.toPx()
-+                            },
-+                        horizontalAlignment = Alignment.CenterHorizontally,
-+                    ) {
-+                        Text(
-+                            text = title,
-+                            style = MaterialTheme.typography.titleMedium,
-+                            color = tokens.colors.textPrimary,
-+                            fontWeight = FontWeight.SemiBold,
-+                            textAlign = TextAlign.Center,
-+                            maxLines = 2,
-+                            overflow = TextOverflow.Ellipsis,
-+                            modifier = Modifier.padding(horizontal = NuvioTokens.Space.s12),
-+                        )
-+                        if (!subtitle.isNullOrBlank()) {
-+                            Spacer(modifier = Modifier.height(NuvioTokens.Space.s4))
-+                            Text(
-+                                text = subtitle,
-+                                style = MaterialTheme.typography.bodyMedium,
-+                                color = tokens.colors.textMuted,
-+                                textAlign = TextAlign.Center,
-+                                maxLines = 1,
-+                                overflow = TextOverflow.Ellipsis,
-+                                modifier = Modifier.padding(horizontal = NuvioTokens.Space.s12),
-+                            )
-+                        }
-+                    }
- 
--            Spacer(modifier = Modifier.height(NuvioTokens.Space.s18))
-+                    Spacer(modifier = Modifier.height(NuvioTokens.Space.s14))
- 
--            Column(
++            },
+         ) {
+-            // Invisible slot marking where the zoomed poster comes to rest.
+-            Box(
 -                modifier = Modifier
--                    .width(columnWidth)
--                    .graphicsLayer {
--                        val progress = menu.value.coerceIn(0f, 1f)
--                        alpha = progress
--                        translationY = (1f - progress) * NuvioTokens.Space.s10.toPx()
--                    },
--                horizontalAlignment = Alignment.CenterHorizontally,
--            ) {
--                Text(
--                    text = title,
--                    style = MaterialTheme.typography.titleMedium,
--                    color = tokens.colors.textPrimary,
--                    fontWeight = FontWeight.SemiBold,
--                    textAlign = TextAlign.Center,
--                    maxLines = 2,
--                    overflow = TextOverflow.Ellipsis,
--                    modifier = Modifier.padding(horizontal = NuvioTokens.Space.s12),
--                )
--                if (!subtitle.isNullOrBlank()) {
--                    Spacer(modifier = Modifier.height(NuvioTokens.Space.s4))
--                    Text(
--                        text = subtitle,
--                        style = MaterialTheme.typography.bodyMedium,
--                        color = tokens.colors.textMuted,
--                        textAlign = TextAlign.Center,
--                        maxLines = 1,
--                        overflow = TextOverflow.Ellipsis,
--                        modifier = Modifier.padding(horizontal = NuvioTokens.Space.s12),
--                    )
-+                    Column(
-+                        modifier = Modifier
-+                            .width(menuWidth)
-+                            .graphicsLayer {
-+                                val progress = menu.value
-+                                val clamped = progress.coerceIn(0f, 1f)
-+                                alpha = clamped
-+                                val scale = 0.62f + 0.38f * progress
-+                                scaleX = scale
-+                                scaleY = scale
-+                                transformOrigin = TransformOrigin(0.5f, 0f)
-+                            }
-+                            .graphicsLayer {
-+                                shape = RoundedCornerShape(NuvioTokens.Space.s20.toPx())
-+                                clip = true
-+                            }
-+                            .background(tokens.colors.surfaceElevated),
-+                    ) {
-+                        frozenActions.forEachIndexed { index, action ->
-+                            if (index > 0) {
-+                                Box(
-+                                    modifier = Modifier
-+                                        .fillMaxWidth()
-+                                        .height(NuvioTokens.Space.hairline)
-+                                        .background(tokens.colors.textPrimary.copy(alpha = 0.08f)),
-+                                )
-+                            }
-+                            PosterZoomMenuRow(
-+                                action = action,
-+                                enabled = phase == PosterZoomPhase.Open,
-+                                onSelected = { select(action) },
-+                                modifier = Modifier.graphicsLayer {
-+                                    val stagger = index * 0.07f
-+                                    val progress = ((menu.value.coerceIn(0f, 1f) - stagger) / (1f - stagger))
-+                                        .coerceIn(0f, 1f)
-+                                    alpha = progress
-+                                    translationY = (1f - progress) * NuvioTokens.Space.s8.toPx()
-+                                },
-+                            )
-+                        }
-+                    }
-                 }
-             }
- 
--            Spacer(modifier = Modifier.height(NuvioTokens.Space.s14))
-+            if (tabletop) {
-+                Row(
-+                    modifier = Modifier.align(Alignment.Center),
-+                    horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s18),
-+                    verticalAlignment = Alignment.CenterVertically,
-+                ) {
-+                    posterSlot()
-+                    details()
-+                }
-+            } else {
-+                Column(
-+                    modifier = Modifier.align(Alignment.Center),
-+                    horizontalAlignment = Alignment.CenterHorizontally,
-+                ) {
-+                    posterSlot()
-+                    Spacer(modifier = Modifier.height(NuvioTokens.Space.s18))
-+                    details()
-+                }
-+            }
- 
--            Column(
-+            // The travelling poster itself, drawn above the slot column.
-+            Box(
-                 modifier = Modifier
--                    .width(menuWidth)
-+                    .align(AbsoluteAlignment.TopLeft)
-+                    .size(width = posterWidth, height = posterHeight)
-                     .graphicsLayer {
--                        val progress = menu.value
-+                        val slot = slotBounds
-+                        if (slot == null || slot.width <= 0f) {
-+                            alpha = 0f
-+                            return@graphicsLayer
-+                        }
-+                        val progress = zoom.value
-                         val clamped = progress.coerceIn(0f, 1f)
--                        alpha = clamped
--                        val scale = 0.62f + 0.38f * progress
-+                        val start = returnBounds ?: posterStartBounds(anchor = anchor, slot = slot)
-+                        val scale = lerp(start.width / slot.width, 1f, progress)
-                         scaleX = scale
--                        scaleY = scale
--                        transformOrigin = TransformOrigin(0.5f, 0f)
--                    }
--                    .graphicsLayer {
--                        shape = RoundedCornerShape(NuvioTokens.Space.s20.toPx())
--                        clip = true
--                    }
--                    .background(tokens.colors.surfaceElevated),
-+                        scaleY = lerp(start.height / slot.height, 1f, progress)
-+                        transformOrigin = TransformOrigin(0f, 0f)
-+                        translationX = lerp(start.left, slot.left, progress) - rootOrigin.x
-+                        translationY = lerp(start.top, slot.top, progress) - rootOrigin.y
-+                        alpha = when {
-+                            lifted -> 1f
-+                            !showFallback -> 0f
-+                            anchor == null -> clamped
-+                            else -> (clamped / 0.08f).coerceIn(0f, 1f)
-+                        }
-+                        shape = RoundedCornerShape(
-+                            if (lifted && anchor != null) {
-+                                anchor.cornerRadius.toPx() * slot.width / anchor.boundsInRoot.width
-+                            } else {
-+                                posterCornerRadiusPx(anchor, clamped, scale)
-+                            },
-+                        )
-+                        clip = false
-+                        shadowElevation = NuvioTokens.Space.s24.toPx() * clamped * shadowFade.value
-+                    },
-             ) {
--                frozenActions.forEachIndexed { index, action ->
--                    if (index > 0) {
-+                DisintegratingContainer(
-+                    disintegrating = phase == PosterZoomPhase.Disintegrating,
-+                    onDisintegrationStarted = {
-+                        destructiveAction?.onSelected?.invoke()
-+                        destructiveAction = null
-+                    },
-+                    onDisintegrated = {
-+                        scope.launch {
-+                            scrim.animateTo(0f, tween(durationMillis = 300, easing = NuvioTokens.Motion.standard))
-+                            currentOnDismissed()
-+                        }
-+                    },
-+                    modifier = Modifier.fillMaxSize(),
-+                ) {
-+                    if (!showFallback && source != null) {
-                         Box(
-                             modifier = Modifier
--                                .fillMaxWidth()
--                                .height(NuvioTokens.Space.hairline)
--                                .background(tokens.colors.textPrimary.copy(alpha = 0.08f)),
-+                                .fillMaxSize()
-+                                .drawBehind { drawLiftedPoster(source) },
-                         )
--                    }
--                    PosterZoomMenuRow(
--                        action = action,
--                        enabled = phase == PosterZoomPhase.Open,
--                        onSelected = { select(action) },
--                        modifier = Modifier.graphicsLayer {
--                            val stagger = index * 0.07f
--                            val progress = ((menu.value.coerceIn(0f, 1f) - stagger) / (1f - stagger))
--                                .coerceIn(0f, 1f)
--                            alpha = progress
--                            translationY = (1f - progress) * NuvioTokens.Space.s8.toPx()
--                        },
--                    )
--                }
--            }
--        }
+-                    .size(width = posterWidth, height = posterHeight)
+-                    .onGloballyPositioned { coordinates -> slotBounds = coordinates.boundsInRoot() },
+-            )
 -
--        // The travelling poster itself, drawn above the slot column.
--        Box(
--            modifier = Modifier
--                .align(AbsoluteAlignment.TopLeft)
--                .size(width = posterWidth, height = posterHeight)
--                .graphicsLayer {
--                    val slot = slotBounds
--                    if (slot == null || slot.width <= 0f) {
--                        alpha = 0f
--                        return@graphicsLayer
--                    }
--                    val progress = zoom.value
--                    val clamped = progress.coerceIn(0f, 1f)
--                    val start = returnBounds ?: posterStartBounds(anchor = anchor, slot = slot)
--                    val scale = lerp(start.width / slot.width, 1f, progress)
--                    scaleX = scale
--                    scaleY = lerp(start.height / slot.height, 1f, progress)
--                    transformOrigin = TransformOrigin(0f, 0f)
--                    translationX = lerp(start.left, slot.left, progress) - rootOrigin.x
--                    translationY = lerp(start.top, slot.top, progress) - rootOrigin.y
--                    alpha = when {
--                        lifted -> 1f
--                        !showFallback -> 0f
--                        anchor == null -> clamped
--                        else -> (clamped / 0.08f).coerceIn(0f, 1f)
--                    }
--                    shape = RoundedCornerShape(
--                        if (lifted && anchor != null) {
--                            anchor.cornerRadius.toPx() * slot.width / anchor.boundsInRoot.width
--                        } else {
--                            posterCornerRadiusPx(anchor, clamped, scale)
--                        },
--                    )
--                    clip = false
--                    shadowElevation = NuvioTokens.Space.s24.toPx() * clamped * shadowFade.value
--                },
--        ) {
--            DisintegratingContainer(
--                disintegrating = phase == PosterZoomPhase.Disintegrating,
--                onDisintegrationStarted = {
--                    destructiveAction?.onSelected?.invoke()
--                    destructiveAction = null
--                },
--                onDisintegrated = {
--                    scope.launch {
--                        scrim.animateTo(0f, tween(durationMillis = 300, easing = NuvioTokens.Motion.standard))
--                        currentOnDismissed()
--                    }
--                },
--                modifier = Modifier.fillMaxSize(),
--            ) {
--                if (!showFallback && source != null) {
--                    Box(
--                        modifier = Modifier
--                            .fillMaxSize()
--                            .drawBehind { drawLiftedPoster(source) },
--                    )
--                } else {
--                    Box(
--                        modifier = Modifier
--                            .fillMaxSize()
--                            .graphicsLayer {
--                                val clamped = zoom.value.coerceIn(0f, 1f)
--                                val slot = slotBounds
--                                val scale = if (slot != null && slot.width > 0f) {
--                                    posterScale(anchor = anchor, slot = slot, progress = zoom.value)
--                                } else {
--                                    1f
-+                    } else {
-+                        Box(
-+                            modifier = Modifier
-+                                .fillMaxSize()
-+                                .graphicsLayer {
-+                                    val clamped = zoom.value.coerceIn(0f, 1f)
-+                                    val slot = slotBounds
-+                                    val scale = if (slot != null && slot.width > 0f) {
-+                                        posterScale(anchor = anchor, slot = slot, progress = zoom.value)
-+                                    } else {
-+                                        1f
-+                                    }
-+                                    shape = RoundedCornerShape(posterCornerRadiusPx(anchor, clamped, scale))
-+                                    clip = true
-                                 }
--                                shape = RoundedCornerShape(posterCornerRadiusPx(anchor, clamped, scale))
--                                clip = true
-+                                .background(tokens.colors.surfaceCard)
-+                                .nuvioCardDepth(
-+                                    shape = previewShape,
-+                                    surface = depthSurface,
-+                                ),
-+                            contentAlignment = Alignment.Center,
-+                        ) {
-+                            if (imageUrl != null) {
-+                                AsyncImage(
-+                                    model = imageUrl,
-+                                    contentDescription = title,
-+                                    modifier = Modifier
-+                                        .fillMaxSize()
-+                                        .then(if (blurred) Modifier.blur(NuvioTokens.Space.s18) else Modifier),
-+                                    contentScale = ContentScale.Crop,
-+                                )
-+                            } else {
-+                                Text(
-+                                    text = title,
-+                                    modifier = Modifier.padding(NuvioTokens.Space.s14),
-+                                    style = MaterialTheme.typography.titleMedium,
-+                                    color = tokens.colors.textMuted,
-+                                    textAlign = TextAlign.Center,
-+                                    maxLines = 4,
-+                                    overflow = TextOverflow.Ellipsis,
-+                                )
-                             }
--                            .background(tokens.colors.surfaceCard)
--                            .nuvioCardDepth(
--                                shape = previewShape,
--                                surface = depthSurface,
--                            ),
--                        contentAlignment = Alignment.Center,
--                    ) {
--                        if (imageUrl != null) {
--                            AsyncImage(
--                                model = imageUrl,
--                                contentDescription = title,
--                                modifier = Modifier
--                                    .fillMaxSize()
--                                    .then(if (blurred) Modifier.blur(NuvioTokens.Space.s18) else Modifier),
--                                contentScale = ContentScale.Crop,
--                            )
--                        } else {
--                            Text(
--                                text = title,
--                                modifier = Modifier.padding(NuvioTokens.Space.s14),
--                                style = MaterialTheme.typography.titleMedium,
--                                color = tokens.colors.textMuted,
--                                textAlign = TextAlign.Center,
--                                maxLines = 4,
--                                overflow = TextOverflow.Ellipsis,
-+                            NuvioPosterWatchedOverlay(
-+                                isWatched = isWatched,
-+                                isInLibrary = isInLibrary,
-+                                modifier = Modifier.graphicsLayer {
-+                                    val slot = slotBounds
-+                                    if (slot != null && slot.width > 0f) {
-+                                        val scale = posterScale(
-+                                            anchor = anchor,
-+                                            slot = slot,
-+                                            progress = zoom.value,
-+                                        ).coerceAtLeast(0.001f)
-+                                        scaleX = 1f / scale
-+                                        scaleY = 1f / scale
-+                                        transformOrigin = TransformOrigin(1f, 0f)
-+                                    }
-+                                },
-                             )
-                         }
--                        NuvioPosterWatchedOverlay(
--                            isWatched = isWatched,
--                            isInLibrary = isInLibrary,
--                            modifier = Modifier.graphicsLayer {
--                                val slot = slotBounds
--                                if (slot != null && slot.width > 0f) {
--                                    val scale = posterScale(
--                                        anchor = anchor,
--                                        slot = slot,
--                                        progress = zoom.value,
--                                    ).coerceAtLeast(0.001f)
--                                    scaleX = 1f / scale
--                                    scaleY = 1f / scale
--                                    transformOrigin = TransformOrigin(1f, 0f)
--                                }
--                            },
--                        )
+-            Spacer(modifier = Modifier.height(NuvioTokens.Space.s18))
+-
+             Column(
+                 modifier = Modifier
+                     .width(columnWidth)
+@@ -327,6 +342,7 @@ fun NuvioPosterZoomActionOverlay(
+             Column(
+                 modifier = Modifier
+                     .width(menuWidth)
++                    .weight(1f, fill = false)
+                     .graphicsLayer {
+                         val progress = menu.value
+                         val clamped = progress.coerceIn(0f, 1f)
+@@ -340,7 +356,8 @@ fun NuvioPosterZoomActionOverlay(
+                         shape = RoundedCornerShape(NuvioTokens.Space.s20.toPx())
+                         clip = true
                      }
-                 }
-             }
+-                    .background(tokens.colors.surfaceElevated),
++                    .background(tokens.colors.surfaceElevated)
++                    .verticalScroll(rememberScrollState()),
+             ) {
+                 frozenActions.forEachIndexed { index, action ->
+                     if (index > 0) {
+@@ -555,3 +572,4 @@ private fun androidx.compose.ui.unit.Density.posterCornerRadiusPx(
+ }
+ 
+ private val PosterZoomFinalCornerRadius = NuvioTokens.Space.s18
++private val PosterZoomMinWidthBesideMenu = 120.dp
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
 index 598ecf2..9963587 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ShelfComponents.kt
@@ -22850,18 +23381,22 @@ index d968a3b..d8f50c7 100644
 +    fun removeFolderSnapshot(profileId: Int)
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt
-index f5e17b4..a31590f 100644
+index f5e17b4..f386722 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailRepository.kt
-@@ -16,6 +16,7 @@ import com.nuvio.app.features.home.HomeCatalogSection
+@@ -16,8 +16,11 @@ import com.nuvio.app.features.home.HomeCatalogSection
  import com.nuvio.app.features.home.MetaPreview
  import com.nuvio.app.features.home.filterReleasedItems
  import com.nuvio.app.features.home.stableKey
 +import com.nuvio.app.features.profiles.ProfileRepository
  import com.nuvio.app.features.trakt.TraktPublicListSourceResolver
  import com.nuvio.app.features.watchprogress.CurrentDateProvider
++import kotlinx.atomicfu.locks.SynchronizedObject
++import kotlinx.atomicfu.locks.synchronized
  import kotlinx.coroutines.CoroutineScope
-@@ -28,6 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+@@ -28,6 +31,9 @@ import kotlinx.coroutines.flow.asStateFlow
  import kotlinx.coroutines.flow.update
  import kotlinx.coroutines.launch
  import kotlinx.coroutines.runBlocking
@@ -22871,7 +23406,7 @@ index f5e17b4..a31590f 100644
  import nuvio.composeapp.generated.resources.Res
  import nuvio.composeapp.generated.resources.collections_folder_addon_not_found
  import nuvio.composeapp.generated.resources.collections_folder_trakt_movie_list
-@@ -99,6 +103,10 @@ object FolderDetailRepository {
+@@ -99,6 +105,11 @@ object FolderDetailRepository {
      val uiState: StateFlow<FolderDetailUiState> = _uiState.asStateFlow()
  
      private val loadJobs = mutableMapOf<Int, Job>()
@@ -22879,10 +23414,11 @@ index f5e17b4..a31590f 100644
 +
 +    /** Each profile's last opened folder (N7), mirrored on disk by [CollectionStorage]. */
 +    private val snapshots = MutableStateFlow<Map<Int, FolderSnapshot>>(emptyMap())
++    private val snapshotSaveLock = SynchronizedObject()
      private var activeCollectionId: String? = null
      private var activeFolderId: String? = null
      private var activeShowCatalogType: Boolean? = null
-@@ -223,13 +231,16 @@ object FolderDetailRepository {
+@@ -223,13 +234,16 @@ object FolderDetailRepository {
              }
          }
  
@@ -22902,7 +23438,7 @@ index f5e17b4..a31590f 100644
              showAllTab = showAll,
          )
  
-@@ -241,6 +252,7 @@ object FolderDetailRepository {
+@@ -241,6 +255,7 @@ object FolderDetailRepository {
              if (!source.isTmdb && !source.isTrakt && resolvedCatalog == null) {
                  updateTab(tabIndex) {
                      it.copy(
@@ -22910,7 +23446,7 @@ index f5e17b4..a31590f 100644
                          isLoading = false,
                          error = runBlocking {
                              getString(Res.string.collections_folder_addon_not_found, catalogSource?.addonId.orEmpty())
-@@ -264,6 +276,7 @@ object FolderDetailRepository {
+@@ -264,6 +279,7 @@ object FolderDetailRepository {
      }
  
      fun clear() {
@@ -22918,7 +23454,7 @@ index f5e17b4..a31590f 100644
          loadJobs.values.forEach { it.cancel() }
          loadJobs.clear()
          activeCollectionId = null
-@@ -315,9 +328,11 @@ object FolderDetailRepository {
+@@ -315,9 +331,11 @@ object FolderDetailRepository {
  
          updateTab(index) { tab ->
              if (reset) {
@@ -22932,7 +23468,7 @@ index f5e17b4..a31590f 100644
                      isLoadingMore = false,
                      nextSkip = null,
                      consecutiveDuplicatePages = 0,
-@@ -385,6 +400,7 @@ object FolderDetailRepository {
+@@ -385,6 +403,7 @@ object FolderDetailRepository {
                      )
                  }
                  rebuildAllTab()
@@ -22940,7 +23476,7 @@ index f5e17b4..a31590f 100644
              }.onFailure { error ->
                  log.e(error) { "Failed to load source ${currentTab.catalogId}" }
                  updateTab(index) { tab ->
-@@ -392,7 +408,8 @@ object FolderDetailRepository {
+@@ -392,7 +411,8 @@ object FolderDetailRepository {
                          isLoading = false,
                          isLoadingMore = false,
                          nextSkip = if (reset) null else tab.nextSkip,
@@ -22950,7 +23486,7 @@ index f5e17b4..a31590f 100644
                      )
                  }
                  rebuildAllTab()
-@@ -440,6 +457,54 @@ object FolderDetailRepository {
+@@ -440,6 +460,57 @@ object FolderDetailRepository {
          _uiState.value = current.copy(tabs = updatedTabs)
      }
  
@@ -22968,10 +23504,13 @@ index f5e17b4..a31590f 100644
 +        val collectionId = activeCollectionId ?: return
 +        val snapshot = _uiState.value.toSnapshot(collectionId) ?: return
 +        val profileId = ProfileRepository.activeProfileId
-+        if (snapshots.value[profileId] == snapshot) return
-+        // Disk first: a caller on another thread that finds the snapshot in memory skips saving it.
-+        CollectionStorage.saveFolderSnapshot(snapshotJson.encodeToString(snapshot))
-+        snapshots.update { it + (profileId to snapshot) }
++        // One saver at a time, so disk and memory always end with the same snapshot.
++        synchronized(snapshotSaveLock) {
++            if (snapshots.value[profileId] == snapshot) return
++            // Disk first: a caller on another thread that finds the snapshot in memory skips saving it.
++            CollectionStorage.saveFolderSnapshot(snapshotJson.encodeToString(snapshot))
++            snapshots.update { it + (profileId to snapshot) }
++        }
 +    }
 +
 +    /** A deleted profile's last opened folder goes, in memory and on disk, so a new profile in its slot never sees it. */
@@ -23689,17 +24228,18 @@ index 14c00ed..7be4e44 100644
  private const val BackdropVerticalBias = -0.6f
  
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-index 9a55857..a8d8fab 100644
+index 9a55857..896d64f 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
  package com.nuvio.app.features.home
  
++import com.nuvio.app.foldable.ContinueWatchingShortcuts
 +import com.nuvio.app.foldable.UpNextHideRepository
  import androidx.compose.animation.Crossfade
  import androidx.compose.animation.core.tween
  import androidx.compose.foundation.MutatePriority
-@@ -32,9 +33,12 @@ import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
+@@ -32,9 +34,12 @@ import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
  import com.nuvio.app.core.ui.LocalVerticalBarPadding
  import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
  import com.nuvio.app.core.ui.ScreenActivityEffect
@@ -23712,7 +24252,7 @@ index 9a55857..a8d8fab 100644
  import com.nuvio.app.core.ui.rememberHeroStretchState
  import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
  import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
-@@ -61,6 +65,7 @@ import com.nuvio.app.features.home.components.HomeHeroReservedSpace
+@@ -61,6 +66,7 @@ import com.nuvio.app.features.home.components.HomeHeroReservedSpace
  import com.nuvio.app.features.home.components.HomeHeroSection
  import com.nuvio.app.features.home.components.HomeSkeletonHero
  import com.nuvio.app.features.home.components.HomeSkeletonRow
@@ -23720,7 +24260,7 @@ index 9a55857..a8d8fab 100644
  import com.nuvio.app.features.home.components.HomeContinueWatchingSectionBottomPadding
  import com.nuvio.app.features.home.components.ContinueWatchingLayout
  import com.nuvio.app.features.simkl.SimklSyncRepository
-@@ -138,6 +143,7 @@ fun HomeScreen(
+@@ -138,6 +144,7 @@ fun HomeScreen(
      onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
      continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
      onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
@@ -23728,7 +24268,7 @@ index 9a55857..a8d8fab 100644
      onInitialContentRendered: (() -> Unit)? = null,
  ) {
      LaunchedEffect(Unit) {
-@@ -162,11 +168,14 @@ fun HomeScreen(
+@@ -162,11 +169,14 @@ fun HomeScreen(
          HomeCatalogSettingsRepository.uiState
      }.collectAsStateWithLifecycle()
      val homeListState = rememberLazyListState()
@@ -23745,7 +24285,7 @@ index 9a55857..a8d8fab 100644
              continueWatchingListState.stopScroll(MutatePriority.PreventUserInput)
              upcomingListState.stopScroll(MutatePriority.PreventUserInput)
          }
-@@ -194,10 +203,10 @@ fun HomeScreen(
+@@ -194,10 +204,10 @@ fun HomeScreen(
      }
      var observedOfflineState by remember { mutableStateOf(false) }
  
@@ -23758,7 +24298,7 @@ index 9a55857..a8d8fab 100644
          }
      }
  
-@@ -631,12 +640,15 @@ fun HomeScreen(
+@@ -631,16 +641,25 @@ fun HomeScreen(
      val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
          rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
      }
@@ -23775,7 +24315,17 @@ index 9a55857..a8d8fab 100644
              mode = continueWatchingPreferences.sortMode,
          )
      }
-@@ -1087,238 +1099,250 @@ fun HomeScreen(
+     val hasContinueWatchingRows = continueWatchingItems.isNotEmpty() || upcomingItems.isNotEmpty()
++    LaunchedEffect(activeProfileId, continueWatchingItems, continueWatchingPreferences.isVisible) {
++        ContinueWatchingShortcuts.update(
++            activeProfileId,
++            if (continueWatchingPreferences.isVisible) continueWatchingItems else emptyList(),
++        )
++    }
+ 
+     ScreenActivityEffect(activeProfileId, continueWatchingItems.isNotEmpty(), hasUserScrolledContinueWatching) { active ->
+         if (!active) return@ScreenActivityEffect
+@@ -1087,238 +1106,250 @@ fun HomeScreen(
              }
          }
  
@@ -24056,10 +24606,10 @@ index 9a55857..a8d8fab 100644
 -                                    message = stringResource(Res.string.home_empty_no_sources_message),
 -                                )
 -                            }
-                         }
-                     }
+-                        }
+-                    }
 -                }
- 
+-
 -                homeUiState.sections.isEmpty() && homeUiState.heroItems.isEmpty() &&
 -                    (!continueWatchingPreferences.isVisible || !hasContinueWatchingRows) &&
 -                    !hasRenderableCollectionRows -> {
@@ -24096,10 +24646,10 @@ index 9a55857..a8d8fab 100644
 -                                    null
 -                                },
 -                            )
--                        }
--                    }
+                         }
+                     }
 -                }
--
+ 
 -                else -> {
 -                    homeContinueWatchingSections(
 -                        preferences = continueWatchingPreferences,
@@ -31505,18 +32055,19 @@ index 43393ed..739e6b2 100644
                          } else {
                              Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
-index 9f833d8..bfb1cd6 100644
+index 9f833d8..01fd564 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
-@@ -1,5 +1,7 @@
+@@ -1,5 +1,8 @@
  package com.nuvio.app.features.profiles
  
 +import com.nuvio.app.foldable.AddonTimeouts
++import com.nuvio.app.foldable.ContinueWatchingShortcuts
 +import com.nuvio.app.foldable.UpNextHideRepository
  import co.touchlab.kermit.Logger
  import com.nuvio.app.core.auth.AuthRepository
  import com.nuvio.app.core.auth.AuthState
-@@ -12,6 +14,7 @@ import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
+@@ -12,6 +15,7 @@ import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
  import com.nuvio.app.features.addons.AddonRepository
  import com.nuvio.app.features.collection.CollectionMobileSettingsRepository
  import com.nuvio.app.features.collection.CollectionRepository
@@ -31524,7 +32075,7 @@ index 9f833d8..bfb1cd6 100644
  import com.nuvio.app.features.downloads.DownloadsRepository
  import com.nuvio.app.features.details.MetaScreenSettingsRepository
  import com.nuvio.app.features.home.HomeCatalogSettingsRepository
-@@ -33,6 +36,7 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
+@@ -33,6 +37,7 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
  import com.nuvio.app.features.tracking.TrackingProviderRegistry
  import com.nuvio.app.features.tracking.TrackingSettingsRepository
  import com.nuvio.app.features.tmdb.TmdbSettingsRepository
@@ -31532,7 +32083,7 @@ index 9f833d8..bfb1cd6 100644
  import com.nuvio.app.features.usenet.UsenetRepository
  import com.nuvio.app.features.watched.WatchedRepository
  import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
-@@ -148,6 +152,8 @@ object ProfileRepository {
+@@ -148,6 +153,8 @@ object ProfileRepository {
              if (_state.value.activeProfile != null) {
                  activeProfileIndex = _state.value.activeProfile!!.profileIndex
              }
@@ -31541,7 +32092,15 @@ index 9f833d8..bfb1cd6 100644
              persist()
              profiles
          } catch (e: CancellationException) {
-@@ -290,6 +296,25 @@ object ProfileRepository {
+@@ -174,6 +181,7 @@ object ProfileRepository {
+     }
+ 
+     fun selectProfile(profileIndex: Int) {
++        if (profileIndex != activeProfileIndex) ContinueWatchingShortcuts.clear()
+         activeProfileIndex = profileIndex
+         CustomPosterUrlRepository.onProfileChanged()
+         val selectedProfile = _state.value.profiles.find { it.profileIndex == profileIndex }
+@@ -290,6 +298,25 @@ object ProfileRepository {
          }
      }
  
@@ -31567,7 +32126,7 @@ index 9f833d8..bfb1cd6 100644
      suspend fun updateProfile(
          profileIndex: Int,
          name: String,
-@@ -334,8 +359,13 @@ object ProfileRepository {
+@@ -334,8 +361,13 @@ object ProfileRepository {
          if (AuthRepository.state.value.isAnonymous) {
              val remaining = _state.value.profiles.filter { it.profileIndex != profileIndex }
              ProfilePinCacheStorage.removePayload(profileIndex)
@@ -31581,7 +32140,7 @@ index 9f833d8..bfb1cd6 100644
              _state.value = _state.value.copy(
                  profiles = remaining,
                  activeProfile = if (_state.value.activeProfile?.profileIndex == profileIndex) remaining.firstOrNull() else _state.value.activeProfile,
-@@ -354,6 +384,10 @@ object ProfileRepository {
+@@ -354,6 +386,10 @@ object ProfileRepository {
              SupabaseProvider.client.postgrest.rpc("sync_delete_profile_data", params)
              ServerRepository.removeProfile(profileIndex)
              UsenetRepository.removeProfile(profileIndex)
@@ -31592,7 +32151,7 @@ index 9f833d8..bfb1cd6 100644
              pullProfiles()
          } catch (e: Throwable) {
              if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
-@@ -362,7 +396,7 @@ object ProfileRepository {
+@@ -362,7 +398,7 @@ object ProfileRepository {
      }
  
      suspend fun verifyPin(profileIndex: Int, pin: String): PinVerifyResult {
@@ -31601,7 +32160,7 @@ index 9f833d8..bfb1cd6 100644
              return verifyPinLocally(profileIndex, pin)
          }
  
-@@ -388,6 +422,9 @@ object ProfileRepository {
+@@ -388,6 +424,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_set_requires_internet))
          }
@@ -31611,7 +32170,7 @@ index 9f833d8..bfb1cd6 100644
  
          return runCatching {
              val params = buildJsonObject {
-@@ -410,6 +447,9 @@ object ProfileRepository {
+@@ -410,6 +449,9 @@ object ProfileRepository {
          if (AuthRepository.state.value !is AuthState.Authenticated) {
              return PinVerifyResult(unlocked = false, message = getString(Res.string.profile_pin_clear_requires_internet))
          }
@@ -31621,7 +32180,7 @@ index 9f833d8..bfb1cd6 100644
  
          return runCatching {
              val params = buildJsonObject {
-@@ -419,6 +459,7 @@ object ProfileRepository {
+@@ -419,6 +461,7 @@ object ProfileRepository {
              SupabaseProvider.client.postgrest.rpc("clear_profile_pin", params)
              pullProfiles()
              ProfilePinCacheStorage.removePayload(profileIndex)
@@ -31629,7 +32188,7 @@ index 9f833d8..bfb1cd6 100644
              PinVerifyResult(unlocked = true)
          }.onFailure { e ->
              log.e(e) { "Failed to clear pin" }
-@@ -436,6 +477,7 @@ object ProfileRepository {
+@@ -436,6 +479,7 @@ object ProfileRepository {
              SupabaseProvider.client.postgrest.rpc("clear_profile_pin_with_account_password", params)
              pullProfiles()
              ProfilePinCacheStorage.removePayload(profileIndex)
@@ -31637,7 +32196,7 @@ index 9f833d8..bfb1cd6 100644
          }.onFailure { e ->
              log.e(e) { "Failed to clear pin with password" }
          }
-@@ -555,6 +597,46 @@ object ProfileRepository {
+@@ -555,6 +599,46 @@ object ProfileRepository {
          }
      }
  
@@ -32761,6 +33320,26 @@ index 36672b4..1fff590 100644
  @Composable
  private fun DeleteAccountCard(
      errorMessage: String?,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
+index 2a77acc..b4a095a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt
+@@ -25,6 +25,7 @@ import com.nuvio.app.features.calendar.CalendarRepository
+ import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
+ import com.nuvio.app.features.watchprogress.WatchProgressRepository
++import com.nuvio.app.foldable.secureDnsSection
+ import kotlinx.coroutines.launch
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.action_cancel
+@@ -144,6 +145,7 @@ internal fun LazyListScope.advancedSettingsContent(
+             }
+         }
+     }
++    secureDnsSection(isTablet)
+ }
+ 
+ @Composable
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppIconPicker.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppIconPicker.kt
 index 5730e69..36953d4 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppIconPicker.kt
@@ -32787,7 +33366,7 @@ index 5730e69..36953d4 100644
              modifier = Modifier
                  .fillMaxWidth()
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppearanceSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppearanceSettingsPage.kt
-index a156114..55b1c31 100644
+index a156114..7ba4074 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppearanceSettingsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppearanceSettingsPage.kt
 @@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
@@ -32838,7 +33417,7 @@ index a156114..55b1c31 100644
                              else "Use lightweight tabs in battery saver or after sustained stutter.",
                          checked = FoldOptions.automatic,
                          enabled = !FoldOptions.solid,
-@@ -248,16 +242,29 @@ internal fun LazyListScope.appearanceSettingsContent(
+@@ -248,16 +242,32 @@ internal fun LazyListScope.appearanceSettingsContent(
          }
  
          if (showLanguageSheet) {
@@ -32859,12 +33438,15 @@ index a156114..55b1c31 100644
 +                if (isIos && newLayoutDirection != layoutDirection) showLanguageRestartDialog = true
 +            }
 +            // Bent, the list opens as a choice dialog, which keeps to one pane; a tall sheet would cross a tabletop hinge.
-+            if (LocalFoldPosture.current?.isHalfOpened == true) {
++            // The short tabletop pane lists the languages in two columns.
++            val posture = LocalFoldPosture.current
++            if (posture?.isHalfOpened == true) {
 +                SettingsChoiceDialog(
 +                    title = stringResource(Res.string.settings_appearance_app_language_sheet_title),
 +                    options = AppLanguage.entries,
 +                    selected = selectedAppLanguage,
 +                    label = { stringResource(it.labelRes) },
++                    columns = if (posture.toFold() != null) 2 else 1,
 +                    onSelect = onLanguageSelected,
 +                    onDismiss = { showLanguageSheet = false },
 +                )
@@ -33550,10 +34132,21 @@ index 9b3d089..9712484 100644
          ) {
              engineOrder.forEach { engine ->
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
-index 3ff70b8..dc89a2a 100644
+index 3ff70b8..a5f3cde 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
-@@ -11,6 +11,11 @@ import com.nuvio.app.core.ui.DialogButtons
+@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.grid.GridCells
++import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.lazy.grid.items
++import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.lazy.rememberLazyListState
+ import com.nuvio.app.core.ui.DialogButton
+@@ -11,6 +15,11 @@ import com.nuvio.app.core.ui.DialogButtons
  import com.nuvio.app.core.ui.DialogOption
  import com.nuvio.app.core.ui.DialogSurface
  import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33565,7 +34158,7 @@ index 3ff70b8..dc89a2a 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.unit.dp
-@@ -39,7 +44,8 @@ internal fun LanguageSelectionDialog(
+@@ -39,7 +48,8 @@ internal fun LanguageSelectionDialog(
          LazyColumn(
              modifier = Modifier
                  .fillMaxWidth()
@@ -33575,15 +34168,16 @@ index 3ff70b8..dc89a2a 100644
              verticalArrangement = Arrangement.spacedBy(8.dp),
          ) {
              items(options) { option ->
-@@ -70,6 +76,7 @@ internal fun <T> SettingsChoiceDialog(
+@@ -70,6 +80,8 @@ internal fun <T> SettingsChoiceDialog(
      selected: T,
      label: @Composable (T) -> String,
      description: @Composable (T) -> String? = { null },
 +    message: String? = null,
++    columns: Int = 1,
      onSelect: (T) -> Unit,
      onDismiss: () -> Unit,
  ) {
-@@ -77,6 +84,15 @@ internal fun <T> SettingsChoiceDialog(
+@@ -77,17 +89,29 @@ internal fun <T> SettingsChoiceDialog(
          onDismissRequest = onDismiss,
          title = title,
      ) {
@@ -33598,7 +34192,25 @@ index 3ff70b8..dc89a2a 100644
 +        }
          // Long lists (up to 50 options) scroll and open with the selected option in view, so the
          // last options and the button stay reachable; short lists keep their natural height.
-         val listState = rememberLazyListState(
+-        val listState = rememberLazyListState(
+-            initialFirstVisibleItemIndex = (options.indexOf(selected) - 2).coerceAtLeast(0),
++        val listState = rememberLazyGridState(
++            initialFirstVisibleItemIndex = (options.indexOf(selected) - 2 * columns).coerceAtLeast(0),
+         )
+-        LazyColumn(
++        val gap = 8.dp
++        LazyVerticalGrid(
++            columns = GridCells.Fixed(columns),
+             state = listState,
+             modifier = Modifier
+                 .fillMaxWidth()
+                 .weight(1f, fill = false),
+-            verticalArrangement = Arrangement.spacedBy(8.dp),
++            horizontalArrangement = Arrangement.spacedBy(gap),
++            verticalArrangement = Arrangement.spacedBy(gap),
+         ) {
+             items(options) { option ->
+                 val isSelected = option == selected
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt
 index 1bbf3bc..16378ac 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt
@@ -35659,6 +36271,52 @@ index 0000000..ab6b029
 +private fun timeoutLabel(timeout: AddonTimeout): String = timeout.seconds
 +    ?.let { stringResource(Res.string.fold_addon_timeout_seconds, it) }
 +    ?: stringResource(Res.string.fold_addon_timeout_default)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcuts.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcuts.kt
+new file mode 100644
+index 0000000..7e11c56
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/ContinueWatchingShortcuts.kt
+@@ -0,0 +1,40 @@
++package com.nuvio.app.foldable
++
++import com.nuvio.app.core.deeplink.buildMetaDeepLinkUrl
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++
++/** A launcher shortcut to one title's details. */
++internal data class TitleShortcut(val id: String, val label: String, val deepLink: String)
++
++/**
++ * The launcher's shortcuts to the active profile's Continue Watching (N11): the first [Limit] titles of the row, each
++ * opening the title's details. They follow the row (none while it is hidden), and go at a profile switch and at
++ * sign-out.
++ */
++internal object ContinueWatchingShortcuts {
++    const val Limit = 3
++
++    /** Publishes [profileId]'s row, unless that profile is no longer active. Titles without a name are left out. */
++    fun update(profileId: Int, items: List<ContinueWatchingItem>) {
++        if (profileId != ProfileRepository.activeProfileId) return
++        val titles = items.filter { it.parentMetaId.isNotBlank() && it.title.isNotBlank() }.distinctBy { it.parentMetaId }
++        LauncherShortcuts.publish(
++            titles.take(Limit).map { item ->
++                TitleShortcut(
++                    id = "cw:${item.parentMetaType}:${item.parentMetaId}",
++                    label = item.title,
++                    deepLink = buildMetaDeepLinkUrl(item.parentMetaType, item.parentMetaId),
++                )
++            },
++        )
++    }
++
++    fun clear() = LauncherShortcuts.publish(emptyList())
++}
++
++/** The app's dynamic launcher shortcuts. */
++internal expect object LauncherShortcuts {
++    /** Replaces the shortcuts with [shortcuts], in order, unless they already show them; none removes them all. */
++    fun publish(shortcuts: List<TitleShortcut>)
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FirstRunAddonGuide.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FirstRunAddonGuide.kt
 new file mode 100644
 index 0000000..5a2f1d4
@@ -36702,13 +37360,15 @@ index 0000000..873fcb4
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldSheet.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldSheet.kt
 new file mode 100644
-index 0000000..94b7ac8
+index 0000000..d821376
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldSheet.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,184 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.BoxWithConstraintsScope
++import androidx.compose.foundation.layout.heightIn
 +import androidx.compose.material3.BottomSheetDefaults
 +import androidx.compose.material3.ExperimentalMaterial3Api
 +import androidx.compose.runtime.Composable
@@ -36725,10 +37385,14 @@ index 0000000..94b7ac8
 +import androidx.compose.ui.layout.layout
 +import androidx.compose.ui.layout.onPlaced
 +import androidx.compose.ui.layout.positionOnScreen
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.platform.LocalLayoutDirection
 +import androidx.compose.ui.platform.LocalWindowInfo
 +import androidx.compose.ui.unit.Constraints
 +import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.DpSize
 +import androidx.compose.ui.unit.LayoutDirection
++import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.window.DialogProperties
 +import kotlin.math.roundToInt
 +import com.nuvio.app.core.ui.FoldPosture
@@ -36781,6 +37445,17 @@ index 0000000..94b7ac8
 +    }
 +}
 +
++/**
++ * In tabletop, caps a modal sheet at the bottom pane's height, so the sheet rising from the bottom edge stops
++ * [HingeClearance] below the hinge instead of on it; its content scrolls. No-op otherwise.
++ */
++@Composable
++internal fun Modifier.foldSheetBelowHinge(): Modifier {
++    val fold = LocalFoldPosture.current?.toFold() ?: return this
++    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
++    return heightIn(max = (windowHeight - fold.bottom - HingeClearance).coerceAtLeast(0.dp))
++}
++
 +/** The properties for a dialog placed by [foldDialogPane]: bent, its window fills the screen so the pane can place it. */
 +@Composable
 +@ReadOnlyComposable
@@ -36824,15 +37499,8 @@ index 0000000..94b7ac8
 +                return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 +            }
 +            val (width, height) = constraints.maxWidth to constraints.maxHeight
-+            val clearance = HingeClearance.toPx()
 +            val hinge = posture.hinge.toRect().translate(-origin)
-+            val ltr = layoutDirection == LayoutDirection.Ltr
-+            val pane = when {
-+                posture.orientation == FoldPosture.Orientation.Horizontal ->
-+                    Rect(clearance, clearance, width - clearance, hinge.top - clearance)
-+                ltr -> Rect(hinge.right + clearance, clearance, width - clearance, height - clearance)
-+                else -> Rect(clearance, clearance, hinge.left - clearance, height - clearance)
-+            }.intersect(Rect(0f, 0f, width.toFloat(), height.toFloat()))
++            val pane = posture.paneIn(width.toFloat(), height.toFloat(), hinge, HingeClearance.toPx(), layoutDirection)
 +            val placeable = measurable.measure(
 +                Constraints(maxWidth = pane.width.toInt().coerceAtLeast(0), maxHeight = pane.height.toInt().coerceAtLeast(0)),
 +            )
@@ -36842,6 +37510,40 @@ index 0000000..94b7ac8
 +            layout(width, height) { placeable.place(x, y) }
 +        }
 +}
++
++/**
++ * The size of the pane [foldPane] centres content in, for an element as large as this scope whose position from the
++ * composition root, in pixels, is [origin] (read only while bent), so that content can be sized for the pane before it
++ * is laid out. The whole scope when flat.
++ */
++@Composable
++internal fun BoxWithConstraintsScope.foldPaneSize(origin: () -> Offset): DpSize {
++    val whole = DpSize(maxWidth, maxHeight)
++    val posture = LocalFoldPosture.current?.takeIf { it.isHalfOpened } ?: return whole
++    val density = LocalDensity.current
++    val layoutDirection = LocalLayoutDirection.current
++    return with(density) {
++        val hinge = posture.hinge.toRect().translate(-origin())
++        val pane = posture.paneIn(maxWidth.toPx(), maxHeight.toPx(), hinge, HingeClearance.toPx(), layoutDirection)
++        DpSize(pane.width.coerceAtLeast(0f).toDp(), pane.height.coerceAtLeast(0f).toDp())
++    }
++}
++
++/**
++ * The pane of a [width] × [height] element with the [hinge] in its coordinates: the top pane in tabletop, the end pane
++ * in book posture, [clearance] clear of the hinge and of the element's edges.
++ */
++private fun FoldPosture.paneIn(
++    width: Float,
++    height: Float,
++    hinge: Rect,
++    clearance: Float,
++    layoutDirection: LayoutDirection,
++): Rect = when {
++    orientation == FoldPosture.Orientation.Horizontal -> Rect(clearance, clearance, width - clearance, hinge.top - clearance)
++    layoutDirection == LayoutDirection.Ltr -> Rect(hinge.right + clearance, clearance, width - clearance, height - clearance)
++    else -> Rect(clearance, clearance, hinge.left - clearance, height - clearance)
++}.intersect(Rect(0f, 0f, width, height))
 +
 +private class PlacedBox {
 +    var bounds = Rect.Zero
@@ -37718,6 +38420,61 @@ index 0000000..b10e2e6
 +    val size = LocalWindowInfo.current.containerSize
 +    return with(LocalDensity.current) { playerWindowClass(size.width.toDp(), size.height.toDp()) }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt
+new file mode 100644
+index 0000000..111b035
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt
+@@ -0,0 +1,49 @@
++package com.nuvio.app.foldable
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.height
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import com.nuvio.app.core.ui.NuvioTokens
++
++/**
++ * The poster zoom overlay's resting [poster] and its [details] (title and menu): the poster above the details, or
++ * beside them when [posterBeside]. The details get the height that is left, so a menu weighted in them scrolls when
++ * the pane is short.
++ */
++@Composable
++internal fun PosterZoomStage(
++    posterBeside: Boolean,
++    poster: @Composable () -> Unit,
++    modifier: Modifier = Modifier,
++    details: @Composable ColumnScope.() -> Unit,
++) {
++    if (posterBeside) {
++        Row(
++            modifier = modifier,
++            horizontalArrangement = Arrangement.spacedBy(PosterZoomGap),
++            verticalAlignment = Alignment.CenterVertically,
++        ) {
++            poster()
++            Column(horizontalAlignment = Alignment.CenterHorizontally, content = details)
++        }
++    } else {
++        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
++            poster()
++            Spacer(modifier = Modifier.height(PosterZoomGap))
++            Column(
++                modifier = Modifier.weight(1f, fill = false),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                content = details,
++            )
++        }
++    }
++}
++
++/** The space between the resting poster and its details. */
++internal val PosterZoomGap = NuvioTokens.Space.s18
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/ScrollEndFade.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/ScrollEndFade.kt
 new file mode 100644
 index 0000000..c26eeb4
@@ -37837,6 +38594,123 @@ index 0000000..c26eeb4
 +@Composable
 +internal fun Modifier.fadingVerticalScroll(state: ScrollState = rememberScrollState()): Modifier =
 +    fadeScrollEnd(state, Orientation.Vertical).verticalScroll(state)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDns.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDns.kt
+new file mode 100644
+index 0000000..436c847
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDns.kt
+@@ -0,0 +1,45 @@
++package com.nuvio.app.foldable
++
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.fold_secure_dns_cloudflare
++import nuvio.composeapp.generated.resources.fold_secure_dns_google
++import nuvio.composeapp.generated.resources.fold_secure_dns_off
++import nuvio.composeapp.generated.resources.fold_secure_dns_quad9
++import org.jetbrains.compose.resources.StringResource
++
++/** Where the app's own connections look up addresses (N12): the system's DNS, or one public resolver over HTTPS. */
++internal enum class SecureDns(val label: StringResource) {
++    Off(Res.string.fold_secure_dns_off),
++    Cloudflare(Res.string.fold_secure_dns_cloudflare),
++    Google(Res.string.fold_secure_dns_google),
++    Quad9(Res.string.fold_secure_dns_quad9),
++}
++
++/** The [SecureDns] choice, one for the whole device. It is about the network, not the account, so sign-out keeps it. */
++internal object SecureDnsSettings {
++    private val choice = MutableStateFlow(SecureDns.Off)
++    val state: StateFlow<SecureDns> = choice.asStateFlow()
++
++    /** Reads the stored choice; [SecureDns.Off] until then. */
++    fun load() {
++        choice.value = SecureDns.entries.firstOrNull { it.name == SecureDnsStorage.load() } ?: SecureDns.Off
++    }
++
++    fun set(value: SecureDns) {
++        if (choice.value == value) return
++        choice.value = value
++        SecureDnsStorage.save(value.name.takeIf { value != SecureDns.Off })
++    }
++}
++
++/** The stored [SecureDns] choice on this device. */
++internal expect object SecureDnsStorage {
++    /** Whether the choice applies here: on Android, whose connections go through OkHttp. */
++    val supported: Boolean
++
++    fun load(): String?
++    fun save(name: String?) // null deletes
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt
+new file mode 100644
+index 0000000..3204f5d
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt
+@@ -0,0 +1,60 @@
++package com.nuvio.app.foldable
++
++import androidx.compose.foundation.lazy.LazyListScope
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.features.settings.SettingsChoiceDialog
++import com.nuvio.app.features.settings.SettingsGroup
++import com.nuvio.app.features.settings.SettingsNavigationRow
++import com.nuvio.app.features.settings.SettingsSection
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.fold_network_section
++import nuvio.composeapp.generated.resources.fold_secure_dns_off_description
++import nuvio.composeapp.generated.resources.fold_secure_dns_provider_description
++import nuvio.composeapp.generated.resources.fold_secure_dns_title
++import org.jetbrains.compose.resources.stringResource
++
++/** Settings › Advanced › Network: the [SecureDns] choice, where it applies. */
++internal fun LazyListScope.secureDnsSection(isTablet: Boolean) {
++    if (!SecureDnsStorage.supported) return
++    item {
++        val choice by SecureDnsSettings.state.collectAsStateWithLifecycle()
++        var choosing by rememberSaveable { mutableStateOf(false) }
++        val title = stringResource(Res.string.fold_secure_dns_title)
++        SettingsSection(title = stringResource(Res.string.fold_network_section), isTablet = isTablet) {
++            SettingsGroup(isTablet = isTablet) {
++                SettingsNavigationRow(
++                    title = title,
++                    description = stringResource(choice.label),
++                    isTablet = isTablet,
++                    onClick = { choosing = true },
++                )
++            }
++        }
++        if (choosing) {
++            SettingsChoiceDialog(
++                title = title,
++                options = SecureDns.entries,
++                selected = choice,
++                label = { stringResource(it.label) },
++                description = {
++                    stringResource(
++                        if (it == SecureDns.Off) {
++                            Res.string.fold_secure_dns_off_description
++                        } else {
++                            Res.string.fold_secure_dns_provider_description
++                        },
++                    )
++                },
++                onSelect = {
++                    SecureDnsSettings.set(it)
++                    choosing = false
++                },
++                onDismiss = { choosing = false },
++            )
++        }
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SeekPreview.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SeekPreview.kt
 new file mode 100644
 index 0000000..a83cc9b
@@ -39891,6 +40765,34 @@ index 0000000..5ec3e6a
 +        if (payload == null) defaults.removeObjectForKey(key) else defaults.setObject(payload, forKey = key)
 +    }
 +}
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.ios.kt
+new file mode 100644
+index 0000000..57c4ed7
+--- /dev/null
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.ios.kt
+@@ -0,0 +1,6 @@
++package com.nuvio.app.foldable
++
++/** Home Screen quick actions are not offered on iOS. */
++internal actual object LauncherShortcuts {
++    actual fun publish(shortcuts: List<TitleShortcut>) = Unit
++}
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.ios.kt
+new file mode 100644
+index 0000000..b151561
+--- /dev/null
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/SecureDnsStorage.ios.kt
+@@ -0,0 +1,10 @@
++package com.nuvio.app.foldable
++
++/** iOS connections use the system's resolver, so there is nothing to choose or store. */
++internal actual object SecureDnsStorage {
++    actual val supported: Boolean = false
++
++    actual fun load(): String? = null
++
++    actual fun save(name: String?) = Unit
++}
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/SeekPreview.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/SeekPreview.ios.kt
 new file mode 100644
 index 0000000..8bae637
@@ -39947,7 +40849,7 @@ index 0000000..d2848b6
 +
 +internal actual fun foldGlassTraceEnd() = Unit
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index f6c0d4b..82b2021 100644
+index f6c0d4b..59d7f16 100644
 --- a/gradle/libs.versions.toml
 +++ b/gradle/libs.versions.toml
 @@ -10,6 +10,7 @@ android-targetSdk = "36"
@@ -39958,7 +40860,16 @@ index f6c0d4b..82b2021 100644
  androidx-core = "1.17.0"
  androidx-core-splashscreen = "1.0.1"
  androidx-espresso = "3.7.0"
-@@ -51,6 +52,7 @@ androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", versi
+@@ -28,6 +29,8 @@ kotlinx-serialization = "1.10.0"
+ atomicfu = "0.32.1"
+ kmpalette = "4.0.0-beta02"
+ ktor = "3.4.1"
++# The OkHttp that ktor-client-okhttp resolves to; okhttp-dnsoverhttps and mockwebserver must match it.
++okhttp = "5.3.2"
+ material3 = "1.13.0"
+ androidx-media3 = "1.8.0"
+ mpv-android-lib = "0.2.2"
+@@ -51,6 +54,7 @@ androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", versi
  androidx-testExt-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-testExt" }
  androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-espresso" }
  androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
@@ -39966,3 +40877,13 @@ index f6c0d4b..82b2021 100644
  androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
  androidx-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "androidx-navigation3" }
  compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
+@@ -77,6 +81,9 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
+ kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
+ kmpalette-core = { module = "com.materialkolor.palette:core", version.ref = "kmpalette" }
+ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
++okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
++okhttp-dnsoverhttps = { module = "com.squareup.okhttp3:okhttp-dnsoverhttps", version.ref = "okhttp" }
++okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+ kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "androidx-media3" }
