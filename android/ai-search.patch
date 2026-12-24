@@ -14,15 +14,35 @@ index c195045..50a3353 100644
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
      <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
-index b28d33d..dd2b188 100644
+index b28d33d..6e97732 100644
 --- a/composeApp/build.gradle.kts
 +++ b/composeApp/build.gradle.kts
-@@ -513,6 +513,8 @@ kotlin {
+@@ -301,6 +301,11 @@ val androidDistributionSourceDir = if (androidDistribution == "full") {
+ } else {
+     "src/androidPlaystore/kotlin"
+ }
++// AI search uses Google's ML Kit GenAI, which is closed source. Builds are free of it unless asked otherwise.
++val phoneAiEnabled = providers.gradleProperty("nuvio.phoneAi").orNull?.trim()?.lowercase().let { value ->
++    require(value == null || value == "true" || value == "false") { "nuvio.phoneAi must be 'true' or 'false'." }
++    value == "true"
++}
+ val runtimeLocalProperties = Properties().apply {
+     val file = rootProject.file("local.properties")
+     if (file.exists()) {
+@@ -494,6 +499,7 @@ kotlin {
+         }
+         androidMain {
+             kotlin.srcDir(project.file(androidDistributionSourceDir))
++            kotlin.srcDir(project.file(if (phoneAiEnabled) "src/androidPhoneAi/kotlin" else "src/androidNoPhoneAi/kotlin"))
+             if (androidDistribution == "full") {
+                 kotlin.srcDir(fullCommonSourceDir)
+             }
+@@ -513,6 +519,8 @@ kotlin {
                  implementation(libs.okhttp)
                  // Bounded-time matching for the user-written rules of Usenet sorting profiles.
                  implementation("com.google.re2j:re2j:1.8")
 +                // AI search: Gemini Nano on the phone. Needs Android 8, checked in PhoneAi.android.kt.
-+                implementation("com.google.mlkit:genai-prompt:1.0.0")
++                if (phoneAiEnabled) implementation("com.google.mlkit:genai-prompt:1.0.0")
                  implementation("com.google.code.gson:gson:2.11.0")
                  // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
                  implementation(files("libs/nuvio-libass-release.aar"))
@@ -304,11 +324,21 @@ index 1be9717..d37b71a 100644
      <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
      <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+diff --git a/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+new file mode 100644
+index 0000000..72a1997
+--- /dev/null
++++ b/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+@@ -0,0 +1,4 @@
++package com.nuvio.app.features.aisearch
++
++/** This build has no AI library, so AI search isn't offered. Another [PhoneAi] can be returned here. */
++internal actual fun phoneAi(): PhoneAi? = null
+diff --git a/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
 new file mode 100644
 index 0000000..ec7a5c8
 --- /dev/null
-+++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
++++ b/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
 @@ -0,0 +1,84 @@
 +package com.nuvio.app.features.aisearch
 +
@@ -395,7 +425,7 @@ index 0000000..ec7a5c8
 +    }
 +}
 diff --git a/composeApp/src/commonMain/composeResources/values/strings.xml b/composeApp/src/commonMain/composeResources/values/strings.xml
-index 91aaed0..484cf9e 100644
+index 226b6c5..181842a 100644
 --- a/composeApp/src/commonMain/composeResources/values/strings.xml
 +++ b/composeApp/src/commonMain/composeResources/values/strings.xml
 @@ -491,6 +491,33 @@
@@ -1419,7 +1449,7 @@ index 182e630..0ace2e7 100644
          return false
      }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
-index 3fa4da6..180a3af 100644
+index 800b6e9..c1968f1 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
 @@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.LazyListScope
@@ -1683,10 +1713,18 @@ index 3fa4da6..180a3af 100644
                  )
              }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
-index 93a21bf..2524f7f 100644
+index 93a21bf..4c9105f 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
-@@ -52,6 +52,7 @@ private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobil
+@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalUriHandler
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import com.nuvio.app.features.aisearch.AiSearchRepository
+ import coil3.compose.AsyncImage
+ import com.nuvio.app.core.ui.NuvioScreen
+ import com.nuvio.app.core.ui.NuvioScreenHeader
+@@ -52,6 +53,7 @@ private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobil
  private const val MpvKitUrl = "https://github.com/mpvkit/MPVKit"
  private const val ApacheLicenseUrl = "https://www.apache.org/licenses/LICENSE-2.0"
  private const val SherpaOnnxUrl = "https://github.com/k2-fsa/sherpa-onnx"
@@ -1694,16 +1732,18 @@ index 93a21bf..2524f7f 100644
  private const val HazeLicenseUrl = "https://github.com/chrisbanes/haze/blob/1.7.2/LICENSE"
  private const val UsenetEngineUrl = "https://github.com/NuvioMedia/nuvio-usenet-engine"
  
-@@ -439,6 +440,12 @@ private fun platformLicenseItems(): List<LicenseItem> =
+@@ -438,7 +440,13 @@ private fun platformLicenseItems(): List<LicenseItem> =
+             ),
          )
      } else {
-         listOf(
+-        listOf(
++        listOfNotNull(
 +            LicenseItem(
 +                titleRes = Res.string.ai_search_license_title,
 +                bodyRes = Res.string.ai_search_license_body,
 +                licenseRes = Res.string.ai_search_license_terms,
 +                link = MlKitTermsUrl,
-+            ),
++            ).takeIf { AiSearchRepository.isOffered },
              LicenseItem(
                  titleRes = Res.string.settings_licenses_attributions_exoplayer_title,
                  bodyRes = Res.string.settings_licenses_attributions_exoplayer_body,
