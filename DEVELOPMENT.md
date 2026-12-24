@@ -119,7 +119,7 @@ The app's Beta channel includes alpha, beta and stable updates. It is the defaul
 
 ## Website
 
-`index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. To swap the build, change its link, size, checksum and notes in `index.html`, and the link in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
+`index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. The APK sits in `site/` and must stay under GitHub's 100 MB file limit. To swap it, add the new file under a new name, delete the old one, change the link, size, checksum and notes in `index.html`, and the name in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
 
 ## Experimental player components
 
