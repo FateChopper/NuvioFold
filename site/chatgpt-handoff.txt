@@ -31,23 +31,22 @@ WHERE THINGS STAND
 - Rounds 18 to 23 are open pull requests, each built on the one before: #19, #20, #21, #22, #23, #25. They add saved Moments, your own subtitle files, fingerprint unlock, scheduled night audio, hide or drop a show, add-on health, Secure DNS, launcher shortcuts and frame-rate work.
 - Round 24 is on branch fold/a8-r024: liquid glass on navigation, the mini player, the Home banner and Settings, the Nuvio Fold logo, and the boot animation.
 - Pull request #29 builds on round 24: a new glass dock for the unfolded screen, on the right or the left depending on the person's hand. It asks once and can be changed in Settings, Look, Appearance.
-- Round 25 is pull request #30, built on #29: one flow from the boot animation to profiles to Home, and posters that open into their title page. The shared motion code is in the foldable/motion folder and the dock is in foldable/dock. This is the newest code.
+- Round 25 is pull request #30, built on #29: one flow from the boot animation to profiles to Home, and posters that open into their title page. The shared motion code is in the foldable/motion folder and the dock is in foldable/dock.
+- Branch fold/a8-r026 is the newest code: the new look on every screen, back swipes that reverse each transition, folding and unfolding animations, Live TV from the person's own M3U playlists, and automatic updates.
+- These pull requests are built on fold/a8-r026 and are not merged into it yet: #34 newer Nuvio Mobile code, #35 AI search, #36 collections, #37 AI upscaling, #38 friends and shared activity.
 - Pull request #24 is a separate Rust engine experiment. The app does not use it yet.
 - Pull requests #2 to #17 are the older rounds. Their work is already in Alpha 8.
-- The website offers a test build of round 25. It has its own app id and installs beside the main app.
+- The website offers the round 27 test build, made from fold/a8-r026. It has its own app id and installs beside the main app. The app reads site/update.json to update itself; tools/site_update.py writes that file.
 Some work may be newer than this file. Check the open pull requests and recent branches before you start.
 
 BEING WORKED ON
-1. Round 26: a bolder, clear, light-bending glass look on Home, title pages, sheets, the player and Settings.
-2. The remaining touch and pop-up animations, made for 120 Hz.
-3. Player controls that follow the chosen hand. Read FoldOptions.dockSide. Right and Left are physical sides, so do not mirror them for right-to-left languages.
-Known gap: changing hands moves the page in a single frame.
+1. Joining pull requests #34 to #38 into one build.
+2. Richer backdrops, stronger glass and a speed pass.
 
 NEXT, IN ORDER
 1. Downloads: one tap for films and episodes, whole seasons, several episodes at once.
 2. Casting to a TV with Google Cast. Direct links first; torrents and unusual formats are harder.
-3. Upscaling in the mpv player, off by default. Compare ArtCNN C4F16 with Snapdragon GSR.
-4. Motion interpolation. Start with light frame blending, and measure battery and heat before anything heavier.
+3. Motion interpolation. Start with light frame blending, and measure battery and heat before anything heavier.
 
 RULES
 - Nothing may rest on the hinge in book or tabletop posture.
@@ -63,7 +62,7 @@ RULES
 TESTING
 In the prepared tree, run the host tests:
   ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full
-Round 25 ran 4,583 tests with 0 failures and 277 skipped. One Java process can run out of memory on the full set, so split it into about four parts. The screenshot tests draw each main screen as a Fold (cover, flat, book, tabletop), a Pixel Fold, a Flip and a normal phone.
+Round 25 ran 4,583 tests with 0 failures and 277 skipped. For round 27 only the changed parts had been tested when this was written; the full run was still going. One Java process can run out of memory on the full set, so split it into about four parts. The screenshot tests draw each main screen as a Fold (cover, flat, book, tabletop), a Pixel Fold, a Flip and a normal phone.
 Most testing used simulated folds. Still to check on real hardware: playback, hinge detection, 120 Hz frame pacing, glass over real artwork, fingerprint unlock and Secure DNS.
 
 START HERE
