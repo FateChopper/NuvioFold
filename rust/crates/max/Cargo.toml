@@ -1,0 +1,50 @@
+[package]
+name = "nuvio-max"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "NUVIO MAX for TV and desktop."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "nuvio_max"
+
+[[bin]]
+name = "nuvio-max"
+path = "src/main.rs"
+
+[dependencies]
+nuvio-core = { path = "../core" }
+anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
+qrcode = { version = "0.14", default-features = false }
+rand = "0.9"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "brotli", "http2", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
+tokio-util = { version = "0.7", features = ["io"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keepawake = "0.6"
+libloading = "0.8"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+glutin = { version = "0.32", default-features = false, features = ["egl"] }
+# Slint's own crate, so its version has to be exactly that of `slint`.
+i-slint-renderer-femtovg = { version = "=1.19.1", default-features = false, features = ["opengl"] }
+jni = "0.22"
+ndk = "0.9"
+raw-window-handle = "0.6"
+rustls-platform-verifier = "0.7"
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"

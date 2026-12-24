@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#0A0A18</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/start</item>
+        <item name="android:colorAccent">#46E0F5</item>
+    </style>
+</resources>

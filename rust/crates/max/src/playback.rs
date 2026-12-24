@@ -1,0 +1,1147 @@
+//! Choosing a stream and playing it.
+
+use std::time::{Duration, Instant};
+
+use nuvio_core::streams::Stream;
+use slint::platform::Key;
+#[cfg(not(target_os = "android"))]
+use slint::{ComponentHandle, GraphicsAPI, RenderingState};
+use slint::{SharedString, TimerMode};
+
+#[cfg(not(target_os = "android"))]
+use crate::Ui;
+use crate::app::{App, model, post, texts, with};
+use crate::input::{Press, follow};
+use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, intro_end};
+use crate::ranking::{self, Facts};
+use crate::sources;
+use crate::store::Progress;
+use crate::titles::{Episode, Title};
+use crate::torrents;
+use crate::{MainWindow, Screen, StreamRow, TrackRow};
+
+const HIDE_AFTER: Duration = Duration::from_secs(4);
+/// How long choosing by itself waits for slow add-ons.
+const PICK_AFTER: Duration = Duration::from_secs(7);
+const SPEEDS: &[f64] = &[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+const TOOLS: usize = 9;
+
+/// The list of streams for one video.
+pub struct Sheet {
+    pub episode: Option<Episode>,
+    start_over: bool,
+    found: Vec<(Stream, Facts)>,
+    pending: usize,
+    filter: Option<String>,
+    filters: Vec<String>,
+    /// What the list shows, as indexes into `found`.
+    shown: Vec<usize>,
+    scroll: usize,
+    /// Choose without asking: the previous episode's group of streams is preferred when there is one.
+    pick: Option<Option<String>>,
+    /// Pressed once on a torrent while torrents are off.
+    asked_torrent: bool,
+}
+
+pub struct Playing {
+    title: Title,
+    episode: Option<Episode>,
+    next: Option<Episode>,
+    group: Option<String>,
+    request: PlayRequest,
+    torrent: bool,
+    state: State,
+    chapters: Vec<Chapter>,
+    tracks: Vec<Track>,
+    opened: bool,
+    panel: Option<Panel>,
+    track_scroll: usize,
+    seek: Option<(f64, Instant)>,
+    /// The last key or pointer move, for hiding the controls.
+    active: Instant,
+    controls: bool,
+    saved: Instant,
+    status: String,
+    volume: Option<(String, Instant)>,
+    finished: bool,
+    #[cfg(not(target_os = "android"))]
+    _awake: Option<keepawake::KeepAwake>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Panel {
+    Audio,
+    Subtitles,
+    Speed,
+}
+
+/// Such as "1:02:03" or "4:05".
+pub fn clock(seconds: f64) -> String {
+    let seconds = seconds.max(0.0) as u64;
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+}
+
+/// Such as "1h 5m" or "12m".
+pub fn minutes(seconds: f64) -> String {
+    let minutes = (seconds.max(0.0) / 60.0).ceil() as u64;
+    if minutes >= 60 { format!("{}h {}m", minutes / 60, minutes % 60) } else { format!("{minutes}m") }
+}
+
+/// Picture shaders for mpv, such as an upscaler: every `.glsl` file in the app's `shaders` folder, by name.
+#[cfg(not(target_os = "android"))]
+fn shader_files(data: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files: Vec<_> = std::fs::read_dir(data.join("shaders"))
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.extension().is_some_and(|extension| extension == "glsl"))
+        .collect();
+    files.sort();
+    files
+}
+
+/// Draws the video under the controls, in the window's own OpenGL context.
+#[cfg(not(target_os = "android"))]
+pub fn connect(window: &MainWindow) {
+    let ui = window.global::<Ui>();
+    ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
+    ui.on_pointer_moved(|| with(App::show_controls));
+    let weak = window.as_weak();
+    let result = window.window().set_rendering_notifier(move |state, api| {
+        let Some(window) = weak.upgrade() else { return };
+        let size = window.window().size();
+        with(|app| {
+            let playing = app.screen == Screen::Player;
+            let Some(player) = &mut app.player else { return };
+            match (state, api) {
+                (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) if playing => {
+                    match player.attach(*get_proc_address) {
+                        Ok(()) => player.draw(size.width, size.height),
+                        Err(error) => eprintln!("{error}"),
+                    }
+                }
+                (RenderingState::RenderingTeardown, _) => player.detach(),
+                _ => {}
+            }
+        });
+    });
+    if let Err(error) = result {
+        eprintln!("Video can't be drawn: {error}");
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn connect(_window: &MainWindow) {}
+
+impl App {
+    // The stream list
+
+    /// Plays a film, or the episode to continue with.
+    pub fn play_title(&mut self, start_over: bool) {
+        let episode = self.details.as_ref().and_then(|details| self.resume_episode(details)).cloned();
+        self.open_sheet(episode, start_over);
+    }
+
+    pub fn open_sheet(&mut self, episode: Option<Episode>, start_over: bool) {
+        let pick = self.store.data.settings.auto_pick.then_some(None);
+        self.show_streams(episode, start_over, pick);
+    }
+
+    fn show_streams(&mut self, episode: Option<Episode>, start_over: bool, pick: Option<Option<String>>) {
+        self.find_streams(episode, start_over, pick);
+        (self.zone, self.row, self.col) = (11, 0, 0);
+        self.show_sheet();
+        self.show_focus();
+    }
+
+    fn find_streams(&mut self, episode: Option<Episode>, start_over: bool, pick: Option<Option<String>>) {
+        let kind = self.title.kind.clone();
+        let video = episode.as_ref().map_or_else(|| self.title.id.clone(), |episode| episode.id.clone());
+        let asked: Vec<_> = self
+            .sources
+            .iter()
+            .filter(|source| source.manifest.supports_resource("stream", &kind, &video))
+            .cloned()
+            .collect();
+        self.sheet_turn += 1;
+        let turn = self.sheet_turn;
+        self.sheet = Some(Sheet {
+            episode,
+            start_over,
+            found: Vec::new(),
+            pending: asked.len(),
+            filter: None,
+            filters: Vec::new(),
+            shown: Vec::new(),
+            scroll: 0,
+            pick: pick.clone(),
+            asked_torrent: false,
+        });
+        for source in asked {
+            let (client, kind, video) = (self.client.clone(), kind.clone(), video.clone());
+            self.spawn(async move {
+                let streams = sources::streams(&client, &source, &kind, &video).await.unwrap_or_default();
+                post(move |app| app.streams_arrived(turn, streams));
+            });
+        }
+        if pick.is_some() {
+            self.spawn(async move {
+                tokio::time::sleep(PICK_AFTER).await;
+                post(move |app| app.pick_stream(turn, true));
+            });
+            if self.sheet.as_ref().is_some_and(|sheet| sheet.pending == 0) {
+                post(move |app| app.pick_stream(turn, true));
+            }
+        }
+    }
+
+    fn streams_arrived(&mut self, turn: u64, streams: Vec<Stream>) {
+        let max_quality = self.store.data.settings.max_quality;
+        let Some(sheet) = self.sheet.as_mut().filter(|_| self.sheet_turn == turn) else { return };
+        // Keep the focus on the stream it is on while better ones arrive around it.
+        let focused = (self.zone == 11 && self.row > 0)
+            .then(|| sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()))
+            .flatten();
+        sheet.pending = sheet.pending.saturating_sub(1);
+        sheet.found.extend(streams.into_iter().filter(playable).map(|stream| {
+            let facts = Facts::read(&stream);
+            (stream, facts)
+        }));
+        ranking::sort(&mut sheet.found, max_quality);
+        let mut names: Vec<String> = Vec::new();
+        for (stream, _) in &sheet.found {
+            if !names.contains(&stream.addon_name) {
+                names.push(stream.addon_name.clone());
+            }
+        }
+        names.sort();
+        sheet.filters = names;
+        self.filter_sheet();
+        if let (Some(focused), Some(sheet)) = (focused, &self.sheet) {
+            self.row = sheet.shown.iter().position(|index| sheet.found[*index].0 == focused).unwrap_or(0);
+        }
+        self.show_sheet();
+        self.show_focus();
+        self.pick_stream(turn, false);
+    }
+
+    fn filter_sheet(&mut self) {
+        if let Some(sheet) = &mut self.sheet {
+            let wanted = |stream: &Stream| sheet.filter.as_ref().is_none_or(|name| *name == stream.addon_name);
+            sheet.shown = (0..sheet.found.len()).filter(|index| wanted(&sheet.found[*index].0)).collect();
+        }
+    }
+
+    /// Starts the best stream by itself, once every add-on answered or the wait is over.
+    fn pick_stream(&mut self, turn: u64, waited: bool) {
+        let torrents = self.store.data.settings.torrents;
+        let Some(sheet) = self.sheet.as_mut().filter(|sheet| self.sheet_turn == turn && (waited || sheet.pending == 0))
+        else {
+            return;
+        };
+        let Some(group) = sheet.pick.clone() else { return };
+        let usable = |stream: &Stream| !stream.opens_externally() && (torrents || !stream.is_unresolved_torrent());
+        let streams =
+            sheet.found.iter().filter(|(stream, facts)| usable(stream) && !facts.poor).map(|(stream, _)| stream);
+        let best = best(streams, group.as_deref());
+        sheet.pick = None;
+        match best {
+            Some(stream) => self.start(stream),
+            None if self.screen == Screen::Player => {
+                self.leave_player();
+                self.toast("No stream found for the next episode");
+            }
+            None => self.show_sheet(),
+        }
+    }
+
+    fn show_sheet(&mut self) {
+        if self.screen != Screen::Details {
+            return;
+        }
+        let Some(sheet) = &self.sheet else {
+            self.ui(|ui| ui.set_sheet_open(false));
+            return;
+        };
+        let title = match &sheet.episode {
+            Some(episode) => format!("{} · {}", episode.code(), episode.name),
+            None => self.title.name.clone(),
+        };
+        let rows = sheet.shown.iter().enumerate().map(|(place, index)| {
+            let (stream, facts) = &sheet.found[*index];
+            let lines = |text: &Option<String>| {
+                text.iter()
+                    .flat_map(|text| text.lines())
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            };
+            let mut tags: Vec<String> = facts.tags.iter().map(|tag| (*tag).to_owned()).collect();
+            if stream.is_unresolved_torrent() {
+                tags.push(
+                    facts.seeds.map_or_else(|| "Torrent".to_owned(), |seeds| format!("Torrent, {seeds} sharing")),
+                );
+            } else if facts.cached {
+                tags.push("Ready".into());
+            } else if stream.opens_externally() {
+                tags.push("Opens in your browser".into());
+            }
+            let detail = lines(&stream.description).join(" · ");
+            StreamRow {
+                quality: facts.quality().into(),
+                name: lines(&stream.name).join(" · ").into(),
+                detail: (if detail.is_empty() { stream.addon_name.clone() } else { detail }).into(),
+                tags: tags.join(" · ").into(),
+                size: facts.size().into(),
+                best: place == 0 && sheet.filter.is_none() && !facts.poor,
+            }
+        });
+        let note = if !sheet.shown.is_empty() {
+            ""
+        } else if sheet.pending > 0 {
+            "Asking your add-ons…"
+        } else if self
+            .sources
+            .iter()
+            .any(|source| source.manifest.resources.iter().any(|resource| resource.name == "stream"))
+        {
+            "Your add-ons have no streams for this."
+        } else {
+            "None of your add-ons bring streams. Add one that does in Add-ons."
+        };
+        let filters = std::iter::once("All").chain(sheet.filters.iter().map(String::as_str));
+        let at = sheet
+            .filter
+            .as_ref()
+            .and_then(|name| sheet.filters.iter().position(|known| known == name))
+            .map_or(0, |index| index + 1);
+        let (rows, filters, scroll) = (model(rows.collect()), texts(filters), sheet.scroll as i32);
+        self.ui(|ui| {
+            ui.set_sheet_title(title.into());
+            ui.set_streams(rows);
+            ui.set_sheet_filters(filters);
+            ui.set_sheet_filter(at as i32);
+            ui.set_sheet_note(note.into());
+            ui.set_stream_scroll(scroll);
+            ui.set_sheet_open(true);
+        });
+    }
+
+    pub fn close_sheet(&mut self) {
+        self.sheet_turn += 1;
+        let episode = self.sheet.take().and_then(|sheet| sheet.episode);
+        let at = episode.and_then(|episode| self.episodes.iter().position(|known| known.id == episode.id));
+        (self.zone, self.row, self.col) = match at {
+            Some(index) if self.screen == Screen::Details => (2, 0, index),
+            _ => (0, 0, 0),
+        };
+        if self.zone == 2 {
+            self.episode_scroll = follow(self.episode_scroll, self.col, self.fit(72.0, 288.0));
+            let scroll = self.episode_scroll as i32;
+            self.ui(|ui| ui.set_episode_scroll(scroll));
+        }
+        self.ui(|ui| ui.set_sheet_open(false));
+        self.show_focus();
+    }
+
+    pub fn sheet_press(&mut self, press: Press) {
+        let Some(sheet) = &mut self.sheet else { return };
+        let mut asked = false;
+        match (self.zone, press) {
+            (_, Press::Back) => return self.close_sheet(),
+            (11, Press::Up) if self.row == 0 => (self.zone, self.col) = (10, 0),
+            (11, Press::Up) => self.row -= 1,
+            (11, Press::Down) if self.row + 1 < sheet.shown.len() => self.row += 1,
+            (11, Press::Left) => return self.close_sheet(),
+            (11, Press::Ok) => {
+                let Some(stream) = sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()) else { return };
+                if stream.is_unresolved_torrent() && !self.store.data.settings.torrents {
+                    if !sheet.asked_torrent {
+                        sheet.asked_torrent = true;
+                        return self.toast(
+                            "This is a torrent, so others can see your IP address. Press again to allow torrents.",
+                        );
+                    }
+                    self.store.data.settings.torrents = true;
+                    self.store.save();
+                }
+                return self.start(stream);
+            }
+            (10, Press::Left) if self.col > 0 => self.col -= 1,
+            (10, Press::Right) if self.col < sheet.filters.len() => self.col += 1,
+            (10, Press::Down) => (self.zone, self.row) = (11, 0),
+            (10, Press::Ok) => {
+                sheet.filter = self.col.checked_sub(1).and_then(|index| sheet.filters.get(index).cloned());
+                self.filter_sheet();
+            }
+            _ => asked = sheet.asked_torrent,
+        }
+        let shown = (((self.height() - 184.0) / 90.0) as usize).max(1);
+        if let Some(sheet) = &mut self.sheet {
+            sheet.asked_torrent = asked;
+            if self.zone == 11 {
+                sheet.scroll = follow(sheet.scroll, self.row, shown);
+            }
+        }
+        self.show_sheet();
+        self.show_focus();
+    }
+
+    pub fn sheet_wheel(&mut self, by: isize) {
+        if let Some(sheet) = &mut self.sheet {
+            sheet.scroll = sheet.scroll.saturating_add_signed(by).min(sheet.shown.len().saturating_sub(4));
+            let scroll = sheet.scroll as i32;
+            self.ui(|ui| ui.set_stream_scroll(scroll));
+        }
+    }
+
+    // Starting
+
+    fn start(&mut self, stream: Stream) {
+        let outside = stream.external_open_url().filter(|_| stream.opens_externally()).map(str::to_owned);
+        let outside = outside
+            .or_else(|| stream.youtube_id_to_resolve().map(|id| format!("https://www.youtube.com/watch?v={id}")));
+        if let Some(url) = outside {
+            open_outside(&url);
+            return;
+        }
+        let (episode, start_over) =
+            self.sheet.as_ref().map(|sheet| (sheet.episode.clone(), sheet.start_over)).unwrap_or_default();
+        self.sheet_turn += 1;
+        let turn = self.sheet_turn;
+        let video = episode.as_ref().map_or(&self.title.id, |episode| &episode.id);
+        let resume = self
+            .store
+            .data
+            .progress_of(video)
+            .filter(|progress| !progress.watched && !start_over)
+            .map_or(0.0, |progress| progress.position - 4.0);
+        let next = episode.as_ref().and_then(|episode| self.details.as_ref()?.after(&episode.id)).cloned();
+        let settings = &self.store.data.settings;
+        let torrent = stream.is_unresolved_torrent();
+        let request = PlayRequest {
+            url: stream.playable_url().unwrap_or_default().to_owned(),
+            headers: stream
+                .behavior_hints
+                .proxy_headers
+                .as_ref()
+                .and_then(|headers| headers.request.as_ref())
+                .into_iter()
+                .flatten()
+                .map(|header| (header.name.clone(), header.value.clone()))
+                .collect(),
+            start: resume,
+            title: self.title.name.clone(),
+            subtitle: episode
+                .as_ref()
+                .map(|episode| format!("{} · {}", episode.code(), episode.name))
+                .unwrap_or_default(),
+            subtitles: stream.subtitles.iter().map(subtitle).collect(),
+            has_next: next.is_some(),
+            audio_language: settings.audio_language.clone(),
+            subtitle_language: settings.subtitle_language.clone(),
+            subtitle_size: settings.subtitle_size,
+        };
+        let status = if torrent { "Finding people who share this…" } else { "Opening…" };
+        self.playing = Some(Playing {
+            title: self.title.clone(),
+            next,
+            group: stream.behavior_hints.binge_group.clone(),
+            torrent,
+            state: State::default(),
+            chapters: Vec::new(),
+            tracks: Vec::new(),
+            opened: false,
+            panel: None,
+            track_scroll: 0,
+            seek: None,
+            active: Instant::now(),
+            controls: true,
+            saved: Instant::now(),
+            status: status.into(),
+            volume: None,
+            finished: false,
+            episode: episode.clone(),
+            request: request.clone(),
+            #[cfg(not(target_os = "android"))]
+            _awake: keepawake::Builder::default()
+                .display(true)
+                .reason("Playing a video")
+                .app_name("NUVIO MAX")
+                .create()
+                .ok(),
+        });
+        self.enter_player();
+
+        // Subtitles and torrents both take a moment, so they are looked up side by side.
+        let (client, sources, kind, video) = (
+            self.client.clone(),
+            self.sources.clone(),
+            self.title.kind.clone(),
+            video_id(&self.title, episode.as_ref()),
+        );
+        let torrents = self.torrents.clone();
+        let wanted = torrents::Request {
+            hash: stream.torrent_info_hash().unwrap_or_default().to_owned(),
+            file: stream.torrent_file_idx().and_then(|index| usize::try_from(index).ok()),
+            trackers: stream.torrent_trackers().into_iter().map(str::to_owned).collect(),
+            episode: episode.as_ref().map(|episode| (episode.season, episode.number)),
+        };
+        self.spawn(async move {
+            let subtitles =
+                tokio::time::timeout(Duration::from_secs(6), sources::subtitles(&client, &sources, &kind, &video));
+            let url = async {
+                if torrent {
+                    torrents.play(wanted).await
+                } else {
+                    torrents.stop().await;
+                    Ok(request.url.clone())
+                }
+            };
+            let (subtitles, url) = tokio::join!(subtitles, url);
+            post(move |app| {
+                if app.sheet_turn != turn || app.playing.is_none() {
+                    return;
+                }
+                match url {
+                    Ok(url) => {
+                        let mut request = request;
+                        request.url = url;
+                        request.subtitles.extend(subtitles.unwrap_or_default().iter().map(subtitle));
+                        app.play(request);
+                    }
+                    Err(error) => app.play_failed(&error.to_string()),
+                }
+            });
+        });
+    }
+
+    fn enter_player(&mut self) {
+        let Some(playing) = &self.playing else { return };
+        let (title, subtitle, status) =
+            (playing.request.title.clone(), playing.request.subtitle.clone(), playing.status.clone());
+        let next = playing.next.is_some();
+        self.screen = Screen::Player;
+        (self.zone, self.row, self.col) = (1, 0, 1);
+        self.ui(|ui| {
+            ui.set_player_title(title.into());
+            ui.set_player_subtitle(subtitle.into());
+            ui.set_player_status(status.into());
+            ui.set_player_has_next(next);
+            ui.set_player_controls(true);
+            ui.set_player_position(0.0);
+            ui.set_player_buffered(0.0);
+            ui.set_player_time("".into());
+            ui.set_player_left("".into());
+            ui.set_player_skip("".into());
+            ui.set_player_panel_title("".into());
+            ui.set_screen(Screen::Player);
+        });
+        self.show_focus();
+        self.ticker.start(TimerMode::Repeated, Duration::from_millis(250), || with(App::tick));
+    }
+
+    fn play(&mut self, request: PlayRequest) {
+        let scheme = request.url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
+        // Add-ons name web streams only. Other schemes would open files or devices on this machine.
+        if !["http", "https", "rtmp", "rtmps", "rtsp"].contains(&scheme.as_str()) {
+            return self.play_failed("The add-on sent an address that can't be played");
+        }
+        if self.player.is_none() {
+            let window = self.window.clone();
+            match Player::new(move || {
+                let _ = window.upgrade_in_event_loop(|window| {
+                    use slint::ComponentHandle;
+                    window.window().request_redraw();
+                });
+            }) {
+                Ok(player) => {
+                    #[cfg(not(target_os = "android"))]
+                    player.shaders(&shader_files(&self.data_folder));
+                    self.player = Some(player);
+                }
+                Err(error) => return self.play_failed(&error.to_string()),
+            }
+        }
+        if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
+            player.play(&request);
+            playing.request = request;
+        }
+    }
+
+    fn play_failed(&mut self, reason: &str) {
+        eprintln!("Playback failed: {reason}");
+        self.leave_player();
+        self.toast(&format!("This stream didn't play. {reason}"));
+    }
+
+    // While playing
+
+    fn tick(&mut self) {
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else {
+            return self.show_player();
+        };
+        if playing.request.url.is_empty() || playing.finished {
+            return self.show_player();
+        }
+        playing.state = player.state();
+        if let Some(error) = playing.state.error.clone() {
+            return self.play_failed(&error);
+        }
+        if playing.state.closed {
+            return self.leave_player();
+        }
+        if playing.state.next {
+            return self.play_next();
+        }
+        if !playing.opened && playing.state.duration > 0.0 {
+            playing.opened = true;
+            playing.chapters = player.chapters();
+            player.add_subtitles(&playing.request);
+        }
+        if playing.panel.is_some() {
+            playing.tracks = player.tracks();
+        }
+        if let Some((target, pressed)) = playing.seek
+            && pressed.elapsed() > Duration::from_millis(400)
+        {
+            player.seek(target);
+            playing.state.position = target;
+            playing.seek = None;
+        }
+        if self.store.data.settings.skip_intros
+            && let Some(end) = intro_end(&playing.chapters, playing.state.position)
+        {
+            player.seek(end);
+        }
+        let idle = playing.active.elapsed() > HIDE_AFTER;
+        if playing.controls && idle && !playing.state.paused && playing.panel.is_none() && playing.opened {
+            playing.controls = false;
+        }
+        if playing.saved.elapsed() > Duration::from_secs(15) {
+            playing.saved = Instant::now();
+            self.keep_position();
+        }
+        if self.playing.as_ref().is_some_and(|playing| playing.state.ended) {
+            return self.video_ended();
+        }
+        self.torrent_status();
+        self.show_player();
+    }
+
+    /// While a torrent hasn't enough data yet, say how many people send it.
+    fn torrent_status(&self) {
+        if self.playing.as_ref().is_some_and(|playing| playing.torrent && playing.state.waiting) {
+            let torrents = self.torrents.clone();
+            self.spawn(async move {
+                if let Some(text) = torrents.status().await {
+                    post(move |app| {
+                        if let Some(playing) = &mut app.playing {
+                            playing.status = format!("Loading from {text}");
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    fn show_player(&mut self) {
+        let Some(playing) = &self.playing else { return };
+        let state = &playing.state;
+        let position = playing.seek.map_or(state.position, |(target, _)| target);
+        let share = |at: f64| if state.duration > 0.0 { (at / state.duration).clamp(0.0, 1.0) as f32 } else { 0.0 };
+        let notice = playing
+            .volume
+            .as_ref()
+            .filter(|(_, since)| since.elapsed() < Duration::from_millis(1200))
+            .map(|(text, _)| text.clone());
+        let status = notice.unwrap_or_else(|| {
+            if playing.finished || !playing.opened || (state.waiting && playing.torrent) {
+                playing.status.clone()
+            } else if state.waiting {
+                "Loading…".into()
+            } else {
+                String::new()
+            }
+        });
+        let skip = intro_end(&playing.chapters, state.position).filter(|_| playing.panel.is_none());
+        let speed = self.player.as_ref().map_or(1.0, Player::speed);
+        let rows: Vec<TrackRow> = match playing.panel {
+            Some(Panel::Speed) => SPEEDS
+                .iter()
+                .map(|value| TrackRow { title: format!("{value}×").into(), selected: (value - speed).abs() < 0.01 })
+                .collect(),
+            Some(panel) => {
+                let audio = panel == Panel::Audio;
+                let tracks = playing.tracks.iter().filter(|track| track.audio == audio);
+                let off = (!audio).then(|| TrackRow {
+                    title: "Off".into(),
+                    selected: !playing.tracks.iter().any(|track| !track.audio && track.selected),
+                });
+                off.into_iter()
+                    .chain(
+                        tracks.map(|track| TrackRow { title: track.title.as_str().into(), selected: track.selected }),
+                    )
+                    .collect()
+            }
+            None => Vec::new(),
+        };
+        let panel = match playing.panel {
+            Some(Panel::Audio) => "Audio",
+            Some(Panel::Subtitles) => "Subtitles",
+            Some(Panel::Speed) => "Speed",
+            None => "",
+        };
+        let known = state.duration > 0.0;
+        let now = local_time();
+        self.ui(|ui| {
+            ui.set_player_status(status.into());
+            ui.set_player_controls(playing.controls);
+            ui.set_player_paused(state.paused);
+            ui.set_player_position(share(position));
+            ui.set_player_buffered(share(state.buffered));
+            ui.set_player_time(if known { clock(position).into() } else { "".into() });
+            ui.set_player_left(if known { format!("-{}", clock(state.duration - position)).into() } else { "".into() });
+            ui.set_player_clock(now.into());
+            ui.set_player_skip(if skip.is_some() { "Skip intro".into() } else { "".into() });
+            ui.set_player_panel_title(panel.into());
+            ui.set_track_scroll(playing.track_scroll as i32);
+            if slint::Model::iter(&ui.get_player_tracks()).ne(rows.iter().cloned()) {
+                ui.set_player_tracks(model(rows));
+            }
+        });
+        if skip.is_none() && self.zone == 3 {
+            (self.zone, self.col) = (1, 1);
+            self.show_focus();
+        }
+    }
+
+    pub fn show_controls(&mut self) {
+        if let Some(playing) = &mut self.playing {
+            playing.active = Instant::now();
+            if !playing.controls {
+                playing.controls = true;
+                self.show_player();
+            }
+        }
+    }
+
+    /// Stores how far the video is, once it is past the first seconds.
+    pub fn keep_position(&mut self) {
+        let Some(playing) = &self.playing else { return };
+        let state = &playing.state;
+        if state.position < 5.0 || state.duration <= 0.0 {
+            return;
+        }
+        let row = |episode: Option<&Episode>, position, duration| Progress {
+            title: playing.title.clone(),
+            video: video_id(&playing.title, episode),
+            code: episode.map(Episode::code).unwrap_or_default(),
+            episode: episode.map(|episode| episode.name.clone()).unwrap_or_default(),
+            still: episode.and_then(|episode| episode.still.clone()),
+            position,
+            duration,
+            ..Progress::default()
+        };
+        let now = row(playing.episode.as_ref(), state.position, state.duration);
+        let next = playing.next.as_ref().map(|next| row(Some(next), 0.0, 0.0));
+        let video = now.video.clone();
+        self.store.data.record(now);
+        if let Some(next) = next.filter(|_| self.store.data.progress_of(&video).is_some_and(|now| now.watched)) {
+            self.store.data.up_next(next);
+        }
+        self.store.save();
+    }
+
+    fn video_ended(&mut self) {
+        self.keep_position();
+        let next = self.playing.as_ref().and_then(|playing| playing.next.clone());
+        if next.is_some() && self.store.data.settings.auto_next {
+            self.play_next();
+        } else {
+            self.leave_player();
+        }
+    }
+
+    pub fn play_next(&mut self) {
+        let Some(playing) = &mut self.playing else { return };
+        let Some(next) = playing.next.clone() else { return };
+        playing.finished = true;
+        playing.controls = true;
+        playing.status = format!("Next: {} · {}", next.code(), next.name);
+        let group = playing.group.clone();
+        self.keep_position();
+        if let Some(player) = &self.player {
+            player.set_paused(true);
+        }
+        self.show_player();
+        self.find_streams(Some(next), false, Some(group));
+    }
+
+    pub fn leave_player(&mut self) {
+        self.keep_position();
+        self.ticker.stop();
+        if let Some(player) = &mut self.player {
+            player.stop();
+        }
+        let last = self.playing.take().and_then(|playing| playing.episode);
+        let torrents = self.torrents.clone();
+        self.spawn(async move { torrents.stop().await });
+        self.screen = Screen::Details;
+        // The next episode is ready to press, instead of the list of streams for this one.
+        if let Some(season) = last
+            .as_ref()
+            .and_then(|episode| self.details.as_ref()?.seasons().iter().position(|season| *season == episode.season))
+        {
+            self.season = season;
+        }
+        self.show_season(true);
+        self.show_actions();
+        self.close_sheet();
+        (self.zone, self.row, self.col) = (0, 0, 0);
+        self.ui(|ui| ui.set_screen(Screen::Details));
+        self.show_focus();
+    }
+
+    // Keys and mouse while playing
+
+    fn seek_by(&mut self, seconds: f64) {
+        if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0) {
+            let from = playing.seek.map_or(playing.state.position, |(target, _)| target);
+            playing.seek = Some(((from + seconds).clamp(0.0, playing.state.duration - 1.0), Instant::now()));
+            self.show_controls();
+            self.show_player();
+        }
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn seek_to_share(&mut self, share: f64) {
+        if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0) {
+            playing.seek = Some((share.clamp(0.0, 1.0) * (playing.state.duration - 1.0), Instant::now()));
+            self.show_controls();
+            self.show_player();
+        }
+    }
+
+    fn toggle_pause(&mut self) {
+        if let (Some(player), Some(playing)) = (&self.player, &mut self.playing) {
+            playing.state.paused = !playing.state.paused;
+            player.set_paused(playing.state.paused);
+        }
+        self.show_controls();
+        self.show_player();
+    }
+
+    fn open_panel(&mut self, panel: Panel) {
+        let speed = self.player.as_ref().map_or(1.0, Player::speed);
+        let (Some(player), Some(playing)) = (&self.player, &mut self.playing) else { return };
+        playing.tracks = player.tracks();
+        playing.panel = Some(panel);
+        let mut tracks = playing.tracks.iter().filter(|track| track.audio == (panel == Panel::Audio));
+        let at = match panel {
+            Panel::Speed => SPEEDS.iter().position(|value| (value - speed).abs() < 0.01),
+            Panel::Audio => tracks.position(|track| track.selected),
+            Panel::Subtitles => tracks.position(|track| track.selected).map(|index| index + 1),
+        };
+        self.row = at.unwrap_or(0);
+        playing.track_scroll = follow(0, self.row, 8);
+        self.zone = 2;
+        self.show_controls();
+        self.show_player();
+        self.show_focus();
+    }
+
+    fn close_panel(&mut self) {
+        if let Some(panel) = self.playing.as_mut().and_then(|playing| playing.panel.take()) {
+            (self.zone, self.col) = (
+                1,
+                match panel {
+                    Panel::Audio => 4,
+                    Panel::Subtitles => 5,
+                    Panel::Speed => 6,
+                },
+            );
+        }
+        self.show_player();
+        self.show_focus();
+    }
+
+    fn choose_track(&mut self) {
+        let (Some(player), Some(playing)) = (&self.player, &self.playing) else { return };
+        let tracks = |audio: bool| playing.tracks.iter().filter(move |track| track.audio == audio);
+        match playing.panel {
+            Some(Panel::Speed) => player.set_speed(SPEEDS[self.row.min(SPEEDS.len() - 1)]),
+            Some(Panel::Audio) => {
+                if let Some(track) = tracks(true).nth(self.row) {
+                    player.select(true, Some(track.id));
+                }
+            }
+            Some(Panel::Subtitles) => player.select(
+                false,
+                self.row.checked_sub(1).and_then(|index| tracks(false).nth(index)).map(|track| track.id),
+            ),
+            None => {}
+        }
+        self.close_panel();
+    }
+
+    fn use_tool(&mut self) {
+        match self.col {
+            0 => self.seek_by(-10.0),
+            1 => self.toggle_pause(),
+            2 => self.seek_by(10.0),
+            3 => self.play_next(),
+            4 => self.open_panel(Panel::Audio),
+            5 => self.open_panel(Panel::Subtitles),
+            6 => self.open_panel(Panel::Speed),
+            7 => self.change_stream(),
+            8 => self.toggle_fullscreen(),
+            _ => {}
+        }
+    }
+
+    /// Back to the list of streams for the same video, which continues where this one stopped.
+    fn change_stream(&mut self) {
+        let episode = self.playing.as_ref().and_then(|playing| playing.episode.clone());
+        self.leave_player();
+        self.show_streams(episode, false, None);
+    }
+
+    pub fn player_press(&mut self, press: Press, repeat: bool) {
+        let Some(playing) = &self.playing else { return };
+        let (panel, controls, has_next) = (playing.panel, playing.controls, playing.next.is_some());
+        let skip = intro_end(&playing.chapters, playing.state.position);
+        if panel.is_some() {
+            let rows = self.ui(|ui| slint::Model::row_count(&ui.get_player_tracks())).unwrap_or(0);
+            match press {
+                Press::Up => self.row = self.row.saturating_sub(1),
+                Press::Down => self.row = (self.row + 1).min(rows.saturating_sub(1)),
+                Press::Ok => return self.choose_track(),
+                Press::Back | Press::Left | Press::Right => return self.close_panel(),
+            }
+            let row = self.row;
+            if let Some(playing) = &mut self.playing {
+                playing.track_scroll = follow(playing.track_scroll, row, 8);
+            }
+            self.show_player();
+            return self.show_focus();
+        }
+        if !controls {
+            match press {
+                Press::Back => return self.leave_player(),
+                Press::Left | Press::Right => {
+                    self.zone = 0;
+                    self.show_focus();
+                    return self.seek_by(if press == Press::Left { -10.0 } else { 10.0 });
+                }
+                Press::Ok if skip.is_none() => return self.toggle_pause(),
+                Press::Ok => {}
+                Press::Up | Press::Down => {
+                    (self.zone, self.col) = if skip.is_some() { (3, 0) } else { (1, 1) };
+                    self.show_controls();
+                    return self.show_focus();
+                }
+            }
+        }
+        self.show_controls();
+        let usable = |col: usize, tv: bool| (col != 3 || has_next) && (col != 8 || !tv);
+        match (self.zone, press) {
+            // Back hides the controls first while the video runs.
+            (_, Press::Back) => {
+                let hide = self
+                    .playing
+                    .as_mut()
+                    .filter(|playing| playing.opened && !playing.state.paused && !playing.finished);
+                match hide {
+                    Some(playing) => {
+                        playing.controls = false;
+                        self.show_player();
+                    }
+                    None => return self.leave_player(),
+                }
+            }
+            (0, Press::Left | Press::Right) => {
+                // Holding the button moves faster.
+                let by = if repeat { 30.0 } else { 10.0 };
+                self.seek_by(if press == Press::Left { -by } else { by });
+            }
+            (0, Press::Ok) => {
+                // Go there now instead of waiting for the next press.
+                match self.playing.as_mut().and_then(|playing| playing.seek.as_mut()) {
+                    Some(seek) => seek.1 = Instant::now().checked_sub(Duration::from_secs(1)).unwrap_or(seek.1),
+                    None => self.toggle_pause(),
+                }
+            }
+            (0, Press::Down) => (self.zone, self.col) = (1, 1),
+            (0, Press::Up) if skip.is_some() => self.zone = 3,
+            (1, Press::Left) => {
+                if let Some(col) = (0..self.col).rev().find(|col| usable(*col, self.tv)) {
+                    self.col = col;
+                }
+            }
+            (1, Press::Right) => {
+                if let Some(col) = (self.col + 1..TOOLS).find(|col| usable(*col, self.tv)) {
+                    self.col = col;
+                }
+            }
+            (1, Press::Up) => self.zone = 0,
+            (1, Press::Ok) => return self.use_tool(),
+            (3, Press::Ok) => {
+                if let (Some(player), Some(end)) = (&self.player, skip) {
+                    player.seek(end);
+                }
+                (self.zone, self.col) = (1, 1);
+            }
+            (3, Press::Down) => self.zone = 0,
+            _ => {}
+        }
+        self.show_focus();
+    }
+
+    pub fn player_key(&mut self, text: &SharedString, repeat: bool) -> bool {
+        let is = |key: Key| *text == SharedString::from(key);
+        if (text == " " || text == "k") && !repeat {
+            self.toggle_pause();
+        } else if text == "j" {
+            self.seek_by(-10.0);
+        } else if text == "l" {
+            self.seek_by(10.0);
+        } else if text == "f" && !repeat {
+            self.toggle_fullscreen();
+        } else if text == "m" && !repeat {
+            let muted = self.player.as_ref().is_some_and(Player::toggle_mute);
+            self.player_notice(if muted { "Sound off" } else { "Sound on" });
+        } else if text == "s" {
+            self.open_panel(Panel::Subtitles);
+        } else if text == "a" {
+            self.open_panel(Panel::Audio);
+        } else if text == "n" && !repeat {
+            self.play_next();
+        } else if is(Key::PageUp) || text == "+" || text == "=" {
+            self.player_wheel(-1);
+        } else if is(Key::PageDown) || text == "-" {
+            self.player_wheel(1);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    fn player_notice(&mut self, text: &str) {
+        if let Some(playing) = &mut self.playing {
+            playing.volume = Some((text.to_owned(), Instant::now()));
+        }
+        self.show_player();
+    }
+
+    /// The wheel changes the volume, up for louder.
+    pub fn player_wheel(&mut self, by: isize) {
+        if let Some(playing) = self.playing.as_mut().filter(|playing| playing.panel.is_some()) {
+            playing.track_scroll =
+                playing.track_scroll.saturating_add_signed(by).min(playing.tracks.len().saturating_sub(4));
+            self.show_player();
+        } else if by != 0
+            && let Some(player) = &self.player
+        {
+            let volume = player.change_volume(-5.0 * by.signum() as f64);
+            self.player_notice(&format!("Volume {volume:.0}%"));
+        }
+    }
+
+    pub fn player_click(&mut self, zone: usize, row: usize, col: usize) {
+        match zone {
+            1 => {
+                (self.zone, self.col) = (1, col);
+                self.use_tool();
+            }
+            2 => {
+                (self.zone, self.row) = (2, row);
+                self.choose_track();
+            }
+            3 => {
+                self.zone = 3;
+                self.player_press(Press::Ok, false);
+            }
+            // A double click on the picture. Its two clicks already paused and continued.
+            _ if row == 1 => self.toggle_fullscreen(),
+            _ if self.playing.as_ref().is_some_and(|playing| playing.panel.is_some()) => self.close_panel(),
+            _ => self.toggle_pause(),
+        }
+        self.show_focus();
+    }
+}
+
+/// The first stream of the group, or the first of all.
+fn best<'a>(streams: impl Iterator<Item = &'a Stream>, group: Option<&str>) -> Option<Stream> {
+    let mut first = None;
+    for stream in streams {
+        if group.is_some() && stream.behavior_hints.binge_group.as_deref() == group {
+            return Some(stream.clone());
+        }
+        first.get_or_insert(stream);
+    }
+    first.cloned()
+}
+
+fn video_id(title: &Title, episode: Option<&Episode>) -> String {
+    episode.map_or_else(|| title.id.clone(), |episode| episode.id.clone())
+}
+
+/// Usenet and unresolved debrid entries need engines this version doesn't have, so they aren't offered.
+fn playable(stream: &Stream) -> bool {
+    stream.playable_url().is_some()
+        || stream.opens_externally()
+        || stream.youtube_id_to_resolve().is_some()
+        || (stream.is_unresolved_torrent() && stream.torrent_info_hash().is_some())
+}
+
+fn subtitle(subtitle: &nuvio_core::streams::StreamSubtitle) -> Subtitle {
+    Subtitle {
+        url: subtitle.url.clone(),
+        language: subtitle.language.clone(),
+        name: subtitle.name.clone().unwrap_or_default(),
+    }
+}
+
+fn open_outside(url: &str) {
+    // Only web pages: another scheme could start any program on this computer.
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return;
+    }
+    #[cfg(target_os = "android")]
+    crate::android::open_page(url);
+    #[cfg(not(target_os = "android"))]
+    {
+        use std::process::Command;
+        let mut command = if cfg!(windows) {
+            let mut command = Command::new("rundll32");
+            command.arg("url.dll,FileProtocolHandler");
+            command
+        } else {
+            Command::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" })
+        };
+        if let Err(error) = command.arg(url).spawn() {
+            eprintln!("Could not open the browser: {error}");
+        }
+    }
+}
+
+fn local_time() -> String {
+    chrono::Local::now().format("%H:%M").to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_read_naturally() {
+        assert_eq!(clock(5.9), "0:05");
+        assert_eq!(clock(3723.0), "1:02:03");
+        assert_eq!(clock(-3.0), "0:00");
+        assert_eq!(minutes(61.0), "2m");
+        assert_eq!(minutes(3900.0), "1h 5m");
+    }
+}

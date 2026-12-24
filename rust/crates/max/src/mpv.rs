@@ -1,0 +1,586 @@
+//! mpv, drawn into the app's own window below the controls.
+//!
+//! libmpv is opened when the first video plays. A copy shipped with the app is preferred over the
+//! system's.
+
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::path::PathBuf;
+use std::ptr::null_mut;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use anyhow::{Context, Result, bail};
+use libloading::Library;
+use serde_json::Value;
+
+use super::{Chapter, PlayRequest, State, Track};
+
+type Handle = *mut c_void;
+type Render = *mut c_void;
+
+#[repr(C)]
+struct Param {
+    kind: c_int,
+    data: *mut c_void,
+}
+
+#[repr(C)]
+struct GlInit {
+    get_proc_address: extern "C" fn(*mut c_void, *const c_char) -> *mut c_void,
+    context: *mut c_void,
+}
+
+#[repr(C)]
+struct Fbo {
+    fbo: c_int,
+    width: c_int,
+    height: c_int,
+    format: c_int,
+}
+
+#[repr(C)]
+struct Event {
+    id: c_int,
+    error: c_int,
+    userdata: u64,
+    data: *mut c_void,
+}
+
+#[repr(C)]
+struct EndFile {
+    reason: c_int,
+    error: c_int,
+}
+
+const PARAM_API: c_int = 1;
+const PARAM_GL_INIT: c_int = 2;
+const PARAM_FBO: c_int = 3;
+const PARAM_FLIP: c_int = 4;
+const PARAM_BLOCK: c_int = 12;
+const EVENT_NONE: c_int = 0;
+const EVENT_END_FILE: c_int = 7;
+const END_ERROR: c_int = 4;
+
+macro_rules! api {
+    ($($name:ident: fn($($arg:ty),*) $(-> $ret:ty)?;)*) => {
+        #[allow(non_snake_case)]
+        struct Api {
+            $($name: unsafe extern "C" fn($($arg),*) $(-> $ret)?,)*
+            // Dropped last: the functions above live in it.
+            _library: Library,
+        }
+        impl Api {
+            unsafe fn read(library: Library) -> Result<Self> {
+                Ok(Self {
+                    $($name: *unsafe { library.get(concat!(stringify!($name), "\0").as_bytes()) }?,)*
+                    _library: library,
+                })
+            }
+        }
+    };
+}
+
+api! {
+    mpv_create: fn() -> Handle;
+    mpv_initialize: fn(Handle) -> c_int;
+    mpv_terminate_destroy: fn(Handle);
+    mpv_set_option_string: fn(Handle, *const c_char, *const c_char) -> c_int;
+    mpv_set_property_string: fn(Handle, *const c_char, *const c_char) -> c_int;
+    mpv_get_property_string: fn(Handle, *const c_char) -> *mut c_char;
+    mpv_command_async: fn(Handle, u64, *const *const c_char) -> c_int;
+    mpv_wait_event: fn(Handle, f64) -> *mut Event;
+    mpv_free: fn(*mut c_void);
+    mpv_error_string: fn(c_int) -> *const c_char;
+    mpv_render_context_create: fn(*mut Render, Handle, *mut Param) -> c_int;
+    mpv_render_context_set_update_callback: fn(Render, Option<extern "C" fn(*mut c_void)>, *mut c_void);
+    mpv_render_context_update: fn(Render) -> u64;
+    mpv_render_context_render: fn(Render, *mut Param) -> c_int;
+    mpv_render_context_free: fn(Render);
+}
+
+/// The OpenGL calls that undo what drawing the controls leaves behind. mpv expects a fresh context.
+struct Gl {
+    disable: unsafe extern "system" fn(u32),
+    pixel_store: unsafe extern "system" fn(u32, c_int),
+    bind_buffer: unsafe extern "system" fn(u32, u32),
+    bind_vertex_array: unsafe extern "system" fn(u32),
+    bind_sampler: unsafe extern "system" fn(u32, u32),
+    active_texture: unsafe extern "system" fn(u32),
+    color_mask: unsafe extern "system" fn(u8, u8, u8, u8),
+}
+
+impl Gl {
+    fn read(loader: &dyn Fn(&CStr) -> *const c_void) -> Option<Self> {
+        let find = |name: &CStr| Some(loader(name)).filter(|address| !address.is_null());
+        // SAFETY: these are the signatures OpenGL 3 and OpenGL ES 3 give these functions.
+        unsafe {
+            Some(Self {
+                disable: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(c"glDisable")?),
+                pixel_store: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, c_int)>(find(
+                    c"glPixelStorei",
+                )?),
+                bind_buffer: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, u32)>(find(
+                    c"glBindBuffer",
+                )?),
+                bind_vertex_array: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(
+                    c"glBindVertexArray",
+                )?),
+                bind_sampler: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, u32)>(find(
+                    c"glBindSampler",
+                )?),
+                active_texture: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(
+                    c"glActiveTexture",
+                )?),
+                color_mask: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u8, u8, u8, u8)>(find(
+                    c"glColorMask",
+                )?),
+            })
+        }
+    }
+
+    fn reset(&self) {
+        const BLEND_CULL_DEPTH_STENCIL_SCISSOR: [u32; 5] = [0x0BE2, 0x0B44, 0x0B71, 0x0B90, 0x0C11];
+        const UNPACK_ALIGNMENT: u32 = 0x0CF5;
+        // Row length, skipped rows and skipped pixels.
+        const UNPACK_LAYOUT: [u32; 3] = [0x0CF2, 0x0CF3, 0x0CF4];
+        const ARRAY_AND_ELEMENT_BUFFERS: [u32; 2] = [0x8892, 0x8893];
+        const TEXTURE0: u32 = 0x84C0;
+        // SAFETY: the context is current, and these calls only set defaults.
+        unsafe {
+            for feature in BLEND_CULL_DEPTH_STENCIL_SCISSOR {
+                (self.disable)(feature);
+            }
+            for layout in UNPACK_LAYOUT {
+                (self.pixel_store)(layout, 0);
+            }
+            (self.pixel_store)(UNPACK_ALIGNMENT, 4);
+            (self.bind_vertex_array)(0);
+            for buffer in ARRAY_AND_ELEMENT_BUFFERS {
+                (self.bind_buffer)(buffer, 0);
+            }
+            for unit in 0..8 {
+                (self.bind_sampler)(unit, 0);
+            }
+            (self.active_texture)(TEXTURE0);
+            (self.color_mask)(1, 1, 1, 1);
+        }
+    }
+}
+
+/// Set from mpv's thread when a new frame is due, and cleared when it is drawn.
+static FRAME_DUE: AtomicBool = AtomicBool::new(false);
+
+pub struct Player {
+    api: Api,
+    handle: Handle,
+    render: Render,
+    gl: Option<Gl>,
+    redraw: Box<Box<dyn Fn() + Send + Sync>>,
+    failed: Option<String>,
+    started: bool,
+    /// Waits for the window's OpenGL context. mpv gives up on the picture if it opens a video without one.
+    pending: Option<PlayRequest>,
+}
+
+fn libraries() -> Vec<PathBuf> {
+    let names: &[&str] = if cfg!(windows) {
+        &["libmpv-2.dll", "mpv-2.dll"]
+    } else if cfg!(target_os = "macos") {
+        &["libmpv.2.dylib", "libmpv.dylib"]
+    } else {
+        &["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
+    };
+    let mut paths = Vec::new();
+    if let Some(folder) = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_owned())) {
+        for near in ["", "../Frameworks", "../lib"] {
+            paths.extend(names.iter().map(|name| folder.join(near).join(name)).filter(|path| path.exists()));
+        }
+    }
+    if cfg!(target_os = "macos") {
+        for folder in ["/opt/homebrew/lib", "/usr/local/lib"] {
+            paths.extend(names.iter().map(|name| PathBuf::from(folder).join(name)).filter(|path| path.exists()));
+        }
+    }
+    paths.extend(names.iter().map(PathBuf::from));
+    paths
+}
+
+fn c(text: &str) -> CString {
+    CString::new(text.replace('\0', "")).expect("the zeros are removed")
+}
+
+extern "C" fn on_update(context: *mut c_void) {
+    if !FRAME_DUE.swap(true, Ordering::AcqRel) {
+        // SAFETY: `context` is the boxed callback, which outlives the render context.
+        unsafe {
+            let redraw = &*context.cast::<Box<dyn Fn() + Send + Sync>>();
+            redraw();
+        }
+    }
+}
+
+extern "C" fn proc_address(context: *mut c_void, name: *const c_char) -> *mut c_void {
+    // SAFETY: called only during `attach`, while the loader it points to is borrowed.
+    unsafe {
+        let loader = *context.cast::<&dyn Fn(&CStr) -> *const c_void>();
+        loader(CStr::from_ptr(name)).cast_mut()
+    }
+}
+
+impl Player {
+    /// `redraw` is called from another thread whenever a new frame should be drawn.
+    pub fn new(redraw: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+        let mut library = Err(anyhow::anyhow!("mpv isn't installed"));
+        for path in libraries() {
+            // SAFETY: libmpv's start-up code has no requirements of its own.
+            library = unsafe { Library::new(&path) }.map_err(Into::into);
+            if library.is_ok() {
+                break;
+            }
+        }
+        // SAFETY: the signatures match mpv/client.h and mpv/render.h, version 2.
+        let api = unsafe { Api::read(library.context("The video player (libmpv) can't be opened")?)? };
+        // SAFETY: a plain constructor.
+        let handle = unsafe { (api.mpv_create)() };
+        if handle.is_null() {
+            bail!("The video player can't start");
+        }
+        let player = Self {
+            api,
+            handle,
+            render: null_mut(),
+            gl: None,
+            redraw: Box::new(Box::new(redraw)),
+            failed: None,
+            started: false,
+            pending: None,
+        };
+        for (name, value) in [
+            ("vo", "libmpv"),
+            ("hwdec", "auto-safe"),
+            ("keep-open", "yes"),
+            // Otherwise the next video would start paused.
+            ("keep-open-pause", "no"),
+            ("idle", "yes"),
+            ("osc", "no"),
+            ("input-default-bindings", "no"),
+            ("ytdl", "no"),
+            ("load-scripts", "no"),
+            // Shaders read back from mpv's cache gave a black picture with Mesa's software renderer.
+            ("gpu-shader-cache", "no"),
+            // Add-ons send these addresses. They must not reach mpv's local file or device inputs.
+            ("load-unsafe-playlists", "no"),
+            ("network-timeout", "30"),
+            ("cache", "yes"),
+            ("demuxer-max-bytes", "192MiB"),
+            ("demuxer-max-back-bytes", "64MiB"),
+            ("volume-max", "130"),
+            ("sub-auto", "no"),
+        ] {
+            // Options that an older mpv doesn't know are skipped.
+            // SAFETY: the handle is valid and both strings end with a zero.
+            unsafe { (player.api.mpv_set_option_string)(player.handle, c(name).as_ptr(), c(value).as_ptr()) };
+        }
+        // For reports about videos that don't play.
+        if let Ok(file) = std::env::var("NUVIO_MAX_PLAYER_LOG") {
+            // SAFETY: as above.
+            unsafe { (player.api.mpv_set_option_string)(player.handle, c"log-file".as_ptr(), c(&file).as_ptr()) };
+        }
+        // SAFETY: the handle is valid and not initialized yet.
+        if unsafe { (player.api.mpv_initialize)(player.handle) } < 0 {
+            bail!("The video player can't start");
+        }
+        Ok(player)
+    }
+
+    /// Connects mpv to the window's OpenGL context, which must be current.
+    pub fn attach(&mut self, loader: &dyn Fn(&CStr) -> *const c_void) -> Result<()> {
+        if !self.render.is_null() {
+            return Ok(());
+        }
+        self.gl = Gl::read(loader);
+        if let Some(gl) = &self.gl {
+            gl.reset();
+        }
+        let mut init = GlInit { get_proc_address: proc_address, context: (&raw const loader).cast_mut().cast() };
+        let mut params = [
+            Param { kind: PARAM_API, data: c"opengl".as_ptr().cast_mut().cast() },
+            Param { kind: PARAM_GL_INIT, data: (&raw mut init).cast() },
+            Param { kind: 0, data: null_mut() },
+        ];
+        // SAFETY: the parameters are valid for the call, and the callback's context is freed after
+        // the render context.
+        unsafe {
+            let error = (self.api.mpv_render_context_create)(&raw mut self.render, self.handle, params.as_mut_ptr());
+            if error < 0 {
+                self.render = null_mut();
+                bail!("Video can't be drawn here: {}", self.error_text(error));
+            }
+            let context = (&raw const *self.redraw).cast_mut().cast();
+            (self.api.mpv_render_context_set_update_callback)(self.render, Some(on_update), context);
+        }
+        if let Some(request) = self.pending.take() {
+            self.play(&request);
+        }
+        Ok(())
+    }
+
+    /// Lets go of the window's OpenGL context, which must be current.
+    pub fn detach(&mut self) {
+        if !self.render.is_null() {
+            // SAFETY: created by `attach` and freed once.
+            unsafe { (self.api.mpv_render_context_free)(self.render) };
+            self.render = null_mut();
+        }
+    }
+
+    /// Draws the current frame into the window. Its OpenGL context must be current.
+    pub fn draw(&self, width: u32, height: u32) {
+        if self.render.is_null() {
+            return;
+        }
+        FRAME_DUE.store(false, Ordering::Release);
+        if let Some(gl) = &self.gl {
+            gl.reset();
+        }
+        let mut fbo = Fbo { fbo: 0, width: width as c_int, height: height as c_int, format: 0 };
+        let (mut flip, mut block): (c_int, c_int) = (1, 0);
+        let mut params = [
+            Param { kind: PARAM_FBO, data: (&raw mut fbo).cast() },
+            Param { kind: PARAM_FLIP, data: (&raw mut flip).cast() },
+            Param { kind: PARAM_BLOCK, data: (&raw mut block).cast() },
+            Param { kind: 0, data: null_mut() },
+        ];
+        // SAFETY: the render context is valid and the parameters outlive the call.
+        unsafe {
+            (self.api.mpv_render_context_update)(self.render);
+            (self.api.mpv_render_context_render)(self.render, params.as_mut_ptr());
+        }
+    }
+
+    pub fn play(&mut self, request: &PlayRequest) {
+        self.failed = None;
+        self.started = false;
+        if self.render.is_null() {
+            self.pending = Some(request.clone());
+            (self.redraw)();
+            return;
+        }
+        let headers: Vec<String> = request
+            .headers
+            .iter()
+            // A comma separates headers in this list, so ones inside a value are escaped.
+            .map(|(name, value)| {
+                format!("{name}: {value}").replace(['\r', '\n'], "").replace('\\', "\\\\").replace(',', "\\,")
+            })
+            .collect();
+        self.set("http-header-fields", &headers.join(","));
+        self.set("start", &format!("{:.1}", request.start.max(0.0)));
+        self.set("alang", &request.audio_language);
+        self.set("slang", &request.subtitle_language);
+        self.set("sid", if request.subtitle_language.is_empty() { "no" } else { "auto" });
+        self.set("sub-scale", &format!("{:.2}", f64::from(request.subtitle_size) / 100.0));
+        self.set("speed", "1");
+        self.set("pause", "no");
+        self.command(&["loadfile", &request.url, "replace"]);
+    }
+
+    /// Adds subtitles from add-ons once the video is open. mpv drops them if added earlier.
+    pub fn add_subtitles(&self, request: &PlayRequest) {
+        for subtitle in &request.subtitles {
+            let wanted = !request.subtitle_language.is_empty()
+                && request.subtitle_language.split(',').any(|language| language == subtitle.language);
+            self.command(&[
+                "sub-add",
+                &subtitle.url,
+                if wanted { "select" } else { "auto" },
+                &subtitle.name,
+                &subtitle.language,
+            ]);
+        }
+    }
+
+    pub fn stop(&mut self) {
+        self.pending = None;
+        self.command(&["stop"]);
+        self.started = false;
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.set("pause", if paused { "yes" } else { "no" });
+    }
+
+    pub fn seek(&self, position: f64) {
+        self.command(&["seek", &format!("{position:.2}"), "absolute"]);
+    }
+
+    pub fn change_volume(&self, by: f64) -> f64 {
+        let volume = (self.number("volume") + by).clamp(0.0, 130.0);
+        self.set("volume", &volume.to_string());
+        volume
+    }
+
+    pub fn toggle_mute(&self) -> bool {
+        let muted = self.get("mute").as_deref() != Some("yes");
+        self.set("mute", if muted { "yes" } else { "no" });
+        muted
+    }
+
+    pub fn set_speed(&self, speed: f64) {
+        self.set("speed", &speed.to_string());
+    }
+
+    pub fn speed(&self) -> f64 {
+        self.number("speed")
+    }
+
+    /// Selects a track, or turns subtitles off with `None`.
+    pub fn select(&self, audio: bool, track: Option<i64>) {
+        let id = track.map_or_else(|| "no".to_owned(), |id| id.to_string());
+        self.set(if audio { "aid" } else { "sid" }, &id);
+    }
+
+    /// Upscaling or other picture shaders, used from the next frame on.
+    pub fn shaders(&self, files: &[PathBuf]) {
+        let separator = if cfg!(windows) { ";" } else { ":" };
+        let files: Vec<String> = files.iter().map(|file| file.to_string_lossy().into_owned()).collect();
+        self.set("glsl-shaders", &files.join(separator));
+    }
+
+    pub fn state(&mut self) -> State {
+        self.read_events();
+        let position = self.number("time-pos");
+        let duration = self.number("duration");
+        self.started |= duration > 0.0 || position > 0.0;
+        State {
+            position,
+            duration,
+            buffered: position + self.number("demuxer-cache-duration"),
+            paused: self.get("pause").as_deref() == Some("yes"),
+            waiting: self.failed.is_none() && (!self.started || self.get("paused-for-cache").as_deref() == Some("yes")),
+            ended: self.started && self.get("eof-reached").as_deref() == Some("yes"),
+            error: self.failed.clone(),
+            // The app draws mpv's controls itself.
+            closed: false,
+            next: false,
+        }
+    }
+
+    pub fn tracks(&self) -> Vec<Track> {
+        let tracks: Value =
+            self.get("track-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
+        let text = |track: &Value, name: &str| track.get(name).and_then(Value::as_str).map(str::to_owned);
+        tracks
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|track| {
+                let audio = match track.get("type")?.as_str()? {
+                    "audio" => true,
+                    "sub" => false,
+                    _ => return None,
+                };
+                let channels = track.get("demux-channel-count").and_then(Value::as_i64).filter(|_| audio);
+                let channels = channels.map(|count| match count {
+                    1 => "Mono".to_owned(),
+                    2 => "Stereo".to_owned(),
+                    6 => "5.1".to_owned(),
+                    8 => "7.1".to_owned(),
+                    count => format!("{count} channels"),
+                });
+                let language = text(track, "lang").map(|code| language_name(&code));
+                let parts: Vec<String> = [language, text(track, "title"), channels].into_iter().flatten().collect();
+                let id = track.get("id")?.as_i64()?;
+                Some(Track {
+                    id,
+                    audio,
+                    title: if parts.is_empty() { format!("Track {id}") } else { parts.join(" · ") },
+                    selected: track.get("selected").and_then(Value::as_bool) == Some(true),
+                })
+            })
+            .collect()
+    }
+
+    pub fn chapters(&self) -> Vec<Chapter> {
+        let chapters: Value =
+            self.get("chapter-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
+        chapters
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|chapter| Chapter {
+                title: chapter.get("title").and_then(Value::as_str).unwrap_or_default().to_owned(),
+                start: chapter.get("time").and_then(Value::as_f64).unwrap_or_default(),
+            })
+            .collect()
+    }
+
+    fn read_events(&mut self) {
+        loop {
+            // SAFETY: the event stays valid until the next call.
+            let (id, end) = unsafe {
+                let event = &*(self.api.mpv_wait_event)(self.handle, 0.0);
+                let end = (event.id == EVENT_END_FILE && !event.data.is_null()).then(|| {
+                    let end = &*event.data.cast::<EndFile>();
+                    (end.reason, end.error)
+                });
+                (event.id, end)
+            };
+            if id == EVENT_NONE {
+                return;
+            }
+            if let Some((END_ERROR, error)) = end {
+                self.failed = Some(self.error_text(error));
+            }
+        }
+    }
+
+    fn error_text(&self, error: c_int) -> String {
+        // SAFETY: mpv returns a static string for every code.
+        unsafe { CStr::from_ptr((self.api.mpv_error_string)(error)) }.to_string_lossy().into_owned()
+    }
+
+    fn number(&self, name: &str) -> f64 {
+        self.get(name).and_then(|value| value.parse().ok()).unwrap_or_default()
+    }
+
+    fn get(&self, name: &str) -> Option<String> {
+        // SAFETY: the handle is valid, and the result is copied before mpv frees it.
+        unsafe {
+            let value = (self.api.mpv_get_property_string)(self.handle, c(name).as_ptr());
+            if value.is_null() {
+                return None;
+            }
+            let text = CStr::from_ptr(value).to_string_lossy().into_owned();
+            (self.api.mpv_free)(value.cast());
+            Some(text)
+        }
+    }
+
+    fn set(&self, name: &str, value: &str) {
+        // SAFETY: the handle is valid and both strings end with a zero.
+        unsafe { (self.api.mpv_set_property_string)(self.handle, c(name).as_ptr(), c(value).as_ptr()) };
+    }
+
+    fn command(&self, words: &[&str]) {
+        let words: Vec<CString> = words.iter().map(|word| c(word)).collect();
+        let mut pointers: Vec<*const c_char> = words.iter().map(|word| word.as_ptr()).collect();
+        pointers.push(null_mut());
+        // SAFETY: mpv copies the words before it returns.
+        unsafe { (self.api.mpv_command_async)(self.handle, 0, pointers.as_ptr()) };
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        self.detach();
+        // SAFETY: created by `new` and destroyed once, after its render context.
+        unsafe { (self.api.mpv_terminate_destroy)(self.handle) };
+    }
+}
+
+fn language_name(code: &str) -> String {
+    crate::settings::LANGUAGES
+        .iter()
+        .find(|(_, codes)| codes.split(',').any(|known| known.eq_ignore_ascii_case(code)))
+        .map_or_else(|| code.to_uppercase(), |(name, _)| (*name).to_owned())
+}

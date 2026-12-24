@@ -1,0 +1,214 @@
+import { Ui } from "state.slint";
+import { Ink, Label, Glass, Pill, KeyGrid, Tap, Bead } from "widgets.slint";
+
+component Heading inherits Label {
+    x: 128 * Ui.u;
+    y: 52 * Ui.u;
+    font-size: 56 * Ui.u;
+    font-weight: 700;
+    letter-spacing: -1.5 * Ui.u;
+}
+
+export component Addons inherits Rectangle {
+    private property <bool> active: !Ui.dock-focused;
+    Heading { text: "Add-ons"; }
+    if Ui.addons.length == 0: Label {
+        x: 128 * Ui.u;
+        y: 160 * Ui.u;
+        width: 560 * Ui.u;
+        text: "No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.";
+        font-size: 19 * Ui.u;
+        color: Ink.soft;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: 104 * Ui.u;
+        y: 144 * Ui.u;
+        width: 660 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        for addon[i] in Ui.addons: Rectangle {
+            property <bool> here: root.active && Ui.zone == 0 && Ui.row == i;
+            x: 10 * Ui.u;
+            y: (i - Ui.addon-scroll) * 96 * Ui.u + 6 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 88 * Ui.u;
+            border-radius: 26 * Ui.u;
+            background: self.here ? #ffffff1f : transparent;
+            Rectangle {
+                x: 14 * Ui.u;
+                width: 56 * Ui.u;
+                height: 56 * Ui.u;
+                border-radius: 14 * Ui.u;
+                background: addon.has-logo ? transparent : #ffffff29;
+                if addon.has-logo: Image { width: 100%; height: 100%; source: addon.logo; image-fit: contain; }
+                if !addon.has-logo: Image { width: 26 * Ui.u; source: @image-url("icons/addons.svg"); }
+            }
+            VerticalLayout {
+                x: 86 * Ui.u;
+                width: parent.width - 330 * Ui.u;
+                alignment: center;
+                spacing: 3 * Ui.u;
+                opacity: addon.enabled ? 1 : 0.62;
+                Label { text: addon.name; font-size: 18 * Ui.u; font-weight: 600; }
+                Label { text: addon.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+            }
+            HorizontalLayout {
+                x: parent.width - 236 * Ui.u;
+                y: 20 * Ui.u;
+                height: 48 * Ui.u;
+                spacing: 10 * Ui.u;
+                alignment: start;
+                Pill { height: 48 * Ui.u; text: addon.enabled ? "On" : "Off"; primary: addon.enabled; focused: parent.here-col(0); zone: 0; at-row: i; at-col: 0; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/up.svg"); focused: parent.here-col(1); zone: 0; at-row: i; at-col: 1; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/trash.svg"); focused: parent.here-col(2); zone: 0; at-row: i; at-col: 2; }
+                pure function here-col(c: int) -> bool { root.active && Ui.zone == 0 && Ui.row == i && Ui.col == c }
+            }
+        }
+    }
+    Glass {
+        x: Ui.win-w - self.width - 56 * Ui.u;
+        y: 56 * Ui.u;
+        width: 540 * Ui.u;
+        height: (Ui.tv ? 698 : 470) * Ui.u;
+        radius: 32 * Ui.u;
+        Label { x: 28 * Ui.u; y: 24 * Ui.u; text: "Add one"; font-size: 26 * Ui.u; font-weight: 700; }
+        Rectangle {
+            x: 28 * Ui.u;
+            y: 74 * Ui.u;
+            width: parent.width - 56 * Ui.u;
+            height: 54 * Ui.u;
+            border-radius: self.height / 2;
+            background: #00000052;
+            border-width: (root.active && Ui.zone == 1 && Ui.col == 0 ? 2.5 : 1) * Ui.u;
+            border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? #ffffff : #ffffff4a;
+            clip: true;
+            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on link"; color: Ink.soft; }
+            if Ui.tv: Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
+            if !Ui.tv: TextInput {
+                x: 22 * Ui.u;
+                width: parent.width - 120 * Ui.u;
+                height: 100%;
+                text <=> Ui.addon-url;
+                color: Ink.text;
+                font-size: 15 * Ui.u;
+                single-line: true;
+                vertical-alignment: center;
+                property <bool> wanted: Ui.typing;
+                init => { if (self.wanted) { self.focus(); } }
+                changed wanted => { if (self.wanted) { self.focus(); } else { self.clear-focus(); } }
+            }
+            if !Ui.typing: Tap { zone: 1; at-col: 0; }
+        }
+        Pill {
+            x: 28 * Ui.u;
+            y: 142 * Ui.u;
+            height: 48 * Ui.u;
+            text: "Add";
+            primary: true;
+            focused: root.active && Ui.zone == 1 && Ui.col == 1;
+            zone: 1;
+            at-col: 1;
+        }
+        Label {
+            x: 130 * Ui.u;
+            y: 142 * Ui.u;
+            width: parent.width - 160 * Ui.u;
+            height: 48 * Ui.u;
+            text: Ui.addon-note;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            font-size: 14 * Ui.u;
+        }
+        Rectangle { x: 28 * Ui.u; y: 214 * Ui.u; width: parent.width - 56 * Ui.u; height: max(1px, 1 * Ui.u); background: #ffffff38; }
+        Label { x: 28 * Ui.u; y: 234 * Ui.u; text: "Or use your phone"; font-size: 20 * Ui.u; font-weight: 700; }
+        Rectangle {
+            x: 28 * Ui.u;
+            y: 276 * Ui.u;
+            width: 160 * Ui.u;
+            height: 160 * Ui.u;
+            border-radius: 16 * Ui.u;
+            background: #ffffff;
+            Image { width: 140 * Ui.u; height: 140 * Ui.u; source: Ui.setup-qr; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            x: 212 * Ui.u;
+            y: 280 * Ui.u;
+            width: parent.width - 240 * Ui.u;
+            spacing: 8 * Ui.u;
+            alignment: start;
+            Label { text: "On the same Wi-Fi, scan this and paste your add-on links there."; wrap: word-wrap; font-size: 16 * Ui.u; }
+            Label { text: Ui.setup-address; font-size: 16 * Ui.u; font-weight: 600; }
+            Label { text: Ui.setup-code; font-size: 16 * Ui.u; color: Ink.soft; }
+        }
+        if Ui.tv: KeyGrid { x: 28 * Ui.u; y: 462 * Ui.u; zone: 2; columns: 12; active: root.active && Ui.zone == 2; transform-scale: 0.72; transform-origin: { x: 0px, y: 0px }; }
+    }
+}
+
+export component Settings inherits Rectangle {
+    Heading { text: "Settings"; }
+    Rectangle {
+        x: 116 * Ui.u;
+        y: 144 * Ui.u;
+        width: 800 * Ui.u;
+        height: Ui.win-h - self.y - 40 * Ui.u;
+        clip: true;
+        for row[i] in Ui.settings: Rectangle {
+            property <bool> focused: !Ui.dock-focused && Ui.row == i;
+            y: (i - Ui.setting-scroll) * 78 * Ui.u;
+            height: 74 * Ui.u;
+            border-radius: 24 * Ui.u;
+            background: self.focused ? #ffffff2e : transparent;
+            border-width: self.focused ? max(1px, 1.5 * Ui.u) : 0px;
+            border-color: #ffffffb0;
+            animate y { duration: Ui.move / 2; easing: ease-out; }
+            VerticalLayout {
+                x: 24 * Ui.u;
+                width: parent.width - 280 * Ui.u;
+                alignment: center;
+                spacing: 3 * Ui.u;
+                Label { text: row.title; font-size: 18 * Ui.u; font-weight: 600; }
+                if row.detail != "": Label { text: row.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+            }
+            if !row.toggle: Label {
+                x: parent.width - self.width - 28 * Ui.u;
+                width: 220 * Ui.u;
+                text: row.value;
+                horizontal-alignment: right;
+                font-size: 17 * Ui.u;
+                font-weight: 600;
+            }
+            if row.toggle: Rectangle {
+                x: parent.width - self.width - 28 * Ui.u;
+                width: 58 * Ui.u;
+                height: 34 * Ui.u;
+                border-radius: self.height / 2;
+                background: row.on ? #ffffff : #ffffff33;
+                Rectangle {
+                    x: row.on ? parent.width - self.width - 4 * Ui.u : 4 * Ui.u;
+                    width: 26 * Ui.u;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: row.on ? Ink.ink : #ffffff;
+                    animate x { duration: 140ms; }
+                }
+            }
+            Tap { zone: 0; at-row: i; }
+        }
+    }
+    VerticalLayout {
+        x: Ui.win-w - 330 * Ui.u;
+        y: Ui.win-h - 120 * Ui.u;
+        width: 270 * Ui.u;
+        alignment: start;
+        spacing: 6 * Ui.u;
+        HorizontalLayout {
+            spacing: 10 * Ui.u;
+            alignment: end;
+            Image { source: @image-url("icons/mark.svg"); width: 34 * Ui.u; height: 34 * Ui.u; }
+            Label { text: "NUVIO"; font-size: 22 * Ui.u; font-weight: 700; vertical-alignment: center; }
+            Label { text: "MAX"; font-size: 22 * Ui.u; color: Ink.cyan; vertical-alignment: center; }
+        }
+        Label { text: Ui.version; font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: right; }
+    }
+}

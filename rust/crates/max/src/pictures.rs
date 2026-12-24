@@ -1,0 +1,123 @@
+//! Loads pictures for the cards that can be seen, and keeps a limited number of them.
+
+use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::SystemTime;
+
+use anyhow::Result;
+use reqwest::Client;
+use slint::Image;
+use tokio::sync::Semaphore;
+
+use crate::art::{self, Picture, Shape};
+use crate::sources::fetch;
+
+const MAX_BYTES: usize = 20 * 1024 * 1024;
+const MAX_ON_DISK: u64 = 400 * 1024 * 1024;
+
+pub type Key = (String, Shape);
+
+pub struct Pictures {
+    ready: HashMap<Key, (Image, u64)>,
+    waiting: HashSet<Key>,
+    failed: HashSet<Key>,
+    clock: u64,
+    /// How many to keep. A TV has far less memory than a computer.
+    keep: usize,
+    pub folder: PathBuf,
+    pub gate: Arc<Semaphore>,
+}
+
+impl Pictures {
+    pub fn new(folder: PathBuf, keep: usize) -> Self {
+        Self {
+            ready: HashMap::new(),
+            waiting: HashSet::new(),
+            failed: HashSet::new(),
+            clock: 0,
+            keep,
+            folder,
+            gate: Arc::new(Semaphore::new(8)),
+        }
+    }
+
+    pub fn get(&mut self, key: &Key) -> Option<Image> {
+        self.clock += 1;
+        let (image, used) = self.ready.get_mut(key)?;
+        *used = self.clock;
+        Some(image.clone())
+    }
+
+    /// Whether the caller should load this picture now.
+    pub fn claim(&mut self, key: &Key) -> bool {
+        !self.ready.contains_key(key) && !self.failed.contains(key) && self.waiting.insert(key.clone())
+    }
+
+    /// Stores a loaded picture and returns the ones dropped to make room.
+    pub fn arrived(&mut self, key: Key, picture: Option<Picture>) -> Vec<Key> {
+        self.waiting.remove(&key);
+        self.clock += 1;
+        let Some(picture) = picture else {
+            self.failed.insert(key);
+            return Vec::new();
+        };
+        self.ready.insert(key, (Image::from_rgba8(picture), self.clock));
+        let mut dropped = Vec::new();
+        while self.ready.len() > self.keep {
+            let Some(oldest) = self.ready.iter().min_by_key(|(_, (_, used))| *used).map(|(key, _)| key.clone()) else {
+                break;
+            };
+            self.ready.remove(&oldest);
+            dropped.push(oldest);
+        }
+        dropped
+    }
+}
+
+pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
+    let _turn = gate.acquire().await?;
+    let bytes = download(client, folder, &key.0).await?;
+    let shape = key.1;
+    tokio::task::spawn_blocking(move || art::picture(&bytes, shape, width)).await?
+}
+
+/// The picture's bytes, from the disk when it was loaded before.
+pub async fn download(client: &Client, folder: &Path, url: &str) -> Result<Vec<u8>> {
+    let mut hasher = DefaultHasher::new();
+    url.hash(&mut hasher);
+    let file = folder.join(format!("{:016x}", hasher.finish()));
+    if let Ok(bytes) = tokio::fs::read(&file).await {
+        return Ok(bytes);
+    }
+    let bytes = fetch(client, url, MAX_BYTES).await?;
+    let part = file.with_extension(format!("{:08x}", rand::random::<u32>()));
+    if tokio::fs::write(&part, &bytes).await.is_ok() {
+        let _ = tokio::fs::rename(&part, &file).await;
+    }
+    Ok(bytes)
+}
+
+/// Removes the oldest pictures when the folder has grown too large.
+pub fn tidy(folder: &Path) {
+    let _ = std::fs::create_dir_all(folder);
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    let mut files: Vec<(SystemTime, u64, PathBuf)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let facts = entry.metadata().ok().filter(std::fs::Metadata::is_file)?;
+            Some((facts.modified().ok()?, facts.len(), entry.path()))
+        })
+        .collect();
+    let mut total: u64 = files.iter().map(|(_, size, _)| size).sum();
+    files.sort();
+    for (_, size, path) in files {
+        if total <= MAX_ON_DISK {
+            break;
+        }
+        if std::fs::remove_file(path).is_ok() {
+            total -= size;
+        }
+    }
+}

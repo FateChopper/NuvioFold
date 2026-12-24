@@ -6,6 +6,7 @@ The app's screens, player and fold layouts stay in Kotlin. The logic behind them
 | --- | --- |
 | `crates/core` | The logic, without any Android code: addon manifests, catalogs, streams and automatic stream selection |
 | `crates/bindings` | The functions Kotlin calls. [UniFFI](https://mozilla.github.io/uniffi-rs) generates the Kotlin side |
+| [`crates/max`](crates/max) | NUVIO MAX, the app for Android TV, macOS, Linux and Windows |
 
 ## Build and test
 

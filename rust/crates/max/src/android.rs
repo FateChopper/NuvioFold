@@ -1,0 +1,65 @@
+//! Android's entry point, and the few things only its Activity can do.
+
+use std::sync::OnceLock;
+
+use android_activity::AndroidApp;
+use anyhow::Result;
+use jni::objects::{JObject, JValue};
+use jni::{Env, JavaVM, jni_sig, jni_str};
+
+use crate::Platform;
+
+static ANDROID: OnceLock<AndroidApp> = OnceLock::new();
+
+#[unsafe(no_mangle)]
+fn android_main(android: AndroidApp) {
+    let data = android.internal_data_path().expect("Android gives every app a folder");
+    // Trusts the certificates this TV trusts.
+    let _ = ANDROID.set(android.clone());
+    let trusted = with_activity(|env, activity| {
+        let context = env.new_local_ref(activity)?;
+        rustls_platform_verifier::android::init_with_env(env, context)?;
+        Ok(())
+    });
+    trusted.expect("Android's certificate check starts");
+    crate::tv_window::init(android).expect("the window opens");
+    let cache = data.join("cache");
+    if let Err(error) = crate::run(Platform { tv: true, data, cache }) {
+        eprintln!("{error}");
+    }
+    // Android keeps the process for the next start, but the window can only be set up once in each.
+    std::process::exit(0);
+}
+
+/// Runs with the main Activity, from any thread.
+fn with_activity<T>(action: impl FnOnce(&mut Env, &JObject) -> Result<T>) -> Result<T> {
+    let android = ANDROID.get().expect("set when the app starts");
+    // SAFETY: both pointers stay valid for as long as the app runs.
+    let vm = unsafe { JavaVM::from_raw(android.vm_as_ptr().cast()) };
+    vm.attach_current_thread(|env| {
+        // SAFETY: a global reference that android-activity owns, so it is only borrowed here.
+        let activity = unsafe { JObject::from_raw(env, android.activity_as_ptr().cast()) };
+        let activity = std::mem::ManuallyDrop::new(activity);
+        action(env, &activity)
+    })
+}
+
+pub fn play(request: &str) -> Result<()> {
+    with_activity(|env, activity| {
+        let request = env.new_string(request)?;
+        env.call_method(activity, jni_str!("play"), jni_sig!((java.lang.String) -> void), &[JValue::Object(&request)])?;
+        Ok(())
+    })
+}
+
+pub fn open_page(url: &str) {
+    let opened = with_activity(|env, activity| {
+        let url = env.new_string(url)?;
+        Ok(env
+            .call_method(activity, jni_str!("openPage"), jni_sig!((java.lang.String) -> bool), &[JValue::Object(&url)])?
+            .z()?)
+    });
+    if !opened.unwrap_or(false) {
+        crate::app::post(|app| app.toast("This TV has no app that can open that page"));
+    }
+}

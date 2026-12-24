@@ -1,0 +1,128 @@
+import "fonts/jetbrains_sans_regular.ttf";
+import "fonts/jetbrains_sans_semibold.ttf";
+import "fonts/jetbrains_sans_bold.ttf";
+import { Ui, Screen } from "state.slint";
+import { Ink, Label, Glass, Bead } from "widgets.slint";
+import { Home } from "home.slint";
+import { Search, Library } from "browse.slint";
+import { Details, StreamSheet } from "details.slint";
+import { Addons, Settings } from "manage.slint";
+import { Player } from "player.slint";
+export * from "state.slint";
+
+component Dock inherits Rectangle {
+    private property <[string]> names: ["Home", "Search", "Library", "Add-ons", "Settings"];
+    private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
+    private property <length> slot: 64 * Ui.u;
+    x: 24 * Ui.u;
+    y: (Ui.win-h - self.height) / 2;
+    width: 76 * Ui.u;
+    height: 5 * root.slot + 34 * Ui.u;
+    Glass { radius: 38 * Ui.u; }
+    Bead {
+        x: 7 * Ui.u;
+        width: 62 * Ui.u;
+        y: 7 * Ui.u + root.marked * root.slot;
+        height: 84 * Ui.u;
+        background: Ui.dock-focused ? @linear-gradient(180deg, #ffffff, #e9e7f2) : @linear-gradient(180deg, #ffffff4d, #ffffff2e);
+        animate y { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+    }
+    for name[i] in root.names: Rectangle {
+        property <bool> on: root.marked == i;
+        property <brush> ink: self.on && Ui.dock-focused ? Ink.ink : Ink.text;
+        x: 0;
+        y: 7 * Ui.u + i * root.slot + (i > root.marked ? 20 * Ui.u : 0px);
+        width: 100%;
+        height: (self.on ? 84 : 64) * Ui.u;
+        animate y { duration: Ui.move; easing: ease-out; }
+        Image {
+            y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px);
+            width: 26 * Ui.u;
+            height: 26 * Ui.u;
+            colorize: parent.ink;
+            source: i == 0 ? (parent.on ? @image-url("icons/home-fill.svg") : @image-url("icons/home.svg"))
+                : i == 1 ? @image-url("icons/search.svg")
+                : i == 2 ? (parent.on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
+                : i == 3 ? (parent.on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
+                : @image-url("icons/settings.svg");
+        }
+        if self.on: Label { y: parent.height - 32 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: 600; color: parent.ink; }
+        TouchArea { mouse-cursor: pointer; clicked => { Ui.dock-click(i); } }
+        accessible-role: button;
+        accessible-label: name;
+        accessible-action-default => { Ui.dock-click(i); }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "NUVIO MAX";
+    icon: @image-url("icons/mark.svg");
+    preferred-width: 1440px;
+    preferred-height: 810px;
+    min-width: 900px;
+    min-height: 520px;
+    default-font-family: "JetBrains Sans";
+    background: Ui.screen == Screen.player ? transparent : #0a0911;
+    in-out property <bool> full <=> root.full-screen;
+
+    changed width => { root.fit(); }
+    changed height => { root.fit(); }
+    init => { root.fit(); keys.focus(); }
+    function fit() {
+        Ui.win-w = root.width;
+        Ui.win-h = root.height;
+        Ui.u = max(0.35px, min(root.height / 810, root.width / 1440));
+        Ui.resized();
+    }
+
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (Ui.key(event.text, event.repeat, event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) { accept } else { reject }
+        }
+        property <bool> typing: Ui.typing;
+        changed typing => { if (!self.typing) { self.focus(); } }
+
+        if Ui.screen != Screen.player: Rectangle {
+            Image { width: 100%; height: 100%; source: Ui.scene-a; image-fit: cover; }
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Ui.scene-b;
+                image-fit: cover;
+                opacity: Ui.scene-front ? 1 : 0;
+                animate opacity { duration: Ui.fade; easing: ease-in-out; }
+            }
+            TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+        }
+        if Ui.screen == Screen.home: Home { }
+        if Ui.screen == Screen.search: Search { }
+        if Ui.screen == Screen.library: Library { }
+        if Ui.screen == Screen.addons: Addons { }
+        if Ui.screen == Screen.settings: Settings { }
+        if Ui.screen == Screen.details: Details { }
+        if Ui.screen == Screen.details: StreamSheet { }
+        if Ui.screen == Screen.player: Player { }
+        if Ui.screen != Screen.player && Ui.screen != Screen.details && Ui.screen != Screen.splash: Dock { }
+        if Ui.screen == Screen.splash: VerticalLayout {
+            alignment: center;
+            spacing: 18 * Ui.u;
+            Image { source: @image-url("icons/mark.svg"); height: 150 * Ui.u; image-fit: contain; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 12 * Ui.u;
+                Label { text: "NUVIO"; font-size: 40 * Ui.u; font-weight: 700; }
+                Label { text: "MAX"; font-size: 40 * Ui.u; color: Ink.cyan; }
+            }
+        }
+        if Ui.toast != "": Rectangle {
+            y: Ui.win-h - 96 * Ui.u;
+            width: toast.preferred-width + 52 * Ui.u;
+            height: 52 * Ui.u;
+            border-radius: self.height / 2;
+            background: #14121bf0;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: #ffffff4a;
+            toast := Label { text: Ui.toast; font-size: 16 * Ui.u; font-weight: 600; }
+        }
+    }
+}

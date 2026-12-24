@@ -1,0 +1,119 @@
+import { Ui } from "state.slint";
+import { Ink, Label, Poster } from "widgets.slint";
+
+export component HeroText inherits Rectangle {
+    in property <length> bottom;
+    in property <int> overview-lines: 3;
+    x: 128 * Ui.u;
+    y: 0;
+    width: 640 * Ui.u;
+    height: root.bottom;
+    VerticalLayout {
+        alignment: end;
+        spacing: 12 * Ui.u;
+        if Ui.hero.has-logo: HorizontalLayout {
+            alignment: start;
+            Image {
+                source: Ui.hero.logo;
+                height: min(130 * Ui.u, 440 * Ui.u * self.source.height / max(1, self.source.width));
+                width: self.height * self.source.width / max(1, self.source.height);
+                image-fit: contain;
+            }
+        }
+        if !Ui.hero.has-logo: Label {
+            text: Ui.hero.title;
+            font-size: (Ui.hero.title.character-count > 34 ? 46 : 66) * Ui.u;
+            font-weight: 700;
+            letter-spacing: -1.6 * Ui.u;
+            wrap: word-wrap;
+            max-height: 150 * Ui.u;
+        }
+        HorizontalLayout {
+            spacing: 20 * Ui.u;
+            alignment: start;
+            for item in Ui.hero.meta: Label { text: item; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
+            if Ui.hero.rating != "": HorizontalLayout {
+                spacing: 8 * Ui.u;
+                Rectangle {
+                    width: 46 * Ui.u;
+                    height: 21 * Ui.u;
+                    border-radius: 5 * Ui.u;
+                    background: #f5c518;
+                    Label { text: "IMDb"; font-size: 13 * Ui.u; font-weight: 700; color: #000000; }
+                }
+                Label { text: Ui.hero.rating; font-size: 17 * Ui.u; font-weight: 600; }
+            }
+        }
+        if Ui.hero.overview != "": Label {
+            text: Ui.hero.overview;
+            font-size: 17 * Ui.u;
+            color: Ink.soft;
+            wrap: word-wrap;
+            max-height: root.overview-lines * 23 * Ui.u;
+        }
+    }
+}
+
+export component Home inherits Rectangle {
+    HeroText { bottom: 372 * Ui.u + (Ui.win-h - 810 * Ui.u); }
+    viewport := Rectangle {
+        y: 396 * Ui.u + (Ui.win-h - 810 * Ui.u);
+        height: 414 * Ui.u;
+        for shelf[r] in Ui.shelves: Rectangle {
+            property <float> top: shelf.y - Ui.shelf-scroll;
+            // Only what can be seen is built, so long homes stay light on a TV.
+            property <bool> near: self.top > -320 && self.top < 420;
+            property <bool> above: self.top < -1;
+            x: 0;
+            y: self.top * Ui.u;
+            width: 100%;
+            height: 300 * Ui.u;
+            opacity: self.above ? 0 : 1;
+            animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            animate opacity { duration: Ui.move / 2; }
+            if self.near: HorizontalLayout {
+                x: 128 * Ui.u;
+                y: 0;
+                height: 32 * Ui.u;
+                alignment: start;
+                spacing: 9 * Ui.u;
+                Label { text: shelf.name; font-size: 24 * Ui.u; font-weight: 700; }
+                Label { text: shelf.kind; font-size: 24 * Ui.u; color: Ink.soft; }
+            }
+            if self.near: Rectangle {
+                property <length> card-w: (shelf.wide ? 268 : 148) * Ui.u;
+                property <length> step: self.card-w + 20 * Ui.u;
+                property <int> first: shelf.scroll;
+                property <int> shown: ceil(Ui.win-w / self.step) + 2;
+                x: 128 * Ui.u - shelf.scroll * self.step;
+                y: 46 * Ui.u;
+                animate x { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+                for card[c] in shelf.cards: Rectangle {
+                    x: c * parent.step;
+                    y: 0;
+                    width: parent.card-w;
+                    height: 260 * Ui.u;
+                    if c > parent.first - 3 && c < parent.first + parent.shown: Poster {
+                        y: 0;
+                        card: card;
+                        wide: shelf.wide;
+                        width: parent.width;
+                        focused: !Ui.dock-focused && Ui.row == r && Ui.col == c;
+                        zone: 0;
+                        at-row: r;
+                        at-col: c;
+                    }
+                }
+            }
+        }
+    }
+    if Ui.notice != "": Label {
+        x: 128 * Ui.u;
+        y: 440 * Ui.u;
+        width: 700 * Ui.u;
+        text: Ui.notice;
+        font-size: 19 * Ui.u;
+        wrap: word-wrap;
+        color: Ink.soft;
+    }
+}

@@ -1,0 +1,162 @@
+// Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
+
+export enum Screen { splash, home, search, library, addons, settings, details, player }
+
+export struct Card {
+    id: string,
+    title: string,
+    caption: string,
+    art: image,
+    has-art: bool,
+    progress: float,
+    badge: string,
+}
+
+export struct Shelf {
+    name: string,
+    kind: string,
+    wide: bool,
+    y: float,
+    // First card on the left, moved only when the focus would leave the window.
+    scroll: int,
+    cards: [Card],
+}
+
+export struct Hero {
+    title: string,
+    logo: image,
+    has-logo: bool,
+    meta: [string],
+    rating: string,
+    overview: string,
+}
+
+export struct StreamRow {
+    quality: string,
+    name: string,
+    detail: string,
+    tags: string,
+    size: string,
+    best: bool,
+}
+
+export struct AddonRow {
+    name: string,
+    detail: string,
+    enabled: bool,
+    logo: image,
+    has-logo: bool,
+}
+
+export struct SettingRow {
+    title: string,
+    detail: string,
+    value: string,
+    toggle: bool,
+    on: bool,
+}
+
+export struct TrackRow {
+    title: string,
+    selected: bool,
+}
+
+export global Ui {
+    // One design unit. The layouts are drawn for 1440 x 810 and scale to the window or TV.
+    in-out property <length> u: 1px;
+    in-out property <length> win-w: 1440px;
+    in-out property <length> win-h: 810px;
+    in property <bool> tv: false;
+    in property <bool> reduce-motion: false;
+    out property <duration> move: reduce-motion ? 0ms : 320ms;
+    out property <duration> fade: reduce-motion ? 0ms : 420ms;
+
+    in property <Screen> screen: Screen.splash;
+    // Focus: `dock` wins, then the sheet or panel that is open, then the screen's own zones.
+    in property <bool> dock-focused;
+    in property <int> dock-index;
+    in property <int> dock-screen;
+    in property <int> zone;
+    in property <int> row;
+    in property <int> col;
+
+    in property <image> scene-a;
+    in property <image> scene-b;
+    in property <bool> scene-front;
+    in property <image> glass;
+
+    in property <Hero> hero;
+    in property <[Shelf]> shelves;
+    in property <float> shelf-scroll;
+    in property <string> notice;
+    in property <bool> loading;
+
+    in-out property <string> query;
+    in property <string> query-hint;
+    in property <bool> typing;
+    in property <[Card]> grid;
+    in property <int> grid-columns: 7;
+    in property <int> grid-scroll;
+    in property <string> grid-note;
+    in property <[string]> grid-tabs;
+    in property <int> grid-tab;
+    in property <[string]> keys;
+
+    in property <[string]> actions;
+    in property <[string]> seasons;
+    in property <int> season;
+    in property <int> season-scroll;
+    in property <[Card]> episodes;
+    in property <int> episode-scroll;
+    in property <string> episode-note;
+    in property <string> cast;
+
+    in property <bool> sheet-open;
+    in property <string> sheet-title;
+    in property <[string]> sheet-filters;
+    in property <int> sheet-filter;
+    in property <[StreamRow]> streams;
+    in property <int> stream-scroll;
+    in property <string> sheet-note;
+
+    in property <[AddonRow]> addons;
+    in property <int> addon-scroll;
+    in-out property <string> addon-url;
+    in property <string> addon-note;
+    in property <image> setup-qr;
+    in property <string> setup-address;
+    in property <string> setup-code;
+
+    in property <[SettingRow]> settings;
+    in property <int> setting-scroll;
+    in property <string> version;
+
+    in property <string> player-title;
+    in property <string> player-subtitle;
+    in property <string> player-status;
+    in property <bool> player-controls;
+    in property <bool> player-paused;
+    in property <bool> player-has-next;
+    in property <float> player-position;
+    in property <float> player-buffered;
+    in property <string> player-time;
+    in property <string> player-left;
+    in property <string> player-clock;
+    in property <string> player-skip;
+    in property <string> player-panel-title;
+    in property <[TrackRow]> player-tracks;
+    in property <int> track-scroll;
+    in property <string> toast;
+
+    callback key(string, bool, bool) -> bool;
+    callback hover(int, int, int);
+    callback click(int, int, int);
+    callback dock-click(int);
+    callback wheel(float, float);
+    callback back();
+    callback seek(float);
+    callback pointer-moved();
+    callback edited(string);
+    callback submitted();
+    callback resized();
+}

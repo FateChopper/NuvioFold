@@ -1,0 +1,50 @@
+# NUVIO MAX for TV and desktop
+
+One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `crates/core`. It follows [Nuvio](https://github.com/NuvioMedia): it brings no films, series or add-ons. You add your own.
+
+| Part | Where |
+| --- | --- |
+| Screens, in [Slint](https://slint.dev) | `ui/` |
+| State, focus, keys and remote | `src/app.rs`, `src/input.rs` |
+| Player | `src/mpv.rs` on desktop (libmpv drawn with OpenGL), `src/media3.rs` and `PlayerActivity.kt` on Android TV (ExoPlayer) |
+| Window on Android TV | `src/tv_window.rs` |
+| Torrents, off until the user turns them on | `src/torrents.rs`, with [librqbit](https://github.com/ikatson/rqbit) |
+| Page for adding an add-on from a phone | `src/setup.rs` |
+
+## Run it
+
+```sh
+cargo run -p nuvio-max            # needs libmpv 2 (Ubuntu: libmpv2, Homebrew: mpv)
+cargo run -p nuvio-max -- --tv    # the way it looks on a TV
+python3 dev/addon.py ART_FOLDER VIDEO    # an add-on with invented titles, for testing
+```
+
+- `NUVIO_MAX_HOME=/folder` keeps settings and cache in one folder.
+- `NUVIO_MAX_PLAYER_LOG=/file` writes mpv's log.
+- `.glsl` files in the data folder's `shaders` folder are given to mpv, in the order of their names.
+
+## Build the packages
+
+Each script takes the output folder. `.github/workflows/nuvio-max.yml` runs all of them.
+
+| Script | Makes | Runs on |
+| --- | --- | --- |
+| `pack/linux.sh` | AppImage, for systems with glibc 2.39 or newer when built on Ubuntu 24.04 | Linux |
+| `pack/windows.sh` | Installer and portable zip | Linux |
+| `pack/macos.sh` | Disk image for the Mac's own processor | macOS |
+| `pack/android.sh [abi...]` | APK for Android TV 8 and newer, in `android/app/build/outputs/apk/release` | Linux or macOS |
+
+The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` and `NUVIO_MAX_KEY_ALIAS`. Without them the APK gets a test key. An update only installs over an app with the same key.
+
+`dev/icons.js` draws every icon and the TV banner from `ui/icons/mark.svg`.
+
+## Not there yet
+
+- Nuvio account sync, Trakt, and the phone app's themes.
+- Usenet streams, and debrid streams the add-on hasn't turned into a link itself.
+- On Android TV: skipping intros, and DTS or TrueHD sound on a TV or receiver that can't decode it.
+- Torrents on a system with IPv6 switched off in the kernel.
+
+## Licence
+
+GPL-3.0, like the rest of the project. libmpv, FFmpeg, Slint, librqbit and ExoPlayer have their own licences. `CertificateVerifier.kt` is from [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) (MIT or Apache-2.0).

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add to NUVIO MAX</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #0b0a1a radial-gradient(circle at 10% 0, #14306a, transparent 55%) no-repeat; color: #fff; font: 17px/1.45 system-ui, sans-serif; }
+  form { max-width: 460px; margin: 0 auto; padding: 48px 24px; display: grid; gap: 14px; }
+  h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
+  label { display: grid; gap: 6px; font-weight: 600; }
+  input { font: inherit; padding: 14px 18px; border-radius: 26px; border: 1px solid #ffffff55; background: #0006; color: #fff; }
+  button { font: inherit; font-weight: 600; padding: 15px; border: 0; border-radius: 28px; background: #fff; color: #0c0a12; margin-top: 8px; }
+  p { margin: 0; min-height: 1.45em; }
+</style>
+<form method="post" action="/">
+  <h1>Add an add-on</h1>
+  <label>Add-on link <input name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…/manifest.json" required autofocus></label>
+  <label>Code on the screen <input name="k" inputmode="numeric" autocomplete="off" value="{code}" required></label>
+  <button>Add</button>
+  <p role="status">{message}</p>
+</form>
+</html>

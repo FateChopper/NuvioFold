@@ -1,0 +1,40 @@
+//! NUVIO MAX for TV and desktop. One app: the screens are Slint, the state and everything behind
+//! them is Rust, and only the video player differs per platform.
+
+mod app;
+mod art;
+mod input;
+mod pictures;
+mod playback;
+mod player;
+mod ranking;
+mod settings;
+mod setup;
+mod sources;
+mod store;
+mod titles;
+mod torrents;
+
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+mod tv_window;
+
+use std::path::PathBuf;
+
+slint::include_modules!();
+
+pub struct Platform {
+    /// Used from across the room with a remote.
+    pub tv: bool,
+    pub data: PathBuf,
+    pub cache: PathBuf,
+}
+
+pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
+    let window = MainWindow::new()?;
+    app::start(&window, platform);
+    window.run()?;
+    app::finish();
+    Ok(())
+}

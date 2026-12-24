@@ -1,0 +1,118 @@
+import { Ui, Screen } from "state.slint";
+import { Ink, Label, Poster, KeyGrid, Pill, Tap } from "widgets.slint";
+
+component Grid inherits Rectangle {
+    in property <int> zone;
+    property <length> gap: 22 * Ui.u;
+    property <length> card-w: (self.width - (Ui.grid-columns - 1) * self.gap) / Ui.grid-columns;
+    property <length> step-y: self.card-w * 3 / 2 + 68 * Ui.u;
+    clip: false;
+    for card[i] in Ui.grid: Rectangle {
+        property <int> r: floor(i / Ui.grid-columns);
+        property <int> c: mod(i, Ui.grid-columns);
+        x: self.c * (root.card-w + root.gap);
+        y: (self.r - Ui.grid-scroll) * root.step-y;
+        width: root.card-w;
+        height: root.step-y;
+        opacity: self.r < Ui.grid-scroll ? 0 : 1;
+        animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+        animate opacity { duration: Ui.move / 2; }
+        if self.r >= Ui.grid-scroll - 1 && self.r <= Ui.grid-scroll + 3: Poster {
+            y: 0;
+            width: parent.width;
+            card: card;
+            focused: !Ui.dock-focused && Ui.zone == root.zone && Ui.row == parent.r && Ui.col == parent.c;
+            zone: root.zone;
+            at-row: parent.r;
+            at-col: parent.c;
+        }
+    }
+}
+
+export component Search inherits Rectangle {
+    private property <length> left: 128 * Ui.u;
+    Rectangle {
+        x: root.left;
+        y: 56 * Ui.u;
+        width: Ui.win-w - root.left - 72 * Ui.u;
+        height: 72 * Ui.u;
+        if Ui.query == "": Label {
+            x: 0;
+            text: Ui.query-hint;
+            font-size: 50 * Ui.u;
+            font-weight: 700;
+            letter-spacing: -1.2 * Ui.u;
+            color: #ffffff8c;
+        }
+        if Ui.tv: Label { x: 0; text: Ui.query; font-size: 50 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; }
+        if !Ui.tv: input := TextInput {
+            x: 0;
+            width: 100%;
+            text <=> Ui.query;
+            color: Ink.text;
+            font-size: 50 * Ui.u;
+            font-weight: 700;
+            letter-spacing: -1.2 * Ui.u;
+            single-line: true;
+            vertical-alignment: center;
+            init => { if (Ui.typing) { self.focus(); } }
+            property <bool> wanted: Ui.typing;
+            changed wanted => { if (self.wanted) { self.focus(); } else { self.clear-focus(); } }
+            edited => { Ui.edited(self.text); }
+        }
+        if !Ui.tv && !Ui.typing: Tap { zone: 0; }
+    }
+    if Ui.tv: KeyGrid { x: root.left; y: 156 * Ui.u; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
+    Label {
+        x: Ui.tv ? 510 * Ui.u : root.left;
+        y: 156 * Ui.u;
+        width: 700 * Ui.u;
+        visible: Ui.grid-note != "";
+        text: Ui.grid-note;
+        font-size: 19 * Ui.u;
+        color: Ink.soft;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: Ui.tv ? 498 * Ui.u : root.left - 12 * Ui.u;
+        y: 144 * Ui.u;
+        width: Ui.win-w - self.x - 48 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        Grid { x: 12 * Ui.u; y: 14 * Ui.u; width: parent.width - 36 * Ui.u; height: 100%; zone: 1; }
+    }
+}
+
+export component Library inherits Rectangle {
+    Label { x: 128 * Ui.u; y: 52 * Ui.u; text: "Library"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    HorizontalLayout {
+        x: 128 * Ui.u;
+        y: 134 * Ui.u;
+        spacing: 12 * Ui.u;
+        alignment: start;
+        for tab[i] in Ui.grid-tabs: Pill {
+            text: tab;
+            primary: Ui.grid-tab == i;
+            focused: !Ui.dock-focused && Ui.zone == 0 && Ui.col == i;
+            zone: 0;
+            at-col: i;
+        }
+    }
+    if Ui.grid-note != "": Label {
+        x: 128 * Ui.u;
+        y: 230 * Ui.u;
+        width: 700 * Ui.u;
+        text: Ui.grid-note;
+        font-size: 19 * Ui.u;
+        color: Ink.soft;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: 116 * Ui.u;
+        y: 204 * Ui.u;
+        width: Ui.win-w - self.x - 48 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        Grid { x: 12 * Ui.u; y: 14 * Ui.u; width: parent.width - 36 * Ui.u; height: 100%; zone: 1; }
+    }
+}

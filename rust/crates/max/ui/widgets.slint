@@ -1,0 +1,204 @@
+import { Ui, Card } from "state.slint";
+
+export global Ink {
+    out property <color> text: #ffffff;
+    out property <color> soft: #ffffffd6;
+    out property <color> ink: #0c0a12;
+    out property <color> cyan: #46e0f5;
+}
+
+export component Label inherits Text {
+    color: Ink.text;
+    font-size: 15 * Ui.u;
+    overflow: elide;
+}
+
+// Glass without a live blur: it shows the already blurred copy of the scene behind it.
+export component Glass inherits Rectangle {
+    in property <length> radius: 28 * Ui.u;
+    in property <color> tint: #0e0d1366;
+    in property <color> rim: #ffffff52;
+    border-radius: root.radius;
+    clip: true;
+    Image {
+        source: Ui.glass;
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Ui.win-w;
+        height: Ui.win-h;
+        image-fit: fill;
+    }
+    Rectangle { background: root.tint; }
+    Rectangle {
+        border-radius: root.radius;
+        border-width: max(1px, 1 * Ui.u);
+        border-color: root.rim;
+    }
+    @children
+}
+
+export component Bead inherits Rectangle {
+    in property <bool> on: true;
+    border-radius: min(self.width, self.height) / 2;
+    background: @linear-gradient(180deg, #ffffff4d, #ffffff2e);
+    border-width: max(1px, 1.5 * Ui.u);
+    border-color: #ffffffb0;
+    opacity: root.on ? 1 : 0;
+    animate opacity { duration: 140ms; }
+}
+
+export component Tap inherits TouchArea {
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    mouse-cursor: pointer;
+    changed mouse-x => { if (self.has-hover) { Ui.hover(root.zone, root.at-row, root.at-col); } }
+    clicked => { Ui.click(root.zone, root.at-row, root.at-col); }
+    scroll-event(event) => { Ui.wheel(event.delta-x / 1px, event.delta-y / 1px); accept }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> focused;
+    in property <bool> primary;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    height: 54 * Ui.u;
+    width: root.text == "" ? self.height : content.preferred-width;
+    border-radius: self.height / 2;
+    background: root.focused ? @linear-gradient(180deg, #ffffff, #e9e7f2)
+        : root.primary ? #ffffff3d : #ffffff24;
+    border-width: max(1px, 1 * Ui.u);
+    border-color: root.focused ? #ffffff : #ffffff4a;
+    transform-scale: root.focused ? 1.05 : 1.0;
+    animate transform-scale { duration: 140ms; easing: ease-out; }
+    content := HorizontalLayout {
+        padding-left: root.text == "" ? 0 : 24 * Ui.u;
+        padding-right: root.text == "" ? 0 : 26 * Ui.u;
+        spacing: 10 * Ui.u;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: 24 * Ui.u;
+                height: 24 * Ui.u;
+                colorize: root.focused ? Ink.ink : Ink.text;
+            }
+        }
+        if root.text != "": Label {
+            text: root.text;
+            color: root.focused ? Ink.ink : Ink.text;
+            font-size: 17 * Ui.u;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    Tap { zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+}
+
+export component Poster inherits Rectangle {
+    in property <Card> card;
+    in property <bool> wide;
+    in property <bool> focused;
+    in property <bool> captioned: true;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    out property <length> art-height: root.wide ? self.width * 9 / 16 : self.width * 3 / 2;
+    height: self.art-height + (root.captioned ? 46 * Ui.u : 0px);
+
+    art := Rectangle {
+        y: 0;
+        height: root.art-height;
+        border-radius: 14 * Ui.u;
+        background: root.card.has-art ? transparent : #ffffff1a;
+        transform-scale: root.focused ? 1.06 : 1.0;
+        animate transform-scale { duration: Ui.move / 2; easing: ease-out; }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.card.art;
+            image-fit: fill;
+        }
+        if !root.card.has-art: Label {
+            x: 12 * Ui.u;
+            width: parent.width - 24 * Ui.u;
+            height: 100%;
+            text: root.card.title;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-weight: 600;
+        }
+        if root.card.badge != "": Rectangle {
+            x: 8 * Ui.u;
+            y: 8 * Ui.u;
+            width: badge.preferred-width + 14 * Ui.u;
+            height: 24 * Ui.u;
+            border-radius: 8 * Ui.u;
+            background: #0c0a12d9;
+            badge := Label { text: root.card.badge; font-size: 13 * Ui.u; font-weight: 600; }
+        }
+        if root.card.progress > 0: Rectangle {
+            x: 12 * Ui.u;
+            y: parent.height - 14 * Ui.u;
+            width: parent.width - 24 * Ui.u;
+            height: 5 * Ui.u;
+            border-radius: self.height / 2;
+            background: #0c0a12b0;
+            Rectangle {
+                x: 0;
+                width: parent.width * min(1, root.card.progress);
+                border-radius: self.height / 2;
+                background: Ink.text;
+            }
+        }
+        if root.focused: Rectangle {
+            x: -5 * Ui.u;
+            y: -5 * Ui.u;
+            width: parent.width + 10 * Ui.u;
+            height: parent.height + 10 * Ui.u;
+            border-radius: 19 * Ui.u;
+            border-width: 3 * Ui.u;
+            border-color: Ink.text;
+        }
+    }
+    if root.captioned: VerticalLayout {
+        y: root.art-height + 15 * Ui.u;
+        height: 44 * Ui.u;
+        alignment: start;
+        spacing: 1 * Ui.u;
+        Label { text: root.card.title; font-weight: 600; opacity: root.focused ? 1 : 0.86; }
+        if root.card.caption != "": Label { text: root.card.caption; font-size: 13 * Ui.u; color: Ink.soft; }
+    }
+    Tap { height: root.art-height; y: 0; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+}
+
+// Key-by-key typing with a remote. Shown on TV only.
+export component KeyGrid inherits Rectangle {
+    in property <int> zone;
+    in property <bool> active;
+    in property <int> columns: 6;
+    property <length> cell: 56 * Ui.u;
+    width: root.columns * root.cell;
+    height: ceil(Ui.keys.length / root.columns) * root.cell;
+    for key[i] in Ui.keys: Rectangle {
+        property <bool> focused: root.active && Ui.row == floor(i / root.columns) && Ui.col == mod(i, root.columns);
+        x: mod(i, root.columns) * root.cell;
+        y: floor(i / root.columns) * root.cell;
+        width: root.cell - 6 * Ui.u;
+        height: self.width;
+        border-radius: 14 * Ui.u;
+        background: self.focused ? #ffffff : #ffffff1f;
+        Label {
+            text: key;
+            font-size: (key.character-count > 1 ? 14 : 20) * Ui.u;
+            font-weight: 600;
+            color: parent.focused ? Ink.ink : Ink.text;
+        }
+        Tap { zone: root.zone; at-row: floor(i / root.columns); at-col: mod(i, root.columns); }
+    }
+}

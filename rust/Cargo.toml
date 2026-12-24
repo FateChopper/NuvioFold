@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/bindings"]
+members = ["crates/core", "crates/bindings", "crates/max"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,3 +12,8 @@ publish = false
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# Decoding pictures and drawing are far too slow unoptimized, even while developing.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

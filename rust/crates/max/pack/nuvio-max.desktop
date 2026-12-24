@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NUVIO MAX
+Comment=Films and series from your own add-ons
+Exec=nuvio-max
+Icon=nuvio-max
+Categories=AudioVideo;Video;Player;
+Terminal=false
+StartupWMClass=nuvio-max
