@@ -33,6 +33,13 @@ ArtCNN is published as compute shaders. mpv did not run those on OpenGL ES or de
 
 On ExoPlayer, live channels are left alone too, because ExoPlayer accepts video effects only before it opens the stream, and a second start would slow down channel changes. All other video starts without the GPU step, so titles that aren't upscaled keep the direct path to the screen.
 
+## TV and desktop apps
+
+The Rust apps in `rust/crates/max` use the same five files and the setting under **Settings → AI upscaling**.
+
+- **Android TV** follows all the rules above. When it upscales, it also gives the video a surface of the TV's real size, because Android often draws apps at 1080p on a 4K TV.
+- **macOS, Linux and Windows** start with the lightest model, time a frame about twice a second, and move to the best model that fits the same share of a frame. The limits on memory and heat (rules 5 and 7) don't apply there, and dropped frames are replaced by the measured time (rule 6). Those apps have no Stream info.
+
 ## What was measured
 
 Sharpness against the original picture, after halving it and doubling it again. Higher is better. The compressed column is closer to streaming.
