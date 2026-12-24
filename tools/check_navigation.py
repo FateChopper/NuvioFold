@@ -176,7 +176,7 @@ for i, expected in enumerate(('false', 'true', 'false')):
         adb('shell','input','tap',*point)
         sleep(1)
 print('Lightweight navigation default, activation and restore passed.', flush=True)
-find('Bottom navigation on wide screens', scroll=True)
+find('Dock when unfolded', scroll=True)
 for title in ('Pause featured rotation', 'Roomier posters', 'Keep tab labels visible'):
     for step, expected in enumerate(('false','true','false')):
         point, state = setting_switch(title)
@@ -213,6 +213,9 @@ find('Adaptive navigation effects', scroll=True)
 # The 1840x1600 window at 300 dpi exposes a wide layout in the same session.
 adb('shell','wm','size','1840x1600')
 sleep(3)
+# The first time the app is open wide it asks for the hand; keep the suggested right one.
+find('Which hand do you use.', attempts=8)
+find('Done', click=True)
 # The phone may keep its scroll offset or re-open the tablet master pane.
 labels = [s for s,x,y in screen()]
 if 'Appearance' in labels and not any(t in labels for t in ('Theme','Smooth browsing','Fold & motion')):
@@ -226,7 +229,7 @@ for _ in range(3):
     adb('shell','input','keyevent',4)
     sleep(1.5)
 x, y = find('Profile')
-assert y > 800, 'The wide dock should default to the lower half'
+assert x > 1600, 'The wide dock should default to the right side'
 print('Emulator frame diagnostics only. Physical-device performance is unverified.', flush=True)
 baseline = frame_summary('Startup, onboarding and settings:', 'reset')
 find('Library', click=True)
