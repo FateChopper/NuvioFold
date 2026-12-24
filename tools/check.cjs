@@ -9,6 +9,10 @@ assert.ok(!page.includes('/releases'),'The page must not send people to GitHub r
 const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(root+build)).digest('hex');
 assert.ok(page.includes('<code>'+digest+'</code>'),'The checksum must match the hosted APK');
 assert.deepEqual(fs.readdirSync(root+'site').filter(f=>f.endsWith('.apk')).map(f=>'site/'+f),[build]);
+// Installed apps read this to update themselves. tools/site_update.py writes it.
+const offered=JSON.parse(fs.readFileSync(root+'site/update.json','utf8')).builds;
+assert.deepEqual(offered.map(({file,size,sha256})=>({file:'site/'+file,size,sha256})),
+  [{file:build,size:fs.statSync(root+build).size,sha256:digest}],'Run tools/site_update.py for the hosted APK');
 for(const [,file] of page.matchAll(/(?:src|href|poster)="(site\/[^"]+)"/g))assert.ok(fs.existsSync(root+file),file);
 const handoff=fs.readFileSync(root+'site/chatgpt-handoff.txt','utf8');
 assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY|\.jks|\.p12|[\w.+-]+@[\w-]+\.\w+/.test(handoff),'The handoff is public: no keys or email addresses');

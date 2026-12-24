@@ -117,9 +117,11 @@ Keep an encrypted offline backup of the release keystore and protect its passphr
 
 The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code.
 
+Builds made with the website updater look at the website first. `site/update.json` lists the hosted build with its app ID, version code, size and SHA-256, and each app only takes a build with its own app ID and signing key. The main app falls back to GitHub releases when the website has nothing for it. On Android 12 and later, once the user has allowed the app to install updates, a new version downloads on unmetered networks and installs while the app is out of use. Otherwise, or when Android refuses a silent install, the app shows a banner. **About → Update automatically** turns this off.
+
 ## Website
 
-`index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. The APK sits in `site/` and must stay under GitHub's 100 MB file limit. To swap it, add the new file under a new name, delete the old one, change the link, size, checksum and notes in `index.html`, and the name in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
+`index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. The APK sits in `site/` and must stay under GitHub's 100 MB file limit. To swap it, add the new file under a new name, delete the old one, change the link, size, checksum and notes in `index.html`, and the name in `tools/check.cjs`. Then run `python3 tools/site_update.py site/<the APK> --notes "What's new"` and commit everything together. Run `node tools/check.cjs` after any change.
 
 `site/chatgpt-handoff.txt` is the public project handoff behind the ChatGPT buttons. Update it when the project moves on, and never put keys, passwords or personal details in it.
 
