@@ -2,7 +2,7 @@ const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/
 const root=__dirname+'/../',page=fs.readFileSync(root+'index.html','utf8'),readme=fs.readFileSync(root+'README.md','utf8');
 new vm.Script(page.split('<script>')[1].split('</script>')[0]);
 // The page offers the project's own newest build. The README offers the last signed release.
-const build='site/NuvioFold-round-23.apk';
+const build='site/NuvioFold-round-25.apk';
 const signed='https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-1.2.0-alpha.6-arm64-v8a.apk';
 assert.deepEqual([...page.matchAll(/href="([^"]+\.apk)"/g)].map(m=>m[1]),[build]);
 assert.ok(!page.includes('/releases'),'The page must not send people to GitHub releases');
