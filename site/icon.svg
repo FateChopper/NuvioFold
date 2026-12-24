@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="112" fill="#0B0B14"/><g transform="translate(256 256) scale(1.05) translate(-272 -226)"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46E0F5"/><stop offset="0.5" stop-color="#5A6AF2"/><stop offset="1" stop-color="#B24CF6"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A9FD6"/><stop offset="0.5" stop-color="#4646CF"/><stop offset="1" stop-color="#8331D2"/></linearGradient>
+<linearGradient id="hinge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#EFFCFF"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="L"><rect x="0" y="0" width="257" height="512"/></clipPath>
+<clipPath id="R"><rect x="267" y="0" width="300" height="512"/></clipPath>
+<path id="tri" d="M150 96 C150 70 176 56 198 69 L404 188 C434 205 434 248 404 265 L198 384 C176 397 150 383 150 357 Z"/>
+<path id="play" d="M214 190 C214 178 226 171 236 177 L318 224 C328 230 328 243 318 249 L236 296 C226 302 214 295 214 283 Z"/>
+</defs>
+<g clip-path="url(#L)"><use xlink:href="#tri" fill="url(#g)"/><use xlink:href="#play" fill="#0B0B14"/></g>
+<g transform="translate(262 226.5) matrix(0.80 -0.10 0 1 0 0) translate(-262 -226.5)"><g clip-path="url(#R)"><use xlink:href="#tri" fill="url(#g2)"/><use xlink:href="#play" fill="#0B0B14"/></g></g>
+<rect x="259" y="52" width="6" height="350" rx="3" fill="url(#hinge)"/></g></svg>

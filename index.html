@@ -3,299 +3,351 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#091114">
-<title>Nuvio Fold — Nuvio Mobile for foldable Android phones</title>
-<meta name="description" content="Download Nuvio Fold for Android. In tabletop mode, watch your video above the hinge and read subtitles on the lower screen.">
+<meta name="theme-color" content="#46e0f5">
+<title>Nuvio Fold for Android</title>
+<meta name="description" content="Download Nuvio Fold, the Nuvio Mobile fork built for foldable Android phones. Prop the phone half open and the video stays above the hinge with the controls below it.">
+<meta name="claude:search" content="Download page for Nuvio Fold, an Android app for foldable phones based on Nuvio Mobile. Visitors get the Alpha 8 test APK, fold a drawn phone with a slider to see how the app rearranges itself, and read the install steps. Split cyan and indigo halves joined at a hinge.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100,650..800&family=Figtree:wght@400..700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#091114;--line:#273639;--mint:#9ff2d9;--dim:#a8b9bd;--fg:#f3f8f7}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 74% 28%,#15353977,transparent 42%),var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;min-height:100vh}
-main,header,footer{max-width:1200px;width:90%;margin:auto}
-h1,h2,p{margin:0}
-a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
-button,a{touch-action:manipulation}
-button{color:inherit;font:inherit;background:none;border:none;cursor:pointer}
-:focus-visible{outline:3px solid #ffc188;outline-offset:4px}
-header,footer,.row,nav,.brand,.button,.switch{display:flex;align-items:center}
-header,footer,.row{justify-content:space-between;gap:20px}
-header{padding:26px 0;border-bottom:1px solid var(--line)}
-.brand{font-weight:710;letter-spacing:-.045em;gap:11px;font-size:21px;color:var(--fg)}
-.brand:hover{text-decoration:none}.brand svg{width:33px;height:35px}
-nav{gap:32px;font-size:14px;font-weight:560}nav a{color:var(--dim)}
-.hero{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:4%;padding:clamp(55px,6vw,88px) 0}
-.kicker{color:var(--mint);font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.16em;display:flex;align-items:center;gap:10px}
-.kicker:before{content:"";width:21px;height:2px;background:var(--mint)}
-h1{font-size:clamp(62px,7.4vw,107px);line-height:.99;font-weight:660;letter-spacing:-.077em;margin:20px 0 24px}
-.intro{font-size:clamp(17px,1.55vw,22px);letter-spacing:-.018em;line-height:1.55;color:#b9cbce;max-width:435px}
-.button{background:var(--mint);color:#102924;font-weight:690;font-size:15px;gap:15px;padding:14px 21px;border-radius:12px;width:max-content;transition:background .2s}
-.button:hover{background:#c8ffee;text-decoration:none}
-.hero .button{margin-top:32px}
-.fine{font-size:13px;color:var(--dim)}
-[hidden]{display:none!important}
-.actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:inherit}
-.actions a{font-weight:590;font-size:14px;line-height:1.5}
-.hero .actions{margin-top:30px}
-.hero .actions .button{margin-top:0}
-@media(max-width:860px){.hero .actions{justify-content:center}}
-.phone.playing{transform:none!important;background:#070b0c}
-.phone.playing>.scene,.phone.playing>.device-top,.phone.playing>.hud,.phone.playing>.panel,.phone.playing:after{display:none!important}
-#movie{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;object-fit:contain}
-.phone[data-mode="table"] #movie{height:49%}
-.phone[data-mode="book"] #movie{width:49%}
-#remote{display:grid;align-content:center;gap:10px;position:absolute;inset:51% 0 0;padding:4%;background:#17282b;font-size:13px}
-.phone[data-mode="book"] #remote{inset:0 0 0 51%}
-#remote button,#closeVideo{border:1px solid #486064;border-radius:16px;padding:7px 9px;min-height:35px;font-size:13px}
-#remote button:hover,#closeVideo:hover{background:#294448}
-#remote button:first-child{background:var(--mint);color:#102924;border:0;font-weight:650}
-.transport{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap}
-#seek{width:100%;accent-color:var(--mint);margin:0;min-width:0}
-#elapsed{font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
-.phone[data-mode="book"] .transport{flex-direction:column}
-@media(max-width:420px){#remote{gap:5px}#remote button{font-size:12px;padding:6px 9px}}
-.alpha{background:linear-gradient(108deg,#153933,#102426);border:1px solid #356054;border-radius:17px;padding:21px 25px;margin:0 0 35px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.alpha h3{font-size:20px;margin:0 0 6px;letter-spacing:-.035em}.alpha p{font-size:14px;color:#bad5d0;max-width:650px}.alpha a{font-weight:620;font-size:15px}
-.hero .fine{margin-top:15px}
-.stage{display:grid;place-items:center;gap:20px;min-width:0}
-.preview-actions{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mint)}
-#chooseVideo:hover{text-decoration:underline}
-.stage #privacy{min-height:0;font-size:12px}
-.stage #caption{min-height:0;grid-row:3}
-.hero .actions a.button{font-size:15px;font-weight:680}
-.frame{position:relative;width:100%;display:grid;place-items:center;perspective:1250px}
-.phone{position:relative;isolation:isolate;width:85%;max-width:465px;aspect-ratio:1.21;background:#10191c;border:6px solid #050809;box-shadow:0 0 0 1px #6e8184,0 0 0 3px #344245,0 30px 55px #0007;border-radius:7%/8.4%;overflow:hidden;display:grid;align-items:center;transition:transform .48s}
-.phone:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 46%,#0a171923 49.5%,#ffffff19 50.2%,transparent 53%);z-index:4}
-.scene{width:100%;height:auto;display:block;position:relative}
-.hud{display:flex;justify-content:space-between;align-items:center;position:absolute;left:7%;right:7%;bottom:5.5%;font-size:clamp(10px,.9vw,12px);font-weight:540;font-variant-numeric:tabular-nums;gap:13px;transition:all .35s}
-.pause{height:1em;width:.8em;background:linear-gradient(90deg,currentColor 32%,transparent 32% 68%,currentColor 68%);flex:none}
-.track{height:3px;background:#ffffff47;flex-grow:1;border-radius:4px}
-.track:before{content:"";display:block;width:38%;height:100%;background:var(--mint)}
-.device-top{display:flex;justify-content:space-between;position:absolute;left:7%;right:7%;top:5.5%;color:#d1dfde;font-size:clamp(10px,1vw,13px);font-weight:550;align-items:center}
-.device-top span{letter-spacing:.1em;color:var(--mint);font-size:.85em}
-.panel,.subtitle{display:none}
-.phone[data-mode="table"]{transform:rotateX(14deg)}
-.phone[data-mode="table"]:after{background:linear-gradient(180deg,transparent 47%,#0007 49.8%,#b8e3e32a 50%,#0007 51%,transparent 54%)}
-.phone[data-mode="table"] .scene{position:absolute;top:0;width:100%;height:50%;object-fit:cover}
-.phone[data-mode="table"] .device-top,.phone[data-mode="table"] .hud{display:none}
-.phone[data-mode="table"]:not(.playing) .subtitle{display:grid;place-items:center;position:absolute;inset:50% 0 0;background:#07090b;color:white;font-size:clamp(15px,1.7vw,23px);font-weight:570;text-align:center;padding:0 8%}
-.phone[data-mode="book"]{transform:rotateY(-10deg)}
-.phone[data-mode="book"] .scene{width:50%}
-.phone[data-mode="book"] .panel{position:absolute;inset:0 0 0 51%;background:#18282b;display:flex;flex-direction:column;justify-content:center;gap:8%;padding:0 5%;font-size:clamp(11px,1.15vw,15px)}
-.panel div{display:grid;gap:3px;border-bottom:1px solid #50626355;padding-bottom:8%}
-.panel small{color:var(--dim)}.panel strong{color:var(--mint);font-weight:600}
-.phone[data-mode="book"] .hud,.phone[data-mode="book"] .device-top{right:55%;left:5%}
-.phone[data-mode="book"] .device-top span{display:none}
-.switch{background:#0f191c;border:1px solid #334448;border-radius:99px;padding:4px;gap:2px;width:max-content}
-.switch button{border-radius:99px;padding:8px 17px;line-height:1.35;color:var(--dim);font-weight:560;font-size:13px}
-.switch button[aria-pressed="true"]{background:#2a4646;color:#c4ffed}
-.switch button:hover{color:white}
-.stage .switch{margin-top:12px}
-.stage .fine{min-height:2.8em;text-align:center;margin-top:-10px;max-width:390px}
-#releases{border-top:1px solid var(--line);padding:42px 0 50px}
-h2{font-size:clamp(29px,3.1vw,43px);letter-spacing:-.055em;font-weight:610;line-height:1.12}
-#result{margin:26px 0 20px;padding:24px 27px;display:flex;justify-content:space-between;align-items:center;gap:14px;border-radius:17px;background:#122024;border:1px solid #2b4042}
-#status{font-size:19px;letter-spacing:-.025em;font-weight:600;line-height:1.4}
-#detail{margin-top:6px;font-size:14px;color:var(--dim);max-width:640px}
-#action{font-size:14px;flex-shrink:0}
-#action.secondary{background:#213638;color:var(--mint)}
-#action.secondary:hover{background:#2f494b}
-details{font-size:14px;line-height:1.7;max-width:750px}summary{cursor:pointer;color:#dbe8e8}details p{color:var(--dim);margin:10px 0}
-footer{border-top:1px solid var(--line);padding:24px 0 40px;flex-wrap:wrap}
-footer a{color:#bcdbd4}
-@media(max-width:860px){
-.hero{grid-template-columns:1fr;gap:40px;padding:48px 0 26px}
-.hero>section{display:grid;justify-items:center;text-align:center}
-.hero h1{margin:15px 0 18px;font-size:clamp(53px,12.5vw,85px)}.hero .button{margin-top:22px}
-.phone{width:90%;max-width:415px}.device-top{font-size:12px}.hud{font-size:11px}
-.phone[data-mode="book"] .panel{font-size:13px}
-#result{align-items:start;flex-direction:column}
-#releases{padding:32px 0}nav{gap:16px}
+:root{color-scheme:light;--cyan:#46e0f5;--indigo:#4646cf;--ink:#14113d;--soft:#4b4872;--white:#fff;--violet:#8331d2;--pad:clamp(20px,5vw,72px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--white);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+h1,h2{font-family:Anybody,Figtree,system-ui,sans-serif;font-weight:760;letter-spacing:-.025em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(38px,4.7vw,68px)}
+h2{font-size:clamp(30px,3.3vw,46px)}
+h3{font-size:19px;line-height:1.3;font-weight:680}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.indigo :focus-visible,.ink :focus-visible{outline-color:var(--cyan)}
+
+/* Every band is two leaves that meet at the middle of the page. */
+.leaves{display:grid;grid-template-columns:1fr 1fr}
+.leaf{padding:clamp(48px,7vw,104px) var(--pad)}
+.leaf>*{max-width:560px}
+.leaves>.leaf:first-child>*{margin-inline-start:auto}
+.cyan{background:var(--cyan)}
+.indigo{background:var(--indigo);color:var(--white)}
+.ink{background:var(--ink);color:var(--white)}
+
+/* Opening */
+.open{min-height:min(840px,100svh)}
+.open .leaf{padding-block:28px 48px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;width:100%;font-weight:700;font-size:19px}
+.brand svg{width:36px;height:36px}
+.pitch{margin-block:auto;width:100%;padding-block:48px}
+.pitch>p{margin-top:20px;font-size:19px;max-width:44ch}
+.get{display:inline-block;margin-top:30px;padding:17px 28px;border-radius:14px 30px 30px 14px;background:var(--ink);color:var(--white);font-size:19px;font-weight:680;text-decoration:none}
+.get:hover{background:#2a2570}
+.get:active{transform:scale(.98)}
+.pitch .facts{margin-top:14px;font-size:16px;max-width:none}
+.demo{align-items:center;justify-content:center;gap:30px}
+.leaves>.demo>*{margin-inline:0;width:100%}
+
+/* The phone: two panes, each turning on the hinge between them */
+.phone{--f:55;container-type:inline-size;display:grid;max-width:530px!important;aspect-ratio:15/14}
+.phone[data-view=title]{aspect-ratio:14/15;max-width:460px!important;grid-template-columns:1fr 1fr}
+.pane{position:relative;overflow:hidden;background:#0c0c12;color:#fff;border:1.5cqw solid #0a0826;font-size:2.7cqw;line-height:1.4}
+.phone[data-view=player] .pane:first-child{border-bottom-width:.25cqw;border-radius:5cqw 5cqw 0 0;transform-origin:50% 100%;transform:perspective(1300px) rotateX(calc(var(--f)*-.28deg))}
+.phone[data-view=player] .pane:last-child{border-top-width:.25cqw;border-radius:0 0 5cqw 5cqw;transform-origin:50% 0;transform:perspective(1300px) rotateX(calc(var(--f)*.72deg))}
+.phone[data-view=title] .pane:first-child{border-right-width:.25cqw;border-radius:5cqw 0 0 5cqw;transform-origin:100% 50%;transform:perspective(1300px) rotateY(calc(var(--f)*.5deg))}
+.phone[data-view=title] .pane:last-child{border-left-width:.25cqw;border-radius:0 5cqw 5cqw 0;transform-origin:0 50%;transform:perspective(1300px) rotateY(calc(var(--f)*-.5deg))}
+.layer{position:absolute;inset:0;transition:opacity .28s}
+.phone:not([data-bent]) .bent,.phone[data-bent] .flat{opacity:0}
+.film{position:absolute;left:0;width:100%;height:100%;display:block}
+.flat .film{height:200%}
+.lower .flat .film{top:-100%}
+.flat .keys{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:12cqw;align-items:center}
+.upper .flat .keys{bottom:-3.5cqw}.lower .flat .keys{top:-3.5cqw}
+.keys svg{width:7cqw;height:7cqw}
+.hud{position:absolute;inset:auto 3cqw 3cqw}
+.name{font-weight:700;font-size:3.1cqw}
+.sub{opacity:.75;font-size:2.3cqw}
+.bar{height:.8cqw;border-radius:9px;background:linear-gradient(90deg,#fff 35%,#ffffff55 35%)}
+.hud .bar{margin-top:2cqw}
+.pad{padding:2.5cqw;display:grid;gap:1.6cqw;grid-template-rows:auto 1.7fr auto 1fr}
+.pad>div{display:grid;gap:1.6cqw}
+.key{background:#22222b;border-radius:2cqw;display:grid;place-items:center;padding:1cqw 2cqw;font-size:2.3cqw}
+.key svg{width:5cqw;height:5cqw}
+.key.on{background:#d4d4da;color:#111}
+.transport{grid-template-columns:1fr 1.4fr 1fr}
+.time{grid-template-columns:auto 1fr auto;padding:2cqw 2.5cqw}
+.time{align-items:center;background:#22222b;border-radius:2cqw;font-size:2.3cqw}
+.tools{grid-template-columns:repeat(5,1fr)}
+.about{position:absolute;inset:auto 4cqw 5cqw;display:grid;gap:2cqw}
+.about b{font-size:7cqw;line-height:1.08;letter-spacing:-.02em}
+.play{background:#fff;color:#111;font-weight:700;text-align:center;border-radius:99px;padding:2cqw}
+.poster{position:absolute;inset:0;width:100%;height:72%}
+.shade{position:absolute;inset:0;background:linear-gradient(#0c0c1200 25%,#0c0c12 66%)}
+.side{padding:5cqw 3.5cqw;display:grid;gap:2.6cqw;align-content:start}
+.cast{display:flex;gap:2.2cqw;font-size:2.1cqw;text-align:center}
+.cast i{display:grid;place-items:center;width:9.5cqw;height:9.5cqw;border-radius:50%;font-style:normal;font-weight:600;font-size:2.7cqw;margin-bottom:1cqw}
+.episode{position:relative;height:25cqw;border-radius:2.5cqw;overflow:hidden}
+.episode .film{height:100%}
+.episode span{position:absolute;inset:auto 0 0;padding:6cqw 2cqw 1.6cqw;background:linear-gradient(transparent,#000b);font-weight:650}
+
+.control{display:grid;gap:14px;max-width:460px!important}
+.views{display:grid;grid-template-columns:1fr 1fr;background:#2f2fa6;border-radius:14px;padding:4px}
+.views button{min-height:44px;border:0;border-radius:11px;background:none;font-weight:620;cursor:pointer}
+.views [aria-pressed=true]{background:var(--white);color:var(--ink)}
+.control label{display:flex;justify-content:space-between;font-weight:620;margin-bottom:-8px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--cyan);cursor:grab}
+#says{min-height:3.1em}
+
+/* Postures */
+.band{padding:clamp(56px,7vw,104px) var(--pad)}
+.wrap{max-width:1120px;margin-inline:auto}
+.postures{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:32px;margin-top:clamp(32px,4vw,56px)}
+.postures svg{width:100%;max-width:150px;height:120px;display:block;margin-bottom:18px}
+.postures p{margin-top:6px;color:var(--soft);font-size:16px}
+.more{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 48px;margin-top:clamp(44px,5vw,72px);padding-top:clamp(32px,4vw,48px);border-top:2px solid var(--ink)}
+.more dt{font-weight:680}.more dd{color:var(--soft);font-size:16px}
+
+/* Install */
+.steps{margin-top:28px;padding-inline-start:1.5em;display:grid;gap:16px;font-size:18px}
+.steps li{padding-inline-start:8px}.steps li::marker{font-weight:750}
+.know{list-style:none;margin-top:28px;display:grid;gap:18px}
+.know b{display:block}
+.leaf>p{margin-top:18px}
+code{font-size:13px;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+summary{cursor:pointer;font-weight:650;padding:9px 0}
+details{margin-top:20px}
+
+/* Next */
+.next .leaf:first-child{display:flex;flex-direction:column;justify-content:center}
+.leaves.next>.leaf:first-child>*{width:100%}
+.next ul{margin-top:24px;padding-inline-start:1.1em;display:grid;gap:10px}
+.shots{position:relative;padding:0!important}
+.shots>*{max-width:none}
+.shots img{display:block;width:100%;height:100%;object-fit:cover;object-position:0 0}
+.shots figcaption{position:absolute;inset:auto 0 0;padding:14px 20px;background:var(--ink);color:var(--white);font-size:15px}
+.boot{margin-top:28px;display:flex;gap:20px;align-items:center}
+.boot video{width:132px;aspect-ratio:1;border-radius:24px;background:#0b0b14}
+.boot button{min-height:44px;padding:8px 20px;border:2px solid currentColor;border-radius:12px;background:none;font-weight:650;cursor:pointer}
+.boot button:hover{background:var(--white);color:var(--ink)}
+
+footer{background:var(--cyan);padding:32px var(--pad)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+
+@media(max-width:980px){.postures{grid-template-columns:repeat(3,1fr)}.more{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+.leaves{grid-template-columns:1fr}
+.leaves>.leaf>*,.leaves>.leaf:first-child>*{margin-inline:0;max-width:none}
+.open .leaf{padding-block:20px 40px}.pitch{padding-block:36px 8px}
+.leaves>.demo>*{margin-inline:auto}
+.get{display:block;text-align:center}
+.postures{grid-template-columns:1fr;gap:28px}
+.postures li{display:grid;grid-template-columns:96px 1fr;column-gap:20px;align-items:center}
+.postures svg{height:80px;margin:0;grid-row:1/3}
+.postures h3{align-self:end}.postures p{align-self:start;margin-top:2px}
+.more{grid-template-columns:1fr;gap:20px}
 }
-@media(max-width:520px){header{padding:18px 0}.brand{font-size:18px;gap:6px}nav a:first-child{display:none}.row{gap:10px}.switch button{padding:7px 12px}.hero{padding-top:35px}.device-top,.hud{font-size:10px}.phone[data-mode="book"] .panel{font-size:10px}.hud{gap:7px}#result{padding:20px}.stage .fine{font-size:12px}#releases .row{flex-wrap:wrap}footer{gap:8px}.button{padding:13px 17px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.stage details.local{font-size:12px;text-align:center}.local summary{color:var(--dim)}.stage .local #privacy{margin:8px auto}.local .preview-actions{justify-content:center;margin-top:10px}.stage #caption{font-size:12px}.stage{gap:16px}
-#releases{padding:0 0 26px}#releases details{max-width:none;border-top:1px solid var(--line);padding:16px 0}#releases summary{font-size:16px;font-weight:580}#releases .row{margin-top:16px}#releases .row h2{font-size:20px}#releases p{max-width:690px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header>
-<a class="brand" href="#top"><svg aria-hidden="true" viewBox="0 0 34 36"><path fill="#91efd5" d="M2 5Q2 0 7 3L17 9V27L7 33Q2 36 2 31Z"/><path fill="#52bca6" d="M2 5L17 14V27L2 18Z"/><path fill="#e6fff8" d="M19 10L30 16Q34 18 30 20L19 26Z"/></svg>Nuvio Fold</a>
-<nav aria-label="Main"><a href="#releases">Releases</a><a href="https://github.com/FateChopper/NuvioFold">GitHub ↗</a></nav>
-</header>
-<main id="top">
-<div class="hero">
-<section>
-<p class="kicker">Alpha 6 · Android 7+ · ARM64</p>
-<h1>Nuvio Fold</h1>
-<p class="intro">Watch above the hinge. Read subtitles below it. In tabletop mode, the lower screen becomes a reading pane as the controls fade.</p>
-<div class="actions"><a class="button" href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-1.2.0-alpha.6-arm64-v8a.apk">Download APK ↓</a><a href="https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6">Release notes ↗</a></div>
-<input type="file" accept="video/*" id="localVideo" hidden>
-<p class="fine">Open <strong>Nuvio Fold</strong> after installing.<br>On Alpha 3, 4 or 5? Install this update over your current app.</p>
-</section>
-<div class="stage">
-<div class="frame">
-<div class="phone" data-mode="table" role="group" aria-label="Foldable player">
-<video id="movie" playsinline preload="metadata" hidden aria-label="Your local video"></video>
-<div id="remote" hidden>
-<div class="transport"><button id="toggle">Play</button><button id="back10" aria-label="Back ten seconds">−10s</button><button id="next10" aria-label="Forward ten seconds">+10s</button><button id="rate" aria-label="Change playback speed">1×</button></div>
-<input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Playback position">
-<output id="elapsed">0:00 / 0:00</output>
-</div>
-<svg class="scene" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#22455e"/><stop offset=".45" stop-color="#ac8592"/><stop offset=".75" stop-color="#ff9c61"/><stop offset="1" stop-color="#ffcc7e"/></linearGradient>
-<linearGradient id="water" x2="0" y2="1"><stop stop-color="#578994"/><stop offset="1" stop-color="#132d3e"/></linearGradient>
-<radialGradient id="haze"><stop stop-color="#ffdd9d" stop-opacity=".8"/><stop offset="1" stop-color="#ffa87b" stop-opacity="0"/></radialGradient>
-<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="3" stitchTiles="stitch"/></filter>
-<path id="bird" d="M-9 0Q-3-3 0 2Q3-3 10 0Q3-1 0 5Q-3-1-9 0"/>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1b1550"/><stop offset=".55" stop-color="#6a2f9e"/><stop offset="1" stop-color="#ff8f7a"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#9a4a94"/><stop offset="1" stop-color="#140f3c"/></linearGradient>
+<linearGradient id="mark-l" x2="1" y2="1"><stop stop-color="#46e0f5"/><stop offset=".6" stop-color="#5a6af2"/><stop offset="1" stop-color="#7a5af5"/></linearGradient>
+<linearGradient id="mark-r" x2="1" y2="1"><stop stop-color="#2a7fd6"/><stop offset=".5" stop-color="#4646cf"/><stop offset="1" stop-color="#8331d2"/></linearGradient>
+<clipPath id="cut-l"><path d="M0 0H257V512H0z"/></clipPath><clipPath id="cut-r"><path d="M267 0H512V512H267z"/></clipPath>
 </defs>
-<path fill="url(#sky)" d="M0 0H800V300H0z"/>
-<ellipse fill="url(#haze)" cx="536" cy="230" rx="330" ry="225"/>
-<circle fill="#ffedb0" cx="537" cy="193" r="72"/>
-<g fill="#ffd3ad" opacity=".34"><path d="M35 129L123 121 195 127 299 118 404 123 311 126 179 136Z"/><path d="M424 169L524 166 620 160 708 167 633 166 512 173Z"/><path d="M312 92L376 85 482 89 520 85 486 93Z"/></g>
-<path fill="#836976" d="M0 200L66 178 143 212 213 202 242 193 261 199 291 188 307 197 339 196 374 210 392 206 445 230 476 234 541 252 593 232 618 236 670 198 692 201 744 165 800 140V283H0Z"/>
-<path fill="#425970" d="M0 122L52 157 102 197 143 186 157 194 186 199 213 224 268 233 282 237 313 230 349 242 354 250 393 258 429 271 513 279H0Z"/>
-<path fill="#304c60" d="M800 144L764 178 735 191 710 230 676 234 650 251 615 258 588 265 511 276 800 290Z"/>
-<path fill="url(#water)" d="M0 276H800V450H0Z"/>
-<g id="ripples"></g>
-<path fill="#1a3947" d="M0 211L49 236 98 237 126 248 186 261 204 272 290 286 346 301 328 305 241 305 186 311H0Z"/>
-<path fill="#0f2a38" d="M800 246L761 269 731 269 713 282 682 287 676 301 621 316 587 320 558 331 524 338 592 339 624 347 800 346Z"/>
-<g transform="translate(696 289)"><path d="M-12 0L-6-63H6L12 0Z" fill="#ffe3b0"/><path d="M0-63H6L12 0H0Z" fill="#865d54"/><path d="M-8-66V-79L0-87 8-79V-66H12V-61H-12V-66Z" fill="#152d3e"/><rect x="-6" y="-76" width="8" height="10" fill="#ffcc74"/><path d="M-5-74L-185-108V-43L-5-68Z" fill="#fff8bf" opacity=".16"/></g>
-<g fill="#152c3b"><use href="#bird" x="243" y="97"/><use href="#bird" x="269" y="81"/><use href="#bird" x="304" y="88"/></g>
-<path fill="#0a202b" d="M0 320L60 353 107 366 153 403 224 425 265 450H0ZM800 345L708 378 656 387 620 400 570 427 471 450H800Z"/>
-<path fill="#fff" opacity=".08" filter="url(#grain)" d="M0 0H800V450H0Z"/>
+<symbol id="mark" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b0b14"/>
+<g transform="translate(-30 29)"><path id="tri" fill="url(#mark-l)" clip-path="url(#cut-l)" d="M150 96C150 70 176 56 198 69L404 188C434 205 434 248 404 265L198 384C176 397 150 383 150 357Z"/>
+<path fill="url(#mark-r)" clip-path="url(#cut-r)" d="M150 96C150 70 176 56 198 69L404 188C434 205 434 248 404 265L198 384C176 397 150 383 150 357Z"/>
+<path fill="#0b0b14" d="M214 190C214 178 226 171 236 177L318 224C328 230 328 243 318 249L236 296C226 302 214 295 214 283Z"/></g></symbol>
+<symbol id="film" viewBox="0 0 800 740" preserveAspectRatio="xMidYMid slice">
+<path fill="url(#sky)" d="M0 0H800V400H0z"/><circle cx="560" cy="300" r="78" fill="#ffd9a0"/>
+<path fill="#ffd3c4" opacity=".28" d="M60 170 190 160 330 172 200 182zM430 120 560 108 720 124 580 134zM300 236 420 228 520 238 400 246z"/>
+<path fill="#54297f" d="M0 330 90 280 170 318 260 250 350 330 450 300 540 350 640 300 720 335 800 290V410H0z"/>
+<path fill="url(#sea)" d="M0 396H800V740H0z"/>
+<path stroke="#ffd9a0" stroke-width="5" stroke-linecap="round" opacity=".7" d="M500 424h120M524 446h84M486 470h150M530 498h66M470 530h170M540 566h60"/>
+<path stroke="#fff" stroke-width="3" opacity=".16" d="M60 440h110M240 470h70M120 520h160M330 560h90M40 600h120M660 610h90M240 650h140"/>
+<path fill="#1a1147" d="M0 372 60 350 130 384 210 396 290 420H0zM60 352V290l8-14 8 14v66z"/><path fill="#ffe9b8" d="M62 290h12v12H62z"/>
+<path fill="#120b36" d="M0 740V640L120 670 240 700 330 740zM800 740V600L700 660 610 690 540 740z"/>
+</symbol>
+<symbol id="back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 8a8 8 0 1 1-2 5M6 3v5h5"/></symbol>
+<symbol id="fwd" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 8a8 8 0 1 0 2 5M18 3v5h-5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h5v18H5zM14 3h5v18h-5z"/></symbol>
 </svg>
-<div class="device-top">Last Light <span>HD</span></div>
-<div class="panel"><strong>Episodes</strong><div><small>01 · Playing</small>Last Light</div><div><small>02</small>The Sound</div><div><small>03</small>Homeward</div></div>
-<div class="subtitle">I can see the lighthouse.</div>
-<div class="hud"><span class="pause"></span>12:16<div class="track"></div>32:17</div>
+
+<main>
+<div class="leaves open">
+<section class="leaf cyan">
+<div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Nuvio Fold</div>
+<div class="pitch">
+<h1>Nuvio for phones that fold</h1>
+<p>Prop your phone half open and the film stays above the hinge while the controls move below it.</p>
+<!-- CURRENT BUILD. To swap the download, change this link, the facts line, the
+     checksum under "Before you install" and TEST_VERSION in the script. When a signed release of the
+     same version or newer is on GitHub, the script points the button at it. -->
+<a class="get" id="get" href="https://github.com/FateChopper/NuvioFold/raw/claude/project-thread-ta69g7/NuvioFold-1.2.0-alpha.8-TEST.apk">Download APK</a>
+<p class="facts" id="facts">Alpha 8 test build, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
 </div>
-</div>
-<div class="switch" role="group" aria-label="Preview player layout"><button aria-pressed="false" data-mode="open">Open</button><button aria-pressed="true" data-mode="table">Tabletop</button><button aria-pressed="false" data-mode="book">Book</button></div>
-<details class="local"><summary>Try your own video</summary><div class="preview-actions"><button id="chooseVideo">Choose video</button><button id="closeVideo" hidden>Close video</button></div>
-<p class="fine" id="privacy" role="status">This browser demo keeps your video on this device.</p></details>
-<p class="fine" id="caption" aria-live="polite">Layout illustration · Text subtitles below the hinge.</p>
-</div>
-</div>
-<section id="releases">
-<details open><summary>What’s new in Alpha 6</summary>
-<p>In tabletop mode, tap Moments → Save to mark a scene. Tap its time to replay it, then Return to jump back. You can keep four marks during playback. Changing episodes or layouts can clear them.</p>
-<p>Home adapts artwork to your screen. Search uses two columns when space allows. Under Profile → Appearance → Browsing, you can pause featured rotation, make posters roomier or keep tab labels visible.</p>
-<p>Performance — The app requests up to 120 Hz on supported screens. A 60 Hz emulator missed 35 of 37 frames during wide tab switches. Sustained 120 fps on hardware remains unverified.</p>
-</details>
-<details><summary>What’s new in Alpha 5</summary>
-<p>For instant tab changes, open <strong>Profile → Appearance → Fold &amp; motion</strong> and turn on <strong>Lightweight navigation</strong>. The floating bar keeps its labels visible and marks the selected tab with a short line. You can still drag across tabs.</p>
-<p>Prefer glass? Leave the switch off. Adaptive navigation can simplify the bar after sustained stutter or in battery saver.</p>
-</details>
-<details><summary>What’s new in Alpha 4</summary>
-<p>Half-fold your phone and choose <strong>Placement → Below hinge</strong>. Adjust text size and position in the lower panel. When the controls fade, the captions have the lower screen to themselves. Tap to bring the controls back.</p>
-<p>Poster grids adapt to your window. Long titles wrap, recent searches stand out and library filters are easier to tap.</p>
-<p>Try <strong>Appearance → Glass &amp; contrast</strong> for a refracting rim on Android 13+ or a solid navigation bar. Smooth browsing requests up to 120 Hz on supported displays. Video follows its own timing.</p>
-</details>
-<details><summary>Installation and testing</summary>
-<p>Alpha 1, Alpha 2 and beta.9 need one fresh install. Open <strong>Nuvio Fold</strong> and check your library and local data before removing your old app.</p>
-<p>Starting with Alpha 3, releases share the package <code>com.nuviofold.mobile</code> and signing identity. Android will ask you to confirm future updates in place.</p>
-<p>Playback, hinge detection and performance still need testing on a physical foldable. Live sign-in and sync remain unverified.</p>
-<p><a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-Mobile-source.zip">Android source ↗</a> &nbsp; · &nbsp; <a href="https://github.com/FateChopper/NuvioFold/releases/download/1.2.0-alpha.6/NuvioFold-1.2.0-alpha.6-arm64-v8a.apk.sha256">SHA-256 checksum ↗</a></p>
-</details>
-<details><summary>Stable and preview releases</summary>
-<div class="row"><h2>Update channels</h2><div class="switch" role="group" aria-label="Release channel"><button data-channel="stable" aria-pressed="false">Stable</button><button data-channel="previews" aria-pressed="true">Previews</button></div></div>
-<div id="result">
-<div aria-live="polite"><p id="status">Android releases</p><p id="detail">Check GitHub for available ARM64 builds.</p></div>
-<a id="action" class="button secondary" href="https://github.com/FateChopper/NuvioFold/releases">View releases ↗</a>
-</div>
-<p>Previews includes alphas, betas and stable releases. Choose Stable for final releases only.</p>
-</details>
 </section>
+
+<section class="leaf indigo demo" aria-label="Try the fold">
+<div class="phone" id="phone" data-view="player" data-bent role="img" aria-label="Drawing of a foldable phone running Nuvio Fold">
+<div class="pane upper" id="paneA"></div>
+<div class="pane lower" id="paneB"></div>
+</div>
+<div class="control">
+<div class="views" role="group" aria-label="Screen to show"><button data-view="player" aria-pressed="true">Watching</button><button data-view="title" aria-pressed="false">Browsing</button></div>
+<label for="angle">Fold the phone <output id="degrees" for="angle">125°</output></label>
+<input type="range" id="angle" min="110" max="180" value="125">
+<p id="says" aria-live="polite">Half open: video on top, controls on the bottom.</p>
+</div>
+</section>
+</div>
+
+<section class="band">
+<div class="wrap">
+<h2>It follows the way you hold it</h2>
+<ul class="postures">
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><rect x="50" y="10" width="50" height="100" rx="8" fill="#14113d"/><rect x="55" y="16" width="40" height="88" rx="4" fill="#46e0f5"/><rect x="60" y="90" width="30" height="9" rx="4.5" fill="#14113d"/></svg><h3>Closed</h3><p>A one-hand layout with the navigation bar at the bottom.</p></li>
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><rect x="26" y="8" width="98" height="104" rx="9" fill="#14113d"/><rect x="31" y="13" width="88" height="94" rx="5" fill="#46e0f5"/><rect x="36" y="20" width="10" height="52" rx="5" fill="#14113d"/></svg><h3>Open flat</h3><p>The bar becomes a side rail, so the page gets the full height.</p></li>
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#14113d" d="M75 20 24 6V104L75 116zM75 20 126 6V104L75 116z"/><path fill="#46e0f5" d="M72 27 29 15V99L72 109z"/><path fill="#4646cf" d="M78 27 121 15V99L78 109z"/></svg><h3>Book</h3><p>Cards, dialogs and sheets stay off the crease.</p></li>
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#14113d" d="M30 6H120V64H30z"/><path fill="#46e0f5" d="M35 11H115V60H35z"/><path fill="#14113d" d="M30 66H120L138 114H12z"/><path fill="#4646cf" d="M36 71H114L129 108H21z"/></svg><h3>Tabletop</h3><p>Video above, controls below. Subtitles can move below too.</p></li>
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#4646cf" d="M44 14H112L142 112H126z"/><path fill="#14113d" d="M38 14H108L124 112H22z"/><path fill="#46e0f5" d="M43 20H103L117 106H29z"/></svg><h3>Tent</h3><p>The video stays full screen on the side facing you.</p></li>
+</ul>
+<dl class="more">
+<div><dt>Mini player</dt><dd>Keep a show playing while you look for the next one.</dd></div>
+<div><dt>Subtitle size for each screen</dt><dd>Set it once for the cover, the inner screen and tabletop.</dd></div>
+<div><dt>Moments</dt><dd>Mark up to four scenes in tabletop and tap to replay them.</dd></div>
+<div><dt>Seek previews</dt><dd>See the frame you are about to jump to.</dd></div>
+<div><dt>Sleep timer</dt><dd>Playback stops at the time you pick.</dd></div>
+<div><dt>Glass navigation</dt><dd>Choose Liquid, Frosted or Solid in Settings, under Layout.</dd></div>
+</dl>
+</div>
+</section>
+
+<div class="leaves" id="install">
+<section class="leaf cyan">
+<h2>Install it</h2>
+<ol class="steps">
+<li>Open this page on your Android phone and tap <a href="#get">Download APK</a>. If the browser warns about the file type, choose to download it anyway.</li>
+<li>Open the file from the download notification, or from Downloads in your Files app.</li>
+<li>If Android blocks it, tap Settings, allow installs from your browser, then go back and tap Install.</li>
+</ol>
+</section>
+<section class="leaf ink">
+<h2>Before you install</h2>
+<ul class="know" id="testNotes">
+<li><b>It is a test build</b>The code passed its automated tests, but nobody has reported back from a real foldable yet. Expect rough edges.</li>
+<li><b>It installs beside Nuvio Fold</b>Look for “Fold Alpha 8 Test”. It starts empty, and your existing app and its data stay as they are.</li>
+<li><b>It can’t update itself</b>Come back here for the next build.</li>
+</ul>
+<p id="signed">Want a signed release that can update itself? The latest is <a href="https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6">Alpha 6</a>.</p>
+<details id="checksum"><summary>SHA-256 checksum</summary><code>b5ced5ed72555ede79684fbe521d0cee45eb101bf1da4fc4ff328d5a05725c02</code></details>
+</section>
+</div>
+
+<div class="leaves next">
+<section class="leaf indigo">
+<h2>In the works</h2>
+<p>None of this is in the current download.</p>
+<ul>
+<li>Clear, light-bending glass beyond the navigation bar</li>
+<li>Smoother motion on 120 Hz screens</li>
+<li>One-tap downloads for films, episodes and whole seasons</li>
+<li>Casting to a TV</li>
+</ul>
+<div class="boot"><video id="boot" src="site/boot.mp4" poster="site/boot-poster.webp" muted playsinline preload="metadata" aria-label="The Nuvio Fold logo turns to glass, folds shut and opens again"></video><div><p>The new opening animation</p><button id="replay">Play it</button></div></div>
+</section>
+<figure class="leaf shots"><img src="site/glass-home.webp" width="1120" height="1200" loading="lazy" alt="Design picture of the Home screen with clear glass navigation and a glass panel over a moonlit landscape"><figcaption>A design picture of the glass Home screen, not a screenshot</figcaption></figure>
+</div>
 </main>
-<footer class="fine"><div>Based on <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a> · Independent community project</div><a href="https://github.com/FateChopper/NuvioFold/issues">Report an issue ↗</a></footer>
+
+<footer><div class="wrap"><p>An independent fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a>, open source under GPL-3.0.</p>
+<nav aria-label="Project"><a href="https://github.com/FateChopper/NuvioFold">Source code</a><a href="https://github.com/FateChopper/NuvioFold/releases">All releases</a><a href="https://github.com/FateChopper/NuvioFold/issues">Report a problem</a></nav></div></footer>
+
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-let seed=79;
-function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-for(let i=0;i<460;i++){
- const r=document.createElementNS("http://www.w3.org/2000/svg","path"),y=rand()**1.6,x=i%3===0?530+(rand()-.5)*(94+220*y):rand()*800;
- const light=Math.abs(x-535)<(49+y*100);
- r.setAttribute("d","M"+x+" "+(277+170*y)+"h"+((8+rand()*55)*(.5+y)));
- r.setAttribute("stroke",light?"#ffcf89":i%2?"#9bc9be":"#17313c");r.setAttribute("opacity",.08+rand()*(light?.75:.37));r.setAttribute("stroke-width",.55+y*1.8);el("ripples").append(r)
-}
-const captions={open:'Video spans the unfolded display.',table:'Text subtitles below the hinge.',book:'Book mode concept with controls on the right.'};
-function select(btn){for(const sibling of btn.parentElement.children)sibling.setAttribute('aria-pressed',sibling===btn?'true':'false')}
-for(const btn of document.querySelectorAll('button[data-mode]'))btn.onclick=()=>{select(btn);const key=btn.dataset.mode;document.querySelector('.phone').dataset.mode=key;layout()};
-const phone=document.querySelector('.phone'),movie=el('movie'),picker=el('localVideo');
-let objectUrl=null;
-function layout(){
- const mode=phone.dataset.mode,opened=!!objectUrl;
- movie.controls=opened&&mode==='open';
- el('remote').hidden=!opened||mode==='open';
- el('caption').textContent=opened?({open:'Video across the full display.',table:'Playback controls below the hinge.',book:'Playback controls on the right.'})[mode]:'Layout illustration · '+captions[mode];
-}
-function clock(t){const n=Math.floor(Number.isFinite(t)?t:0);return (n>=3600?Math.floor(n/3600)+':':'')+String(Math.floor(n/60)%60).padStart(n>=3600?2:1,'0')+':'+String(n%60).padStart(2,'0')}
-function sync(){
- const d=Number.isFinite(movie.duration)?movie.duration:0;
- el('seek').disabled=!d;el('seek').max=d||1;el('seek').value=movie.currentTime||0;
- el('elapsed').textContent=clock(movie.currentTime)+' / '+clock(d);
- el('toggle').textContent=movie.paused?'Play':'Pause';
- el('rate').textContent=movie.playbackRate+'×'
-}
-function closeVideo(){
- movie.pause();movie.removeAttribute('src');movie.load();
- if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;
- movie.hidden=true;el('closeVideo').hidden=true;phone.classList.remove('playing');
- el('privacy').textContent='This browser demo keeps your video on this device.';layout()
-}
-el('chooseVideo').onclick=()=>picker.click();
-picker.onchange=()=>{
- const file=picker.files[0];if(!file)return;picker.value='';closeVideo();
- objectUrl=URL.createObjectURL(file);movie.src=objectUrl;
- movie.hidden=false;el('closeVideo').hidden=false;phone.classList.add('playing');
- el('privacy').textContent='Playing locally. Switch the layout below the player.';layout();sync();
- movie.scrollIntoView({block:'nearest'});movie.play().catch(()=>{})
+const icon=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>',film='<svg class="film" aria-hidden="true"><use href="#film"/></svg>';
+const keys='<div class="keys">'+icon('back')+icon('pause')+icon('fwd')+'</div>',title='<div class="name">Low Tide</div><div class="sub">S1 E8, Lighthouse</div>';
+const screens={
+ player:{
+  a:'<div class="layer flat">'+film+keys+'</div><div class="layer bent">'+film+'</div>',
+  b:'<div class="layer flat">'+film+keys+'<div class="hud">'+title+'<div class="bar"></div></div></div><div class="layer bent pad"><div class="key" style="justify-items:start">'+title+'</div><div class="transport"><span class="key">'+icon('back')+'</span><span class="key on">'+icon('pause')+'</span><span class="key">'+icon('fwd')+'</span></div><div class="time">17:00<div class="bar"></div>48:00</div><div class="tools">'+['Subtitles','Audio','Speed','Fit','Stream'].map(t=>'<span class="key">'+t+'</span>').join('')+'</div></div>',
+  says:['Half open: video on top, controls on the bottom.','Open flat: the video takes the whole screen.']},
+ title:{
+  a:'<svg class="poster" aria-hidden="true"><use href="#film"/></svg><div class="shade"></div><div class="about"><b>Low Tide</b><div>2024, 2 seasons</div><div class="sub">A lighthouse keeper starts getting letters from a ship that sank.</div><div class="play">Play S1 E1</div></div>',
+  b:'<div class="side"><div class="name">Cast</div><div class="cast">'+[['ME','#54297f'],['TV','#24508c'],['IC','#8c2f5c'],['RO','#2c6b62']].map(([n,c])=>'<div><i style="background:'+c+'">'+n+'</i></div>').join('')+'</div><div class="name">Season 1</div><div class="episode">'+film+'<span>1. The first letter</span></div><div class="episode">'+film+'<span>2. Slack water</span></div></div>',
+  says:['Held like a book: the title on one side, episodes on the other.','Open flat: both halves line up as one page.']}
 };
-movie.onerror=()=>{if(!objectUrl||!movie.error)return;closeVideo();el('privacy').textContent='This browser cannot play that file. Try another video.'};
-el('closeVideo').onclick=closeVideo;
-el('toggle').onclick=()=>{if(movie.paused)movie.play().catch(()=>{});else movie.pause()};
-el('back10').onclick=()=>movie.currentTime=Math.max(0,movie.currentTime-10);
-el('next10').onclick=()=>{if(Number.isFinite(movie.duration))movie.currentTime=Math.min(movie.duration,movie.currentTime+10)};
-el('seek').oninput=e=>movie.currentTime=Number(e.target.value);
-el('rate').onclick=()=>{const rates=[1,1.25,1.5,2,.75];movie.playbackRate=rates[(rates.indexOf(movie.playbackRate)+1)%rates.length]};
-for(const event of ['timeupdate','play','pause','loadedmetadata','ratechange','ended'])movie.addEventListener(event,sync);
-const repo='FateChopper/NuvioFold',base='https://github.com/'+repo+'/releases';
-let channel='previews',items=null,failed=false;
-function candidate(list,previews){
- // Alpha 3 introduced the shared Android package. Never recommend earlier builds.
- const minimum=[1,2,0,0,3];
- function compare(a,b){
-  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
-  return 0;
- }
+const phone=el('phone'),angle=el('angle');
+let said='';
+function show(view){
+ phone.dataset.view=view;el('paneA').innerHTML=screens[view].a;el('paneB').innerHTML=screens[view].b;
+ for(const b of document.querySelectorAll('.views button'))b.setAttribute('aria-pressed',b.dataset.view===view);
+ fold();
+}
+function fold(){
+ const degrees=+angle.value,bent=degrees<155;
+ phone.style.setProperty('--f',180-degrees);
+ phone.toggleAttribute('data-bent',bent);
+ el('degrees').textContent=degrees+'°';angle.setAttribute('aria-valuetext',degrees+' degrees');
+ const text=screens[phone.dataset.view].says[bent?0:1];
+ if(text!==said)el('says').textContent=said=text;
+}
+angle.oninput=()=>{opening=0;fold()};
+for(const b of document.querySelectorAll('.views button'))b.onclick=()=>show(b.dataset.view);
+let opening=0;
+show('player');
+// One opening move: the phone starts flat and folds to half open.
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ const end=+angle.value,begin=performance.now()+500;opening=1;angle.value=180;fold();
+ const step=now=>{if(!opening)return;const t=Math.min(1,Math.max(0,(now-begin)/1100)),ease=t<.5?4*t**3:1-(2-2*t)**3/2;
+  angle.value=Math.round(180-(180-end)*ease);fold();if(t<1)requestAnimationFrame(step);else opening=0};
+ requestAnimationFrame(step);
+}
+el('replay').onclick=()=>{el('boot').currentTime=0;el('boot').play().catch(()=>{})};
+
+const base='https://github.com/FateChopper/NuvioFold/releases',TEST_VERSION='1.2.0-alpha.8';
+function parse(tag){
+ const m=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-(alpha|beta)\.([1-9]\d{0,7}))?$/.exec(tag);
+ return m&&[+m[1],+m[2],+m[3],m[4]==='alpha'?0:m[4]==='beta'?1:2,Number(m[5]||0)];
+}
+function compare(a,b){
+ for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
+ return 0;
+}
+// Newest signed release that is at least as new as `minimum`, or null.
+function candidate(list,minimum){
  let best=null;
  for(const row of list){
   if(!row||row.draft!==false||typeof row.tag_name!=='string'||!Array.isArray(row.assets))continue;
-  const match=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-(alpha|beta)\.([1-9]\d{0,7}))?$/.exec(row.tag_name);
-  if(!match||row.prerelease!==Boolean(match[4])||(!previews&&row.prerelease))continue;
-  const stage=match[4]==='alpha'?0:match[4]==='beta'?1:2;
-  const version=[+match[1],+match[2],+match[3],stage,Number(match[5]||0)];
-  if(compare(version,minimum)<0||(best&&compare(version,best.version)<=0))continue;
+  const version=parse(row.tag_name);
+  if(!version||row.prerelease!==row.tag_name.includes('-'))continue;
+  if(compare(version,parse(minimum))<0||(best&&compare(version,best.version)<=0))continue;
   const file='NuvioFold-'+row.tag_name+'-arm64-v8a.apk',url=base+'/download/'+row.tag_name+'/'+file;
   const files=row.assets.filter(a=>a&&a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=268435456);
   if(files.length===1)best={version,url,tag:row.tag_name,bytes:files[0].size};
  }
  return best;
 }
-function render(){
- const previews=channel==='previews',hit=items&&candidate(items,previews);
- const action=el('action');
- action.href=hit?base+'/tag/'+hit.tag:base;
- action.textContent=hit?'Release notes ↗':'View releases ↗';
- el('status').textContent=hit?'Nuvio Fold '+hit.tag:failed?'Check GitHub for releases':items?(previews?'No preview available':'No stable release yet'):'Checking releases…';
- el('detail').textContent=hit?'Android · ARM64 · '+(hit.bytes/1048576).toFixed(1)+' MiB':failed?'The release list is unavailable right now.':items?'The next compatible ARM64 release will appear here.':'Looking for a compatible Android build.';
+function offer(hit){
+ if(!hit)return;
+ el('get').href=hit.url;
+ el('facts').textContent='Version '+hit.tag+', '+Math.round(hit.bytes/1e6)+' MB. Android 7 or later, 64-bit ARM. ';
+ const notes=document.createElement('a');notes.href=base+'/tag/'+hit.tag;notes.textContent='Release notes';el('facts').append(notes);
+ el('testNotes').innerHTML='<li><b>It is an early release</b>Expect rough edges, and report what breaks.</li><li><b>It updates the app you have</b>Install it over Alpha 3 or later and keep your library. The test copies are separate apps.</li>';
+ el('signed').hidden=el('checksum').hidden=true;
 }
-for(const b of document.querySelectorAll('[data-channel]'))b.onclick=()=>{select(b);channel=b.dataset.channel;render()};
 async function load(){
- render();const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),7000);
- try{const response=await fetch('https://api.github.com/repos/'+repo+'/releases?per_page=100',{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error();const list=await response.json();if(!Array.isArray(list))throw Error();items=list}
- catch(e){failed=true}finally{clearTimeout(timeout);render()}
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);
+ try{const r=await fetch('https://api.github.com/repos/FateChopper/NuvioFold/releases?per_page=100',{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(r.ok){const list=await r.json();if(Array.isArray(list))offer(candidate(list,TEST_VERSION))}}
+ catch(e){/* The test build stays on the button. */}finally{clearTimeout(timer)}
 }
 load();
 </script>

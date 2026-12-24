@@ -115,7 +115,11 @@ Keep an encrypted offline backup of the release keystore and protect its passphr
 
 ## Update channels
 
-The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs and corresponds to **Previews** on the website. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code. Run `node tools/check.cjs` to exercise the website selector.
+The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code.
+
+## Website
+
+`index.html` and `site/` are served by GitHub Pages from main. The download button offers the current test build. Once GitHub has a signed release with the same version or newer, the page offers that instead. To swap the test build, change the link, size, checksum and `TEST_VERSION` in `index.html`, and the link in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
 
 ## Experimental player components
 
