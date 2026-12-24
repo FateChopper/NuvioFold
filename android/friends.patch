@@ -1,5 +1,5 @@
 diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
-index b28d33d..6b73c0d 100644
+index b28d33d..fae6064 100644
 --- a/composeApp/build.gradle.kts
 +++ b/composeApp/build.gradle.kts
 @@ -51,6 +51,12 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
@@ -26,7 +26,7 @@ index b28d33d..6b73c0d 100644
 +                |object FriendsConfig {
 +                |    const val URL = "${friendsUrl.get()}"
 +                |    const val KEY = "${friendsKey.get()}"
-+                |    const val LINK = "https://fatechopper.github.io/NuvioFold/friend/"
++                |    const val LINK = "https://fatechopper.github.io/NuvioMax/friend/"
 +                |}
 +                """.trimMargin()
 +            )
