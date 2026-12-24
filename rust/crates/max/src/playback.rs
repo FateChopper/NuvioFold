@@ -18,6 +18,7 @@ use crate::sources;
 use crate::store::Progress;
 use crate::titles::{Episode, Title};
 use crate::torrents;
+use crate::upscale::is_anime;
 use crate::{MainWindow, Screen, StreamRow, TrackRow};
 
 const HIDE_AFTER: Duration = Duration::from_secs(4);
@@ -25,6 +26,8 @@ const HIDE_AFTER: Duration = Duration::from_secs(4);
 const PICK_AFTER: Duration = Duration::from_secs(7);
 const SPEEDS: &[f64] = &[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const TOOLS: usize = 9;
+#[cfg(not(target_os = "android"))]
+const UPSCALE_EVERY: Duration = Duration::from_secs(1);
 
 /// The list of streams for one video.
 pub struct Sheet {
@@ -64,6 +67,9 @@ pub struct Playing {
     status: String,
     volume: Option<(String, Instant)>,
     finished: bool,
+    /// When the upscaler last looked at the picture.
+    #[cfg(not(target_os = "android"))]
+    upscaled: Instant,
     #[cfg(not(target_os = "android"))]
     _awake: Option<keepawake::KeepAwake>,
 }
@@ -452,6 +458,8 @@ impl App {
             audio_language: settings.audio_language.clone(),
             subtitle_language: settings.subtitle_language.clone(),
             subtitle_size: settings.subtitle_size,
+            upscaling: settings.upscaling,
+            anime: is_anime(&self.title),
         };
         let status = if torrent { "Finding people who share this…" } else { "Opening…" };
         self.playing = Some(Playing {
@@ -472,6 +480,8 @@ impl App {
             status: status.into(),
             volume: None,
             finished: false,
+            #[cfg(not(target_os = "android"))]
+            upscaled: Instant::now(),
             episode: episode.clone(),
             request: request.clone(),
             #[cfg(not(target_os = "android"))]
@@ -574,6 +584,8 @@ impl App {
                 Err(error) => return self.play_failed(&error.to_string()),
             }
         }
+        #[cfg(not(target_os = "android"))]
+        self.stop_upscaling();
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             player.play(&request);
             playing.request = request;
@@ -639,8 +651,52 @@ impl App {
             }
             return self.video_ended();
         }
+        #[cfg(not(target_os = "android"))]
+        self.upscale();
         self.torrent_status();
         self.show_player();
+    }
+
+    /// Keeps the upscaler's model right for the video, the window and the computer's speed.
+    #[cfg(not(target_os = "android"))]
+    fn upscale(&mut self) {
+        let (Some(player), Some(playing)) = (&self.player, &mut self.playing) else { return };
+        if !playing.opened || playing.state.paused || playing.upscaled.elapsed() < UPSCALE_EVERY {
+            return;
+        }
+        playing.upscaled = Instant::now();
+        let Some(picture) = player.picture() else { return };
+        let (mode, anime) = (self.store.data.settings.upscaling, playing.request.anime);
+        let was_on = self.upscaler.on();
+        if self.upscaler.choose(mode, anime, picture, player.frame_time()) {
+            if self.upscaler.on() != was_on {
+                player.copy_frames(!was_on);
+            }
+            self.show_shaders();
+        }
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn stop_upscaling(&mut self) {
+        if self.upscaler.on() {
+            self.upscaler.restart();
+            if let Some(player) = &self.player {
+                player.copy_frames(false);
+            }
+            self.show_shaders();
+        }
+    }
+
+    /// Gives mpv the upscaler's model, and the user's own shaders after it.
+    #[cfg(not(target_os = "android"))]
+    fn show_shaders(&self) {
+        let model = self.upscaler.file(&self.data_folder.join("models")).unwrap_or_else(|error| {
+            eprintln!("The upscaling model can't be saved: {error}");
+            None
+        });
+        if let Some(player) = &self.player {
+            player.shaders(&model.into_iter().chain(shader_files(&self.data_folder)).collect::<Vec<_>>());
+        }
     }
 
     /// While a torrent hasn't enough data yet, say how many people send it.

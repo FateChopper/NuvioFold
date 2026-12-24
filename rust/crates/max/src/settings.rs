@@ -2,6 +2,7 @@
 
 use crate::SettingRow;
 use crate::store::{Data, Settings};
+use crate::upscale::Mode;
 
 /// Names with the codes players use for them. The first code is the one that is stored.
 pub const LANGUAGES: &[(&str, &str)] = &[
@@ -36,6 +37,7 @@ pub enum Setting {
     SubtitleLanguage,
     SubtitleSize,
     SkipIntros,
+    Upscaling,
     ReduceMotion,
     Fullscreen,
     ClearHistory,
@@ -47,6 +49,7 @@ pub fn list(tv: bool) -> Vec<Setting> {
         AutoPick,
         AutoNext,
         MaxQuality,
+        Upscaling,
         SkipIntros,
         AudioLanguage,
         SubtitleLanguage,
@@ -100,6 +103,11 @@ pub fn row(setting: Setting, data: &Data) -> SettingRow {
         }
         Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
         Setting::SkipIntros => toggle("Skip intros", "When the video's chapters mark one", settings.skip_intros),
+        Setting::Upscaling => value(
+            "AI upscaling",
+            "Sharpens video below your screen's resolution, except HDR",
+            settings.upscaling.name(),
+        ),
         Setting::ReduceMotion => {
             toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
         }
@@ -122,6 +130,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool) {
         Setting::SkipIntros => flip(&mut settings.skip_intros),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
+        Setting::Upscaling => settings.upscaling = cycle(&Mode::ALL, settings.upscaling, forward),
         Setting::MaxQuality => settings.max_quality = cycle(&[0, 1080, 720], settings.max_quality, forward),
         Setting::SubtitleSize => settings.subtitle_size = cycle(&[75, 100, 125, 150], settings.subtitle_size, forward),
         Setting::AudioLanguage => step_language(&mut settings.audio_language, forward),
@@ -130,7 +139,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool) {
     }
 }
 
-fn cycle(values: &[u32], current: u32, forward: bool) -> u32 {
+fn cycle<T: Copy + PartialEq>(values: &[T], current: T, forward: bool) -> T {
     let at = values.iter().position(|value| *value == current).unwrap_or(0);
     values[(at + if forward { 1 } else { values.len() - 1 }) % values.len()]
 }
@@ -159,5 +168,7 @@ mod tests {
         assert_eq!(settings.subtitle_language, "");
         step(Setting::MaxQuality, &mut settings, true);
         assert_eq!(settings.max_quality, 1080);
+        step(Setting::Upscaling, &mut settings, false);
+        assert_eq!(settings.upscaling, Mode::Best);
     }
 }

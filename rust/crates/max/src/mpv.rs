@@ -3,16 +3,20 @@
 //! libmpv is opened when the first video plays. A copy shipped with the app is preferred over the
 //! system's.
 
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::path::PathBuf;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use libloading::Library;
 use serde_json::Value;
 
 use super::{Chapter, PlayRequest, State, Track};
+use crate::upscale::Picture;
 
 type Handle = *mut c_void;
 type Render = *mut c_void;
@@ -56,9 +60,13 @@ const PARAM_GL_INIT: c_int = 2;
 const PARAM_FBO: c_int = 3;
 const PARAM_FLIP: c_int = 4;
 const PARAM_BLOCK: c_int = 12;
+const UPDATE_FRAME: u64 = 1;
 const EVENT_NONE: c_int = 0;
 const EVENT_END_FILE: c_int = 7;
 const END_ERROR: c_int = 4;
+
+const TIMED_FRAMES: usize = 5;
+const TIME_EVERY: Duration = Duration::from_millis(500);
 
 macro_rules! api {
     ($($name:ident: fn($($arg:ty),*) $(-> $ret:ty)?;)*) => {
@@ -107,6 +115,7 @@ struct Gl {
     bind_sampler: unsafe extern "system" fn(u32, u32),
     active_texture: unsafe extern "system" fn(u32),
     color_mask: unsafe extern "system" fn(u8, u8, u8, u8),
+    finish: unsafe extern "system" fn(),
 }
 
 impl Gl {
@@ -137,6 +146,7 @@ impl Gl {
                 color_mask: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u8, u8, u8, u8)>(find(
                     c"glColorMask",
                 )?),
+                finish: std::mem::transmute::<*const c_void, unsafe extern "system" fn()>(find(c"glFinish")?),
             })
         }
     }
@@ -194,6 +204,10 @@ pub struct Player {
     started: bool,
     /// Waits for the window's OpenGL context. mpv gives up on the picture if it opens a video without one.
     pending: Option<PlayRequest>,
+    /// Milliseconds for the latest timed frames.
+    frame_times: RefCell<VecDeque<f64>>,
+    timed: Cell<Instant>,
+    has_shaders: Cell<bool>,
 }
 
 fn libraries() -> Vec<PathBuf> {
@@ -268,6 +282,9 @@ impl Player {
             failed: None,
             started: false,
             pending: None,
+            frame_times: RefCell::default(),
+            timed: Cell::new(Instant::now()),
+            has_shaders: Cell::new(false),
         };
         for (name, value) in [
             ("vo", "libmpv"),
@@ -371,8 +388,22 @@ impl Player {
         ];
         // SAFETY: the render context is valid and the parameters outlive the call.
         unsafe {
-            (self.api.mpv_render_context_update)(self.render);
+            let new_frame = (self.api.mpv_render_context_update)(self.render) & UPDATE_FRAME != 0;
+            // Waiting for the graphics card is the one way to time it that works everywhere, so only
+            // a few frames do.
+            let due = new_frame && self.has_shaders.get() && self.timed.get().elapsed() > TIME_EVERY;
+            let timer = self.gl.as_ref().filter(|_| due).map(|gl| {
+                (gl.finish)();
+                (gl, Instant::now())
+            });
             (self.api.mpv_render_context_render)(self.render, params.as_mut_ptr());
+            if let Some((gl, start)) = timer {
+                (gl.finish)();
+                self.timed.set(Instant::now());
+                let mut times = self.frame_times.borrow_mut();
+                times.truncate(TIMED_FRAMES - 1);
+                times.push_front(start.elapsed().as_secs_f64() * 1000.0);
+            }
         }
     }
 
@@ -463,6 +494,35 @@ impl Player {
         let separator = if cfg!(windows) { ";" } else { ":" };
         let files: Vec<String> = files.iter().map(|file| file.to_string_lossy().into_owned()).collect();
         self.set("glsl-shaders", &files.join(separator));
+        self.has_shaders.set(!files.is_empty());
+        self.frame_times.borrow_mut().clear();
+    }
+
+    /// Picture shaders need frames they can read. Some systems decode straight to finished RGB.
+    pub fn copy_frames(&self, copy: bool) {
+        self.set("hwdec", if copy { "auto-copy-safe" } else { "auto-safe" });
+    }
+
+    /// The playing video and the space it is shown in, once both are known.
+    pub fn picture(&self) -> Option<Picture> {
+        let picture = Picture {
+            width: self.number("video-params/w"),
+            height: self.number("video-params/h"),
+            frame_rate: self.number("container-fps"),
+            hdr: matches!(self.get("video-params/gamma").as_deref(), Some("pq" | "hlg")),
+            view_width: self.number("osd-width"),
+            view_height: self.number("osd-height"),
+        };
+        (picture.width > 0.0 && picture.height > 0.0 && picture.view_width > 0.0).then_some(picture)
+    }
+
+    /// What the graphics card spends on one new frame, in milliseconds. `None` without shaders,
+    /// and until enough frames were drawn with the current ones.
+    pub fn frame_time(&self) -> Option<f64> {
+        let mut times: Vec<f64> = self.frame_times.borrow().iter().copied().collect();
+        times.sort_by(f64::total_cmp);
+        // The middle one, because the first frame also prepares the shaders.
+        (times.len() == TIMED_FRAMES).then(|| times[TIMED_FRAMES / 2])
     }
 
     pub fn state(&mut self) -> State {

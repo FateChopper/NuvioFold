@@ -8,6 +8,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | State, focus, keys and remote | `src/app.rs`, `src/input.rs` |
 | Player | `src/mpv.rs` on desktop (libmpv drawn with OpenGL), `src/media3.rs` and `PlayerActivity.kt` on Android TV (ExoPlayer) |
 | Window on Android TV | `src/tv_window.rs` |
+| AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
 | Torrents, off until the user turns them on | `src/torrents.rs`, with [librqbit](https://github.com/ikatson/rqbit) |
 | Page for adding an add-on from a phone | `src/setup.rs` |
 

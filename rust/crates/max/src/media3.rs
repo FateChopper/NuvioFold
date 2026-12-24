@@ -40,6 +40,8 @@ impl Player {
             "audioLanguage": request.audio_language,
             "subtitleLanguage": request.subtitle_language,
             "subtitleSize": request.subtitle_size,
+            "upscaling": request.upscaling,
+            "anime": request.anime,
         });
         if let Err(error) = crate::android::play(&request.to_string()) {
             *report() = Some(State { error: Some(error.to_string()), ..State::default() });

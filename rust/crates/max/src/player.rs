@@ -9,6 +9,8 @@ mod backend;
 
 pub use backend::Player;
 
+use crate::upscale::Mode;
+
 #[derive(Debug, Clone, Default)]
 pub struct Subtitle {
     pub url: String,
@@ -30,6 +32,11 @@ pub struct PlayRequest {
     pub audio_language: String,
     pub subtitle_language: String,
     pub subtitle_size: u32,
+    /// Android's player chooses the model itself. On desktop the app does.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub upscaling: Mode,
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub anime: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

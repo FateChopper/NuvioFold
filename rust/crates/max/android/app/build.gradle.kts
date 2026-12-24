@@ -38,6 +38,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // The upscaling models, shared with the desktop app.
+    sourceSets["main"].assets.srcDir("../../models")
     packaging { jniLibs.useLegacyPackaging = false }
 }
 
@@ -46,6 +48,7 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 dependencies {
     val media3 = "1.11.2"
     implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-exoplayer-rtsp:$media3")

@@ -14,6 +14,7 @@ mod sources;
 mod store;
 mod titles;
 mod torrents;
+mod upscale;
 
 #[cfg(target_os = "android")]
 mod android;

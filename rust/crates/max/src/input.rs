@@ -521,7 +521,11 @@ impl App {
                 let setting = self.settings[self.row];
                 let choices = matches!(
                     setting,
-                    Setting::MaxQuality | Setting::SubtitleSize | Setting::AudioLanguage | Setting::SubtitleLanguage
+                    Setting::MaxQuality
+                        | Setting::Upscaling
+                        | Setting::SubtitleSize
+                        | Setting::AudioLanguage
+                        | Setting::SubtitleLanguage
                 );
                 if press == Press::Left && !choices {
                     return self.enter_dock();

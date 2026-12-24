@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::titles::Title;
+use crate::upscale::Mode;
 
 const MAX_HISTORY: usize = 400;
 /// Past this share of a video the credits are running, so it counts as watched.
@@ -57,6 +58,7 @@ pub struct Settings {
     pub subtitle_language: String,
     pub subtitle_size: u32,
     pub skip_intros: bool,
+    pub upscaling: Mode,
     pub reduce_motion: bool,
     pub fullscreen: bool,
 }
@@ -72,6 +74,7 @@ impl Default for Settings {
             subtitle_language: String::new(),
             subtitle_size: 100,
             skip_intros: false,
+            upscaling: Mode::Off,
             reduce_motion: false,
             fullscreen: false,
         }

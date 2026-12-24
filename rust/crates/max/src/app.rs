@@ -98,6 +98,8 @@ pub struct App {
     pub sheet_turn: u64,
     pub playing: Option<Playing>,
     pub player: Option<crate::player::Player>,
+    #[cfg(not(target_os = "android"))]
+    pub upscaler: crate::upscale::Upscaler,
     pub ticker: Timer,
 
     setup: Option<Setup>,
@@ -242,6 +244,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         sheet_turn: 0,
         playing: None,
         player: None,
+        #[cfg(not(target_os = "android"))]
+        upscaler: crate::upscale::Upscaler::default(),
         ticker: Timer::default(),
         setup: None,
         links,
