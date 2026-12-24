@@ -47,6 +47,5 @@ for step in ('hero_refine.py', 'shelf_refine.py', 'discover_refine.py', 'player_
     run([sys.executable, str(here / step), str(root)], cwd=root, check=True)
 # Alpha 8: the foldable line (r017) merged onto the Alpha 7 tree, applied last.
 run(["git","apply","--whitespace=error",str(here/"NuvioFold-foldable.patch")],cwd=root,check=True)
-# Live TV: features/livetv, then the places the app calls it from.
-for name in ("live-tv.patch","live-tv-hooks.patch"):
-    run(["git","apply","--whitespace=error",str(here/name)],cwd=root,check=True)
+# Live TV speed: channel start, big playlists, guide and search.
+run(["git","apply","--whitespace=error",str(here/"live-tv-speed.patch")],cwd=root,check=True)
