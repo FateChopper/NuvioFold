@@ -1,0 +1,32 @@
+# Starts the portable app with a test video, takes a picture and fails if it stopped or didn't play.
+# Usage: dev/check-windows.ps1 ZIP FOLDER     Runs on GitHub's Windows machine, which has no graphics card, with Mesa.
+param([string]$zip, [string]$out)
+$ErrorActionPreference = 'Stop'
+$mesa = '26.3.3'
+New-Item -ItemType Directory -Force check, $out | Out-Null
+Expand-Archive $zip check -Force
+curl.exe -sSfL -o check/mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$mesa/mesa3d-$mesa-release-msvc.7z"
+7z x -y -ocheck/mesa check/mesa.7z | Out-Null
+Copy-Item check/mesa/x64/*.dll 'check/NUVIO MAX/'
+$server = Start-Process python -ArgumentList '-m', 'http.server', '7010', '--bind', '127.0.0.1', '--directory', "$PSScriptRoot" -PassThru -WindowStyle Hidden
+$env:NUVIO_MAX_HOME = (Resolve-Path check).Path + '\home'
+$env:NUVIO_MAX_PLAYER_LOG = (Resolve-Path $out).Path + '\windows-player.log'
+$env:GALLIUM_DRIVER = 'llvmpipe'
+$app = Start-Process 'check/NUVIO MAX/NUVIO MAX.exe' -ArgumentList 'http://127.0.0.1:7010/sample.mp4' -PassThru -RedirectStandardError "$out/windows-log.txt"
+Start-Sleep 12
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+$picture.Save("$PWD/$out/windows-playing.png")
+$small = New-Object System.Drawing.Bitmap $picture, 800, ([int](800 * $area.Height / $area.Width))
+$small.Save("$PWD/check/small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+# A small copy in the log, for looking without downloading.
+Write-Output "PICTURE $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/check/small.jpg")))"
+Get-Content "$out/windows-log.txt"
+Get-Content "$out/windows-player.log" -ErrorAction SilentlyContinue | Select-String 'VO:|\[e\]|first video frame|Suspected' | Select-Object -First 20
+$stopped = $app.HasExited
+Stop-Process -Id $server.Id
+if ($stopped) { throw "The app stopped with $($app.ExitCode)" }
+Stop-Process -Id $app.Id
+if (-not (Select-String -Quiet 'first video frame' "$out/windows-player.log")) { throw "The video didn't play" }

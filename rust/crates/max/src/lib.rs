@@ -29,6 +29,9 @@ pub struct Platform {
     pub tv: bool,
     pub data: PathBuf,
     pub cache: PathBuf,
+    /// A video link to play first.
+    #[cfg(not(target_os = "android"))]
+    pub link: Option<String>,
 }
 
 pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {

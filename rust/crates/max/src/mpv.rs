@@ -99,6 +99,7 @@ api! {
 
 /// The OpenGL calls that undo what drawing the controls leaves behind. mpv expects a fresh context.
 struct Gl {
+    get_string: unsafe extern "system" fn(u32) -> *const c_char,
     disable: unsafe extern "system" fn(u32),
     pixel_store: unsafe extern "system" fn(u32, c_int),
     bind_buffer: unsafe extern "system" fn(u32, u32),
@@ -114,6 +115,9 @@ impl Gl {
         // SAFETY: these are the signatures OpenGL 3 and OpenGL ES 3 give these functions.
         unsafe {
             Some(Self {
+                get_string: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32) -> *const c_char>(
+                    find(c"glGetString")?,
+                ),
                 disable: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(c"glDisable")?),
                 pixel_store: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, c_int)>(find(
                     c"glPixelStorei",
@@ -135,6 +139,17 @@ impl Gl {
                 )?),
             })
         }
+    }
+
+    /// Whether the processor draws, because the computer has no working graphics driver.
+    fn is_software(&self) -> bool {
+        const RENDERER: u32 = 0x1F01;
+        // SAFETY: the context is current, and the string lives as long as it.
+        let name = unsafe {
+            let name = (self.get_string)(RENDERER);
+            if name.is_null() { return false } else { CStr::from_ptr(name).to_string_lossy() }
+        };
+        ["llvmpipe", "softpipe", "SwiftShader", "Basic Render"].iter().any(|software| name.contains(software))
     }
 
     fn reset(&self) {
@@ -265,8 +280,6 @@ impl Player {
             ("input-default-bindings", "no"),
             ("ytdl", "no"),
             ("load-scripts", "no"),
-            // Shaders read back from mpv's cache gave a black picture with Mesa's software renderer.
-            ("gpu-shader-cache", "no"),
             // Add-ons send these addresses. They must not reach mpv's local file or device inputs.
             ("load-unsafe-playlists", "no"),
             ("network-timeout", "30"),
@@ -300,6 +313,12 @@ impl Player {
         self.gl = Gl::read(loader);
         if let Some(gl) = &self.gl {
             gl.reset();
+            // mpv's better scalers are slow there, and draw black with some versions of Mesa.
+            if gl.is_software() {
+                for option in ["scale", "cscale", "dscale"] {
+                    self.set(option, "bilinear");
+                }
+            }
         }
         let mut init = GlInit { get_proc_address: proc_address, context: (&raw const loader).cast_mut().cast() };
         let mut params = [

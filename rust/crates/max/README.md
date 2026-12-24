@@ -16,6 +16,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 ```sh
 cargo run -p nuvio-max            # needs libmpv 2 (Ubuntu: libmpv2, Homebrew: mpv)
 cargo run -p nuvio-max -- --tv    # the way it looks on a TV
+cargo run -p nuvio-max -- https://example.org/video.mp4    # plays a link
 python3 dev/addon.py ART_FOLDER VIDEO    # an add-on with invented titles, for testing
 ```
 

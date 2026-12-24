@@ -164,6 +164,8 @@ pub fn texts<S: AsRef<str>>(items: impl IntoIterator<Item = S>) -> ModelRc<Share
 }
 
 pub fn start(window: &MainWindow, platform: Platform) {
+    #[cfg(not(target_os = "android"))]
+    let mut link = platform.link;
     let runtime = Runtime::new().expect("the system can start threads");
     let pictures_folder = platform.cache.join("pictures");
     let tidy = pictures_folder.clone();
@@ -262,8 +264,12 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.scene_of(None, false);
         app.reload_sources();
     });
-    Timer::single_shot(Duration::from_millis(if reduce_motion { 100 } else { 900 }), || {
+    Timer::single_shot(Duration::from_millis(if reduce_motion { 100 } else { 900 }), move || {
         with(|app| {
+            #[cfg(not(target_os = "android"))]
+            if let Some(link) = link.take() {
+                return app.play_link(link);
+            }
             if app.screen == Screen::Splash {
                 app.open(if app.store.data.addons.is_empty() { Screen::Addons } else { Screen::Home });
             }

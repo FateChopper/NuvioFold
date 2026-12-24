@@ -22,6 +22,8 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt --target aarch64-linux-android,x86_64-linux-android
           rustup default stable
+      - name: Install what the TV and desktop app's text drawing links to
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig-dev
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked

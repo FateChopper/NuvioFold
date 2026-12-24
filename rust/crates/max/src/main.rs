@@ -23,8 +23,9 @@ fn main() -> Result<(), slint::PlatformError> {
             folder("XDG_CACHE_HOME").unwrap_or_else(|| home.join(".cache")).join("nuvio-max"),
         )
     };
+    let link = args().skip(1).find(|arg| arg.starts_with("http://") || arg.starts_with("https://"));
     // `--tv` is for a computer connected to a TV.
-    nuvio_max::run(nuvio_max::Platform { tv: args().any(|arg| arg == "--tv"), data, cache })
+    nuvio_max::run(nuvio_max::Platform { tv: args().any(|arg| arg == "--tv"), data, cache, link })
 }
 
 #[cfg(target_os = "android")]

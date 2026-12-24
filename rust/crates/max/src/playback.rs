@@ -399,6 +399,15 @@ impl App {
 
     // Starting
 
+    /// Plays a video link given when the app was started.
+    #[cfg(not(target_os = "android"))]
+    pub fn play_link(&mut self, link: String) {
+        let address = link.split(['?', '#']).next().unwrap_or_default();
+        let name = address.rsplit('/').find(|part| !part.is_empty()).unwrap_or("Video").to_owned();
+        self.title = Title { name, ..Title::default() };
+        self.start(Stream { url: Some(link), ..Stream::default() });
+    }
+
     fn start(&mut self, stream: Stream) {
         let outside = stream.external_open_url().filter(|_| stream.opens_externally()).map(str::to_owned);
         let outside = outside
@@ -624,7 +633,10 @@ impl App {
             playing.saved = Instant::now();
             self.keep_position();
         }
-        if self.playing.as_ref().is_some_and(|playing| playing.state.ended) {
+        if let Some(playing) = self.playing.as_ref().filter(|playing| playing.state.ended) {
+            if !playing.opened {
+                return self.play_failed("The video can't be read.");
+            }
             return self.video_ended();
         }
         self.torrent_status();
@@ -732,7 +744,7 @@ impl App {
     pub fn keep_position(&mut self) {
         let Some(playing) = &self.playing else { return };
         let state = &playing.state;
-        if state.position < 5.0 || state.duration <= 0.0 {
+        if state.position < 5.0 || state.duration <= 0.0 || playing.title.id.is_empty() {
             return;
         }
         let row = |episode: Option<&Episode>, position, duration| Progress {
@@ -789,6 +801,10 @@ impl App {
         let last = self.playing.take().and_then(|playing| playing.episode);
         let torrents = self.torrents.clone();
         self.spawn(async move { torrents.stop().await });
+        if self.title.id.is_empty() {
+            self.sheet = None;
+            return self.open(Screen::Home);
+        }
         self.screen = Screen::Details;
         // The next episode is ready to press, instead of the list of streams for this one.
         if let Some(season) = last

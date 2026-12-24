@@ -16,4 +16,8 @@ done
 adb exec-out screencap -p >"$dist/tv-end.png"
 adb logcat -d >"$dist/tv-log.txt"
 grep -E "FATAL|panicked|AndroidRuntime: |nuvio" "$dist/tv-log.txt" | tail -20 || true
+# Small copies in the log, for looking without downloading.
+for picture in "$dist"/tv-*.png; do
+  convert "$picture" -resize 800x -quality 45 /tmp/small.jpg && echo "PICTURE $(basename "$picture") $(base64 -w0 /tmp/small.jpg)" || true
+done
 adb shell pidof $app
