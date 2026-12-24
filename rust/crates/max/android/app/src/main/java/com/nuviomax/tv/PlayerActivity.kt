@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
@@ -180,7 +181,15 @@ class PlayerActivity : Activity() {
 
             override fun onVideoSizeChanged(size: VideoSize) = sizeSurface(size.width, size.height)
 
-            override fun onPlayerError(error: PlaybackException) = leave(FAILED, error.errorCodeName)
+            override fun onPlayerError(error: PlaybackException) = when {
+                // A slow TV can time out while it lets go of a player that was already replaced.
+                player !== exo -> Unit
+                upscaler?.giveUp() == true -> {
+                    Log.w("VideoUpscaler", "Playing without upscaling", error)
+                    rebuild()
+                }
+                else -> leave(FAILED, error.errorCodeName)
+            }
         })
         exo.addAnalyticsListener(object : AnalyticsListener {
             override fun onDroppedVideoFrames(time: AnalyticsListener.EventTime, dropped: Int, elapsedMs: Long) {
@@ -221,14 +230,14 @@ class PlayerActivity : Activity() {
 
     private fun close() {
         clock.removeCallbacks(tick)
-        player?.let {
-            position = it.currentPosition
-            playing = it.playWhenReady
-            tracks = it.trackSelectionParameters
-            view.player = null
-            it.release()
-        }
+        val old = player ?: return
+        position = old.currentPosition
+        playing = old.playWhenReady
+        tracks = old.trackSelectionParameters
+        // First, because letting go of the screen and `release` can still report errors.
         player = null
+        view.player = null
+        old.release()
     }
 
     private fun leave(how: Int, error: String = "") {

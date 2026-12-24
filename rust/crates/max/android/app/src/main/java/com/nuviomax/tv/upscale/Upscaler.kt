@@ -51,8 +51,11 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     }
 
     /** Call now and then. */
-    fun onTick(): Boolean {
-        if (!on || !needsRest()) return false
+    fun onTick(): Boolean = needsRest() && giveUp()
+
+    /** Call when the player fails, because the title may still play without upscaling. */
+    fun giveUp(): Boolean {
+        if (!on) return false
         gaveUp = true
         request = null
         return true
