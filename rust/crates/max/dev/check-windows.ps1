@@ -1,6 +1,6 @@
 # Starts the portable app with a test video, takes a picture and fails if it stopped or didn't play.
 # Usage: dev/check-windows.ps1 ZIP FOLDER     Runs on GitHub's Windows machine, which has no graphics card, with Mesa.
-param([string]$zip, [string]$out)
+param([string]$zip, [string]$out, [string]$symbols = 'none')
 $ErrorActionPreference = 'Stop'
 $mesa = '26.3.3'
 New-Item -ItemType Directory -Force check, $out | Out-Null
@@ -26,6 +26,11 @@ Write-Output "PICTURE $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/
 Get-Content "$out/windows-log.txt"
 Get-Content "$out/windows-player.log" -ErrorAction SilentlyContinue | Select-String 'VO:|\[e\]|first video frame|Suspected' | Select-Object -First 20
 $stopped = $app.HasExited
+if ($stopped -and (Test-Path $symbols)) {
+    # Runs it again in a debugger, with function names.
+    Copy-Item $symbols 'check/NUVIO MAX/debug.exe'
+    & C:\mingw64\bin\gdb.exe --batch -ex run -ex 'bt 40' -ex 'info sharedlibrary' --args 'check/NUVIO MAX/debug.exe' 'http://127.0.0.1:7010/sample.mp4' 2>&1 | Select-Object -Last 120
+}
 Stop-Process -Id $server.Id
 if ($stopped) { throw "The app stopped with $($app.ExitCode)" }
 Stop-Process -Id $app.Id

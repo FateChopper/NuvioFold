@@ -17,8 +17,11 @@ if [ -z "${MPV_DLL:-}" ]; then
   MPV_DLL="$work/libmpv-2.dll"
 fi
 echo "$mpv_sum  $MPV_DLL" | sha256sum -c --quiet
-(cd "$here" && cargo build --release --bin nuvio-max --target x86_64-pc-windows-gnu)
-cp "${CARGO_TARGET_DIR:-$here/../../target}/x86_64-pc-windows-gnu/release/nuvio-max.exe" "$app/NUVIO MAX.exe"
+(cd "$here" && CARGO_PROFILE_RELEASE_STRIP=none cargo build --release --bin nuvio-max --target x86_64-pc-windows-gnu)
+exe="${CARGO_TARGET_DIR:-$here/../../target}/x86_64-pc-windows-gnu/release/nuvio-max.exe"
+x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
+# With function names, for finding out where the app stopped.
+[ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
 cp "$MPV_DLL" "$app/libmpv-2.dll"
 cp "$here/../../../LICENSE" "$app/LICENSE.txt"
 (cd "$work" && rm -f "$out/NUVIO-MAX-windows-portable.zip" && zip -qr "$out/NUVIO-MAX-windows-portable.zip" "NUVIO MAX")

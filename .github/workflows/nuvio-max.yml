@@ -41,7 +41,12 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu && rustup default stable
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mingw-w64 nsis p7zip-full zip
-      - run: pack/windows.sh dist
+      - run: SYMBOLS=$PWD/symbols pack/windows.sh dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Windows function names
+          path: rust/crates/max/symbols
+          retention-days: 5
       - uses: actions/upload-artifact@v6
         with:
           name: NUVIO MAX for Windows
@@ -58,7 +63,11 @@ jobs:
         with:
           name: NUVIO MAX for Windows
           path: rust/crates/max/dist
-      - run: dev/check-windows.ps1 dist/NUVIO-MAX-windows-portable.zip seen
+      - uses: actions/download-artifact@v7
+        with:
+          name: Windows function names
+          path: rust/crates/max/symbols
+      - run: dev/check-windows.ps1 dist/NUVIO-MAX-windows-portable.zip seen symbols/nuvio-max.exe
         shell: pwsh
       - uses: actions/upload-artifact@v6
         if: always()
