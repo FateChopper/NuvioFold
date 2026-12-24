@@ -10,6 +10,9 @@ const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(
 assert.ok(page.includes('<code>'+digest+'</code>'),'The checksum must match the hosted APK');
 assert.deepEqual(fs.readdirSync(root+'site').filter(f=>f.endsWith('.apk')).map(f=>'site/'+f),[build]);
 for(const [,file] of page.matchAll(/(?:src|href|poster)="(site\/[^"]+)"/g))assert.ok(fs.existsSync(root+file),file);
+const handoff=fs.readFileSync(root+'site/chatgpt-handoff.txt','utf8');
+assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY|\.jks|\.p12|[\w.+-]+@[\w-]+\.\w+/.test(handoff),'The handoff is public: no keys or email addresses');
+assert.ok(decodeURIComponent(page.match(/chatgpt\.com\/\?q=([^"]+)"/)[1]).includes('/site/chatgpt-handoff.txt'));
 assert.deepEqual([...readme.matchAll(/\]\(([^)\s]+\.apk)\)/g)].map(m=>m[1]),[signed]);
 assert.ok(readme.includes(signed+'.sha256'));
 assert.ok(readme.includes(signed.replace(/[^/]+$/,'NuvioFold-Mobile-source.zip')));

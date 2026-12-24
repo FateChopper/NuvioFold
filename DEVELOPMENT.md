@@ -121,6 +121,8 @@ The app's Beta channel includes alpha, beta and stable updates. It is the defaul
 
 `index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. The APK sits in `site/` and must stay under GitHub's 100 MB file limit. To swap it, add the new file under a new name, delete the old one, change the link, size, checksum and notes in `index.html`, and the name in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
 
+`site/chatgpt-handoff.txt` is the public project handoff behind the ChatGPT buttons. Update it when the project moves on, and never put keys, passwords or personal details in it.
+
 ## Experimental player components
 
 [`NuvioFold-player.patch`](android/experimental/NuvioFold-player.patch) contains separate work on orientation, Media3 surface transfers, seek previews and storyboards. These components still need integration with the player lifecycle. To run their standalone tests, apply the patch with Git in an empty directory and use a JDK.

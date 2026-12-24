@@ -131,6 +131,13 @@ details{margin-top:20px}
 .boot button{min-height:44px;padding:8px 20px;border:2px solid currentColor;border-radius:12px;background:none;font-weight:650;cursor:pointer}
 .boot button:hover{background:var(--white);color:var(--ink)}
 
+.handoff{display:grid;grid-template-columns:1fr 1fr;gap:32px clamp(32px,6vw,88px);align-items:center}
+.handoff p{margin-top:16px;max-width:52ch}
+.do .get{margin:0 8px 12px 0}
+.copy{min-height:62px;padding:15px 26px;border:2px solid var(--ink);border-radius:14px;background:none;font-size:19px;font-weight:680;cursor:pointer}
+.copy:hover{background:var(--cyan)}
+.do p{margin-top:6px;font-size:16px;color:var(--soft)}
+
 footer{background:var(--cyan);padding:32px var(--pad)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
@@ -146,7 +153,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 .postures li{display:grid;grid-template-columns:96px 1fr;column-gap:20px;align-items:center}
 .postures svg{height:80px;margin:0;grid-row:1/3}
 .postures h3{align-self:end}.postures p{align-self:start;margin-top:2px}
-.more{grid-template-columns:1fr;gap:20px}
+.more,.handoff{grid-template-columns:1fr;gap:20px}
+.copy{width:100%}.do .get{margin-right:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -268,6 +276,16 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 </section>
 <figure class="leaf shots"><img src="site/glass-home.webp" width="1120" height="1200" loading="lazy" alt="Design picture of the Home screen with clear glass navigation and a glass panel over a moonlit landscape"><figcaption>A design picture of the glass Home screen, not a screenshot</figcaption></figure>
 </div>
+
+<section class="band" id="chatgpt">
+<div class="wrap handoff">
+<div><h2>Carry on with ChatGPT</h2>
+<p>The handoff tells ChatGPT what Nuvio Fold is, how the code is laid out, what is being built and what comes next.</p></div>
+<div class="do"><a class="get" href="https://chatgpt.com/?q=Take%20over%20the%20open-source%20Android%20project%20Nuvio%20Fold.%20First%20read%20the%20full%20handoff%20at%20https%3A%2F%2Ffatechopper.github.io%2FNuvioFold%2Fsite%2Fchatgpt-handoff.txt%20and%20follow%20its%20%22Start%20here%22%20steps.%20If%20you%20can%27t%20open%20that%20link%2C%20tell%20me%20and%20I%20will%20paste%20the%20handoff%20here." target="_blank" rel="noopener">Open in ChatGPT</a>
+<button class="copy" id="copy">Copy the handoff</button>
+<p id="copied" role="status">If ChatGPT can’t open the link, copy the handoff and paste it into the chat. You can also <a href="site/chatgpt-handoff.txt">read it first</a>.</p></div>
+</div>
+</section>
 </main>
 
 <footer><div class="wrap"><p>An independent fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a>, open source under GPL-3.0.</p>
@@ -314,6 +332,13 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
   angle.value=Math.round(180-(180-end)*ease);fold();if(t<1)requestAnimationFrame(step);else opening=0};
  requestAnimationFrame(step);
 }
+// Loaded ahead of the tap, because some browsers only allow copying straight from it.
+let handoff='';
+fetch('site/chatgpt-handoff.txt').then(r=>r.ok?r.text():'').then(t=>{handoff=t}).catch(()=>{});
+el('copy').onclick=async()=>{
+ try{if(!handoff)throw Error();await navigator.clipboard.writeText(handoff);el('copied').textContent='Copied. Paste it into a new ChatGPT chat.'}
+ catch(e){el('copied').innerHTML='Copying didn’t work here. <a href="site/chatgpt-handoff.txt">Open the handoff</a> and copy it from there.'}
+};
 el('replay').onclick=()=>{el('boot').currentTime=0;el('boot').play().catch(()=>{})};
 
 </script>
