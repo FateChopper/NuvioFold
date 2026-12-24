@@ -26,7 +26,6 @@ trap 'rm -rf "$tmp"; rm -f local.properties' EXIT
 source ../version.properties
 bash gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full \
   "-Pnuvio.app.versionName=$VERSION" \
-  "-Pnuvio.phoneAi=${NUVIO_PHONE_AI:-false}" \
   -Pkotlin.compiler.execution.strategy=in-process --no-daemon --no-configuration-cache --max-workers=2 \
   '-Dorg.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' --console=plain
 # R8 is on (androidApp's default): keep the mapping with the release to read its stack traces.

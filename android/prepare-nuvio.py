@@ -47,6 +47,5 @@ for step in ('hero_refine.py', 'shelf_refine.py', 'discover_refine.py', 'player_
     run([sys.executable, str(here / step), str(root)], cwd=root, check=True)
 # Alpha 8: the foldable line (r017) merged onto the Alpha 7 tree, applied last.
 run(["git","apply","--whitespace=error",str(here/"NuvioFold-foldable.patch")],cwd=root,check=True)
-# AI search: describe what to watch, answered by the phone's own Gemini Nano.
-# Google's closed-source library is only built in with NUVIO_PHONE_AI=true (-Pnuvio.phoneAi=true); otherwise it is hidden.
+# AI search: describe what to watch, answered by Gemma 4 on the phone (LiteRT-LM, both Apache 2.0).
 run(["git","apply","--whitespace=error",str(here/"ai-search.patch")],cwd=root,check=True)

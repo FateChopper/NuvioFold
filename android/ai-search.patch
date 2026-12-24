@@ -1,65 +1,43 @@
-diff --git a/androidApp/src/main/AndroidManifest.xml b/androidApp/src/main/AndroidManifest.xml
-index c195045..50a3353 100644
---- a/androidApp/src/main/AndroidManifest.xml
-+++ b/androidApp/src/main/AndroidManifest.xml
-@@ -1,6 +1,9 @@
- <?xml version="1.0" encoding="utf-8"?>
--<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-+    xmlns:tools="http://schemas.android.com/tools">
- 
-+    <!-- ML Kit's on-device AI wants Android 8; PhoneAi.android.kt never calls it below that. -->
-+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, com.google.mlkit.genai.schema" />
-     <uses-permission android:name="android.permission.INTERNET" />
-     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
-index b28d33d..6e97732 100644
+index b28d33d..8484324 100644
 --- a/composeApp/build.gradle.kts
 +++ b/composeApp/build.gradle.kts
-@@ -301,6 +301,11 @@ val androidDistributionSourceDir = if (androidDistribution == "full") {
- } else {
-     "src/androidPlaystore/kotlin"
- }
-+// AI search uses Google's ML Kit GenAI, which is closed source. Builds are free of it unless asked otherwise.
-+val phoneAiEnabled = providers.gradleProperty("nuvio.phoneAi").orNull?.trim()?.lowercase().let { value ->
-+    require(value == null || value == "true" || value == "false") { "nuvio.phoneAi must be 'true' or 'false'." }
-+    value == "true"
-+}
- val runtimeLocalProperties = Properties().apply {
-     val file = rootProject.file("local.properties")
-     if (file.exists()) {
-@@ -494,6 +499,7 @@ kotlin {
-         }
-         androidMain {
-             kotlin.srcDir(project.file(androidDistributionSourceDir))
-+            kotlin.srcDir(project.file(if (phoneAiEnabled) "src/androidPhoneAi/kotlin" else "src/androidNoPhoneAi/kotlin"))
-             if (androidDistribution == "full") {
-                 kotlin.srcDir(fullCommonSourceDir)
-             }
-@@ -513,6 +519,8 @@ kotlin {
+@@ -513,6 +513,8 @@ kotlin {
                  implementation(libs.okhttp)
                  // Bounded-time matching for the user-written rules of Usenet sorting profiles.
                  implementation("com.google.re2j:re2j:1.8")
-+                // AI search: Gemini Nano on the phone. Needs Android 8, checked in PhoneAi.android.kt.
-+                if (phoneAiEnabled) implementation("com.google.mlkit:genai-prompt:1.0.0")
++                // AI search: runs a language model on the phone (Apache 2.0).
++                implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
                  implementation("com.google.code.gson:gson:2.11.0")
                  // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
                  implementation(files("libs/nuvio-libass-release.aar"))
+diff --git a/composeApp/proguard-rules.pro b/composeApp/proguard-rules.pro
+index c42e5aa..bd808b5 100644
+--- a/composeApp/proguard-rules.pro
++++ b/composeApp/proguard-rules.pro
+@@ -86,3 +86,6 @@
+     *** ScrubPreviewTile(...);
+     *** CaptionPlacementTile(...);
+ }
++
++# LiteRT-LM's native code finds these classes and methods by name.
++-keep class com.google.ai.edge.litertlm.** { *; }
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/AiSearchRepositoryTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/AiSearchRepositoryTest.kt
 new file mode 100644
-index 0000000..137d72c
+index 0000000..368b8d4
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/AiSearchRepositoryTest.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,181 @@
 +package com.nuvio.app.features.aisearch
 +
 +import android.app.Application
 +import com.nuvio.app.features.home.MetaPreview
 +import com.nuvio.app.features.watchprogress.CurrentDateProvider
 +import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.awaitCancellation
 +import kotlinx.coroutines.delay
 +import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.flow.flow
 +import kotlinx.coroutines.runBlocking
 +import kotlinx.coroutines.withTimeout
 +import org.junit.runner.RunWith
@@ -186,6 +164,45 @@ index 0000000..137d72c
 +        awaitSetup(AiSearchSetup.Unavailable)
 +    }
 +
++    @Test
++    fun followsADownloadStartedEarlierAndCanStopIt() {
++        AiSearchRepository.ai = FakePhoneAi(
++            status = PhoneAiStatus.Downloading,
++            download = {
++                emit(12)
++                awaitCancellation()
++            },
++        )
++        AiSearchRepository.checkSetup()
++        awaitSetup(AiSearchSetup.Downloading(12))
++        AiSearchRepository.removeModel()
++        awaitSetup(AiSearchSetup.NeedsDownload())
++    }
++
++    @Test
++    fun showsTitlesWhileTheAiIsStillWriting() {
++        val rest = CompletableDeferred<Unit>()
++        AiSearchRepository.ai = object : PhoneAi by FakePhoneAi() {
++            override fun answer(instructions: String, request: String) = flow {
++                emit("movie | First | 2020 | why\nmovie | Sec")
++                rest.await()
++                emit("ond | 2020 | why")
++            }
++        }
++        AiSearchRepository.ask("mood", listOf(source("First", "Second")))
++        val early = runBlocking { withTimeout(5_000) { AiSearchRepository.uiState.first { it.results.isNotEmpty() } } }
++        assertEquals(true, early.isLoading)
++        rest.complete(Unit)
++        assertEquals(listOf("First", "Second"), settled().results.map { it.item.name })
++    }
++
++    @Test
++    fun findsATitleTheAiFiledUnderTheWrongKind() {
++        AiSearchRepository.ai = FakePhoneAi { "series | Film | 2020 | why" }
++        AiSearchRepository.ask("mood", listOf(source("Film")))
++        assertEquals(listOf("Film"), settled().results.map { it.item.name })
++    }
++
 +    private fun awaitSetup(wanted: AiSearchSetup) = runBlocking {
 +        withTimeout(5_000) { AiSearchRepository.setup.first { it == wanted } }
 +        // The job that set it may still be finishing, and a running one ignores the next call.
@@ -291,144 +308,432 @@ index 0000000..14ee705
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/FakePhoneAi.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/FakePhoneAi.kt
 new file mode 100644
-index 0000000..535d6bc
+index 0000000..f3aa3fe
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/aisearch/FakePhoneAi.kt
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,23 @@
 +package com.nuvio.app.features.aisearch
 +
 +import kotlinx.coroutines.flow.Flow
 +import kotlinx.coroutines.flow.FlowCollector
 +import kotlinx.coroutines.flow.flow
 +
-+/** Stands in for Gemini Nano, which only exists on real phones. */
++/** Stands in for the model, which is too large and slow for tests. */
 +internal class FakePhoneAi(
-+    private val status: PhoneAiStatus = PhoneAiStatus.Ready,
++    private var status: PhoneAiStatus = PhoneAiStatus.Ready,
 +    private val download: suspend FlowCollector<Int?>.() -> Unit = {},
 +    private val answer: suspend (request: String) -> String = { "none" },
 +) : PhoneAi {
 +    override suspend fun status() = status
 +    override fun download(): Flow<Int?> = flow(download)
-+    override suspend fun answer(instructions: String, request: String) = answer(request)
++    override suspend fun remove() {
++        status = PhoneAiStatus.NeedsDownload
++    }
++
++    // In small pieces, as the real one does.
++    override fun answer(instructions: String, request: String): Flow<String> = flow {
++        answer(request.removePrefix("Request: ")).chunked(7).forEach { emit(it) }
++    }
 +}
-diff --git a/composeApp/src/androidMain/AndroidManifest.xml b/composeApp/src/androidMain/AndroidManifest.xml
-index 1be9717..d37b71a 100644
---- a/composeApp/src/androidMain/AndroidManifest.xml
-+++ b/composeApp/src/androidMain/AndroidManifest.xml
-@@ -1,6 +1,8 @@
- <?xml version="1.0" encoding="utf-8"?>
- <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-     xmlns:tools="http://schemas.android.com/tools">
-+    <!-- ML Kit's on-device AI wants Android 8; PhoneAi.android.kt never calls it below that. -->
-+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, com.google.mlkit.genai.schema" />
-     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
-     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-diff --git a/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+index 2c946a6..098d63d 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+@@ -2,6 +2,7 @@ package com.nuvio.app
+ 
+ import android.content.Intent
+ import android.content.res.Configuration
++import com.nuvio.app.features.aisearch.GemmaAi
+ import com.nuvio.app.features.audiosync.AudioSyncFallback
+ import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
+ import android.os.Bundle
+@@ -146,6 +147,7 @@ open class MainActivity : AppCompatActivity() {
+         super.onCreate(savedInstanceState)
+         AutoSyncPreferencesAndroid.initialize(applicationContext) // AutoSync hook
+         AudioSyncFallback.initialize(applicationContext)
++        GemmaAi.initialize(applicationContext)
+         window.setBackgroundDrawableResource(R.color.nuvio_background)
+         pipRemoteActionReceiver = PipRemoteActionReceiver.register(this)
+         SyncClientIdentityStorage.initialize(applicationContext)
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt
 new file mode 100644
-index 0000000..72a1997
+index 0000000..3b0b5d7
 --- /dev/null
-+++ b/composeApp/src/androidNoPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
-@@ -0,0 +1,4 @@
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt
+@@ -0,0 +1,220 @@
 +package com.nuvio.app.features.aisearch
 +
-+/** This build has no AI library, so AI search isn't offered. Another [PhoneAi] can be returned here. */
-+internal actual fun phoneAi(): PhoneAi? = null
-diff --git a/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
-new file mode 100644
-index 0000000..ec7a5c8
---- /dev/null
-+++ b/composeApp/src/androidPhoneAi/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
-@@ -0,0 +1,84 @@
-+package com.nuvio.app.features.aisearch
-+
++import android.annotation.SuppressLint
++import android.app.ActivityManager
++import android.content.Context
 +import android.os.Build
-+import com.google.mlkit.genai.common.DownloadStatus
-+import com.google.mlkit.genai.common.FeatureStatus
-+import com.google.mlkit.genai.common.GenAiException
-+import com.google.mlkit.genai.common.GenAiException.ErrorCode
-+import com.google.mlkit.genai.prompt.Feature
-+import com.google.mlkit.genai.prompt.GenerateContentRequest
-+import com.google.mlkit.genai.prompt.Generation
-+import com.google.mlkit.genai.prompt.SystemInstruction
-+import com.google.mlkit.genai.prompt.TextPart
-+import com.google.mlkit.genai.prompt.generateContentRequest
-+import kotlinx.coroutines.CancellationException
++import com.google.ai.edge.litertlm.Backend
++import com.google.ai.edge.litertlm.Contents
++import com.google.ai.edge.litertlm.Conversation
++import com.google.ai.edge.litertlm.ConversationConfig
++import com.google.ai.edge.litertlm.Engine
++import com.google.ai.edge.litertlm.EngineConfig
++import com.google.ai.edge.litertlm.Message
++import com.google.ai.edge.litertlm.MessageCallback
++import com.google.ai.edge.litertlm.SamplerConfig
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.NonCancellable
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.asCoroutineDispatcher
++import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.delay
 +import kotlinx.coroutines.flow.Flow
-+import kotlinx.coroutines.flow.catch
++import kotlinx.coroutines.flow.FlowCollector
++import kotlinx.coroutines.flow.emitAll
 +import kotlinx.coroutines.flow.flow
++import kotlinx.coroutines.flow.flowOn
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.sync.Mutex
++import kotlinx.coroutines.sync.withLock
++import kotlinx.coroutines.withContext
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.ai_search_download_notification
++import org.jetbrains.compose.resources.getString
++import java.util.concurrent.Executors
 +
-+/** ML Kit needs Android 8; the app runs on older versions too, so nothing may touch [GeminiNano] there. */
-+internal actual fun phoneAi(): PhoneAi? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) GeminiNano else null
++/** Gemma 4 E2B run by LiteRT-LM, inside the app: on the graphics chip where that works, else on the processor. */
++@SuppressLint("StaticFieldLeak") // The application context.
++internal object GemmaAi : PhoneAi {
++    /** What an "8 GB" phone reports. With less, Android would close the app or everything around it. */
++    private const val MIN_MEMORY = 7_000_000_000L
++    private const val MAX_TOKENS = 4096
++    private const val IDLE_MS = 120_000L
++    private const val MAX_GPU_CRASHES = 2
 +
-+/** Gemini Nano, which Android's AICore service shares between apps. */
-+private object GeminiNano : PhoneAi {
-+    private const val MAX_ANSWER_TOKENS = 1024
++    private var context: Context? = null
++    private val model by lazy { GemmaModel(checkNotNull(context)) }
++    private val preferences by lazy { checkNotNull(context).getSharedPreferences("ai_search_engine", Context.MODE_PRIVATE) }
 +
-+    private val model by lazy { Generation.getClient() }
++    /** The engine is only touched from this thread, and only while holding [lock]. */
++    private val thread = Executors.newSingleThreadExecutor { Thread(it, "NuvioAiSearch") }.asCoroutineDispatcher()
++    private val scope = CoroutineScope(SupervisorJob() + thread)
++    private val lock = Mutex()
++    private var engine: Engine? = null
++    private var idle: Job? = null
 +
-+    override suspend fun status(): PhoneAiStatus =
-+        try {
-+            when (model.checkStatus()) {
-+                FeatureStatus.AVAILABLE -> PhoneAiStatus.Ready
-+                FeatureStatus.DOWNLOADABLE, FeatureStatus.DOWNLOADING -> PhoneAiStatus.NeedsDownload
-+                else -> PhoneAiStatus.Unavailable
-+            }
-+        } catch (error: CancellationException) {
-+            throw error
-+        } catch (_: Exception) {
-+            // Phones without AICore may answer with an exception instead of a status.
-+            PhoneAiStatus.Unavailable
-+        }
-+
-+    override fun download(): Flow<Int?> = flow {
-+        var total = 0L
-+        model.download().collect { step ->
-+            when (step) {
-+                is DownloadStatus.DownloadStarted -> {
-+                    total = step.bytesToDownload
-+                    emit(null)
-+                }
-+                is DownloadStatus.DownloadProgress ->
-+                    emit(if (total > 0) (step.totalBytesDownloaded * 100 / total).toInt().coerceIn(0, 100) else null)
-+                is DownloadStatus.DownloadFailed -> throw step.e
-+                else -> Unit
-+            }
-+        }
-+    }.catch { error -> throw if (error is GenAiException) AiSearchException(problemFor(error)) else error }
-+
-+    override suspend fun answer(instructions: String, request: String): String =
-+        try {
-+            val prompt = if (Feature.SYSTEM_PROMPT in model.getAvailableFeatures()) {
-+                generateContentRequest(SystemInstruction(instructions), TextPart(request)) { configure() }
-+            } else {
-+                generateContentRequest(TextPart("$instructions\n\nRequest: $request")) { configure() }
-+            }
-+            model.generateContent(prompt).candidates.firstOrNull()?.text.orEmpty()
-+        } catch (error: GenAiException) {
-+            throw AiSearchException(problemFor(error))
-+        }
-+
-+    private fun GenerateContentRequest.Builder.configure() {
-+        // Low, so that it recalls real titles rather than inventing them.
-+        temperature = 0.2f
-+        maxOutputTokens = MAX_ANSWER_TOKENS
++    fun initialize(context: Context) {
++        this.context = context.applicationContext
 +    }
 +
-+    private fun problemFor(error: GenAiException): AiSearchProblem = when (error.errorCode) {
-+        ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> AiSearchProblem.LimitReached
-+        ErrorCode.NOT_ENOUGH_DISK_SPACE -> AiSearchProblem.NoSpace
-+        ErrorCode.REQUEST_TOO_LARGE -> AiSearchProblem.TooLong
-+        // Its safety filter stopped the request or the answer.
-+        ErrorCode.REQUEST_PROCESSING_ERROR, ErrorCode.RESPONSE_PROCESSING_ERROR -> AiSearchProblem.NoIdeas
-+        else -> AiSearchProblem.Unavailable
++    override suspend fun status(): PhoneAiStatus = when {
++        !isSupported() -> PhoneAiStatus.Unavailable
++        model.isReady -> PhoneAiStatus.Ready
++        model.isDownloading -> PhoneAiStatus.Downloading
++        else -> PhoneAiStatus.NeedsDownload
++    }
++
++    private fun isSupported(): Boolean {
++        val context = context ?: return false
++        val memory = ActivityManager.MemoryInfo()
++        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
++        return memory.totalMem >= MIN_MEMORY && Build.SUPPORTED_ABIS.firstOrNull() in setOf("arm64-v8a", "x86_64")
++    }
++
++    override fun download(): Flow<Int?> = flow { emitAll(model.download(getString(Res.string.ai_search_download_notification))) }
++
++    override suspend fun remove() = lock.withLock {
++        withContext(thread) {
++            unload()
++            model.remove()
++            gpuCrashes = 0
++        }
++    }
++
++    override fun answer(instructions: String, request: String): Flow<String> = flow {
++        lock.withLock {
++            idle?.cancel()
++            try {
++                val onGpu = gpuCrashes < MAX_GPU_CRASHES
++                try {
++                    write(onGpu, instructions, request)
++                } catch (error: EngineFailure) {
++                    unload()
++                    if (!onGpu) throw AiSearchException(AiSearchProblem.Unavailable)
++                    // Some phones' graphics drivers can't run the model. The processor is slower, but always can.
++                    gpuCrashes = MAX_GPU_CRASHES
++                    emit("\n")
++                    try {
++                        write(false, instructions, request)
++                    } catch (_: EngineFailure) {
++                        unload()
++                        throw AiSearchException(AiSearchProblem.Unavailable)
++                    }
++                }
++            } finally {
++                // It takes over a gigabyte of memory, which the player may want.
++                idle = scope.launch {
++                    delay(IDLE_MS)
++                    lock.withLock { unload() }
++                }
++            }
++        }
++    }.flowOn(thread)
++
++    /** A driver can also take the whole app down. Counted before each try and cleared after, so that is noticed. */
++    private var gpuCrashes: Int
++        get() = preferences.getInt("gpu_crashes", 0)
++        @SuppressLint("ApplySharedPref", "UseKtx") // A crash would lose an asynchronous write.
++        set(value) {
++            preferences.edit().putInt("gpu_crashes", value).commit()
++        }
++
++    private suspend fun FlowCollector<String>.write(
++        onGpu: Boolean,
++        instructions: String,
++        request: String,
++    ) {
++        val crashes = gpuCrashes
++        if (onGpu) gpuCrashes = crashes + 1
++        try {
++            val conversation = engineCall {
++                load(onGpu).createConversation(
++                    ConversationConfig(
++                        systemInstruction = Contents.of(instructions),
++                        // Cool, so that it recalls real titles rather than inventing them.
++                        samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.2),
++                    ),
++                )
++            }
++            try {
++                emitAll(conversation.pieces(request))
++            } finally {
++                conversation.close()
++            }
++        } finally {
++            // Reached unless the app itself went down.
++            if (onGpu) gpuCrashes = crashes
++        }
++    }
++
++    private fun Conversation.pieces(request: String): Flow<String> = flow {
++        val pieces = Channel<String>(Channel.UNLIMITED)
++        engineCall {
++            sendMessageStream(
++                request,
++                object : MessageCallback {
++                    override fun onMessage(message: Message) {
++                        pieces.trySend(message.toString())
++                    }
++
++                    override fun onDone() {
++                        pieces.close()
++                    }
++
++                    override fun onError(throwable: Throwable) {
++                        pieces.close(EngineFailure(throwable))
++                    }
++                },
++            )
++        }
++        var finished = false
++        try {
++            for (piece in pieces) emit(piece)
++            finished = true
++        } finally {
++            // Closing a conversation that is still writing crashes, so wait until it has stopped.
++            if (!finished) {
++                withContext(NonCancellable) {
++                    runCatching {
++                        cancelProcess()
++                        for (piece in pieces) Unit
++                    }
++                }
++            }
++        }
++    }
++
++    private fun load(onGpu: Boolean): Engine = engine ?: run {
++        val context = checkNotNull(context)
++        val file = model.file?.takeIf { model.isReady } ?: throw EngineFailure(null)
++        Engine(
++            EngineConfig(
++                modelPath = file.absolutePath,
++                backend = if (onGpu) Backend.GPU() else Backend.CPU(),
++                maxNumTokens = MAX_TOKENS,
++                cacheDir = context.cacheDir.resolve("ai").apply { mkdirs() }.absolutePath,
++            ),
++        ).also {
++            it.initialize()
++            engine = it
++        }
++    }
++
++    private fun unload() {
++        runCatching { engine?.close() }
++        engine = null
++    }
++
++    private class EngineFailure(cause: Throwable?) : Exception(cause)
++
++    /** The library throws several unrelated types, and link errors on phones it wasn't built for. */
++    private inline fun <T> engineCall(block: () -> T): T =
++        try {
++            block()
++        } catch (error: EngineFailure) {
++            throw error
++        } catch (error: Throwable) {
++            throw EngineFailure(error)
++        }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt
+new file mode 100644
+index 0000000..51dffa0
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt
+@@ -0,0 +1,133 @@
++package com.nuvio.app.features.aisearch
++
++import android.app.DownloadManager
++import android.content.Context
++import android.net.Uri
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.flow
++import kotlinx.coroutines.flow.flowOn
++import java.io.File
++import java.security.MessageDigest
++
++/**
++ * Gemma 4 E2B (Apache 2.0) in app storage, about 2.6 GB. It is only fetched when the user asks for it.
++ *
++ * Android's DownloadManager does the fetching: it goes on while the app is closed, and resumes after a lost
++ * connection. The file is pinned to a commit and checked against [SHA256], so the host doesn't have to be trusted.
++ */
++internal class GemmaModel(private val context: Context) {
++    private val preferences by lazy { context.getSharedPreferences("ai_search_model", Context.MODE_PRIVATE) }
++    private val downloads by lazy { context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
++
++    /** DownloadManager can only write to external app storage. Null while that isn't mounted. */
++    private val folder: File? get() = context.getExternalFilesDir("ai")
++    val file: File? get() = folder?.let { File(it, "gemma-4-E2B-it.litertlm") }
++    private val part: File? get() = folder?.let { File(it, "gemma-4-E2B-it.part") }
++
++    /** Only a checked file gets the final name, so its presence is enough. */
++    val isReady: Boolean get() = file?.isFile == true
++    val isDownloading: Boolean get() = downloadId != NONE && query() != null
++
++    private var downloadId: Long
++        get() = preferences.getLong("download", NONE)
++        set(value) = preferences.edit().putLong("download", value).apply()
++
++    /** Starts the download, or follows the running one; emits the percentage, null while it is unknown. */
++    fun download(title: String): Flow<Int?> = flow {
++        if (isReady) return@flow
++        val folder = folder ?: throw AiSearchException(AiSearchProblem.NoSpace)
++        if (!isDownloading) {
++            remove()
++            if (folder.usableSpace < SIZE + SPARE_SPACE) throw AiSearchException(AiSearchProblem.NoSpace)
++            downloadId = downloads.enqueue(
++                DownloadManager.Request(Uri.parse(URL))
++                    .setTitle(title)
++                    .setAllowedOverMetered(false)
++                    .setAllowedOverRoaming(false)
++                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
++                    .setDestinationUri(Uri.fromFile(part)),
++            )
++        }
++        while (true) {
++            // Gone: the user stopped it, here or from the notification.
++            val step = query() ?: throw AiSearchException(AiSearchProblem.DownloadFailed)
++            when (step.status) {
++                DownloadManager.STATUS_SUCCESSFUL -> break
++                DownloadManager.STATUS_FAILED -> {
++                    remove()
++                    throw AiSearchException(
++                        if (step.reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) {
++                            AiSearchProblem.NoSpace
++                        } else {
++                            AiSearchProblem.DownloadFailed
++                        },
++                    )
++                }
++                else -> emit(if (step.done > 0) (step.done * 100 / SIZE).toInt().coerceIn(0, 99) else null)
++            }
++            delay(POLL_MS)
++        }
++        val part = part
++        if (part == null || part.sha256() != SHA256 || !part.renameTo(checkNotNull(file))) {
++            remove()
++            throw AiSearchException(AiSearchProblem.DownloadFailed)
++        }
++        // Forgetting the finished download would delete its file, but that has another name by now.
++        downloads.remove(downloadId)
++        downloadId = NONE
++    }.flowOn(Dispatchers.IO)
++
++    fun remove() {
++        if (downloadId != NONE) downloads.remove(downloadId)
++        downloadId = NONE
++        part?.delete()
++        file?.delete()
++    }
++
++    private class Step(val status: Int, val reason: Int, val done: Long)
++
++    private fun query(): Step? =
++        downloads.query(DownloadManager.Query().setFilterById(downloadId))?.use { row ->
++            if (!row.moveToFirst()) return@use null
++            fun column(name: String) = row.getLong(row.getColumnIndexOrThrow(name))
++            Step(
++                status = column(DownloadManager.COLUMN_STATUS).toInt(),
++                reason = column(DownloadManager.COLUMN_REASON).toInt(),
++                done = column(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
++            )
++        }
++
++    private suspend fun File.sha256(): String? {
++        if (!isFile) return null
++        val digest = MessageDigest.getInstance("SHA-256")
++        inputStream().use { input ->
++            val buffer = ByteArray(1 shl 20)
++            while (true) {
++                currentCoroutineContext().ensureActive()
++                val read = input.read(buffer)
++                if (read < 0) break
++                digest.update(buffer, 0, read)
++            }
++        }
++        return digest.digest().joinToString("") { "%02x".format(it) }
++    }
++
++    private companion object {
++        const val NONE = -1L
++        const val POLL_MS = 1_000L
++
++        const val URL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/" +
++            "6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm"
++        const val SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
++
++        /** Approximate: for the percentage and the space check. The checksum decides whether the file is whole. */
++        const val SIZE = 2_590_000_000L
++
++        /** For what the engine prepares on first use, and so that the phone isn't left full. */
++        const val SPARE_SPACE = 1_500_000_000L
 +    }
 +}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+new file mode 100644
+index 0000000..3ba404e
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.android.kt
+@@ -0,0 +1,3 @@
++package com.nuvio.app.features.aisearch
++
++internal actual fun phoneAi(): PhoneAi? = GemmaAi
 diff --git a/composeApp/src/commonMain/composeResources/values/strings.xml b/composeApp/src/commonMain/composeResources/values/strings.xml
-index 226b6c5..181842a 100644
+index 226b6c5..c821a65 100644
 --- a/composeApp/src/commonMain/composeResources/values/strings.xml
 +++ b/composeApp/src/commonMain/composeResources/values/strings.xml
-@@ -491,6 +491,33 @@
+@@ -491,6 +491,38 @@
      <string name="compose_player_unlock_controls">Unlock player controls</string>
      <string name="compose_player_youre_watching">You&apos;re watching</string>
      <string name="compose_profile_add_profile">Add Profile</string>
@@ -440,24 +745,29 @@ index 226b6c5..181842a 100644
 +    <string name="ai_search_example_short">Funny series with short episodes</string>
 +    <string name="ai_search_ask_about">Ask AI: “%1$s”</string>
 +    <string name="ai_search_looking">Finding titles…</string>
-+    <string name="ai_search_intro">Describe a mood, a plot, an actor or a scene you half remember, then press search. Your phone’s own AI, Gemini Nano, finds the titles, also among the newest in your add-ons, and can be wrong. What you ask stays on the phone. Google only gets usage statistics.</string>
-+    <string name="ai_search_notice">Found by Gemini Nano, which can be wrong. What you ask stays on the phone. Google only gets usage statistics.</string>
++    <string name="ai_search_intro">Describe a mood, a plot, an actor or a scene you half remember, then press search. A small AI on your phone finds the titles, also among the newest in your add-ons. It can be wrong, and may need up to a minute. What you ask stays on the phone.</string>
++    <string name="ai_search_notice">Found by the AI on your phone, which can be wrong. What you ask stays on the phone.</string>
 +    <string name="ai_search_unsupported_title">AI search isn’t available</string>
-+    <string name="ai_search_unsupported_message">This phone has no built-in AI that apps can use, or it isn’t ready yet. After a system update it can take a few hours. Foldables that have it include Galaxy Z Fold7 and Pixel 9 Pro Fold.</string>
-+    <string name="ai_search_download_title">Set up AI search</string>
-+    <string name="ai_search_download_message">Android needs to download the phone’s AI once. It can be large, so Wi-Fi is best.</string>
++    <string name="ai_search_unsupported_message">It runs an AI on the phone itself, which needs a 64-bit phone with at least 8 GB of memory.</string>
++    <string name="ai_search_download_title">Turn on AI search</string>
++    <string name="ai_search_download_message">It runs on your phone, so there is no account and what you ask stays private. It needs one download of 2.6 GB, over Wi-Fi.</string>
 +    <string name="ai_search_download">Download</string>
-+    <string name="ai_search_downloading">Downloading the phone’s AI…</string>
-+    <string name="ai_search_downloading_percent">Downloading the phone’s AI: %1$d%%</string>
-+    <string name="ai_search_problem_limit">Android limits how much AI an app can use, and AI search has reached that for now. Try again later.</string>
-+    <string name="ai_search_problem_unavailable">The phone’s AI isn’t answering right now. Try again in a moment.</string>
-+    <string name="ai_search_problem_too_long">That’s too long for the phone’s AI. Try fewer words.</string>
-+    <string name="ai_search_problem_no_space">There isn’t enough free space on the phone for its AI.</string>
-+    <string name="ai_search_problem_no_ideas">The phone’s AI found no titles for this. Try describing it another way.</string>
-+    <string name="ai_search_problem_not_in_sources">The phone’s AI suggested titles, but your add-ons don’t have them. Try describing it another way.</string>
-+    <string name="ai_search_license_title">ML Kit GenAI</string>
-+    <string name="ai_search_license_body">Google’s library that lets AI search use the phone’s own AI. It sends Google usage statistics, never what you ask.</string>
-+    <string name="ai_search_license_terms">ML Kit Terms of Service (not open source)</string>
++    <string name="ai_search_downloading">Downloading the AI…</string>
++    <string name="ai_search_downloading_percent">Downloading the AI: %1$d%%</string>
++    <string name="ai_search_problem_unavailable">The AI on your phone couldn’t answer. Try again in a moment.</string>
++    <string name="ai_search_downloading_message">It goes on when you leave the app, and waits for Wi-Fi.</string>
++    <string name="ai_search_download_notification">AI for search</string>
++    <string name="ai_search_remove">Remove the AI from this phone</string>
++    <string name="ai_search_remove_title">Remove the AI?</string>
++    <string name="ai_search_remove_message">This frees 2.6 GB. To use AI search again, you download it again.</string>
++    <string name="ai_search_remove_confirm">Remove</string>
++    <string name="ai_search_problem_download">The download didn’t finish. Check your connection and try again.</string>
++    <string name="ai_search_problem_no_space">There isn’t enough free space on the phone. The AI needs about 4 GB.</string>
++    <string name="ai_search_problem_no_ideas">The AI found no titles for this. Try describing it another way.</string>
++    <string name="ai_search_problem_not_in_sources">The AI suggested titles, but your add-ons don’t have them. Try describing it another way.</string>
++    <string name="ai_search_license_title">Gemma 4 and LiteRT-LM</string>
++    <string name="ai_search_license_body">The language model that AI search runs on your phone, and the engine that runs it. Both by Google, both open source.</string>
++    <string name="ai_search_license_terms">Apache License 2.0</string>
 +    <string name="ai_search_problem_title">No AI results</string>
      <string name="compose_search_clear">Clear search</string>
      <string name="compose_search_discover_title">Discover</string>
@@ -494,10 +804,10 @@ index aa2322e..bf5b725 100644
              unfocusedBorderColor = if (glass) Color.Transparent else tokens.colors.borderDefault,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchContent.kt
 new file mode 100644
-index 0000000..0608a18
+index 0000000..c381e2c
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchContent.kt
-@@ -0,0 +1,334 @@
+@@ -0,0 +1,382 @@
 +package com.nuvio.app.features.aisearch
 +
 +import androidx.compose.foundation.background
@@ -508,6 +818,7 @@ index 0000000..0608a18
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.ExperimentalLayoutApi
 +import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.PaddingValues
 +import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.Spacer
 +import androidx.compose.foundation.layout.aspectRatio
@@ -524,7 +835,12 @@ index 0000000..0608a18
 +import androidx.compose.material3.Icon
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.clip
@@ -539,6 +855,10 @@ index 0000000..0608a18
 +import androidx.compose.ui.unit.dp
 +import coil3.compose.AsyncImage
 +import com.nuvio.app.core.ui.Chip
++import com.nuvio.app.core.ui.DialogButton
++import com.nuvio.app.core.ui.DialogButtonStyle
++import com.nuvio.app.core.ui.DialogButtons
++import com.nuvio.app.core.ui.DialogSurface
 +import com.nuvio.app.core.ui.NuvioLoadingIndicator
 +import com.nuvio.app.features.home.MetaPreview
 +import com.nuvio.app.features.home.components.HomeEmptyStateCard
@@ -546,12 +866,14 @@ index 0000000..0608a18
 +import com.nuvio.app.foldable.HingeSplit
 +import com.nuvio.app.foldable.endBeforeVerticalHinge
 +import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.action_cancel
 +import nuvio.composeapp.generated.resources.action_retry
 +import nuvio.composeapp.generated.resources.ai_search_ask_about
 +import nuvio.composeapp.generated.resources.ai_search_download
 +import nuvio.composeapp.generated.resources.ai_search_download_message
 +import nuvio.composeapp.generated.resources.ai_search_download_title
 +import nuvio.composeapp.generated.resources.ai_search_downloading
++import nuvio.composeapp.generated.resources.ai_search_downloading_message
 +import nuvio.composeapp.generated.resources.ai_search_downloading_percent
 +import nuvio.composeapp.generated.resources.ai_search_example_cosy
 +import nuvio.composeapp.generated.resources.ai_search_example_heist
@@ -560,13 +882,16 @@ index 0000000..0608a18
 +import nuvio.composeapp.generated.resources.ai_search_intro
 +import nuvio.composeapp.generated.resources.ai_search_looking
 +import nuvio.composeapp.generated.resources.ai_search_notice
-+import nuvio.composeapp.generated.resources.ai_search_problem_limit
++import nuvio.composeapp.generated.resources.ai_search_problem_download
 +import nuvio.composeapp.generated.resources.ai_search_problem_no_ideas
 +import nuvio.composeapp.generated.resources.ai_search_problem_no_space
 +import nuvio.composeapp.generated.resources.ai_search_problem_not_in_sources
 +import nuvio.composeapp.generated.resources.ai_search_problem_title
-+import nuvio.composeapp.generated.resources.ai_search_problem_too_long
 +import nuvio.composeapp.generated.resources.ai_search_problem_unavailable
++import nuvio.composeapp.generated.resources.ai_search_remove
++import nuvio.composeapp.generated.resources.ai_search_remove_confirm
++import nuvio.composeapp.generated.resources.ai_search_remove_message
++import nuvio.composeapp.generated.resources.ai_search_remove_title
 +import nuvio.composeapp.generated.resources.ai_search_unsupported_message
 +import nuvio.composeapp.generated.resources.ai_search_unsupported_title
 +import nuvio.composeapp.generated.resources.compose_search_empty_no_search_catalogs_message
@@ -588,6 +913,7 @@ index 0000000..0608a18
 +    width: Dp,
 +    horizontalPadding: Dp,
 +    onDownload: () -> Unit,
++    onRemoveModel: () -> Unit,
 +    onCheckSetup: () -> Unit,
 +    onAsk: (String) -> Unit,
 +    onPosterClick: ((MetaPreview) -> Unit)?,
@@ -595,11 +921,11 @@ index 0000000..0608a18
 +) {
 +    val side = Modifier.padding(horizontal = horizontalPadding)
 +    if (setup != AiSearchSetup.Ready) {
-+        item(key = "ai_setup") { AiSearchSetupCard(setup, onDownload, onCheckSetup, side.endBeforeVerticalHinge()) }
++        item(key = "ai_setup") { AiSearchSetupCard(setup, onDownload, onRemoveModel, onCheckSetup, side.endBeforeVerticalHinge()) }
 +        return
 +    }
 +    if (state.request.isEmpty()) {
-+        item(key = "ai_examples") { AiSearchExamples(onAsk, side.endBeforeVerticalHinge()) }
++        item(key = "ai_examples") { AiSearchExamples(onAsk, onRemoveModel, side.endBeforeVerticalHinge()) }
 +        return
 +    }
 +    if (state.problem != null) {
@@ -716,7 +1042,7 @@ index 0000000..0608a18
 +
 +@OptIn(ExperimentalLayoutApi::class)
 +@Composable
-+private fun AiSearchExamples(onAsk: (String) -> Unit, modifier: Modifier = Modifier) {
++private fun AiSearchExamples(onAsk: (String) -> Unit, onRemoveModel: () -> Unit, modifier: Modifier = Modifier) {
 +    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 +        Text(
 +            text = stringResource(Res.string.ai_search_intro),
@@ -732,6 +1058,35 @@ index 0000000..0608a18
 +            ).forEach { example ->
 +                val request = stringResource(example)
 +                Chip(label = request, selected = false, onClick = { onAsk(request) })
++            }
++        }
++        RemoveModelButton(onRemoveModel)
++    }
++}
++
++/** Fetching it again takes a while, so this asks first. */
++@Composable
++private fun RemoveModelButton(onRemove: () -> Unit) {
++    var asking by rememberSaveable { mutableStateOf(false) }
++    TextButton(onClick = { asking = true }, contentPadding = PaddingValues(0.dp)) {
++        Text(stringResource(Res.string.ai_search_remove))
++    }
++    if (asking) {
++        DialogSurface(
++            onDismissRequest = { asking = false },
++            title = stringResource(Res.string.ai_search_remove_title),
++            message = stringResource(Res.string.ai_search_remove_message),
++        ) {
++            DialogButtons {
++                DialogButton(stringResource(Res.string.action_cancel), onClick = { asking = false }, style = DialogButtonStyle.Secondary)
++                DialogButton(
++                    stringResource(Res.string.ai_search_remove_confirm),
++                    onClick = {
++                        asking = false
++                        onRemove()
++                    },
++                    style = DialogButtonStyle.Destructive,
++                )
 +            }
 +        }
 +    }
@@ -760,6 +1115,7 @@ index 0000000..0608a18
 +private fun AiSearchSetupCard(
 +    setup: AiSearchSetup,
 +    onDownload: () -> Unit,
++    onStop: () -> Unit,
 +    onCheckSetup: () -> Unit,
 +    modifier: Modifier = Modifier,
 +) {
@@ -779,10 +1135,13 @@ index 0000000..0608a18
 +            actionLabel = stringResource(Res.string.ai_search_download),
 +            onActionClick = onDownload,
 +        )
-+        is AiSearchSetup.Downloading -> AiSearchWaiting(
-+            message = setup.percent?.let { stringResource(Res.string.ai_search_downloading_percent, it) }
++        is AiSearchSetup.Downloading -> HomeEmptyStateCard(
++            title = setup.percent?.let { stringResource(Res.string.ai_search_downloading_percent, it) }
 +                ?: stringResource(Res.string.ai_search_downloading),
++            message = stringResource(Res.string.ai_search_downloading_message),
 +            modifier = modifier,
++            actionLabel = stringResource(Res.string.action_cancel),
++            onActionClick = onStop,
 +        )
 +    }
 +}
@@ -799,9 +1158,8 @@ index 0000000..0608a18
 +}
 +
 +private fun AiSearchProblem.message(): StringResource = when (this) {
-+    AiSearchProblem.LimitReached -> Res.string.ai_search_problem_limit
 +    AiSearchProblem.Unavailable -> Res.string.ai_search_problem_unavailable
-+    AiSearchProblem.TooLong -> Res.string.ai_search_problem_too_long
++    AiSearchProblem.DownloadFailed -> Res.string.ai_search_problem_download
 +    AiSearchProblem.NoSpace -> Res.string.ai_search_problem_no_space
 +    AiSearchProblem.NoIdeas -> Res.string.ai_search_problem_no_ideas
 +    AiSearchProblem.NoSources -> Res.string.compose_search_empty_no_search_catalogs_message
@@ -834,10 +1192,10 @@ index 0000000..0608a18
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchModels.kt
 new file mode 100644
-index 0000000..feaf144
+index 0000000..a37f162
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchModels.kt
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,61 @@
 +package com.nuvio.app.features.aisearch
 +
 +import com.nuvio.app.features.home.MetaPreview
@@ -851,14 +1209,11 @@ index 0000000..feaf144
 +)
 +
 +enum class AiSearchProblem {
-+    /** Android limits how much AI one app may use, and this app is there for now. */
-+    LimitReached,
-+
 +    /** The phone's AI is busy, or gave no answer. */
 +    Unavailable,
 +
-+    /** The request is longer than the phone's AI can read. */
-+    TooLong,
++    /** The model could not be fetched, or arrived damaged. */
++    DownloadFailed,
 +
 +    /** No room on the phone for the model. */
 +    NoSpace,
@@ -892,7 +1247,7 @@ index 0000000..feaf144
 +sealed interface AiSearchSetup {
 +    data object Checking : AiSearchSetup
 +
-+    /** This phone has no AI for apps, or it isn't ready (after a system update, for example). */
++    /** This phone has too little memory for the model, or a processor the engine doesn't support. */
 +    data object Unavailable : AiSearchSetup
 +
 +    /** The model must be fetched once. [problem] is why the last try failed. */
@@ -904,10 +1259,10 @@ index 0000000..feaf144
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchRepository.kt
 new file mode 100644
-index 0000000..53f3abf
+index 0000000..049e065
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/AiSearchRepository.kt
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,229 @@
 +package com.nuvio.app.features.aisearch
 +
 +import com.nuvio.app.core.poster.CustomPosterScreen
@@ -928,15 +1283,15 @@ index 0000000..53f3abf
 +import kotlinx.coroutines.Job
 +import kotlinx.coroutines.SupervisorJob
 +import kotlinx.coroutines.async
++import kotlinx.coroutines.cancelAndJoin
 +import kotlinx.coroutines.coroutineScope
 +import kotlinx.coroutines.flow.MutableStateFlow
 +import kotlinx.coroutines.flow.StateFlow
 +import kotlinx.coroutines.flow.asStateFlow
 +import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.joinAll
 +import kotlinx.coroutines.launch
-+import kotlinx.coroutines.sync.Mutex
 +import kotlinx.coroutines.sync.Semaphore
-+import kotlinx.coroutines.sync.withLock
 +import kotlinx.coroutines.sync.withPermit
 +import kotlinx.coroutines.withTimeoutOrNull
 +
@@ -972,6 +1327,8 @@ index 0000000..53f3abf
 +            _setup.value = when (ai?.status()) {
 +                PhoneAiStatus.Ready -> AiSearchSetup.Ready
 +                PhoneAiStatus.NeedsDownload -> AiSearchSetup.NeedsDownload()
++                // Started earlier, perhaps before the app was last closed.
++                PhoneAiStatus.Downloading -> follow(ai!!)
 +                PhoneAiStatus.Unavailable, null -> AiSearchSetup.Unavailable
 +            }
 +        }
@@ -980,14 +1337,28 @@ index 0000000..53f3abf
 +    fun download() {
 +        val ai = ai ?: return
 +        if (setupJob?.isActive == true) return
++        setupJob = scope.launch { _setup.value = follow(ai) }
++    }
++
++    private suspend fun follow(ai: PhoneAi): AiSearchSetup {
 +        _setup.value = AiSearchSetup.Downloading(null)
++        return try {
++            ai.download().collect { _setup.value = AiSearchSetup.Downloading(it) }
++            AiSearchSetup.Ready
++        } catch (error: AiSearchException) {
++            AiSearchSetup.NeedsDownload(error.problem)
++        }
++    }
++
++    /** Stops a running download, or deletes the model to free its space. */
++    fun removeModel() {
++        val ai = ai ?: return
++        val running = setupJob
++        clear()
 +        setupJob = scope.launch {
-+            _setup.value = try {
-+                ai.download().collect { _setup.value = AiSearchSetup.Downloading(it) }
-+                AiSearchSetup.Ready
-+            } catch (error: AiSearchException) {
-+                AiSearchSetup.NeedsDownload(error.problem)
-+            }
++            running?.cancelAndJoin()
++            ai.remove()
++            _setup.value = AiSearchSetup.NeedsDownload()
 +        }
 +    }
 +
@@ -1018,35 +1389,41 @@ index 0000000..53f3abf
 +        freshPages: List<FreshPage>,
 +    ) = coroutineScope {
 +        val freshTitles = async { loadFreshTitles(freshPages, request, CurrentDateProvider.todayIsoDate()) }
-+        val known = MutableStateFlow(emptyList<AiSearchResult>())
++        val known = MutableStateFlow(emptyMap<Int, AiSearchResult>())
 +        val fresh = MutableStateFlow(emptyList<AiSearchResult>())
-+        fun results() = alternate(known.value, fresh.value).distinctBy { it.item.stableKey() }
++        fun results() =
++            alternate(known.value.entries.sortedBy { it.key }.map { it.value }, fresh.value).distinctBy { it.item.stableKey() }
 +        fun showSoFar() = publish(AiSearchUiState(request, isLoading = true, results = results()))
 +
 +        var problem: AiSearchProblem? = null
-+        val suggestions = try {
-+            ai.suggestTitles(request)
++        // Each title is looked up as soon as the AI has written it down.
++        val lookUps = mutableListOf<Job>()
++        val permits = Semaphore(PARALLEL_LOOKUPS)
++        try {
++            ai.suggestTitles(request).collect { suggestion ->
++                val place = lookUps.size
++                lookUps += launch {
++                    val item = permits.withPermit { firstMatch(suggestion, sources) } ?: return@launch
++                    known.update { it + (place to AiSearchResult(item, suggestion.reason)) }
++                    showSoFar()
++                }
++            }
 +        } catch (error: AiSearchException) {
 +            problem = error.problem
-+            emptyList()
-+        }
-+        val lookUps = launch {
-+            known.value = lookUp(suggestions, sources) {
-+                known.value = it
-+                showSoFar()
-+            }
 +        }
 +        // One question at a time: the phone runs one model.
 +        val titles = freshTitles.await()
-+        if (titles.isNotEmpty() && problem != AiSearchProblem.LimitReached) {
++        if (titles.isNotEmpty()) {
 +            try {
-+                fresh.value = ai.pickFrom(titles, request)
-+                showSoFar()
++                ai.pickFrom(titles, request).collect { pick ->
++                    fresh.update { it + pick }
++                    showSoFar()
++                }
 +            } catch (error: AiSearchException) {
 +                problem = problem ?: error.problem
 +            }
 +        }
-+        lookUps.join()
++        lookUps.joinAll()
 +        val results = results()
 +        publish(
 +            AiSearchUiState(
@@ -1054,7 +1431,7 @@ index 0000000..53f3abf
 +                results = results,
 +                problem = when {
 +                    results.isNotEmpty() -> null
-+                    suggestions.isNotEmpty() -> AiSearchProblem.NotInSources
++                    lookUps.isNotEmpty() -> AiSearchProblem.NotInSources
 +                    else -> problem ?: AiSearchProblem.NoIdeas
 +                },
 +            ),
@@ -1073,32 +1450,9 @@ index 0000000..53f3abf
 +    /** Drops [state] when another request has taken over, or the screen was cleared. */
 +    private fun publish(state: AiSearchUiState) = _uiState.update { if (it.request == state.request) state else it }
 +
-+    /** The suggestions a source has, in the AI's order. [onProgress] gets those found so far. */
-+    private suspend fun lookUp(
-+        suggestions: List<AiSuggestion>,
-+        sources: List<AiSearchSource>,
-+        onProgress: (List<AiSearchResult>) -> Unit,
-+    ): List<AiSearchResult> {
-+        val found = arrayOfNulls<AiSearchResult>(suggestions.size)
-+        val lock = Mutex()
-+        val permits = Semaphore(PARALLEL_LOOKUPS)
-+        fun results() = found.filterNotNull().distinctBy { it.item.stableKey() }
-+        coroutineScope {
-+            suggestions.forEachIndexed { index, suggestion ->
-+                launch {
-+                    val item = permits.withPermit { firstMatch(suggestion, sources) } ?: return@launch
-+                    lock.withLock {
-+                        found[index] = AiSearchResult(item, suggestion.reason)
-+                        onProgress(results())
-+                    }
-+                }
-+            }
-+        }
-+        return results()
-+    }
-+
 +    private suspend fun firstMatch(suggestion: AiSuggestion, sources: List<AiSearchSource>): MetaPreview? =
-+        sources.filter { it.isSeries == suggestion.isSeries }.firstNotNullOfOrNull { source ->
++        // The AI mixes up films and series, so the other kind is worth a look too.
++        sources.sortedBy { it.isSeries != suggestion.isSeries }.firstNotNullOfOrNull { source ->
 +            val candidates = try {
 +                withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { source.search(suggestion.title) }
 +            } catch (error: CancellationException) {
@@ -1298,107 +1652,164 @@ index 0000000..582de5f
 +private fun String.words(): Set<String> = word.findAll(lowercase()).map { it.value }.toSet()
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.kt
 new file mode 100644
-index 0000000..5f469f1
+index 0000000..005363a
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.kt
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,28 @@
 +package com.nuvio.app.features.aisearch
 +
 +import kotlinx.coroutines.flow.Flow
 +
-+internal enum class PhoneAiStatus { Unavailable, NeedsDownload, Ready }
++internal enum class PhoneAiStatus { Unavailable, NeedsDownload, Downloading, Ready }
 +
-+/** The language model built into the phone. What the user asks never leaves the device. */
++/** A language model that runs on the phone. What the user asks never leaves the device. */
 +internal interface PhoneAi {
 +    suspend fun status(): PhoneAiStatus
 +
 +    /**
-+     * Has the system fetch the model, or follows a fetch already running. Emits the percentage (null while unknown)
-+     * and completes once the model is there. Throws [AiSearchException] when that fails.
++     * Fetches the model, or follows a fetch already running. Emits the percentage (null while unknown) and completes
++     * once the model is there. Throws [AiSearchException] when that fails. Not collecting doesn't stop the fetch.
 +     */
 +    fun download(): Flow<Int?>
 +
-+    /** The model's answer to [request]. Throws [AiSearchException] when there is none. */
-+    suspend fun answer(instructions: String, request: String): String
++    /** Stops a running download, and deletes the model. */
++    suspend fun remove()
++
++    /**
++     * The model's answer to [request], piece by piece as it is written: a phone needs many seconds for all of it.
++     * Throws [AiSearchException] when it fails.
++     */
++    fun answer(instructions: String, request: String): Flow<String>
 +}
 +
 +/** Null on platforms without one, where AI search isn't offered. */
 +internal expect fun phoneAi(): PhoneAi?
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAiTitleFinder.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAiTitleFinder.kt
 new file mode 100644
-index 0000000..6ade845
+index 0000000..dabc62d
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/aisearch/PhoneAiTitleFinder.kt
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,131 @@
 +package com.nuvio.app.features.aisearch
 +
 +import com.nuvio.app.features.home.MetaPreview
++import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.flow
++import kotlinx.coroutines.flow.mapNotNull
++import kotlinx.coroutines.flow.transformWhile
 +import kotlinx.coroutines.withTimeoutOrNull
 +
-+private const val ANSWER_TIMEOUT_MS = 60_000L
++/** Generous: without a usable graphics chip, a phone writes about ten words a second, and loads the model first. */
++private const val ANSWER_TIMEOUT_MS = 180_000L
 +
-+private const val INSTRUCTIONS =
-+    "You find films and TV series. The user describes a mood, a plot, people, a scene or a title. " +
-+        "List up to 10 real, released titles that fit, best first. Only list titles you are sure exist. " +
-+        "If the user means one particular title, put it first. " +
-+        "Write one title per line and nothing else, in exactly this form:\n" +
-+        "movie or series | English title | year of first release | why it fits, in under 15 words, no spoilers\n" +
-+        "Write why it fits in the language of the user. " +
-+        "If the user only wants new releases, or the request is not about films or series, write only: none"
-+
-+private const val PICK_INSTRUCTIONS =
-+    "You recommend films and TV series that just came out. You get a request and a numbered list of new titles. " +
-+        "Pick up to 5 titles from the list that clearly fit the request, best first. Leave out weak fits. " +
-+        "Write one title per line and nothing else, in exactly this form:\n" +
-+        "number | why it fits, in under 15 words, no spoilers\n" +
-+        "Write why it fits in the language of the request. If none fit, write only: none"
-+
++private const val MAX_SUGGESTIONS = 8
++private const val MAX_PICKS = 5
 +private const val MAX_DESCRIPTION_LENGTH = 110
 +
++/** The example matters: without it a small model invents its own form, and misses films that it does know. */
++private val INSTRUCTIONS =
++    """
++    You know films and TV series well. The user describes a plot, a mood, people or a scene. First work out which famous title they most likely mean, and put it first. Then add other well-known titles that fit. Give 3 to $MAX_SUGGESTIONS different titles, never the same one twice. Use the original release's English title. Write only lines in this form:
++    type | title | year | reason
++    type is movie or series. The reason is under 12 words, without spoilers. If the user asks for new releases, write only: none
++
++    Example:
++    Request: astronaut left behind on another planet
++    movie | The Martian | 2015 | An astronaut must survive alone on Mars.
++    movie | Interstellar | 2014 | Astronauts get stranded on distant planets.
++    series | Lost in Space | 2018 | A family is stranded on an alien planet.
++    """.trimIndent()
++
++private val PICK_INSTRUCTIONS =
++    """
++    You recommend films and TV series that just came out. You get a request and a numbered list of new titles. Pick up to $MAX_PICKS titles from the list that clearly fit the request, best first. Leave out weak fits. Write only lines in this form:
++    number | title | reason
++    Copy the number and the title from the list. The reason is under 12 words, without spoilers. If none fit, write only: none
++
++    Example:
++    7 | Winter Lights | A warm family story set in the snow.
++    """.trimIndent()
++
 +/** Asks for one title per line: a small model keeps to that more reliably than to JSON. */
-+internal suspend fun PhoneAi.suggestTitles(request: String): List<AiSuggestion> =
-+    parseSuggestions(answerInTime(INSTRUCTIONS, request))
++internal fun PhoneAi.suggestTitles(request: String): Flow<AiSuggestion> =
++    parsed(INSTRUCTIONS, "Request: $request", MAX_SUGGESTIONS, ::parseSuggestion) {
++        Triple(it.title.comparableTitle(), it.year, it.isSeries)
++    }
 +
 +/** Asks which of [titles] fit. The AI doesn't need to know them: each comes with its genres and description. */
-+internal suspend fun PhoneAi.pickFrom(titles: List<MetaPreview>, request: String): List<AiSearchResult> {
++internal fun PhoneAi.pickFrom(titles: List<MetaPreview>, request: String): Flow<AiSearchResult> {
 +    val list = titles.mapIndexed { index, item ->
 +        val kind = if (item.type == "movie") "movie" else "series"
 +        val about = item.description.orEmpty().replace(Regex("\\s+"), " ").trim().take(MAX_DESCRIPTION_LENGTH)
 +        "${index + 1}. ${item.name} (${item.year()}, $kind) ${item.genres.take(3).joinToString(", ")}. $about"
 +    }
-+    val answer = answerInTime(PICK_INSTRUCTIONS, "Request: $request\n\nNew titles:\n${list.joinToString("\n")}")
-+    return parsePicks(answer, titles)
++    return parsed(
++        PICK_INSTRUCTIONS,
++        "Request: $request\n\nNew titles:\n${list.joinToString("\n")}",
++        MAX_PICKS,
++        parse = { parsePick(it, titles) },
++        key = { it.item },
++    )
 +}
 +
-+private suspend fun PhoneAi.answerInTime(instructions: String, request: String): String =
-+    withTimeoutOrNull(ANSWER_TIMEOUT_MS) { answer(instructions, request) }
-+        ?: throw AiSearchException(AiSearchProblem.Unavailable)
++/**
++ * What [parse] makes of each line of the answer, as soon as the line is complete. Stops the AI at [max], and when it
++ * starts to repeat itself, which small models do without end.
++ */
++private fun <T : Any> PhoneAi.parsed(
++    instructions: String,
++    request: String,
++    max: Int,
++    parse: (String) -> T?,
++    key: (T) -> Any,
++): Flow<T> = flow {
++    val seen = mutableSetOf<Any>()
++    var repeats = 0
++    val finished = withTimeoutOrNull(ANSWER_TIMEOUT_MS) {
++        answer(instructions, request).lines()
++            .mapNotNull { parse(it) }
++            .transformWhile { item ->
++                if (seen.add(key(item))) emit(item) else repeats++
++                seen.size < max && repeats < 2
++            }
++            .collect { this@flow.emit(it) }
++    }
++    if (finished == null && seen.isEmpty()) throw AiSearchException(AiSearchProblem.Unavailable)
++}
++
++/** The lines of a text that arrives in pieces. */
++internal fun Flow<String>.lines(): Flow<String> = flow {
++    var rest = ""
++    collect { piece ->
++        rest += piece
++        while ('\n' in rest) {
++            emit(rest.substringBefore('\n'))
++            rest = rest.substringAfter('\n')
++        }
++    }
++    if (rest.isNotEmpty()) emit(rest)
++}
 +
 +private val pickLine = Regex("""^\W*(\d{1,3})\b[^|]*\|(.*)$""")
 +
-+/** Reads "number | reason" lines; numbers that aren't in the list are skipped. */
-+internal fun parsePicks(answer: String, titles: List<MetaPreview>): List<AiSearchResult> =
-+    answer.lineSequence()
-+        .mapNotNull { line ->
-+            val (number, rest) = pickLine.find(line.replace("**", "").trim())?.destructured ?: return@mapNotNull null
-+            val item = titles.getOrNull(number.toInt() - 1) ?: return@mapNotNull null
-+            // Small models like to repeat the title before the reason.
-+            AiSearchResult(item, reason = rest.trim().trim('|').substringAfterLast('|').trim())
-+        }
-+        .distinctBy { it.item }
-+        .toList()
++/** Reads "number | title | reason". The title wins over the number, which small models sometimes get wrong. */
++internal fun parsePick(line: String, titles: List<MetaPreview>): AiSearchResult? {
++    val (number, rest) = pickLine.find(line.replace("**", "").trim())?.destructured ?: return null
++    val fields = rest.trim().trim('|').split('|').map(String::trim)
++    val item = if (fields.size > 1) {
++        val named = fields[0].comparableTitle()
++        titles.firstOrNull { it.name.comparableTitle() == named }
++    } else {
++        titles.getOrNull(number.toInt() - 1)
++    }
++    return item?.let { AiSearchResult(it, reason = fields.last()) }
++}
 +
 +private val listMarker = Regex("""^\s*(?:[-*•]|\d+[.)])\s+""")
 +private val yearInField = Regex("""\b(?:18|19|20)\d{2}\b""")
 +
-+/** Reads the lines that have the asked-for form; skips the rest, such as an introduction or a line cut short. */
-+internal fun parseSuggestions(answer: String): List<AiSuggestion> =
-+    answer.lineSequence()
-+        .mapNotNull(::parseSuggestion)
-+        .distinctBy { Triple(it.title.comparableTitle(), it.year, it.isSeries) }
-+        .toList()
-+
-+private fun parseSuggestion(line: String): AiSuggestion? {
++/** Null for a line without the asked-for form, such as an introduction. */
++internal fun parseSuggestion(line: String): AiSuggestion? {
 +    val fields = line.replace("**", "").replace(listMarker, "").trim().trim('|').split('|').map(String::trim)
 +    if (fields.size < 3) return null
 +    val isSeries = when (fields[0].lowercase()) {
@@ -1449,7 +1860,7 @@ index 182e630..0ace2e7 100644
          return false
      }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
-index 800b6e9..c1968f1 100644
+index 800b6e9..d97a8ec 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScreen.kt
 @@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.LazyListScope
@@ -1596,7 +2007,7 @@ index 800b6e9..c1968f1 100644
                  if (isSearchFocused && recentSearches.isNotEmpty()) {
                      item(key = "recent_searches") {
                          SearchRecentSection(
-@@ -333,8 +375,23 @@ fun SearchScreen(
+@@ -333,8 +375,24 @@ fun SearchScreen(
              }
          }
  
@@ -1612,6 +2023,7 @@ index 800b6e9..c1968f1 100644
 +                    width = this@BoxWithConstraints.maxWidth,
 +                    horizontalPadding = homeSectionPadding,
 +                    onDownload = AiSearchRepository::download,
++                    onRemoveModel = AiSearchRepository::removeModel,
 +                    onCheckSetup = AiSearchRepository::checkSetup,
 +                    onAsk = { askAi(it) },
 +                    onPosterClick = onPosterClick,
@@ -1621,7 +2033,7 @@ index 800b6e9..c1968f1 100644
                  discoverGrid(
                      state = discoverUiState,
                      isSourceLoading = addonManifestsLoading,
-@@ -364,6 +421,19 @@ fun SearchScreen(
+@@ -364,6 +422,19 @@ fun SearchScreen(
                          FoldHistoryMatches(normalizedQuery, completions) { useHistory(it) }
                      }
                  }
@@ -1641,7 +2053,7 @@ index 800b6e9..c1968f1 100644
                  val isWaitingForSearch = normalizedQuery.isNotBlank() && lastRequestedQuery != normalizedQuery
                  when {
                      isWaitingForSearch -> {
-@@ -436,11 +506,11 @@ fun SearchScreen(
+@@ -436,11 +507,11 @@ fun SearchScreen(
              }
          }
  
@@ -1656,7 +2068,7 @@ index 800b6e9..c1968f1 100644
              header = if (tabletop) 0 else 1 + discoverItems + (if (recentsShown) 1 else 0),
          )
          if (tabletop) {
-@@ -478,6 +548,9 @@ private fun SearchHeader(
+@@ -478,6 +549,9 @@ private fun SearchHeader(
      title: String,
      query: String,
      onQueryChange: (String) -> Unit,
@@ -1666,7 +2078,7 @@ index 800b6e9..c1968f1 100644
      focusRequester: FocusRequester,
      onFocusChanged: (Boolean) -> Unit,
  ) {
-@@ -500,24 +573,34 @@ private fun SearchHeader(
+@@ -500,24 +574,34 @@ private fun SearchHeader(
                  NuvioInputField(
                      value = query,
                      onValueChange = onQueryChange,
@@ -1713,37 +2125,27 @@ index 800b6e9..c1968f1 100644
                  )
              }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
-index 93a21bf..4c9105f 100644
+index 93a21bf..1f73227 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LicensesAttributionsPage.kt
-@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalUriHandler
- import androidx.compose.ui.text.font.FontWeight
- import androidx.compose.ui.text.style.TextOverflow
- import androidx.compose.ui.unit.dp
-+import com.nuvio.app.features.aisearch.AiSearchRepository
- import coil3.compose.AsyncImage
- import com.nuvio.app.core.ui.NuvioScreen
- import com.nuvio.app.core.ui.NuvioScreenHeader
-@@ -52,6 +53,7 @@ private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobil
+@@ -52,6 +52,7 @@ private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobil
  private const val MpvKitUrl = "https://github.com/mpvkit/MPVKit"
  private const val ApacheLicenseUrl = "https://www.apache.org/licenses/LICENSE-2.0"
  private const val SherpaOnnxUrl = "https://github.com/k2-fsa/sherpa-onnx"
-+private const val MlKitTermsUrl = "https://developers.google.com/ml-kit/terms"
++private const val GemmaUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm"
  private const val HazeLicenseUrl = "https://github.com/chrisbanes/haze/blob/1.7.2/LICENSE"
  private const val UsenetEngineUrl = "https://github.com/NuvioMedia/nuvio-usenet-engine"
  
-@@ -438,7 +440,13 @@ private fun platformLicenseItems(): List<LicenseItem> =
-             ),
+@@ -439,6 +440,12 @@ private fun platformLicenseItems(): List<LicenseItem> =
          )
      } else {
--        listOf(
-+        listOfNotNull(
+         listOf(
 +            LicenseItem(
 +                titleRes = Res.string.ai_search_license_title,
 +                bodyRes = Res.string.ai_search_license_body,
 +                licenseRes = Res.string.ai_search_license_terms,
-+                link = MlKitTermsUrl,
-+            ).takeIf { AiSearchRepository.isOffered },
++                link = GemmaUrl,
++            ),
              LicenseItem(
                  titleRes = Res.string.settings_licenses_attributions_exoplayer_title,
                  bodyRes = Res.string.settings_licenses_attributions_exoplayer_body,
@@ -1807,15 +2209,18 @@ index 0000000..f9a1a43
 +}
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/FreshTitlesTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/FreshTitlesTest.kt
 new file mode 100644
-index 0000000..ceb0206
+index 0000000..fed8e79
 --- /dev/null
 +++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/FreshTitlesTest.kt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,76 @@
 +package com.nuvio.app.features.aisearch
 +
 +import com.nuvio.app.features.addons.AddonCatalog
 +import com.nuvio.app.features.addons.AddonExtraProperty
 +import com.nuvio.app.features.home.MetaPreview
++import kotlinx.coroutines.flow.flow
++import kotlinx.coroutines.flow.flowOf
++import kotlinx.coroutines.flow.toList
 +import kotlinx.coroutines.runBlocking
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
@@ -1850,27 +2255,54 @@ index 0000000..ceb0206
 +    }
 +
 +    @Test
-+    fun readsPicksByNumber() {
-+        val titles = listOf(item("A", "2026"), item("B", "2026"))
-+        assertEquals(
-+            listOf("B" to "Tense.", "A" to "Warm."),
-+            parsePicks("Here you go:\n**2** | B | Tense.\n1. A | Warm.\n2 | Again.\n9 | Not listed.", titles).map { it.item.name to it.reason },
-+        )
-+        assertEquals(emptyList(), parsePicks("none", titles))
++    fun readsPicks() {
++        val titles = listOf(item("A", "2026"), item("The B", "2026"))
++        fun pick(line: String) = parsePick(line, titles)?.let { it.item.name to it.reason }
++        assertEquals("The B" to "Tense.", pick("**2** | B | Tense."))
++        assertEquals("A" to "Warm.", pick("1 | Warm."))
++        assertEquals("The B" to "Wrong number.", pick("1. | The B | Wrong number."))
++        assertEquals(null, pick("1 | Not listed | Why."))
++        assertEquals(null, pick("9 | Not listed."))
++        assertEquals(null, pick("none"))
++    }
++
++    @Test
++    fun putsPiecesTogetherIntoLines() = runBlocking {
++        assertEquals(listOf("one", "", "two", "three"), flowOf("on", "e\n\ntw", "o\nthree").lines().toList())
++    }
++
++    @Test
++    fun stopsAnAiThatRepeatsItself() = runBlocking {
++        var written = 0
++        val ai = object : PhoneAi {
++            override suspend fun status() = PhoneAiStatus.Ready
++            override fun download() = flowOf<Int?>()
++            override suspend fun remove() = Unit
++            override fun answer(instructions: String, request: String) = flow {
++                repeat(50) {
++                    written++
++                    emit("movie | Dune | 2021 | Sand.\n")
++                }
++            }
++        }
++        assertEquals(listOf("Dune"), ai.suggestTitles("sand").toList().map { it.title })
++        assertEquals(3, written)
 +    }
 +}
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/SuggestionParserTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/SuggestionParserTest.kt
 new file mode 100644
-index 0000000..3a69149
+index 0000000..c033088
 --- /dev/null
 +++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/aisearch/SuggestionParserTest.kt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,39 @@
 +package com.nuvio.app.features.aisearch
 +
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +
 +class SuggestionParserTest {
++    private fun parse(answer: String) = answer.lines().mapNotNull(::parseSuggestion)
++
 +    @Test
 +    fun readsTheAskedForForm() {
 +        assertEquals(
@@ -1878,7 +2310,7 @@ index 0000000..3a69149
 +                AiSuggestion("Groundhog Day", 1993, false, "He relives one day."),
 +                AiSuggestion("Russian Doll", 2019, true, "A party on repeat."),
 +            ),
-+            parseSuggestions("movie | Groundhog Day | 1993 | He relives one day.\nseries | Russian Doll | 2019 | A party on repeat."),
++            parse("movie | Groundhog Day | 1993 | He relives one day.\nseries | Russian Doll | 2019 | A party on repeat."),
 +        )
 +    }
 +
@@ -1889,19 +2321,18 @@ index 0000000..3a69149
 +            1. **Movie** | "Primer" | (2004) | Two engineers.
 +            | TV Series | Dark | 2017–2020 | Loops in a small town. |
 +            - film | 1917 | 2019
-+            movie | primer | 2004 | Again.
 +            movie | Unfinished
 +            movie | No Year | soon | Skipped.
 +            book | Dune | 1965 | Skipped.
 +        """.trimIndent()
 +        assertEquals(
 +            listOf("Primer" to 2004, "Dark" to 2017, "1917" to 2019),
-+            parseSuggestions(answer).map { it.title to it.year },
++            parse(answer).map { it.title to it.year },
 +        )
 +    }
 +
 +    @Test
-+    fun hasNothingForAnOffTopicRequest() = assertEquals(emptyList(), parseSuggestions("none"))
++    fun hasNothingForAnOffTopicRequest() = assertEquals(emptyList(), parse("none"))
 +}
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/aisearch/PhoneAi.ios.kt
 new file mode 100644
