@@ -1,0 +1,1397 @@
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/RootTabHostTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/RootTabHostTest.kt
+index c74113f..d67f236 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/RootTabHostTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/RootTabHostTest.kt
+@@ -70,7 +70,7 @@ class RootTabHostTest {
+         val homeToken = tokens.getValue(AppScreenTab.Home)
+ 
+         repeat(2) {
+-            for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.Settings, AppScreenTab.Home)) {
++            for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.LiveTv, AppScreenTab.Settings, AppScreenTab.Home)) {
+                 select(tab)
+                 compose.onNodeWithTag(tab.name).assertIsDisplayed()
+                 AppScreenTab.entries.filter { it != tab }.forEach { hidden ->
+@@ -115,7 +115,7 @@ class RootTabHostTest {
+             }
+         }
+ 
+-        for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.Settings, AppScreenTab.Home)) {
++        for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.LiveTv, AppScreenTab.Settings, AppScreenTab.Home)) {
+             select(tab)
+             compose.runOnIdle { assertEquals(setOf(tab), runningEffects) }
+         }
+@@ -183,14 +183,14 @@ class RootTabHostTest {
+             dispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+             BackHandler { handled += tab }
+         }
+-        for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.Settings, AppScreenTab.Home)) {
++        for (tab in listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.LiveTv, AppScreenTab.Settings, AppScreenTab.Home)) {
+             select(tab)
+             compose.runOnIdle { dispatcher.onBackPressed() }
+         }
+ 
+         compose.runOnIdle {
+             assertEquals(
+-                listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.Settings, AppScreenTab.Home),
++                listOf(AppScreenTab.Search, AppScreenTab.Library, AppScreenTab.LiveTv, AppScreenTab.Settings, AppScreenTab.Home),
+                 handled,
+             )
+         }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+index 0cabd56..0127b78 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/MainActivity.kt
+@@ -182,6 +182,7 @@ open class MainActivity : AppCompatActivity() {
+         TraktAuthStorage.initialize(applicationContext)
+         com.nuvio.app.foldable.TraktUserKeyStorage.initialize(applicationContext)
+         com.nuvio.app.foldable.FoldProfileStorage.initialize(applicationContext)
++        com.nuvio.app.features.livetv.LiveTvFiles.initialize(applicationContext)
+         TraktCommentsStorage.initialize(applicationContext)
+         TraktLibraryStorage.initialize(applicationContext)
+         TraktSettingsStorage.initialize(applicationContext)
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/diagnostics/SentryNetworkBreadcrumbInterceptor.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/diagnostics/SentryNetworkBreadcrumbInterceptor.kt
+index 2b60a45..158faa5 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/diagnostics/SentryNetworkBreadcrumbInterceptor.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/diagnostics/SentryNetworkBreadcrumbInterceptor.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.core.diagnostics
+ 
++import com.nuvio.app.features.livetv.LiveTvPlayback
+ import io.sentry.Breadcrumb
+ import io.sentry.Sentry
+ import io.sentry.SentryLevel
+@@ -11,7 +12,7 @@ import java.io.IOException
+ class SentryNetworkBreadcrumbInterceptor : Interceptor {
+     override fun intercept(chain: Interceptor.Chain): Response {
+         val request = chain.request()
+-        if (!Sentry.isEnabled()) return chain.proceed(request)
++        if (!Sentry.isEnabled() || LiveTvPlayback.isPlaying) return chain.proceed(request)
+ 
+         val startedAtNs = System.nanoTime()
+         try {
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt
+index b58fc7f..97c703c 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/storage/PlatformLocalAccountDataCleaner.android.kt
+@@ -1,6 +1,7 @@
+ package com.nuvio.app.core.storage
+ 
+ import android.content.Context
++import com.nuvio.app.features.livetv.LiveTvFiles
+ import com.nuvio.app.features.profiles.ProfilePinCacheStorage
+ import com.nuvio.app.foldable.FoldProfileStorage
+ 
+@@ -61,5 +62,6 @@ internal actual object PlatformLocalAccountDataCleaner {
+                 .apply()
+         }
+         context.filesDir.resolve("nuvio_plugin_scrapers").deleteRecursively()
++        LiveTvFiles.wipe(context)
+     }
+ }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
+index 87fd73d..d4bfc86 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
+@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.lifecycle.Lifecycle
+ import androidx.media3.exoplayer.analytics.AnalyticsListener
++import com.nuvio.app.features.livetv.LiveTvPlayback
+ import com.nuvio.app.features.streams.redactedForLogs
+ import com.nuvio.app.features.usenet.UsenetPlayback
+ import com.nuvio.app.foldable.subtitleWindowScale
+@@ -365,11 +366,17 @@ private fun ExoPlayerSurface(
+         resolvedMediaItem.isLocalFileSource()
+     }
+ 
++    val live = remember(sourceUrl) { LiveTvPlayback.isLive(sourceUrl) }
+     val extractorsFactory = remember(sourceUrl) {
+         DefaultExtractorsFactory()
+-            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
++            .setTsExtractorFlags(
++                DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS or
++                    // A channel joined midway may take long to send a full keyframe.
++                    if (live) DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES else 0,
++            )
+             .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE)
+             .let { factory -> // AutoSync hook: no observation while disabled.
++                if (live) return@let factory
+                 AutoSyncPreferencesRepository.ensureLoaded()
+                 if (AutoSyncPreferencesRepository.preferredSubtitleAutoSyncOnStart.value) {
+                     AudioSyncFallback.initialize(context)
+@@ -418,7 +425,7 @@ private fun ExoPlayerSurface(
+         }
+         val media = if (
+             !useVodCacheForSource(
+-                vodCacheEnabled = playerSettings.vodCacheEnabled,
++                vodCacheEnabled = playerSettings.vodCacheEnabled && !live, // never write an endless stream to disk
+                 youtubeChunked = useYoutubeChunkedPlayback,
+                 adaptive = adaptive,
+                 loopback = loopbackSource,
+@@ -793,6 +800,7 @@ private fun ExoPlayerSurface(
+             latestOnError.value(runBlocking { error.toDisplayMessage() })
+         }
+ 
++        var liveReconnectAtMs = SystemClock.elapsedRealtime()
+         val listener = object : Player.Listener {
+             override fun onPlayerError(error: PlaybackException) {
+                 syncPlayerViewKeepScreenOn()
+@@ -809,6 +817,13 @@ private fun ExoPlayerSurface(
+                     error,
+                 )
+ 
++                if (live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
++                    // Paused for longer than the channel can rewind: go on with what is on now.
++                    exoPlayer.seekToDefaultPosition()
++                    exoPlayer.prepare()
++                    return
++                }
++
+                 val positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+                 val durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                 if (
+@@ -865,6 +880,15 @@ private fun ExoPlayerSurface(
+                     else -> "UNKNOWN($playbackState)"
+                 }
+                 Log.d(TAG, "onPlaybackStateChanged: $stateName")
++                if (live && playbackState == Player.STATE_ENDED &&
++                    SystemClock.elapsedRealtime() - liveReconnectAtMs > LiveReconnectAfterMs
++                ) {
++                    // Servers close a live connection now and then. One that closes at once is really over.
++                    liveReconnectAtMs = SystemClock.elapsedRealtime()
++                    exoPlayer.seekToDefaultPosition()
++                    exoPlayer.prepare()
++                    return
++                }
+                 if (playbackState == Player.STATE_READY) UsenetPlayback.markStartup(sourceUrl, "player_ready")
+                 Log.i(
+                     PLAYER_DIAGNOSTIC_TAG,
+@@ -1129,10 +1153,12 @@ private fun ExoPlayerSurface(
+                 }
+ 
+                 override fun seekTo(positionMs: Long) {
+-                    exoPlayer.seekTo(positionMs.coerceAtLeast(0L))
++                    // The player only seeks a live channel to play it again after it stopped.
++                    if (live) exoPlayer.seekToDefaultPosition() else exoPlayer.seekTo(positionMs.coerceAtLeast(0L))
+                 }
+ 
+                 override fun seekBy(offsetMs: Long) {
++                    if (live && !exoPlayer.isCurrentMediaItemSeekable) return // it would only reconnect
+                     exoPlayer.seekTo((exoPlayer.currentPosition + offsetMs).coerceAtLeast(0L))
+                 }
+ 
+@@ -3794,6 +3820,8 @@ private class SubtitleOffsetRenderer(
+ private fun diagnosticElapsedSince(startedAtMs: Long): Long =
+     if (startedAtMs <= 0L) -1L else (SystemClock.elapsedRealtime() - startedAtMs).coerceAtLeast(0L)
+ 
++private const val LiveReconnectAfterMs = 10_000L
++
+ private fun diagnosticPlaybackSource(value: String): String = runCatching {
+     val uri = Uri.parse(value)
+     val host = uri.host.orEmpty()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
+index f6725f1..ad53d81 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppNavigationSupport.kt
+@@ -18,6 +18,7 @@ import com.nuvio.app.features.streams.StreamsRepository
+ import com.nuvio.app.features.watchprogress.ResumePromptRepository
+ import com.nuvio.app.features.watchprogress.WatchProgressRepository
+ import com.nuvio.app.navigation.*
++import com.nuvio.app.navigation.LiveTvPlaylistsRoute
+ import kotlinx.serialization.modules.SerializersModule
+ import kotlinx.serialization.modules.polymorphic
+ import kotlinx.serialization.modules.subclass
+@@ -37,6 +38,7 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
+             subclass(DownloadsRoute::class, DownloadsRoute.serializer())
+             subclass(CalendarRoute::class, CalendarRoute.serializer())
+             subclass(PartyRoute::class, PartyRoute.serializer())
++            subclass(LiveTvPlaylistsRoute::class, LiveTvPlaylistsRoute.serializer())
+             subclass(DownloadShowRoute::class, DownloadShowRoute.serializer())
+             subclass(AddonsSettingsRoute::class, AddonsSettingsRoute.serializer())
+             subclass(PluginsSettingsRoute::class, PluginsSettingsRoute.serializer())
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppScreenTab.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppScreenTab.kt
+index 76a862a..77fd0c2 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppScreenTab.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppScreenTab.kt
+@@ -6,6 +6,7 @@ enum class AppScreenTab {
+     Home,
+     Search,
+     Library,
++    LiveTv,
+     Settings,
+     ;
+ 
+@@ -19,6 +20,7 @@ internal fun AppScreenTab.toNativeNavigationTab(): NativeNavigationTab = when (t
+     AppScreenTab.Home -> NativeNavigationTab.Home
+     AppScreenTab.Search -> NativeNavigationTab.Search
+     AppScreenTab.Library -> NativeNavigationTab.Library
++    AppScreenTab.LiveTv -> NativeNavigationTab.Home // Only iOS shows native tabs, and it has no Live TV.
+     AppScreenTab.Settings -> NativeNavigationTab.Settings
+ }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
+index ba6e828..bbfa118 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
+@@ -13,6 +13,8 @@ import com.nuvio.app.core.ui.DisintegrationRequest
+ import com.nuvio.app.features.cloud.CloudLibraryContentType
+ import com.nuvio.app.features.cloud.CloudLibraryFile
+ import com.nuvio.app.features.cloud.CloudLibraryItem
++import com.nuvio.app.features.livetv.LiveTvChannel
++import com.nuvio.app.features.livetv.LiveTvScreen
+ import com.nuvio.app.foldable.glass.FoldSettingsGlass
+ import com.nuvio.app.features.home.HomeCatalogSection
+ import com.nuvio.app.features.home.HomeScreen
+@@ -27,6 +29,7 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingItem
+ import com.nuvio.app.navigation.AppRoute
+ import com.nuvio.app.navigation.NuvioNavigator
+ import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.emptyFlow
+ 
+ @Composable
+ internal fun rememberGuardedPopBackStack(
+@@ -63,6 +66,7 @@ internal data class AppTabRequests(
+     val homeScrollToTopRequests: Flow<Unit>,
+     val searchScrollToTopRequests: Flow<Unit>,
+     val libraryScrollToTopRequests: Flow<Unit>,
++    val liveTvScrollToTopRequests: Flow<Unit> = emptyFlow(),
+     val settingsRootActionRequests: Flow<Unit>,
+ )
+ 
+@@ -94,6 +98,8 @@ internal data class AppTabActions(
+     val onTestUpdateBannerClick: (() -> Unit)? = null,
+     val onCollectionsSettingsClick: () -> Unit = {},
+     val onWatchPartySettingsClick: () -> Unit = {},
++    val onLiveTvChannelClick: (LiveTvChannel) -> Unit = {},
++    val onLiveTvPlaylistsClick: () -> Unit = {},
+     val onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
+     val onRequestedSettingsPageConsumed: () -> Unit = {},
+     val onInitialHomeContentRendered: () -> Unit = {},
+@@ -162,6 +168,15 @@ internal fun AppTabHost(
+                 )
+             }
+ 
++            AppScreenTab.LiveTv -> {
++                LiveTvScreen(
++                    modifier = Modifier.fillMaxSize(),
++                    scrollToTopRequests = requests.liveTvScrollToTopRequests,
++                    onChannelClick = actions.onLiveTvChannelClick,
++                    onPlaylistsClick = actions.onLiveTvPlaylistsClick,
++                )
++            }
++
+             AppScreenTab.Settings -> {
+                 FoldSettingsGlass {
+                     SettingsScreen(
+@@ -186,6 +201,7 @@ internal fun AppTabHost(
+                         onTestUpdateBannerClick = actions.onTestUpdateBannerClick,
+                         onCollectionsClick = actions.onCollectionsSettingsClick,
+                         onWatchPartyClick = actions.onWatchPartySettingsClick,
++                        onLiveTvClick = actions.onLiveTvPlaylistsClick,
+                     )
+                 }
+             }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index 9198b27..5536d75 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -1,6 +1,9 @@
+ package com.nuvio.app
+ 
+ import com.nuvio.app.foldable.details.FoldDetailPage
++import com.nuvio.app.features.livetv.LiveTvPlayback
++import com.nuvio.app.features.livetv.LiveTvPlaylistsScreen
++import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.foldable.upNextHideActions
+ import androidx.compose.animation.ExperimentalSharedTransitionApi
+ import androidx.compose.animation.SharedTransitionLayout
+@@ -58,6 +61,7 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
+ import com.nuvio.app.core.ui.PosterCardStyleRepository
+ import com.nuvio.app.core.ui.collectMappedAsState
+ import com.nuvio.app.features.usenet.UsenetRepository
++import com.nuvio.app.navigation.LiveTvPlaylistsRoute
+ import com.nuvio.app.navigation.PosterNavigationState
+ import com.nuvio.app.navigation.posterNavigationEntry
+ import com.nuvio.app.core.auth.AuthRepository
+@@ -282,6 +286,7 @@ internal fun MainAppContent(
+         val searchScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+         val searchListState = rememberLazyListState()
+         val libraryScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
++        val liveTvScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+         val settingsRootActionRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+         val currentRoute = navBackStack.lastOrNull() as? AppRoute
+         DisposableEffect(posterNavigation, posterNavigationEnabled) {
+@@ -392,6 +397,7 @@ internal fun MainAppContent(
+     val newCollectionTitle = stringResource(Res.string.collections_new)
+     val detailsFallbackTitle = stringResource(Res.string.meta_section_details_title)
+     val watchPartyTitle = stringResource(Res.string.party_title)
++    val liveTvTitle = stringResource(Res.string.live_tv_title)
+     val isRemoteLibrarySource = librarySourceMode != LibrarySourceMode.LOCAL
+     val appContentGeneration = if (ownsAppRuntime && appGateController != null) {
+         val generation by appGateController.contentGeneration.collectAsStateWithLifecycle()
+@@ -448,6 +454,7 @@ internal fun MainAppContent(
+                 searchScrollToTopRequests.tryEmit(Unit)
+             }
+             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
++            AppScreenTab.LiveTv -> liveTvScrollToTopRequests.tryEmit(Unit)
+             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
+         }
+     }
+@@ -707,6 +714,11 @@ internal fun MainAppContent(
+     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
+     var lastExternalContentEndSeconds by remember { mutableStateOf<Double?>(null) }
+     val activePlaybackProfileId = activeProfileIndex ?: ProfileRepository.activeProfileId
++    LaunchedEffect(activePlaybackProfileId) {
++        LiveTvRepository.activate(activePlaybackProfileId)
++        // Without a playlist the bar has no Live TV tab, so nothing may be left standing on it.
++        LiveTvRepository.state.collect { if (selectedTab == AppScreenTab.LiveTv && it.playlists.isEmpty()) activateTab(AppScreenTab.Home) }
++    }
+     val launchExternalPlayer = rememberExternalPlayerLauncher { result ->
+         // Back from the external player: nothing plays its Usenet session any more.
+         UsenetPlayback.release(lastExternalPlayerLaunch?.sourceUrl)
+@@ -1446,6 +1458,7 @@ internal fun MainAppContent(
+                                 homeScrollToTopRequests = homeScrollToTopRequests,
+                                 searchScrollToTopRequests = searchScrollToTopRequests,
+                                 libraryScrollToTopRequests = libraryScrollToTopRequests,
++                                liveTvScrollToTopRequests = liveTvScrollToTopRequests,
+                                 settingsRootActionRequests = settingsRootActionRequests,
+                             )
+                         },
+@@ -1578,6 +1591,11 @@ internal fun MainAppContent(
+                                 },
+                                 onCollectionsSettingsClick = { navController.navigate(CollectionsRoute(collectionsTitle)) },
+                                 onWatchPartySettingsClick = { navController.navigate(PartyRoute(title = watchPartyTitle)) },
++                                onLiveTvChannelClick = { channel ->
++                                    val launchId = PlayerLaunchStore.put(LiveTvPlayback.launch(channel, activePlaybackProfileId))
++                                    navController.navigate(PlayerRoute(launchId = launchId, title = channel.name))
++                                },
++                                onLiveTvPlaylistsClick = { navController.navigate(LiveTvPlaylistsRoute(title = liveTvTitle)) },
+                                 onFolderClick = { collectionId, folderId ->
+                                     val folderTitle = CollectionRepository.collections.value
+                                         .firstOrNull { it.id == collectionId }
+@@ -1763,6 +1781,17 @@ internal fun MainAppContent(
+                         )
+                     }
+                 }
++                entry<LiveTvPlaylistsRoute> { route ->
++                    SettingsDestination(route, navController) { onBack ->
++                        LiveTvPlaylistsScreen(
++                            onBack = onBack,
++                            onFirstPlaylist = {
++                                activateTab(AppScreenTab.LiveTv)
++                                navController.popBackStack(expectedRoute = route)
++                            },
++                        )
++                    }
++                }
+                 entry<AccountSettingsRoute> { route ->
+                     SettingsDestination(route, navController) { onBack ->
+                         AccountSettingsScreen(onBack = onBack)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+index 066e2b2..8acb8d3 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.statusBars
++import androidx.compose.material.icons.rounded.LiveTv
+ import com.nuvio.app.core.ui.floatingNavigationBarPadding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.material.icons.Icons
+@@ -48,6 +49,8 @@ import com.nuvio.app.core.ui.FloatingNavigationBar
+ import com.nuvio.app.core.ui.FloatingNavigationItem
+ import com.nuvio.app.core.ui.PlatformBackHandler
+ import com.nuvio.app.core.ui.rememberNuvioNavBarScrollState
++import com.nuvio.app.features.livetv.LiveTvFiles
++import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.profiles.NuvioProfile
+ import com.nuvio.app.features.profiles.ProfileSwitcherTab
+ import com.nuvio.app.features.settings.NavBarStyle
+@@ -72,6 +75,7 @@ import nuvio.composeapp.generated.resources.compose_nav_home
+ import nuvio.composeapp.generated.resources.compose_nav_library
+ import nuvio.composeapp.generated.resources.compose_nav_profile
+ import nuvio.composeapp.generated.resources.compose_nav_search
++import nuvio.composeapp.generated.resources.live_tv_title
+ import nuvio.composeapp.generated.resources.sidebar_library
+ import nuvio.composeapp.generated.resources.sidebar_search
+ import org.jetbrains.compose.resources.stringResource
+@@ -122,7 +126,9 @@ internal fun MainTabsDestination(
+         if (!solidDock && rootRouteActive && navigationState.isAtLeast(Lifecycle.State.RESUMED)) FoldGlassBackdropHost(navBarHazeState)
+         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
+         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+-        val floatingNavigationItems = listOf(
++        val liveTv by LiveTvRepository.state.collectAsStateWithLifecycle()
++        val showLiveTv = LiveTvFiles.supported && liveTv.playlists.isNotEmpty()
++        val floatingNavigationItems = listOfNotNull(
+             FloatingNavigationItem(
+                 selected = selectedTab == AppScreenTab.Home,
+                 onClick = { onTabSelected(AppScreenTab.Home) },
+@@ -141,6 +147,12 @@ internal fun MainTabsDestination(
+                 drawable = Res.drawable.sidebar_library,
+                 label = stringResource(Res.string.compose_nav_library),
+             ),
++            if (showLiveTv) FloatingNavigationItem(
++                selected = selectedTab == AppScreenTab.LiveTv,
++                onClick = { onTabSelected(AppScreenTab.LiveTv) },
++                icon = Icons.Rounded.LiveTv,
++                label = stringResource(Res.string.live_tv_title),
++            ) else null,
+             FloatingNavigationItem(
+                 selected = selectedTab == AppScreenTab.Settings,
+                 onClick = { onTabSelected(AppScreenTab.Settings) },
+@@ -186,6 +198,14 @@ internal fun MainTabsDestination(
+                             icon = Res.drawable.sidebar_library,
+                             contentDescription = stringResource(Res.string.compose_nav_library),
+                         )
++                        if (showLiveTv) {
++                            NavItem(
++                                selected = selectedTab == AppScreenTab.LiveTv,
++                                onClick = { onTabSelected(AppScreenTab.LiveTv) },
++                                icon = Icons.Rounded.LiveTv,
++                                contentDescription = stringResource(Res.string.live_tv_title),
++                            )
++                        }
+                         NavItem(
+                             selected = selectedTab == AppScreenTab.Settings,
+                             onClick = { onTabSelected(AppScreenTab.Settings) },
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/PlayerDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/PlayerDestination.kt
+index 3aa0e87..de8a5e8 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/PlayerDestination.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/PlayerDestination.kt
+@@ -3,17 +3,27 @@ package com.nuvio.app
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.features.livetv.LiveTvPlayback
++import com.nuvio.app.features.livetv.LocalLiveTvSwitch
++import com.nuvio.app.features.livetv.isLiveTvContent
+ import com.nuvio.app.features.party.PartyMedia
+ import com.nuvio.app.features.player.ExternalPlayerIntentResult
+ import com.nuvio.app.features.player.ExternalPlayerPlatform
+ import com.nuvio.app.features.player.PlayerLaunch
+ import com.nuvio.app.features.player.PlayerLaunchStore
+ import com.nuvio.app.features.player.PlayerScreen
++import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.features.watchprogress.ResumePromptRepository
+ import com.nuvio.app.features.watchprogress.WatchProgressRepository
+ import com.nuvio.app.foldable.MiniPlayerSession
+@@ -31,23 +41,65 @@ internal fun PlayerDestination(
+     launchExternalPlayer: (ExternalPlayerIntentResult.Success) -> Boolean,
+     openExternalStreamUrl: (String) -> Boolean,
+     onOpenPartyMedia: (PartyMedia) -> Unit,
++) {
++    // A live channel switch swaps the launch in place, so back still leaves the player at once.
++    var launchId by rememberSaveable(route.launchId) { mutableStateOf(route.launchId) }
++    CompositionLocalProvider(
++        LocalLiveTvSwitch provides { channel ->
++            launchId = PlayerLaunchStore.put(LiveTvPlayback.launch(channel, ProfileRepository.activeProfileId))
++        },
++    ) {
++        key(launchId) {
++            PlayerLaunchDestination(
++                launchId = launchId,
++                route = route,
++                navController = navController,
++                externalPlayerId = externalPlayerId,
++                externalPlayerNotConfiguredText = externalPlayerNotConfiguredText,
++                externalPlayerFailedText = externalPlayerFailedText,
++                onExternalPlayerLaunch = onExternalPlayerLaunch,
++                launchExternalPlayer = launchExternalPlayer,
++                openExternalStreamUrl = openExternalStreamUrl,
++                onOpenPartyMedia = onOpenPartyMedia,
++            )
++        }
++    }
++}
++
++@Composable
++private fun PlayerLaunchDestination(
++    launchId: Long,
++    route: PlayerRoute,
++    navController: NuvioNavigator,
++    externalPlayerId: String?,
++    externalPlayerNotConfiguredText: String,
++    externalPlayerFailedText: String,
++    onExternalPlayerLaunch: (PlayerLaunch, Double?) -> Unit,
++    launchExternalPlayer: (ExternalPlayerIntentResult.Success) -> Boolean,
++    openExternalStreamUrl: (String) -> Boolean,
++    onOpenPartyMedia: (PartyMedia) -> Unit,
+ ) {
+     val onBack = rememberGuardedPopBackStack(navController, route)
+-    val launch = remember(route.launchId) { PlayerLaunchStore.get(route.launchId) }
++    val launch = remember(launchId) { PlayerLaunchStore.get(launchId) }
+     if (launch == null) {
+-        LaunchedEffect(route.launchId) {
++        LaunchedEffect(launchId) {
+             onBack()
+         }
+         Box(modifier = Modifier.fillMaxSize())
+         return
+     }
++    val live = isLiveTvContent(launch.contentType)
+     LaunchedEffect(launch.videoId) {
+-        launch.videoId?.let { ResumePromptRepository.markPlayerEntered(it) }
++        launch.videoId?.takeUnless { live }?.let { ResumePromptRepository.markPlayerEntered(it) }
+     }
+     // Before PlayerScreen, so this is disposed after the player has written its live launch back to the store.
+-    DisposableEffect(route.launchId) {
++    DisposableEffect(launchId) {
+         onDispose {
+-            MiniPlayerSession.onPlayerExit(route.launchId) { live ->
++            if (live) {
++                LiveTvPlayback.end(launch.sourceUrl)
++                return@onDispose
++            }
++            MiniPlayerSession.onPlayerExit(launchId) { live ->
+                 live.videoId?.let { WatchProgressRepository.progressForVideo(it, live.parentMetaId, live.seasonNumber, live.episodeNumber) }
+             }
+         }
+@@ -86,13 +138,13 @@ internal fun PlayerDestination(
+         initialProgressFraction = launch.initialProgressFraction,
+         contentLanguage = launch.contentLanguage,
+         subtitleExtras = launch.subtitleExtras,
+-        launchId = route.launchId,
++        launchId = launchId,
+         sourceFilename = launch.sourceFilename,
+         stream = launch.stream,
+         sourceFromLinkCache = launch.sourceFromLinkCache,
+         sourceAutoSelected = launch.sourceAutoSelected,
+         onBack = {
+-            MiniPlayerSession.markUserBack(route.launchId)
++            if (!live) MiniPlayerSession.markUserBack(launchId)
+             onBack()
+         },
+         onOpenInExternalPlayer = { request ->
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/SettingsDestinations.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/SettingsDestinations.kt
+index ba7656b..9049721 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/SettingsDestinations.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/SettingsDestinations.kt
+@@ -19,10 +19,12 @@ import com.nuvio.app.navigation.CollectionEditorRoute
+ import com.nuvio.app.navigation.CollectionsRoute
+ import com.nuvio.app.foldable.glass.FoldSettingsGlass
+ import com.nuvio.app.navigation.FolderDetailRoute
++import com.nuvio.app.navigation.LiveTvPlaylistsRoute
+ import com.nuvio.app.navigation.NuvioNavigator
+ import com.nuvio.app.navigation.PartyRoute
+ import com.nuvio.app.navigation.SettingsPageRoute
+ import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.live_tv_title
+ import nuvio.composeapp.generated.resources.party_title
+ import org.jetbrains.compose.resources.stringResource
+ 
+@@ -47,6 +49,7 @@ internal fun SettingsRootDestination(
+ ) {
+     val onBack = rememberGuardedPopBackStack(navController, route)
+     val watchPartyTitle = stringResource(Res.string.party_title)
++    val liveTvTitle = stringResource(Res.string.live_tv_title)
+     FoldSettingsGlass {
+         SettingsScreen(
+             modifier = Modifier.fillMaxSize(),
+@@ -63,6 +66,7 @@ internal fun SettingsRootDestination(
+             onWatchPartyClick = {
+                 navController.navigate(PartyRoute(title = watchPartyTitle))
+             },
++            onLiveTvClick = { navController.navigate(LiveTvPlaylistsRoute(title = liveTvTitle)) },
+             onCheckForUpdatesClick = onCheckForUpdates,
+             onTestUpdateBannerClick = onTestUpdateBanner,
+         )
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+index f3d4103..f2c19eb 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+@@ -77,6 +77,7 @@ internal object AccountDefaultsWipeKeys {
+         "night_mode_schedule",
+         "fold_up_next_hides",
+         "fold_addon_timeouts",
++        "fold_live_tv",
+     )
+ 
+     /** Every key the sign-out wipe removes, for profiles 1..[maxProfiles]. */
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+index bbc9f58..c2afcad 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+@@ -42,6 +42,7 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
+ import com.nuvio.app.features.watchprogress.WatchProgressRepository
+ import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
+ import com.nuvio.app.features.watched.WatchedRepository
++import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.foldable.AddonHealth
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+@@ -84,6 +85,7 @@ internal object LocalAccountDataCleaner {
+         ContinueWatchingShortcuts.clear()
+         AddonTimeouts.clearLocalState()
+         AddonHealth.clearLocalState()
++        LiveTvRepository.clearLocalState()
+         ThemeSettingsRepository.clearLocalState()
+         PosterCardStyleRepository.clearLocalState()
+         CardDepthStyleRepository.clearLocalState()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlayerSidePanel.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlayerSidePanel.kt
+index c2d175f..6b10c22 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlayerSidePanel.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/FoldPlayerSidePanel.kt
+@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.statusBarsPadding
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.MaterialTheme
+@@ -61,6 +62,7 @@ import com.nuvio.app.core.ui.nuvio
+ import coil3.compose.AsyncImage
+ import com.nuvio.app.features.details.MetaDetails
+ import com.nuvio.app.features.details.components.DetailMetaInfo
++import com.nuvio.app.features.livetv.LiveTvPlayerChannels
+ import com.nuvio.app.foldable.HingeClearance
+ import com.nuvio.app.foldable.HingeSpan
+ import com.nuvio.app.foldable.end
+@@ -206,7 +208,9 @@ internal fun bookPostureOrNull(): FoldPosture? =
+ @Composable
+ internal fun PlayerScreenRuntime.BookPostureSidePanel() = PlayerSidePane {
+     val modifier = Modifier.fillMaxSize()
+-    if (isSeries) {
++    if (isLiveTv) {
++        LiveTvPlayerChannels(playingId = activeVideoId, modifier = modifier.statusBarsPadding())
++    } else if (isSeries) {
+         PlayerEpisodesPanelBody(
+             episodes = playerMetaVideos,
+             parentMetaType = parentMetaType,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControlActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControlActions.kt
+index 469570b..aeac362 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControlActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControlActions.kt
+@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Build
+ import androidx.compose.material.icons.rounded.Flag
+ import androidx.compose.material.icons.rounded.Groups
+ import androidx.compose.material.icons.rounded.Info
++import androidx.compose.material.icons.rounded.LiveTv
+ import androidx.compose.material.icons.rounded.Lock
+ import androidx.compose.material.icons.rounded.MoreHoriz
+ import androidx.compose.material.icons.rounded.SkipNext
+@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import com.nuvio.app.core.ui.AppIconResource
+ import com.nuvio.app.core.ui.appIconPainter
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.foldable.player.FoldPlayerButton
+ import com.nuvio.app.foldable.player.foldGlassOverVideo
+ import com.nuvio.app.foldable.player.foldPlayerGlass
+@@ -184,6 +186,9 @@ internal fun playerControlActions(
+     onSubmitIntroClick: (() -> Unit)?,
+ ): List<PlayerControlAction> =
+     listOfNotNull(
++        LocalPlayerLiveChannels.current?.let {
++            PlayerControlAction(stringResource(Res.string.live_tv_channels), it, icon = Icons.Rounded.LiveTv)
++        },
+         onNextEpisodeClick?.let {
+             PlayerControlAction(
+                 stringResource(Res.string.player_next_episode), it,
+@@ -216,7 +221,8 @@ internal fun playerControlActions(
+                 painter = appIconPainter(AppIconResource.PlayerEpisodes),
+             )
+         },
+-        formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed).let { speed ->
++        // A live channel can't run ahead of itself.
++        formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed).takeIf { LocalPlayerLiveChannels.current == null }?.let { speed ->
+             PlayerControlAction(
+                 "${stringResource(Res.string.compose_player_speed)} $speed",
+                 onSpeedClick, icon = Icons.Rounded.Speed,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
+index adc6ea9..11a3036 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt
+@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Build
+ import androidx.compose.material.icons.rounded.Flag
+ import androidx.compose.material.icons.rounded.Groups
+ import androidx.compose.material.icons.rounded.Forward10
++import androidx.compose.material.icons.rounded.LiveTv
+ import androidx.compose.material.icons.rounded.Lock
+ import androidx.compose.material.icons.rounded.LockOpen
+ import androidx.compose.material.icons.rounded.Replay10
+@@ -81,6 +82,8 @@ import com.nuvio.app.core.ui.accentBrush
+ import com.nuvio.app.core.ui.appIconPainter
+ import com.nuvio.app.core.ui.gradientMask
+ import com.nuvio.app.core.ui.nuvioTypeScale
++import com.nuvio.app.features.livetv.LiveTvBadge
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.features.streams.StreamBadge
+ import com.nuvio.app.foldable.NarrowPlayerControls
+ import com.nuvio.app.foldable.PlayerWindowClass
+@@ -775,7 +778,8 @@ private fun ProgressControls(
+             positionMs = { displayedPositionMs },
+             modifier = Modifier.padding(horizontal = 14.dp),
+         )
+-        PlayerSeekBar(
++        val openChannels = LocalPlayerLiveChannels.current
++        if (openChannels != null) LiveTvBadge(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) else PlayerSeekBar(
+             durationMs = playbackSnapshot.durationMs,
+             bufferedPositionMs = bufferedPositionMs,
+             displayedPositionMs = displayedPositionMs,
+@@ -802,6 +806,13 @@ private fun ProgressControls(
+                     horizontalArrangement = Arrangement.Center,
+                     verticalAlignment = Alignment.CenterVertically,
+                 ) {
++                    if (openChannels != null) {
++                        PlayerActionPillButton(
++                            label = stringResource(Res.string.live_tv_channels),
++                            icon = Icons.Rounded.LiveTv,
++                            onClick = openChannels,
++                        )
++                    }
+                     PlayerActionPillButton(
+                         label = stringResource(resizeMode.labelRes),
+                         painter = aspectRatioPainter,
+@@ -1026,8 +1037,9 @@ internal fun LockedPlayerOverlay(
+ }
+ 
+ @Composable
+-private fun LockedTime(positionMs: () -> Long, durationMs: Long, showRemainingTime: Boolean) =
+-    FoldTimeText(formatPlaybackRuntime(positionMs(), durationMs, showRemainingTime))
++private fun LockedTime(positionMs: () -> Long, durationMs: Long, showRemainingTime: Boolean) {
++    if (LocalPlayerLiveChannels.current == null) FoldTimeText(formatPlaybackRuntime(positionMs(), durationMs, showRemainingTime))
++}
+ 
+ @Composable
+ private fun TimePill(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
+index b7d0320..f2c138d 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenContent.kt
+@@ -26,6 +26,7 @@ import com.nuvio.app.core.ui.LocalFold
+ import com.nuvio.app.features.addons.AddonRepository
+ import com.nuvio.app.features.details.MetaDetailsRepository
+ import com.nuvio.app.features.details.MetaScreenSettingsRepository
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.features.p2p.P2pSettingsRepository
+ import com.nuvio.app.features.p2p.P2pStreamingEngine
+ import com.nuvio.app.features.watched.WatchedRepository
+@@ -201,7 +202,16 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
+         )
+         runtime.BindPlayerRuntimeEffects()
+         val seekPreviewFrames = rememberSeekPreviewFrames(runtime.activeSourceUrl, runtime.activeSourceHeaders)
+-        CompositionLocalProvider(LocalSeekPreviewFrames provides seekPreviewFrames) {
++        val openChannels = remember(runtime) {
++            {
++                runtime.showChannelsPanel = true
++                runtime.controlsVisible = false
++            }
++        }
++        CompositionLocalProvider(
++            LocalSeekPreviewFrames provides seekPreviewFrames,
++            LocalPlayerLiveChannels provides openChannels.takeIf { runtime.isLiveTv },
++        ) {
+             FoldSheetsWithoutBackdrop {
+                 FoldPlayerLight(art = runtime.background ?: runtime.poster) {
+                     runtime.RenderPlayerRuntimeUi(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeChapters.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeChapters.kt
+index 9666c29..98f6059 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeChapters.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeChapters.kt
+@@ -6,6 +6,7 @@ package com.nuvio.app.features.player
+  * feed skip intro, and reach the chapter UI only while "Show Chapters" is on, on either engine.
+  */
+ internal suspend fun PlayerScreenRuntime.loadChaptersIfNeeded() {
++    if (isLiveTv) return
+     val controller = playerController ?: return
+     val sourceUrl = activeSourceUrl
+     if (playerControllerSourceUrl != sourceUrl || chaptersLoadedForSourceUrl == sourceUrl) return
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
+index 8e44cde..4cffeaa 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
+@@ -92,6 +92,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+     }
+ 
+     LaunchedEffect(parentMetaType, parentMetaId) {
++        if (isLiveTv) return@LaunchedEffect
+         playerMeta = MetaDetailsRepository.peek(parentMetaType, parentMetaId)
+         playerMetaVideos = playerMeta?.videos.orEmpty()
+         if (playerMetaVideos.isEmpty()) {
+@@ -158,6 +159,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+         showSourcesPanel = false
+         showEpisodesPanel = false
+         showChaptersPanel = false
++        showChannelsPanel = false
+         chapters = emptyList()
+         chaptersLoadedForSourceUrl = null
+         clearChapterSkipState()
+@@ -676,6 +678,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
+         showNextEpisodeCard = false
+         nextEpisodeCardDismissed = false
+         cancelNextEpisodeAutoPlay()
++        if (isLiveTv) return@LaunchedEffect
+ 
+         val season = activeSeasonNumber
+         val episode = activeEpisodeNumber
+@@ -1027,6 +1030,7 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
+  * Each failed URL is refreshed at most once.
+  */
+ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String?): Boolean {
++    if (isLiveTv) return false
+     if (ServerStreams.isServerSourceId(activeProviderAddonId)) return retryServerSourceAfterError(message)
+     if (credentialRefreshJob?.isActive == true) return true
+     val failedUrl = activeSourceUrl
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeGestureActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeGestureActions.kt
+index 0f32403..0f617a4 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeGestureActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeGestureActions.kt
+@@ -75,6 +75,7 @@ internal fun PlayerScreenRuntime.lockPlayerControls() {
+     showSourcesPanel = false
+     showEpisodesPanel = false
+     showChaptersPanel = false
++    showChannelsPanel = false
+     episodeStreamsPanelState = EpisodeStreamsPanelState()
+     PlayerStreamsRepository.clearEpisodeStreams()
+ }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimePlaybackActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimePlaybackActions.kt
+index 54fd91e..e573530 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimePlaybackActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimePlaybackActions.kt
+@@ -41,7 +41,10 @@ internal fun PlayerScreenRuntime.updatePlaybackSnapshot(
+ ): Boolean {
+     if (playbackKey != activePlaybackKey) return false
+     val reported = if (partyRateNudge != null) snapshot.copy(playbackSpeed = partyBaseRate()) else snapshot
+-    playbackSnapshot = if (reported.durationMs <= 0L && playbackSnapshotKey == playbackKey) {
++    playbackSnapshot = if (isLiveTv) {
++        // The length an engine reports for a live stream is only its rewind window.
++        reported.copy(durationMs = 0L)
++    } else if (reported.durationMs <= 0L && playbackSnapshotKey == playbackKey) {
+         reported.copy(durationMs = playbackSnapshot.durationMs)
+     } else {
+         reported
+@@ -261,6 +264,7 @@ internal fun PlayerScreenRuntime.currentTrackingMedia(): TrackingMediaReference
+     snapshotTrackingScrobbleItemInputs().buildMedia()
+ 
+ internal fun PlayerScreenRuntime.emitTrackingScrobbleStart() {
++    if (isLiveTv) return
+     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
+     val currentProgress = currentPlaybackProgressPercent()
+     /*
+@@ -375,6 +379,7 @@ private fun PlayerScreenRuntime.emitTrackingScrobbleTerminal(
+     action: TrackingScrobbleAction,
+     progressPercent: Float?,
+ ) {
++    if (isLiveTv) return
+     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
+     val percent = progressPercent ?: currentPlaybackProgressPercent()
+     // A pause stands on a session or on the start above the bar; a stop also stands on the bar itself,
+@@ -554,6 +559,7 @@ internal fun shouldUpdateTrackingScrobbleAfterSeek(
+     progressPercent < TRACKING_COMPLETION_BAR_PERCENT.toFloat()
+ 
+ internal fun PlayerScreenRuntime.emitTrackingSeekScrobbleStart() {
++    if (isLiveTv) return
+     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
+     val mediaSnapshot = currentTrackingMedia
+     val inputsSnapshot = snapshotTrackingScrobbleItemInputs()
+@@ -600,6 +606,7 @@ internal suspend fun PlayerScreenRuntime.resolveParentalGuideImdbId(): String? {
+ }
+ 
+ internal fun PlayerScreenRuntime.emitAddonPlayerEvent(action: AddonPlayerAction) {
++    if (isLiveTv) return
+     val durationMs = playbackSnapshot.durationMs
+     if (isShortPlaceholderDuration(durationMs)) return
+     val positionMs = playbackSnapshot.positionMs
+@@ -633,6 +640,7 @@ internal fun PlayerScreenRuntime.flushWatchProgress(
+     scrobbleAction: TrackingScrobbleAction = TrackingScrobbleAction.STOP,
+     completionPercent: Float? = null,
+ ) {
++    if (isLiveTv) return
+     when (scrobbleAction) {
+         TrackingScrobbleAction.PAUSE -> emitTrackingScrobblePause()
+         TrackingScrobbleAction.STOP -> if (completionPercent != null) {
+@@ -667,6 +675,7 @@ internal fun PlayerScreenRuntime.currentContentEndPercent(): Double? =
+ internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek() {
+     val shouldRestartScrobbleAfterSeek = shouldPlay || playbackSnapshot.isPlaying
+     seekProgressSyncJob?.cancel()
++    if (isLiveTv) return
+     seekProgressSyncJob = scope.launch {
+         delay(PlayerSeekProgressSyncDebounceMs)
+         if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
+@@ -722,6 +731,7 @@ internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek() {
+ }
+ 
+ internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
++    if (isLiveTv) return
+     val now = WatchProgressClock.nowEpochMs()
+     if (now - lastProgressPersistEpochMs < PlaybackProgressPersistIntervalMs) return
+     lastProgressPersistEpochMs = now
+@@ -745,7 +755,7 @@ internal fun PlayerScreenRuntime.switchPlaybackEngine() {
+     val target = playerController?.playbackEngine?.switchTarget ?: return
+     if (target == AndroidPlaybackEngine.Libmpv && clearKeyHlsNeedsExoPlayer) return
+     flushWatchProgress()
+-    if (initialSeekApplied) {
++    if (initialSeekApplied && !isLiveTv) {
+         activeInitialPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
+         activeInitialProgressFraction = null
+     }
+@@ -793,7 +803,7 @@ internal fun PlayerScreenRuntime.maybeFailoverPlaybackEngine(
+     engineFailoverTriggered = true
+     engineFailoverSourceIdentity = sourceIdentity
+     flushWatchProgress()
+-    if (initialSeekApplied) {
++    if (initialSeekApplied && !isLiveTv) {
+         activeInitialPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
+         activeInitialProgressFraction = null
+     }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
+index 0fe1ef5..6c683e6 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeState.kt
+@@ -15,6 +15,7 @@ import com.nuvio.app.features.details.MetaDetails
+ import com.nuvio.app.features.details.MetaDetailsUiState
+ import com.nuvio.app.features.details.MetaScreenSettingsUiState
+ import com.nuvio.app.features.details.MetaVideo
++import com.nuvio.app.features.livetv.isLiveTvContent
+ import com.nuvio.app.features.p2p.P2pSettingsUiState
+ import com.nuvio.app.features.p2p.P2pStreamingState
+ import com.nuvio.app.features.player.skip.NextEpisodeInfo
+@@ -71,6 +72,9 @@ internal class PlayerScreenRuntime(
+     val episodeTitle: String? get() = args.episodeTitle
+     val episodeThumbnail: String? get() = args.episodeThumbnail
+     val contentType: String? get() = args.contentType
++
++    /** A live channel: no timeline, and nothing about it is looked up, tracked or resumed. */
++    val isLiveTv: Boolean get() = isLiveTvContent(contentType)
+     val videoId: String? get() = args.videoId
+     val parentMetaId: String get() = args.parentMetaId
+     val parentMetaType: String get() = args.parentMetaType
+@@ -228,6 +232,7 @@ internal class PlayerScreenRuntime(
+     var showSourcesPanel by mutableStateOf(false)
+     var showEpisodesPanel by mutableStateOf(false)
+     var showChaptersPanel by mutableStateOf(false)
++    var showChannelsPanel by mutableStateOf(false)
+     /** The file's chapters, sorted; empty when it has fewer than two. */
+     var chapters by mutableStateOf<List<PlayerChapter>>(emptyList())
+     /** The source whose chapters [chapters] holds, so a rebuffer does not read them again. */
+@@ -297,7 +302,7 @@ internal class PlayerScreenRuntime(
+     var showPartyChat by mutableStateOf(false)
+     val isPanelOpen: Boolean
+         get() = showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
+-            showPartyPanel || showSourcesPanel || showEpisodesPanel || showSubmitIntroModal
++            showPartyPanel || showSourcesPanel || showEpisodesPanel || showSubmitIntroModal || showChannelsPanel
+     var partyBehind by mutableStateOf(false)
+     var partyBehindMs by mutableStateOf<Long?>(null)
+     var partyRateNudge: Float? = null
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
+index 28ffc11..67d6a46 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeTrackActions.kt
+@@ -17,7 +17,7 @@ internal val PlayerScreenRuntime.activeAddonSubtitleType: String
+     get() = contentType ?: parentMetaType
+ 
+ internal val PlayerScreenRuntime.addonSubtitleFetchKey: String?
+-    get() = buildAddonSubtitleFetchKey(
++    get() = if (isLiveTv) null else buildAddonSubtitleFetchKey(
+         addons = addonsUiState.addons,
+         type = activeAddonSubtitleType,
+         videoId = activeVideoId,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
+index dfcca1f..506c5b9 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt
+@@ -1,5 +1,7 @@
+ package com.nuvio.app.features.player
+ 
++import androidx.compose.foundation.layout.Column
++import com.nuvio.app.features.livetv.LiveTvPlayerChannels
+ import com.nuvio.app.features.player.skip.creditsStartSeconds
+ import androidx.compose.runtime.setValue
+ import com.nuvio.app.features.tracking.TrackingScrobbleCoordinator
+@@ -240,7 +242,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
+         var trackersPrepared by remember { mutableStateOf(false) }
+         LaunchedEffect(Unit) {
+             val media = currentTrackingMedia()
+-            if (media.hasResolvableIdentity) {
++            if (!isLiveTv && media.hasResolvableIdentity) {
+                 TrackingScrobbleCoordinator.preparePlayback(
+                     media = media,
+                     progressPercent = ((initialProgressFraction ?: 0f) * 100f).toDouble(),
+@@ -440,7 +442,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+             displayedPositionMs = displayedPositionMs,
+             bufferedPositionMs = bufferedPositionMs,
+             metrics = metrics,
+-            momentsKey = foldMomentsKey(parentMetaId, activeSeasonNumber, activeEpisodeNumber),
++            momentsKey = if (isLiveTv) null else foldMomentsKey(parentMetaId, activeSeasonNumber, activeEpisodeNumber),
+             resizeMode = resizeMode,
+             isLocked = playerControlsLocked,
+             useLegacyLayout = playerSettingsUiState.useLegacyPlayerLayout,
+@@ -462,7 +464,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+                 flushWatchProgress()
+                 args.onBack()
+             },
+-            onPartyClick = if (PartyRepository.available.collectAsStateWithLifecycle().value) {
++            onPartyClick = if (!isLiveTv && PartyRepository.available.collectAsStateWithLifecycle().value) {
+                 { openPartyPanel() }
+             } else {
+                 null
+@@ -489,7 +491,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
+             } else {
+                 null
+             },
+-            onSourcesClick = if (activeVideoId != null) { { openSourcesPanel() } } else null,
++            onSourcesClick = if (activeVideoId != null && !isLiveTv) { { openSourcesPanel() } } else null,
+             onEpisodesClick = if (isSeries) { { openEpisodesPanel() } } else null,
+             chapters = chapters,
+             onChaptersClick = if (chapters.isNotEmpty()) { { openChaptersPanel() } } else null,
+@@ -715,15 +717,28 @@ private fun BoxScope.RenderPlaybackOverlays(
+ }
+ 
+ /** Whether [RenderPlayerModals] shows a panel. The intro and engine-switch dialogs open their own windows. */
++private fun PlayerScreenRuntime.closeChannelsPanel() {
++    showChannelsPanel = false
++    controlsVisible = true
++}
++
+ private fun PlayerScreenRuntime.isAnyModalOpen(): Boolean =
+     showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
+-        showSourcesPanel || showEpisodesPanel || (showChaptersPanel && chapters.isNotEmpty())
++        showSourcesPanel || showEpisodesPanel || (showChaptersPanel && chapters.isNotEmpty()) || showChannelsPanel
+ 
+ @Composable
+ private fun PlayerScreenRuntime.RenderPlayerModals(split: BookPostureSplit, modifier: Modifier) {
+     // Outside the pane, so a posture change that moves the pane keeps the picker and this session's opened files.
+     val openSubtitleFilePicker = rememberSubtitleFilePicker { url, name -> openSubtitleFile(subtitleFromFile(url, name)) }
+     split.ModalPane(modifier = modifier, open = isAnyModalOpen()) {
++        PlayerSidePanel(visible = showChannelsPanel, onDismiss = ::closeChannelsPanel) {
++            Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
++                PlayerPanelHeader(stringResource(Res.string.live_tv_channels), Modifier.padding(horizontal = 24.dp)) {
++                    PlayerDialogButton(label = stringResource(Res.string.action_close), onClick = ::closeChannelsPanel)
++                }
++                LiveTvPlayerChannels(playingId = activeVideoId, contentPadding = 24.dp)
++            }
++        }
+         PlayerChaptersPanel(
+             visible = showChaptersPanel && chapters.isNotEmpty(),
+             chapters = chapters,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
+index 94957d3..d4d9b27 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerTimeline.kt
+@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.geometry.CornerRadius
+@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import com.nuvio.app.core.ui.nuvioTypeScale
++import com.nuvio.app.features.livetv.LiveTvBadge
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.foldable.SeekPreviewBubble
+ import com.nuvio.app.foldable.motion.FoldMotion
+ import nuvio.composeapp.generated.resources.*
+@@ -61,6 +64,11 @@ internal fun PlayerTimeline(
+     trackHeight: Dp = 7.dp,
+     knobSize: Dp = 18.dp,
+ ) {
++    // A live channel has no length to seek in.
++    if (LocalPlayerLiveChannels.current != null) {
++        Box(modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) { LiveTvBadge() }
++        return
++    }
+     val rangeEnd = durationMs.coerceAtLeast(1L).toFloat()
+     val description = stringResource(Res.string.player_seek_position)
+     var scrubPosition by remember { mutableStateOf<Long?>(null) }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+index 01fd564..68fb1bc 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.profiles
+ 
++import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+ import com.nuvio.app.foldable.UpNextHideRepository
+@@ -368,6 +369,7 @@ object ProfileRepository {
+             FolderDetailRepository.forgetProfile(profileIndex)
+             UpNextHideRepository.forgetProfile(profileIndex)
+             AddonTimeouts.forgetProfile(profileIndex)
++            LiveTvRepository.forgetProfile(profileIndex)
+             _state.value = _state.value.copy(
+                 profiles = remaining,
+                 activeProfile = if (_state.value.activeProfile?.profileIndex == profileIndex) remaining.firstOrNull() else _state.value.activeProfile,
+@@ -390,6 +392,7 @@ object ProfileRepository {
+             FolderDetailRepository.forgetProfile(profileIndex)
+             UpNextHideRepository.forgetProfile(profileIndex)
+             AddonTimeouts.forgetProfile(profileIndex)
++            LiveTvRepository.forgetProfile(profileIndex)
+             pullProfiles()
+         } catch (e: Throwable) {
+             if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
+@@ -613,6 +616,7 @@ object ProfileRepository {
+             FolderDetailRepository.forgetProfile(removed)
+             UpNextHideRepository.forgetProfile(removed)
+             AddonTimeouts.forgetProfile(removed)
++            LiveTvRepository.forgetProfile(removed)
+         }
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
+index 7756058..4493702 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt
+@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListScope
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.People
+ import androidx.compose.material.icons.rounded.Groups
++import androidx.compose.material.icons.rounded.LiveTv
+ import androidx.compose.runtime.Composable
+ import com.nuvio.app.foldable.glass.FoldGlassSettingsRows
+ import nuvio.composeapp.generated.resources.*
+@@ -15,6 +16,7 @@ internal fun LazyListScope.settingsRootContent(
+     onPageClick: (SettingsPage) -> Unit,
+     onSwitchProfileClick: (() -> Unit)? = null,
+     onWatchPartyClick: (() -> Unit)? = null,
++    onLiveTvClick: (() -> Unit)? = null,
+     category: SettingsCategory? = null,
+ ) {
+     SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
+@@ -78,6 +80,16 @@ internal fun LazyListScope.settingsRootContent(
+                             isTablet = isTablet,
+                             onPageClick = onPageClick,
+                         )
++                        if (onLiveTvClick != null) {
++                            SettingsGroupDivider(isTablet = isTablet)
++                            SettingsNavigationRow(
++                                title = stringResource(Res.string.live_tv_title),
++                                description = stringResource(Res.string.live_tv_settings_description),
++                                icon = Icons.Rounded.LiveTv,
++                                isTablet = isTablet,
++                                onClick = onLiveTvClick,
++                            )
++                        }
+                     }
+                     SettingsCategory.Services -> {
+                         SettingsPageRow(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsScreen.kt
+index e477767..eecc61a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsScreen.kt
+@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.max
+ import androidx.compose.ui.unit.min
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import com.nuvio.app.core.ui.LocalScreenActive
++import com.nuvio.app.features.livetv.LiveTvFiles
+ import com.nuvio.app.foldable.FoldWidthClass
+ import com.nuvio.app.foldable.HingeSplit
+ import com.nuvio.app.foldable.foldMiniPlayerContentInset
+@@ -175,6 +176,7 @@ fun SettingsScreen(
+     onTestUpdateBannerClick: (() -> Unit)? = null,
+     onCollectionsClick: () -> Unit = {},
+     onWatchPartyClick: () -> Unit = {},
++    onLiveTvClick: () -> Unit = {},
+ ) {
+     BoxWithConstraints(
+         modifier = modifier.fillMaxSize(),
+@@ -454,6 +456,7 @@ fun SettingsScreen(
+                         onTestUpdateBannerClick = onTestUpdateBannerClick,
+                         onCollectionsClick = onCollectionsClick,
+                         onWatchPartyClick = onWatchPartyClick,
++                        onLiveTvClick = onLiveTvClick,
+                     )
+                 } else {
+                     MobileSettingsScreen(
+@@ -507,6 +510,7 @@ fun SettingsScreen(
+                         onTestUpdateBannerClick = onTestUpdateBannerClick,
+                         onCollectionsClick = onCollectionsClick,
+                         onWatchPartyClick = onWatchPartyClick,
++                        onLiveTvClick = onLiveTvClick,
+                     )
+                 }
+             }
+@@ -566,6 +570,7 @@ private fun MobileSettingsScreen(
+     onTestUpdateBannerClick: (() -> Unit)? = null,
+     onCollectionsClick: () -> Unit = {},
+     onWatchPartyClick: () -> Unit = {},
++    onLiveTvClick: () -> Unit = {},
+ ) {
+     val saveableStateHolder = rememberSaveableStateHolder()
+     saveableStateHolder.SaveableStateProvider(page.name) {
+@@ -678,6 +683,7 @@ private fun MobileSettingsScreen(
+                             onPageClick = { openSearchTarget(SettingsSearchTarget.Page(it)) },
+                             onSwitchProfileClick = onSwitchProfile,
+                             onWatchPartyClick = watchPartyRowClick,
++                            onLiveTvClick = onLiveTvClick.takeIf { LiveTvFiles.supported },
+                         )
+                     }
+                 }
+@@ -931,6 +937,7 @@ private fun TabletSettingsScreen(
+     onTestUpdateBannerClick: (() -> Unit)? = null,
+     onCollectionsClick: () -> Unit = {},
+     onWatchPartyClick: () -> Unit = {},
++    onLiveTvClick: () -> Unit = {},
+ ) {
+     var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.Look.name) }
+     val activeCategory = settingsCategoryForName(selectedCategory)
+@@ -1116,6 +1123,7 @@ private fun TabletSettingsScreen(
+                                     onPageClick = ::openInlinePage,
+                                     onSwitchProfileClick = onSwitchProfile,
+                                     onWatchPartyClick = watchPartyRowClick,
++                            onLiveTvClick = onLiveTvClick.takeIf { LiveTvFiles.supported },
+                                     category = activeCategory,
+                                 )
+                             }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
+index 896e331..b64f1b1 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/watchprogress/WatchProgressRepository.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.watchprogress
+ 
++import com.nuvio.app.features.livetv.isLiveTvContent
+ import com.nuvio.app.foldable.UpNextHideRepository
+ import co.touchlab.kermit.Logger
+ import com.nuvio.app.core.auth.AuthRepository
+@@ -1193,6 +1194,7 @@ object WatchProgressRepository {
+         syncRemote: Boolean = true,
+         contentEndPercent: Double? = null,
+     ) {
++        if (isLiveTvContent(session.contentType)) return // nothing to resume, also not after an external player
+         ensureLoaded()
+         upsert(
+             session = session,
+@@ -1209,6 +1211,7 @@ object WatchProgressRepository {
+         syncRemote: Boolean = true,
+         contentEndPercent: Double? = null,
+     ) {
++        if (isLiveTvContent(session.contentType)) return // nothing to resume, also not after an external player
+         ensureLoaded()
+         upsert(
+             session = session,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/NarrowPlayerControls.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/NarrowPlayerControls.kt
+index 9c510d5..0f48ce0 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/NarrowPlayerControls.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/NarrowPlayerControls.kt
+@@ -48,6 +48,7 @@ import com.nuvio.app.core.ui.Menu
+ import com.nuvio.app.core.ui.appIconPainter
+ import com.nuvio.app.core.ui.nuvio
+ import com.nuvio.app.core.ui.nuvioTypeScale
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.features.player.PlayerChapter
+ import com.nuvio.app.features.player.PlayerControlAction
+ import com.nuvio.app.features.player.PlayerControlRole
+@@ -136,6 +137,8 @@ internal fun NarrowPlayerControls(
+             action()
+         }
+     }
++    // A live channel has no times to show and nothing to skip to.
++    val live = LocalPlayerLiveChannels.current != null
+     val timeline = @Composable { timelineModifier: Modifier ->
+         PlayerTimeline(
+             durationMs = clock.durationMs,
+@@ -151,9 +154,9 @@ internal fun NarrowPlayerControls(
+         )
+     }
+     val transport = @Composable {
+-        TransportButton(Icons.Rounded.Replay10, stringResource(Res.string.compose_player_seek_back_10), interact(onSeekBack))
++        if (!live) TransportButton(Icons.Rounded.Replay10, stringResource(Res.string.compose_player_seek_back_10), interact(onSeekBack))
+         PlayPauseButton(playbackSnapshot, interact(onTogglePlayback))
+-        TransportButton(Icons.Rounded.Forward10, stringResource(Res.string.compose_player_seek_forward_10), interact(onSeekForward))
++        if (!live) TransportButton(Icons.Rounded.Forward10, stringResource(Res.string.compose_player_seek_forward_10), interact(onSeekForward))
+     }
+     // An open panel runs from the top to just above one row, so it gets the one-row layout under it, as before.
+     val tall = windowClass == PlayerWindowClass.Compact && !modalOpen && isTallWindow()
+@@ -203,7 +206,7 @@ internal fun NarrowPlayerControls(
+         ) {
+             if (tall) {
+                 timeline(Modifier.fillMaxWidth().padding(horizontal = TimelineInset))
+-                Row(Modifier.fillMaxWidth().padding(horizontal = TimelineInset), Arrangement.SpaceBetween) {
++                if (!live) Row(Modifier.fillMaxWidth().padding(horizontal = TimelineInset), Arrangement.SpaceBetween) {
+                     ElapsedLabel(clock)
+                     SmallLabel(formatPlaybackTime(clock.durationMs))
+                 }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTime.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTime.kt
+index cf6e38d..54a5781 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTime.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTime.kt
+@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
+ import com.nuvio.app.core.ui.nuvioTypeScale
+ import com.nuvio.app.features.player.PlayerChapter
+ import com.nuvio.app.features.player.PlayerTimeline
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import com.nuvio.app.features.player.ScrubTracking
+ import com.nuvio.app.features.player.formatPlaybackRuntime
+ import com.nuvio.app.features.player.formatPlaybackTime
+@@ -66,11 +67,14 @@ internal fun FoldTimeRow(
+ }
+ 
+ @Composable
+-internal fun FoldElapsedTime(clock: FoldPlayerClock, modifier: Modifier = Modifier) = FoldTimeText(formatPlaybackTime(clock.positionMs()), modifier)
++internal fun FoldElapsedTime(clock: FoldPlayerClock, modifier: Modifier = Modifier) {
++    // A live channel has no start or end to count from.
++    if (LocalPlayerLiveChannels.current == null) FoldTimeText(formatPlaybackTime(clock.positionMs()), modifier)
++}
+ 
+ /** The whole length, or what is left of it; a tap changes which. */
+ @Composable
+-internal fun FoldTotalTime(clock: FoldPlayerClock, remaining: Boolean, onClick: () -> Unit, alignment: Alignment = Alignment.Center) = Box(
++internal fun FoldTotalTime(clock: FoldPlayerClock, remaining: Boolean, onClick: () -> Unit, alignment: Alignment = Alignment.Center) = if (LocalPlayerLiveChannels.current != null) Unit else Box(
+     Modifier
+         .clip(CircleShape)
+         .clickable(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTransport.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTransport.kt
+index 1fbdf35..d4ea567 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTransport.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/player/FoldPlayerTransport.kt
+@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
+ import com.nuvio.app.core.ui.AppIconResource
+ import com.nuvio.app.core.ui.NuvioLoadingIndicator
+ import com.nuvio.app.core.ui.appIconPainter
++import com.nuvio.app.features.livetv.LocalPlayerLiveChannels
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.compose_action_pause
+ import nuvio.composeapp.generated.resources.compose_player_seek_back_10
+@@ -46,8 +47,10 @@ internal fun FoldPlayerTransport(
+     upright: Boolean = false,
+ ) {
+     val skip = (play * FoldSkipShare).coerceAtLeast(48.dp)
++    // A live channel has nothing to skip to.
++    val skips = LocalPlayerLiveChannels.current == null
+     val buttons = @Composable {
+-        FoldPlayerButton(rememberVectorPainter(Icons.Rounded.Replay10), stringResource(Res.string.compose_player_seek_back_10), glass, skip, actions.back)
++        if (skips) FoldPlayerButton(rememberVectorPainter(Icons.Rounded.Replay10), stringResource(Res.string.compose_player_seek_back_10), glass, skip, actions.back)
+         FoldPlayerButton(glass, play, actions.toggle) {
+             if (loading) {
+                 NuvioLoadingIndicator(Modifier.size(play / 2), color = Color.White)
+@@ -60,7 +63,7 @@ internal fun FoldPlayerTransport(
+                 )
+             }
+         }
+-        FoldPlayerButton(rememberVectorPainter(Icons.Rounded.Forward10), stringResource(Res.string.compose_player_seek_forward_10), glass, skip, actions.forward)
++        if (skips) FoldPlayerButton(rememberVectorPainter(Icons.Rounded.Forward10), stringResource(Res.string.compose_player_seek_forward_10), glass, skip, actions.forward)
+     }
+     if (upright) {
+         Column(modifier, Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { buttons() }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
+index 4d53e5b..8f5d318 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt
+@@ -96,6 +96,9 @@ data class PartyRoute(
+     override val title: String = "",
+ ) : SettingsDestinationRoute
+ 
++@Serializable
++data class LiveTvPlaylistsRoute(override val title: String = "") : SettingsDestinationRoute
++
+ @Serializable
+ data class DownloadsRoute(override val title: String = "") : AppRoute {
+     override val preferredTabName: String
