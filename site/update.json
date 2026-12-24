@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "builds": [
+    {
+      "app": "com.nuviofold.mobile.test8",
+      "version": "1.2.0-alpha.8.r25",
+      "code": 206,
+      "abi": "arm64-v8a",
+      "file": "NuvioFold-round-25.apk",
+      "size": 70098075,
+      "sha256": "73c2cc85c9201a6af420ff52811448d9555e9d60e801bc5ff4196ebb6caf1447",
+      "notes": "Liquid glass on the dock, mini player, Home banner and Settings. When unfolded, the dock sits on the side of your hand. New boot animation, one flow from launch to profiles to Home, and posters that open into their title page."
+    }
+  ]
+}
