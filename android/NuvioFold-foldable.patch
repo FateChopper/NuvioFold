@@ -5146,6 +5146,32 @@ index 0000000..3c0b4c1
 +        }
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/MpvIsLoadingTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/MpvIsLoadingTest.kt
+new file mode 100644
+index 0000000..2bae757
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/MpvIsLoadingTest.kt
+@@ -0,0 +1,20 @@
++package com.nuvio.app.features.player
++
++import kotlin.test.Test
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++class MpvIsLoadingTest {
++    @Test
++    fun `a file that is not open yet is loading, also while paused`() {
++        assertTrue(mpvIsLoading(fileLoaded = false, ended = false, pausedForCache = false, waiting = false))
++        assertFalse(mpvIsLoading(fileLoaded = true, ended = false, pausedForCache = false, waiting = false))
++    }
++
++    @Test
++    fun `an open file loads while it waits for data, and not once it has ended`() {
++        assertTrue(mpvIsLoading(fileLoaded = true, ended = false, pausedForCache = false, waiting = true))
++        assertTrue(mpvIsLoading(fileLoaded = true, ended = false, pausedForCache = true, waiting = false))
++        assertFalse(mpvIsLoading(fileLoaded = true, ended = true, pausedForCache = false, waiting = true))
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NextEpisodeCardTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NextEpisodeCardTest.kt
 index 197870f..bdc624a 100644
 --- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NextEpisodeCardTest.kt
@@ -34293,7 +34319,7 @@ index 238d733..b9b33b5 100644
              .setPrioritizeTimeOverSizeThresholds(true)
              .setBackBuffer(settings.backBufferDurationMs, true)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index 3d36cd2..f203579 100644
+index 3d36cd2..9d60b65 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -1,5 +1,6 @@
@@ -34619,7 +34645,22 @@ index 3d36cd2..f203579 100644
          setPausedNow(!playWhenReady)
          mpv.setPropertyString("aid", "auto")
          fileLoaded = false
-@@ -2516,7 +2605,7 @@ private class NuvioLibmpvView(
+@@ -2359,8 +2448,12 @@ private class NuvioLibmpvView(
+             .toMillis()
+         val cachePositionMs = mpv.getPropertyDouble("demuxer-cache-time").toMillis()
+         val isCacheBuffering = cacheBufferingState != null && cacheBufferingState in 0 until 100
+-        val isLoading = pausedForCache ||
+-            (!paused && !ended && (seeking || isCacheBuffering || (idle && durationMs <= 0L)))
++        val isLoading = mpvIsLoading(
++            fileLoaded = fileLoaded,
++            ended = ended,
++            pausedForCache = pausedForCache,
++            waiting = !paused && (seeking || isCacheBuffering || (idle && durationMs <= 0L)),
++        )
+         val videoWidth = mpv.getPropertyInt("video-out-params/dw")
+             ?: mpv.getPropertyInt("video-params/dw")
+             ?: 0
+@@ -2516,7 +2609,7 @@ private class NuvioLibmpvView(
              }
  
              override fun setSubtitleUri(url: String) {
@@ -34628,7 +34669,7 @@ index 3d36cd2..f203579 100644
              }
  
              override fun clearExternalSubtitle() {
-@@ -2603,10 +2692,16 @@ private class NuvioLibmpvView(
+@@ -2603,10 +2696,16 @@ private class NuvioLibmpvView(
  
              override val supportsAudioAmplification = true
  
@@ -34649,7 +34690,7 @@ index 3d36cd2..f203579 100644
              }
          }
  
-@@ -2844,6 +2939,26 @@ internal fun extractMpvUserAgentAndHeaders(
+@@ -2844,6 +2943,26 @@ internal fun extractMpvUserAgentAndHeaders(
  
  private const val LIBMPV_MAX_VOLUME_PERCENT = 400
  
@@ -34676,7 +34717,7 @@ index 3d36cd2..f203579 100644
  private fun libmpvCacheBytes(): Int =
      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 * 1024 * 1024 else 32 * 1024 * 1024
  
-@@ -3099,7 +3214,12 @@ private fun PlayerView.releaseLibassOverlay() {
+@@ -3099,7 +3218,12 @@ private fun PlayerView.releaseLibassOverlay() {
      setTag(R.id.libass_overlay_bound_player, null)
  }
  
@@ -34690,7 +34731,7 @@ index 3d36cd2..f203579 100644
  
  /** Height of a fitted video inside [viewSize], or null if either size is unknown. */
  private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Float? {
-@@ -3108,26 +3228,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
+@@ -3108,26 +3232,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
      return minOf(viewSize.height.toFloat(), viewSize.width / videoAspect)
  }
  
@@ -34717,7 +34758,7 @@ index 3d36cd2..f203579 100644
  /**
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
-@@ -3207,8 +3307,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
+@@ -3207,8 +3311,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
   */
@@ -34729,7 +34770,7 @@ index 3d36cd2..f203579 100644
      findViewById<android.widget.FrameLayout>(R.id.libass_overlay_container_gl)
          ?.findAssOverlayChild()
          ?.invalidateSubtitles()
-@@ -3230,7 +3331,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3230,7 +3335,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                  if (style.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT,
              )
          )
@@ -34738,7 +34779,7 @@ index 3d36cd2..f203579 100644
          when {
              pipVideoHeightPx == null -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp)
              // The PiP window matches the video, so a fraction of its height follows window resizes.
-@@ -3239,7 +3340,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3239,7 +3344,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                      pipVideoHeightPx,
              )
              // Full-screen size unknown: fall back to a fixed PiP scale.
@@ -34747,7 +34788,7 @@ index 3d36cd2..f203579 100644
          }
      }
  }
-@@ -3734,6 +3835,8 @@ private class SubtitleOffsetRenderer(
+@@ -3734,6 +3839,8 @@ private class SubtitleOffsetRenderer(
  private fun diagnosticElapsedSince(startedAtMs: Long): Long =
      if (startedAtMs <= 0L) -1L else (SystemClock.elapsedRealtime() - startedAtMs).coerceAtLeast(0L)
  
@@ -34756,6 +34797,14 @@ index 3d36cd2..f203579 100644
  private fun diagnosticPlaybackSource(value: String): String = runCatching {
      val uri = Uri.parse(value)
      val host = uri.host.orEmpty()
+@@ -3868,3 +3975,7 @@ private fun Format.exoBitDepth(): Int? {
+         else -> null
+     }
+ }
++
++/** Paused, mpv reports nothing to wait for even before the file is open, so an unopened file always counts as loading. */
++internal fun mpvIsLoading(fileLoaded: Boolean, ended: Boolean, pausedForCache: Boolean, waiting: Boolean): Boolean =
++    pausedForCache || (!ended && (!fileLoaded || waiting))
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerPlatformEffects.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerPlatformEffects.android.kt
 index 7fa5075..169a535 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerPlatformEffects.android.kt
