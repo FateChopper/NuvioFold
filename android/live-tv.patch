@@ -1,9 +1,9 @@
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/livetv/LiveTvRepositoryTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/livetv/LiveTvRepositoryTest.kt
 new file mode 100644
-index 0000000..18c3c18
+index 0000000..4fde726
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/livetv/LiveTvRepositoryTest.kt
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,297 @@
 +package com.nuvio.app.features.livetv
 +
 +import android.app.Application
@@ -15,6 +15,12 @@ index 0000000..18c3c18
 +import okhttp3.mockwebserver.MockWebServer
 +import okhttp3.mockwebserver.RecordedRequest
 +import okio.Buffer
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.withTimeout
++import java.util.concurrent.TimeUnit
++import okhttp3.mockwebserver.SocketPolicy
 +import org.junit.After
 +import org.junit.Before
 +import org.junit.runner.RunWith
@@ -168,6 +174,104 @@ index 0000000..18c3c18
 +        Unit
 +    }
 +
++    @Test
++    fun theFirstChannelsShowWhileTheRestArrives() = runBlocking {
++        val long = longPlaylist(channels = 3_000)
++        playlist = { MockResponse().setBody(long).throttleBody(long.length / 4L, 500, TimeUnit.MILLISECONDS) }
++        assertNull(LiveTvRepository.add(link, "Mine", ""))
++        assertTrue(state.channels.size in 200 until 3_000, "${state.channels.size}")
++        assertTrue(state.playlists.single().id in state.busy)
++        waitFor { state.busy.isEmpty() }
++        assertEquals(3_000, state.channels.size)
++        assertEquals(1, files.size)
++    }
++
++    @Test
++    fun aPlaylistThatBreaksOffKeepsItsFirstChannelsAndIsReadAgain() = runBlocking {
++        val long = longPlaylist(channels = 20_000)
++        playlist = {
++            MockResponse().setBody(long).throttleBody(long.length / 4L, 200, TimeUnit.MILLISECONDS)
++                .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
++        }
++        assertNull(LiveTvRepository.add(link, "Mine", ""))
++        waitFor { state.problems.values.singleOrNull() == LiveTvProblem.NoConnection && state.busy.isEmpty() }
++        assertTrue(state.channels.isNotEmpty())
++        assertTrue(files.isEmpty(), "$files")
++        playlist = { MockResponse().setBody(Playlist) }
++        LiveTvRepository.activate(2)
++        LiveTvRepository.activate(1)
++        LiveTvRepository.open()
++        waitFor { state.channels.map { it.name } == listOf("One", "Two") }
++    }
++
++    @Test
++    fun aPlaylistRemovedWhileItArrivesLeavesNothing() = runBlocking {
++        val long = longPlaylist(channels = 3_000)
++        playlist = { MockResponse().setBody(long).throttleBody(long.length / 4L, 200, TimeUnit.MILLISECONDS) }
++        LiveTvRepository.add(link, "Mine", "")
++        LiveTvRepository.remove(state.playlists.single().id)
++        Thread.sleep(1_500)
++        assertEquals(LiveTvLibrary(), state.library)
++        assertTrue(state.channels.isEmpty() && state.busy.isEmpty())
++        assertTrue(files.isEmpty(), "$files")
++    }
++
++    @Test
++    fun onlyTheChannelsAreStored() = runBlocking {
++        playlist = { MockResponse().setBody(Playlist + "#EXTINF:-1,Film\nhttp://tv.test/movie/someuser/somepass/3.mkv\n") }
++        LiveTvRepository.add(link, "Mine", "")
++        assertFalse("/movie/" in files.single().readText())
++        assertEquals(state.channels, LiveTvFiles.read(state.playlists.single().id).channels)
++    }
++
++    @Test
++    fun aRestartShowsTheSavedGuideWithoutReadingTheFileAgain() = runBlocking {
++        LiveTvRepository.add(link, "Mine", "")
++        waitFor { !state.guide.isEmpty }
++        val folder = File(context.cacheDir, "live_tv_guide")
++        waitFor { folder.listFiles().orEmpty().any { it.name.endsWith(".saved") } }
++        folder.listFiles().orEmpty().filterNot { it.name.endsWith(".saved") }.forEach { it.delete() }
++        val asked = requests.size
++        LiveTvRepository.clearLocalState()
++        LiveTvRepository.activate(1)
++        LiveTvRepository.open()
++        waitFor { !state.guide.isEmpty }
++        assertEquals("On & now", state.guide.nowOn(state.channels[0], System.currentTimeMillis())?.title)
++        assertEquals("After", state.guide.nextOn(state.channels[0], System.currentTimeMillis())?.title)
++        Thread.sleep(300)
++        assertEquals(asked, requests.size)
++        assertNull(LiveTvFiles.savedGuide(server.url("/xmltv.php?username=someuser&password=somepass").toString(), state.channels.take(1)))
++    }
++
++    @Test
++    fun loadingWaitsForAChannelThatIsStarting() = runBlocking {
++        val channel = LiveTvChannel(id = "livetv:1", name = "One", streamUrl = "http://tv.test/1")
++        LiveTvPlayback.launch(channel, 1)
++        val waiting = async(Dispatchers.Default) { LiveTvPlayback.awaitStarted() }
++        delay(200)
++        assertFalse(waiting.isCompleted)
++        LiveTvPlayback.started()
++        withTimeout(1_000) { waiting.await() }
++        LiveTvPlayback.launch(channel, 1)
++        LiveTvPlayback.end(channel.streamUrl)
++        withTimeout(1_000) { LiveTvPlayback.awaitStarted() }
++    }
++
++    @Test
++    fun aLearnedStreamTypeIsUsedForLinksLikeIt() {
++        fun type(url: String) = LiveTvPlayback.launch(LiveTvChannel(id = "livetv:1", name = "One", streamUrl = url), 1).streamType.also { LiveTvPlayback.end(url) }
++        assertNull(type("http://learn.test/u/p/1"))
++        LiveTvPlayback.learnType("http://learn.test/u/p/1", isHls = true)
++        assertEquals("hls", type("http://learn.test/u/p/2?x=a.b"))
++        assertNull(type("http://learn.test/u/p/2.ts"))
++        assertNull(type("http://other.test/u/p/2"))
++        LiveTvPlayback.learnType("http://learn.test/u/p/2", isHls = false)
++        assertNull(type("http://learn.test/u/p/3"))
++    }
++
++    private fun longPlaylist(channels: Int) =
++        (1..channels).joinToString("", prefix = "#EXTM3U\n") { "#EXTINF:-1 group-title=\"All\",Channel $it\nhttp://tv.test/live/$it.ts\n" }
++
 +    private fun waitFor(condition: () -> Boolean) {
 +        val deadline = System.currentTimeMillis() + 10_000
 +        while (!condition()) {
@@ -195,6 +299,116 @@ index 0000000..18c3c18
 +#EXTINF:-1 group-title="Sport",Two
 +http://tv.test/live/someuser/somepass/2.ts
 +"""
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSourceTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSourceTest.kt
+new file mode 100644
+index 0000000..0b1b614
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSourceTest.kt
+@@ -0,0 +1,45 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import android.net.Uri
++import androidx.annotation.OptIn
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.datasource.DataSpec
++import androidx.media3.datasource.DefaultHttpDataSource
++import okhttp3.mockwebserver.MockResponse
++import okhttp3.mockwebserver.MockWebServer
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++@OptIn(UnstableApi::class)
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class LiveContentTypeDataSourceTest {
++    @Test
++    fun reportsWhatTheServerSaysAndWhereItLed() {
++        val server = MockWebServer()
++        val seen = ArrayList<Pair<String?, String>>()
++        val source = LiveContentTypeDataSource.Factory(DefaultHttpDataSource.Factory()) { type, path -> seen += type to path }.createDataSource()
++        fun open() {
++            source.open(DataSpec(Uri.parse(server.url("/u/p/1").toString())))
++            source.close()
++        }
++        server.enqueue(MockResponse().setHeader("Content-Type", "application/x-mpegURL").setBody("#EXTM3U"))
++        open()
++        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/live/1.m3u8"))
++        server.enqueue(MockResponse().setBody("#EXTM3U"))
++        open()
++        server.enqueue(MockResponse().setHeader("Content-Type", "video/mp2t").setBody("x"))
++        open()
++        server.shutdown()
++        assertEquals(listOf("application/x-mpegURL" to "/u/p/1", null to "/live/1.m3u8", "video/mp2t" to "/u/p/1"), seen)
++        assertEquals(listOf(true, true, false), seen.map { (type, path) -> isHlsResponse(type, path) })
++        assertFalse(isHlsResponse(null, "/u/p/1"))
++        assertTrue(isHlsResponse(null, "/A.M3U8"))
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveLoadControlTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveLoadControlTest.kt
+new file mode 100644
+index 0000000..3c0b4c1
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/LiveLoadControlTest.kt
+@@ -0,0 +1,53 @@
++package com.nuvio.app.features.player
++
++import android.app.Application
++import androidx.annotation.OptIn
++import androidx.media3.common.C
++import androidx.media3.common.Timeline
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.LoadControl
++import androidx.media3.exoplayer.analytics.PlayerId
++import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
++import org.junit.After
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** How much must arrive before the picture starts, which on a live channel is how long the user waits. */
++@OptIn(UnstableApi::class)
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class LiveLoadControlTest {
++    private val context: Application = RuntimeEnvironment.getApplication()
++
++    @After
++    fun reset() {
++        NuvioExoPlayerPerformanceHelper.enabled = false
++    }
++
++    @Test
++    fun aChannelStartsAfterHalfASecondWhateverTheBufferSettings() {
++        val custom = PlaybackBufferSettings(enabled = true, bufferForPlaybackMs = 10_000, bufferForPlaybackAfterRebufferMs = 20_000)
++        for (native in listOf(false, true)) for (settings in listOf(PlaybackBufferSettings(), custom)) {
++            NuvioExoPlayerPerformanceHelper.enabled = native
++            assertEquals(500, neededMs(settings, live = true), "native=$native $settings")
++            assertEquals(2_000, neededMs(settings, live = true, rebuffering = true), "native=$native $settings")
++        }
++        assertEquals(10_000, neededMs(custom, live = false))
++    }
++
++    private fun neededMs(settings: PlaybackBufferSettings, live: Boolean, rebuffering: Boolean = false): Int {
++        val control = NuvioExoPlayerPerformanceHelper.buildLoadControl(context, settings, live = live)
++        control.onPrepared(PlayerId.UNSET)
++        return (0..60_000 step 100).first { bufferedMs ->
++            control.shouldStartPlayback(
++                LoadControl.Parameters(
++                    PlayerId.UNSET, Timeline.EMPTY, MediaPeriodId(Any()), 0L, bufferedMs * 1_000L, 1f, true, rebuffering, C.TIME_UNSET, C.TIME_UNSET,
++                ),
++            )
++        }
 +    }
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerLiveTvTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlayerLiveTvTest.kt
@@ -551,10 +765,10 @@ index 0000000..77a915b
 +}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.android.kt
 new file mode 100644
-index 0000000..fc8a914
+index 0000000..cd62634
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.android.kt
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,305 @@
 +package com.nuvio.app.features.livetv
 +
 +import android.content.Context
@@ -587,6 +801,7 @@ index 0000000..fc8a914
 +import java.io.File
 +import java.io.IOException
 +import java.io.InputStream
++import java.io.OutputStream
 +import java.util.Date
 +import java.util.UUID
 +import java.util.concurrent.TimeUnit
@@ -594,7 +809,8 @@ index 0000000..fc8a914
 +import kotlin.coroutines.coroutineContext
 +
 +internal actual object LiveTvFiles {
-+    private const val MaxPlaylistBytes = 64L * 1024 * 1024
++    /** Only the channels are kept, so films next to them may take up this much. */
++    private const val MaxPlaylistBytes = 1024L * 1024 * 1024
 +    private const val MaxGuideBytes = 150L * 1024 * 1024
 +
 +    /** A small compressed guide can unpack to gigabytes, so the reader stops here. */
@@ -619,9 +835,18 @@ index 0000000..fc8a914
 +        guides = File(context.cacheDir, "live_tv_guide")
 +    }
 +
-+    actual suspend fun download(id: String, url: String) = withContext(Dispatchers.IO) {
-+        fetch(url, playlistFile(id), MaxPlaylistBytes)
-+    }
++    actual suspend fun download(id: String, url: String, onChannels: (List<LiveTvChannel>) -> Unit): ParsedLiveTvPlaylist =
++        withContext(Dispatchers.IO) { fetch(url) { store(id, it, onChannels) } }
++
++    /** Reads a playlist from [input] and keeps its channels under [id]. */
++    private suspend fun store(id: String, input: InputStream, onChannels: (List<LiveTvChannel>) -> Unit): ParsedLiveTvPlaylist =
++        replace(playlistFile(id)) { partial ->
++            partial.bufferedWriter().use { writer ->
++                Bounded(input.unpacked(), MaxPlaylistBytes).bufferedReader().useLines { lines ->
++                    parseLiveTvPlaylist(lines, id, keep = { writer.write(it); writer.write("\n") }, onChannels = onChannels)
++                }
++            }.also { if (it.channels.isEmpty() && !it.isStream) throw LiveTvException(LiveTvProblem.NotAPlaylist) }
++        }
 +
 +    actual suspend fun read(id: String): ParsedLiveTvPlaylist = withContext(Dispatchers.IO) {
 +        val file = playlistFile(id)
@@ -631,19 +856,40 @@ index 0000000..fc8a914
 +
 +    actual suspend fun guide(url: String, channels: List<LiveTvChannel>, nowMs: Long, maxAgeMs: Long): LiveTvGuide =
 +        withContext(Dispatchers.IO) {
-+            val file = File(guides ?: throw LiveTvException(LiveTvProblem.FileMissing), liveTvChannelId("guide", url).substringAfter(':'))
++            val file = guideFile(url)
 +            val age = System.currentTimeMillis() - file.lastModified()
 +            if (!file.isFile || age !in 0..maxAgeMs) {
 +                try {
-+                    fetch(url, file, MaxGuideBytes)
++                    fetch(url) { input -> replace(file) { partial -> partial.outputStream().use { copy(Bounded(input, MaxGuideBytes), it) } } }
 +                } catch (error: LiveTvException) {
 +                    if (!file.isFile) throw error // an old copy may still cover the next hours
 +                }
 +            }
 +            val builder = LiveTvGuideBuilder(channels, nowMs)
 +            file.inputStream().unpacked().use { readGuide(Bounded(it, MaxUnpackedGuideBytes), builder) }
-+            builder.build()
++            builder.build().also { guide ->
++                try {
++                    replace(savedGuideFile(url)) { partial ->
++                        partial.bufferedWriter().use { writer -> guide.save(channels, nowMs) { writer.write(it); writer.write("\n") } }
++                    }
++                } catch (_: IOException) {
++                    // It is made again next time.
++                }
++            }
 +        }
++
++    actual suspend fun savedGuide(url: String, channels: List<LiveTvChannel>): SavedLiveTvGuide? = withContext(Dispatchers.IO) {
++        try {
++            savedGuideFile(url).bufferedReader().useLines { savedLiveTvGuide(it, channels) }
++        } catch (_: IOException) {
++            null
++        }
++    }
++
++    private fun guideFile(url: String): File =
++        File(guides ?: throw LiveTvException(LiveTvProblem.FileMissing), liveTvChannelId("guide", url).substringAfter(':'))
++
++    private fun savedGuideFile(url: String): File = guideFile(url).let { File(it.parentFile, it.name + ".saved") }
 +
 +    actual fun delete(id: String) {
 +        playlists?.let { File(it, id).delete() }
@@ -656,14 +902,14 @@ index 0000000..fc8a914
 +        guides?.deleteRecursively()
 +    }
 +
-+    /** Copies a picked document into the storage. Null when it cannot be read or is too large. */
-+    internal fun import(context: Context, uri: Uri): Pair<String, String>? {
++    /** Keeps the channels of a picked document. Null when it cannot be read or holds none. */
++    internal suspend fun import(context: Context, uri: Uri): Pair<String, String>? {
 +        val id = newLiveTvPlaylistId()
 +        return try {
 +            val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
 +                ?.use { if (it.moveToFirst()) it.getString(0) else null }
 +            val input = context.contentResolver.openInputStream(uri) ?: return null
-+            input.use { replace(playlistFile(id), it, MaxPlaylistBytes) }
++            input.use { store(id, it) {} }
 +            id to name.orEmpty()
 +        } catch (_: IOException) {
 +            null
@@ -677,7 +923,7 @@ index 0000000..fc8a914
 +    private fun playlistFile(id: String): File =
 +        File(playlists ?: throw LiveTvException(LiveTvProblem.FileMissing), id)
 +
-+    private fun fetch(url: String, target: File, maxBytes: Long) {
++    private suspend fun <T> fetch(url: String, read: suspend (InputStream) -> T): T {
 +        val request = try {
 +            Request.Builder().url(url).header("User-Agent", LiveTvUserAgent).build()
 +        } catch (_: IllegalArgumentException) {
@@ -685,9 +931,9 @@ index 0000000..fc8a914
 +        }
 +        // OkHttp's own messages name the host, so only the kind of failure goes on.
 +        try {
-+            client.newCall(request).execute().use { response ->
++            return client.newCall(request).execute().use { response ->
 +                if (!response.isSuccessful) throw LiveTvException(LiveTvProblem.Refused)
-+                replace(target, response.body.byteStream(), maxBytes)
++                read(response.body.byteStream())
 +            }
 +        } catch (_: IOException) {
 +            throw LiveTvException(LiveTvProblem.NoConnection)
@@ -695,15 +941,27 @@ index 0000000..fc8a914
 +    }
 +
 +    /** Writes next to [target] and swaps it in only when complete. */
-+    private fun replace(target: File, input: InputStream, maxBytes: Long) {
++    private suspend fun <T> replace(target: File, write: suspend (File) -> T): T {
 +        val folder = checkNotNull(target.parentFile).apply { mkdirs() }
 +        val partial = File.createTempFile("partial", null, folder)
 +        try {
-+            partial.outputStream().use { Bounded(input, maxBytes).copyTo(it) }
++            val written = write(partial)
 +            if (!partial.renameTo(target)) throw IOException("Could not keep the file")
++            return written
 +        } finally {
 +            partial.delete()
 +        }
++    }
++}
++
++private suspend fun copy(input: InputStream, output: OutputStream) {
++    val buffer = ByteArray(64 * 1024)
++    while (true) {
++        val read = input.read(buffer)
++        if (read < 0) return
++        output.write(buffer, 0, read)
++        coroutineContext.ensureActive()
++        LiveTvPlayback.awaitStarted()
 +    }
 +}
 +
@@ -744,7 +1002,10 @@ index 0000000..fc8a914
 +        var elements = 0
 +        while (parser.next() != XmlPullParser.END_DOCUMENT) {
 +            if (parser.eventType != XmlPullParser.START_TAG) continue
-+            if (++elements % 1_000 == 0) coroutineContext.ensureActive()
++            if (++elements % 1_000 == 0) {
++                coroutineContext.ensureActive()
++                LiveTvPlayback.awaitStarted()
++            }
 +            when (parser.name) {
 +                "channel" -> {
 +                    val id = parser.getAttributeValue(null, "id")?.trim().orEmpty()
@@ -813,6 +1074,43 @@ index 0000000..fc8a914
 +        formatted
 +    }
 +}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSource.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSource.kt
+new file mode 100644
+index 0000000..c16d22d
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/LiveContentTypeDataSource.kt
+@@ -0,0 +1,31 @@
++package com.nuvio.app.features.player
++
++import androidx.annotation.OptIn
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.datasource.DataSource
++import androidx.media3.datasource.DataSpec
++
++/**
++ * Tells [onType] what the server says each response of [upstream] is. Many channel links do not show that they are HLS.
++ * The failed try then already holds the answer, and asking the server again takes up to several seconds.
++ */
++@OptIn(UnstableApi::class)
++internal class LiveContentTypeDataSource(
++    private val upstream: DataSource,
++    private val onType: (contentType: String?, path: String) -> Unit,
++) : DataSource by upstream {
++    override fun open(dataSpec: DataSpec): Long = upstream.open(dataSpec).also {
++        val type = upstream.responseHeaders.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value?.lastOrNull()
++        onType(type, upstream.uri?.path.orEmpty())
++    }
++
++    // Has a default in Java, which delegation would call instead of the upstream's own.
++    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
++
++    class Factory(private val upstream: DataSource.Factory, private val onType: (String?, String) -> Unit) : DataSource.Factory {
++        override fun createDataSource(): DataSource = LiveContentTypeDataSource(upstream.createDataSource(), onType)
++    }
++}
++
++internal fun isHlsResponse(contentType: String?, path: String): Boolean =
++    contentType?.contains("mpegurl", ignoreCase = true) == true || path.endsWith(".m3u8", ignoreCase = true)
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_live_tv.xml b/composeApp/src/commonMain/composeResources/values/strings_live_tv.xml
 new file mode 100644
 index 0000000..1f1f96e
@@ -857,10 +1155,10 @@ index 0000000..1f1f96e
 +</resources>
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvChannels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvChannels.kt
 new file mode 100644
-index 0000000..dfd4158
+index 0000000..c163783
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvChannels.kt
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,296 @@
 +package com.nuvio.app.features.livetv
 +
 +import androidx.compose.foundation.background
@@ -913,7 +1211,9 @@ index 0000000..dfd4158
 +import com.nuvio.app.core.ui.NuvioProgressBar
 +import com.nuvio.app.core.ui.nuvio
 +import com.nuvio.app.features.watchprogress.WatchProgressClock
++import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.delay
++import kotlinx.coroutines.withContext
 +import nuvio.composeapp.generated.resources.Res
 +import nuvio.composeapp.generated.resources.live_tv_add_favourite
 +import nuvio.composeapp.generated.resources.live_tv_all
@@ -936,6 +1236,20 @@ index 0000000..dfd4158
 +        }
 +    }
 +    return now
++}
++
++/**
++ * The channels to list. Kept while other parts of [state] change, and a search through tens of thousands of names runs
++ * off the main thread, with the last result on screen until it is done.
++ */
++@Composable
++internal fun rememberShownChannels(state: LiveTvUiState, query: String = ""): List<LiveTvChannel> {
++    val favourites = state.library.favourites.takeIf { state.filter == LiveTvFilter.Favourites }
++    val filtered = remember(state.channels, state.filter, favourites) { state.shown() }
++    if (query.isBlank()) return filtered
++    var found by remember(filtered) { mutableStateOf(filtered) }
++    LaunchedEffect(filtered, query) { found = withContext(Dispatchers.Default) { filtered.named(query) } }
++    return found
 +}
 +
 +/** All, favourites and the playlist's groups. */
@@ -982,7 +1296,7 @@ index 0000000..dfd4158
 +internal fun LiveTvPlayerChannels(playingId: String?, modifier: Modifier = Modifier, contentPadding: Dp = 16.dp) {
 +    val state by LiveTvRepository.state.collectAsStateWithLifecycle()
 +    val switchTo = LocalLiveTvSwitch.current
-+    val channels = remember(state) { state.shown() }
++    val channels = rememberShownChannels(state)
 +    val listState = rememberLazyListState()
 +    val now = rememberLiveTvNow()
 +    val clock = rememberLiveTvClock()
@@ -1143,10 +1457,10 @@ index 0000000..dfd4158
 +private const val MinuteMs = 60_000L
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvGuide.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvGuide.kt
 new file mode 100644
-index 0000000..577aaf2
+index 0000000..2cb2b4a
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvGuide.kt
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,146 @@
 +package com.nuvio.app.features.livetv
 +
 +/*
@@ -1177,6 +1491,45 @@ index 0000000..577aaf2
 +    /** This guide, with [other] filling in the channels it lacks. */
 +    operator fun plus(other: LiveTvGuide): LiveTvGuide =
 +        LiveTvGuide(other.programmes + programmes, other.idsByName + idsByName)
++
++    /** Writes this guide, read for [channels] at [readAtMs], as lines for [savedLiveTvGuide]. */
++    fun save(channels: List<LiveTvChannel>, readAtMs: Long, write: (String) -> Unit) {
++        write("$SavedGuideVersion\t$readAtMs\t${guideNeedsOf(channels)}")
++        idsByName.forEach { (name, id) -> write("n\t$name\t${id.onOneLine()}") }
++        programmes.forEach { (id, list) ->
++            write("c\t${id.onOneLine()}")
++            list.forEach { write("${it.startMs}\t${it.endMs}\t${it.title.onOneLine()}") }
++        }
++    }
++}
++
++private const val SavedGuideVersion = "1"
++
++private fun String.onOneLine(): String = if (none { it == '\t' || it == '\n' || it == '\r' }) this else map { if (it.isWhitespace()) ' ' else it }.joinToString("")
++
++/** Changes when [channels] need other parts of a guide. */
++private fun guideNeedsOf(channels: List<LiveTvChannel>): Int = channels.fold(1) { hash, it -> 31 * (31 * hash + it.guideId.hashCode()) + it.name.hashCode() }
++
++/** The guide saved in [lines], or null when they are not one that was read for [channels]. */
++internal fun savedLiveTvGuide(lines: Sequence<String>, channels: List<LiveTvChannel>): SavedLiveTvGuide? {
++    val programmes = HashMap<String, MutableList<LiveTvProgramme>>()
++    val idsByName = HashMap<String, String>()
++    var readAtMs: Long? = null
++    var current: MutableList<LiveTvProgramme>? = null
++    for (line in lines) {
++        val parts = line.split('\t')
++        when {
++            readAtMs == null -> {
++                if (parts.size != 3 || parts[0] != SavedGuideVersion || parts[2] != guideNeedsOf(channels).toString()) return null
++                readAtMs = parts[1].toLongOrNull() ?: return null
++            }
++            parts[0] == "n" && parts.size == 3 -> idsByName[parts[1]] = parts[2]
++            parts[0] == "c" && parts.size == 2 -> current = programmes.getOrPut(parts[1]) { ArrayList() }
++            parts.size == 3 -> current?.add(LiveTvProgramme(parts[2], parts[0].toLongOrNull() ?: return null, parts[1].toLongOrNull() ?: return null))
++            else -> return null
++        }
++    }
++    return readAtMs?.let { SavedLiveTvGuide(LiveTvGuide(programmes, idsByName), it) }
 +}
 +
 +internal const val LiveTvGuideAheadMs = 24L * 60 * 60 * 1000
@@ -1323,10 +1676,10 @@ index 0000000..f36fbb3
 +private const val FnvPrime = 0x100000001b3uL
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.kt
 new file mode 100644
-index 0000000..4eea379
+index 0000000..3125b63
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.kt
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,50 @@
 +package com.nuvio.app.features.livetv
 +
 +import androidx.compose.runtime.Composable
@@ -1344,8 +1697,11 @@ index 0000000..4eea379
 +    /** Whether Live TV is offered on this platform. */
 +    val supported: Boolean
 +
-+    /** Replaces the copy of playlist [id] with what [url] serves. The old copy stays when this fails. */
-+    suspend fun download(id: String, url: String)
++    /**
++     * Reads the playlist that [url] serves while it arrives, and replaces the copy of playlist [id] with its channels.
++     * The old copy stays when this fails. [onChannels] gets the channels so far.
++     */
++    suspend fun download(id: String, url: String, onChannels: (List<LiveTvChannel>) -> Unit): ParsedLiveTvPlaylist
 +
 +    /** Reads the copy of playlist [id], or throws [LiveTvProblem.FileMissing]. */
 +    suspend fun read(id: String): ParsedLiveTvPlaylist
@@ -1353,8 +1709,13 @@ index 0000000..4eea379
 +    /** The guide at [url] for [channels], downloaded again when the copy is over [maxAgeMs] old. */
 +    suspend fun guide(url: String, channels: List<LiveTvChannel>, nowMs: Long, maxAgeMs: Long): LiveTvGuide
 +
++    /** What [guide] last made of [url] for the same [channels], which takes no time to read. */
++    suspend fun savedGuide(url: String, channels: List<LiveTvChannel>): SavedLiveTvGuide?
++
 +    fun delete(id: String)
 +}
++
++internal class SavedLiveTvGuide(val guide: LiveTvGuide, val readAtMs: Long)
 +
 +/** A random id, so ids of the same link in two playlists differ. */
 +internal expect fun newLiveTvPlaylistId(): String
@@ -1371,15 +1732,19 @@ index 0000000..4eea379
 +internal expect fun rememberLiveTvClock(): (epochMs: Long) -> String
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlayback.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlayback.kt
 new file mode 100644
-index 0000000..321ef65
+index 0000000..30e7b63
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlayback.kt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,88 @@
 +package com.nuvio.app.features.livetv
 +
 +import androidx.compose.runtime.compositionLocalOf
 +import androidx.compose.runtime.staticCompositionLocalOf
 +import com.nuvio.app.features.player.PlayerLaunch
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.withTimeoutOrNull
 +import kotlin.concurrent.Volatile
 +
 +/** Lets the player's engine tell a live channel by its link, which is all it is given. */
@@ -1392,20 +1757,53 @@ index 0000000..321ef65
 +    /** While a channel plays, requests stay out of the crash log's trail: their paths often hold the user's login. */
 +    val isPlaying: Boolean get() = streamUrl != null
 +
++    private val starting = MutableStateFlow(false)
++
++    /** Whether links like the key turned out to be HLS, for links that do not say so. */
++    private val learnedHls = MutableStateFlow<Map<String, Boolean>>(emptyMap())
++
++    /** The channel shows its picture, or failed to. */
++    fun started() {
++        starting.value = false
++    }
++
++    /** Playlists and guides wait here, so they leave the connection and the processor to a channel that is starting. */
++    suspend fun awaitStarted() {
++        if (starting.value && withTimeoutOrNull(MaxStartMs) { starting.first { !it } } == null) started()
++    }
++
++    /** What the link at [url] serves, found out by asking. The next channel like it starts without the failed try. */
++    fun learnType(url: String, isHls: Boolean) = learnedHls.update { it + (linkKind(url) to isHls) }
++
++    private fun streamTypeOf(channel: LiveTvChannel): String? {
++        val learned = learnedHls.value[linkKind(channel.streamUrl)]
++        return if (learned == null) channel.streamType else "hls".takeIf { learned }
++    }
++
++    /** The server and the ending of the link. */
++    private fun linkKind(url: String): String {
++        val path = url.substringBefore('#').substringBefore('?')
++        return url.substringAfter("://").substringBefore('/').substringAfterLast('@') + "|" +
++            path.substringAfterLast('/').substringAfterLast('.', "")
++    }
++
 +    /** The channel at [url] is no longer on screen. Another one may have started already. */
 +    fun end(url: String) {
-+        if (streamUrl == url) streamUrl = null
++        if (streamUrl != url) return
++        streamUrl = null
++        started()
 +    }
 +
 +    /** The launch for [channel]. Its ids are opaque, so the link and a login in it stay out of the player's bookkeeping. */
 +    fun launch(channel: LiveTvChannel, profileId: Int): PlayerLaunch {
 +        streamUrl = channel.streamUrl
++        starting.value = true
 +        return PlayerLaunch(
 +            profileId = profileId,
 +            title = channel.name,
 +            sourceUrl = channel.streamUrl,
 +            sourceHeaders = channel.headers,
-+            streamType = channel.streamType,
++            streamType = streamTypeOf(channel),
 +            logo = channel.logoUrl,
 +            streamTitle = channel.name,
 +            streamSubtitle = channel.group.takeIf(String::isNotBlank),
@@ -1418,6 +1816,9 @@ index 0000000..321ef65
 +    }
 +}
 +
++/** A channel that takes longer than this no longer holds up the rest. */
++private const val MaxStartMs = 10_000L
++
 +/** Plays another channel in the open player. */
 +internal val LocalLiveTvSwitch = staticCompositionLocalOf<(LiveTvChannel) -> Unit> { {} }
 +
@@ -1425,16 +1826,19 @@ index 0000000..321ef65
 +internal val LocalPlayerLiveChannels = compositionLocalOf<(() -> Unit)?> { null }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParser.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParser.kt
 new file mode 100644
-index 0000000..8fe5228
+index 0000000..1fc9802
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParser.kt
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,206 @@
 +package com.nuvio.app.features.livetv
 +
 +/*
 + * M3U parsing, adapted from NuvioMobile-Reshaped (GPL-3.0), features/reshaped/livetv/LiveTvRepository.kt:
 + * https://github.com/DavidVamaiotu/NuvioMobile-Reshaped
 + */
++
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.ensureActive
 +
 +internal data class ParsedLiveTvPlaylist(
 +    val channels: List<LiveTvChannel>,
@@ -1450,40 +1854,79 @@ index 0000000..8fe5228
 +/** What many providers expect from a playlist app; a playlist's own headers win over it. */
 +internal const val LiveTvUserAgent = "VLC/3.0.0 LibVLC/3.0.0"
 +
-+/** Reads a playlist line by line. [playlistId] goes into the channel ids. */
-+internal fun parseLiveTvPlaylist(lines: Sequence<String>, playlistId: String): ParsedLiveTvPlaylist {
++/** Channels read before the first of them are shown; each time that many more are, the list is shown again. */
++internal const val FirstLiveTvChannels = 200
++
++private const val LinesPerCheck = 2_000
++
++/**
++ * Reads a playlist line by line. [playlistId] goes into the channel ids. [keep] gets the lines that matter, which read
++ * the same on their own: many playlists hold far more films than channels. [onChannels] gets the channels so far.
++ */
++internal suspend fun parseLiveTvPlaylist(
++    lines: Sequence<String>,
++    playlistId: String,
++    keep: (String) -> Unit = {},
++    onChannels: (List<LiveTvChannel>) -> Unit = {},
++): ParsedLiveTvPlaylist {
 +    val channels = LinkedHashMap<String, LiveTvChannel>()
 +    val guideUrls = LinkedHashSet<String>()
-+    var info: ChannelInfo? = null
++    // Worked out only for a link that is kept.
++    var infoLine: String? = null
++    val headerLines = ArrayList<String>()
++    var showAt = FirstLiveTvChannels
++    var count = 0
 +    var group = ""
 +    var headers = emptyMap<String, String>()
 +
 +    for (rawLine in lines) {
++        if (++count % LinesPerCheck == 0) {
++            currentCoroutineContext().ensureActive()
++            LiveTvPlayback.awaitStarted()
++        }
 +        val line = rawLine.removePrefix("\uFEFF").trim()
 +        when {
 +            line.isEmpty() -> Unit
-+            line.startsWith("#EXT-X-", ignoreCase = true) -> return ParsedLiveTvPlaylist(emptyList(), isStream = true)
++            line.startsWith("#EXT-X-", ignoreCase = true) -> {
++                keep(line)
++                return ParsedLiveTvPlaylist(emptyList(), isStream = true)
++            }
 +            line.startsWith("#EXTM3U", ignoreCase = true) -> {
++                keep(line)
 +                val attributes = attributesOf(line)
 +                listOfNotNull(attributes["url-tvg"], attributes["x-tvg-url"])
 +                    .flatMap { it.split(',', ';') }
 +                    .map(String::trim)
 +                    .filterTo(guideUrls, ::isWebLink)
 +            }
-+            line.startsWith("#EXTINF", ignoreCase = true) -> info = channelInfo(line)
-+            line.startsWith("#EXTGRP:", ignoreCase = true) -> group = line.substringAfter(':').trim()
-+            line.startsWith("#EXTVLCOPT:http-user-agent=", ignoreCase = true) ->
++            line.startsWith("#EXTINF", ignoreCase = true) -> infoLine = line
++            line.startsWith("#EXTGRP:", ignoreCase = true) -> {
++                keep(line)
++                group = line.substringAfter(':').trim()
++            }
++            line.startsWith("#EXTVLCOPT:http-user-agent=", ignoreCase = true) -> {
++                headerLines += line
 +                headers = headers + ("User-Agent" to line.substringAfter('=').trim())
-+            line.startsWith("#EXTVLCOPT:http-referrer=", ignoreCase = true) ->
++            }
++            line.startsWith("#EXTVLCOPT:http-referrer=", ignoreCase = true) -> {
++                headerLines += line
 +                headers = headers + ("Referer" to line.substringAfter('=').trim())
-+            line.startsWith("#EXTHTTP:", ignoreCase = true) -> headers = headers + jsonHeaders(line.substringAfter(':'))
++            }
++            line.startsWith("#EXTHTTP:", ignoreCase = true) -> {
++                headerLines += line
++                headers = headers + jsonHeaders(line.substringAfter(':'))
++            }
 +            line.startsWith("#") -> Unit
 +            else -> {
 +                val url = line.substringBefore('|').trim()
-+                val name = info?.name?.takeIf(String::isNotBlank) ?: "Channel ${channels.size + 1}"
-+                if (isStreamLink(url) && !isVideoOnDemand(url) && !isGroupHeading(name)) {
++                if (isStreamLink(url) && !isVideoOnDemand(url)) {
++                    val info = infoLine?.let(::channelInfo)
++                    val name = info?.name?.takeIf(String::isNotBlank) ?: "Channel ${channels.size + 1}"
 +                    val id = liveTvChannelId(playlistId, url)
-+                    if (id !in channels) {
++                    if (!isGroupHeading(name) && id !in channels) {
++                        infoLine?.let(keep)
++                        headerLines.forEach(keep)
++                        keep(line)
 +                        channels[id] = LiveTvChannel(
 +                            id = id,
 +                            name = name,
@@ -1496,8 +1939,13 @@ index 0000000..8fe5228
 +                        )
 +                    }
 +                }
-+                info = null
++                infoLine = null
++                headerLines.clear()
 +                headers = emptyMap()
++                if (channels.size >= showAt) {
++                    onChannels(channels.values.toList())
++                    showAt = channels.size * 2
++                }
 +                if (channels.size >= MaxLiveTvChannels) break
 +            }
 +        }
@@ -1527,7 +1975,6 @@ index 0000000..8fe5228
 +
 +private val DefaultHeaders = mapOf("User-Agent" to LiveTvUserAgent)
 +private val StreamSchemes = setOf("http", "https", "rtsp", "rtmp", "udp", "rtp")
-+private val AttributeRegex = Regex("""([\w-]+)="([^"]*)"""")
 +private val GroupHeadingRegex = Regex("""#{2,}.+#{2,}""")
 +
 +private class ChannelInfo(val name: String, val guideId: String?, val logoUrl: String?, val group: String)
@@ -1549,8 +1996,21 @@ index 0000000..8fe5228
 +    )
 +}
 +
-+private fun attributesOf(line: String): Map<String, String> =
-+    AttributeRegex.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2].trim() }
++/** The `name="value"` pairs of [line]. By hand, because a pattern takes several times as long on a big playlist. */
++private fun attributesOf(line: String): Map<String, String> {
++    val attributes = HashMap<String, String>()
++    var from = 0
++    while (true) {
++        val equals = line.indexOf("=\"", from)
++        if (equals < 0) return attributes
++        val end = line.indexOf('"', equals + 2)
++        if (end < 0) return attributes
++        var start = equals
++        while (start > from && (line[start - 1].isLetterOrDigit() || line[start - 1] == '-' || line[start - 1] == '_')) start--
++        if (start < equals) attributes[line.substring(start, equals).lowercase()] = line.substring(equals + 2, end).trim()
++        from = end + 1
++    }
++}
 +
 +/** `Referer=…&User-Agent=…` after a `|` in the stream's line. */
 +private fun inlineHeaders(value: String): Map<String, String> = headerPairs(value.split('&'), '=')
@@ -1832,16 +2292,17 @@ index 0000000..7b1f29d
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvRepository.kt
 new file mode 100644
-index 0000000..3812546
+index 0000000..5414c28
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvRepository.kt
-@@ -0,0 +1,295 @@
+@@ -0,0 +1,366 @@
 +package com.nuvio.app.features.livetv
 +
 +import com.nuvio.app.core.storage.ProfileScopedKey
 +import com.nuvio.app.features.watchprogress.WatchProgressClock
 +import com.nuvio.app.foldable.FoldProfileStorage
 +import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.CompletableDeferred
 +import kotlinx.coroutines.CoroutineScope
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.Job
@@ -1853,6 +2314,7 @@ index 0000000..3812546
 +import kotlinx.coroutines.flow.update
 +import kotlinx.coroutines.launch
 +import kotlinx.serialization.json.Json
++import kotlin.concurrent.Volatile
 +
 +/** Which channels the list shows. */
 +internal sealed interface LiveTvFilter {
@@ -1875,9 +2337,12 @@ index 0000000..3812546
 +) {
 +    val playlists: List<LiveTvPlaylist> get() = library.playlists
 +
-+    val channels: List<LiveTvChannel> by lazy { playlists.flatMap { channelsByPlaylist[it.id].orEmpty() } }
++    private val lineup: LiveTvLineup by lazy { LiveTvLineup.of(playlists.mapNotNull { channelsByPlaylist[it.id] }) }
 +
-+    val groups: List<String> by lazy { channels.mapTo(LinkedHashSet()) { it.group }.filter(String::isNotBlank) }
++    /** The same list for as long as the playlists hold the same channels. */
++    val channels: List<LiveTvChannel> get() = lineup.channels
++
++    val groups: List<String> get() = lineup.groups
 +
 +    val favourites: Set<String> by lazy { library.favourites.toHashSet() }
 +
@@ -1891,8 +2356,28 @@ index 0000000..3812546
 +            }
 +            is LiveTvFilter.Group -> channels.filter { it.group == filter.name }
 +        }
-+        val words = query.split(' ').filter(String::isNotBlank)
-+        return if (words.isEmpty()) filtered else filtered.filter { channel -> words.all { channel.name.contains(it, ignoreCase = true) } }
++        return filtered.named(query)
++    }
++}
++
++/** Those whose name holds every word of [query]. */
++internal fun List<LiveTvChannel>.named(query: String): List<LiveTvChannel> {
++    val words = query.split(' ').filter(String::isNotBlank)
++    return if (words.isEmpty()) this else filter { channel -> words.all { channel.name.contains(it, ignoreCase = true) } }
++}
++
++/** All playlists' channels in one list. Kept while they stay the same, because the state changes far more often. */
++private class LiveTvLineup(private val parts: List<List<LiveTvChannel>>) {
++    val channels: List<LiveTvChannel> = parts.singleOrNull() ?: parts.flatten()
++    val groups: List<String> = channels.mapTo(LinkedHashSet()) { it.group }.filter(String::isNotBlank)
++
++    companion object {
++        @Volatile
++        private var last: LiveTvLineup? = null
++
++        fun of(parts: List<List<LiveTvChannel>>): LiveTvLineup =
++            last?.takeIf { it.parts.size == parts.size && it.parts.indices.all { index -> it.parts[index] === parts[index] } }
++                ?: LiveTvLineup(parts).also { last = it }
 +    }
 +}
 +
@@ -2007,24 +2492,53 @@ index 0000000..3812546
 +
 +    private suspend fun addNew(playlist: LiveTvPlaylist, download: Boolean): LiveTvProblem? {
 +        val profileId = mutableState.value.profileId
-+        val channels = try {
-+            channelsOf(playlist, download)
-+        } catch (error: CancellationException) {
-+            LiveTvFiles.delete(playlist.id)
-+            throw error
-+        } catch (error: LiveTvException) {
-+            LiveTvFiles.delete(playlist.id)
-+            return error.problem
-+        }
-+        if (mutableState.value.profileId != profileId) {
-+            LiveTvFiles.delete(playlist.id)
-+            return null
-+        }
-+        mutableState.update { it.copy(channelsByPlaylist = it.channelsByPlaylist + (playlist.id to channels)) }
++        val outcome = CompletableDeferred<LiveTvProblem?>()
 +        val added = playlist.copy(updatedAtMs = WatchProgressClock.nowEpochMs())
-+        changeLibrary { it.copy(playlists = it.playlists + added) }
-+        loadGuide()
-+        return null
++        fun show(channels: List<LiveTvChannel>, busy: Boolean) {
++            if (mutableState.value.profileId != profileId) return
++            if (!outcome.isCompleted) changeLibrary { it.copy(playlists = it.playlists + added) }
++            showChannels(profileId, added.id, channels, busy)
++            outcome.complete(null)
++        }
++        // On its own, because the rest of a long playlist arrives after the user has gone on to its first channels.
++        val job = scope.launch {
++            try {
++                show(channelsOf(playlist, download) { show(it, busy = true) }, busy = false)
++                loadGuide()
++            } catch (error: LiveTvException) {
++                mutableState.update { state ->
++                    if (state.playlists.none { it.id == added.id }) state
++                    else state.copy(problems = state.problems + (added.id to error.problem), busy = state.busy - added.id)
++                }
++                deleteUnlessListed(profileId, added.id)
++                outcome.complete(error.problem)
++            } finally {
++                deleteUnlessListed(profileId, added.id)
++            }
++        }
++        // The profile may have changed before there was anything to show.
++        job.invokeOnCompletion { outcome.complete(null) }
++        return try {
++            outcome.await()
++        } catch (error: CancellationException) {
++            if (!outcome.isCompleted) job.cancel()
++            throw error
++        }
++    }
++
++    private fun showChannels(profileId: Int?, id: String, channels: List<LiveTvChannel>, busy: Boolean) = mutableState.update { state ->
++        if (state.profileId != profileId || state.playlists.none { it.id == id }) return@update state
++        state.copy(
++            channelsByPlaylist = state.channelsByPlaylist + (id to channels),
++            problems = state.problems - id,
++            busy = if (busy) state.busy + id else state.busy - id,
++        ).also { it.groups } // worked out here rather than on the main thread
++    }
++
++    /** A playlist removed while it was arriving leaves no copy. */
++    private fun deleteUnlessListed(profileId: Int?, id: String) {
++        val library = mutableState.value.takeIf { it.profileId == profileId }?.library ?: profileId?.let(::stored)
++        if (library?.playlists.orEmpty().none { it.id == id }) LiveTvFiles.delete(id)
 +    }
 +
 +    /** Reads [playlist] into the state, or records why that failed. */
@@ -2036,7 +2550,7 @@ index 0000000..3812546
 +        update { it.copy(busy = it.busy + playlist.id) }
 +        return try {
 +            val channels = channelsOf(playlist, download)
-+            update { it.copy(channelsByPlaylist = it.channelsByPlaylist + (playlist.id to channels), problems = it.problems - playlist.id) }
++            showChannels(profileId, playlist.id, channels, busy = false)
 +            if (download && mutableState.value.profileId == profileId) {
 +                val now = WatchProgressClock.nowEpochMs()
 +                changeLibrary { library ->
@@ -2049,17 +2563,23 @@ index 0000000..3812546
 +            false
 +        } finally {
 +            update { it.copy(busy = it.busy - playlist.id) }
++            if (download) deleteUnlessListed(profileId, playlist.id)
 +        }
 +    }
 +
 +    /** The channels of [playlist], from its copy unless [download] is set or the copy is gone. */
-+    private suspend fun channelsOf(playlist: LiveTvPlaylist, download: Boolean): List<LiveTvChannel> {
-+        if (download && playlist.url != null) LiveTvFiles.download(playlist.id, playlist.url)
-+        val parsed = try {
++    private suspend fun channelsOf(
++        playlist: LiveTvPlaylist,
++        download: Boolean,
++        onChannels: (List<LiveTvChannel>) -> Unit = {},
++    ): List<LiveTvChannel> {
++        val parsed = if (download && playlist.url != null) {
++            LiveTvFiles.download(playlist.id, playlist.url, onChannels)
++        } else try {
 +            LiveTvFiles.read(playlist.id)
 +        } catch (error: LiveTvException) {
-+            if (download || playlist.url == null) throw error
-+            return channelsOf(playlist, download = true)
++            if (playlist.url == null) throw error
++            return channelsOf(playlist, download = true, onChannels)
 +        }
 +        headerGuides.update { it + (playlist.id to parsed.guideUrls) }
 +        val channels = if (parsed.isStream && playlist.url != null) listOf(liveTvStreamChannel(playlist, playlist.url)) else parsed.channels
@@ -2073,20 +2593,31 @@ index 0000000..3812546
 +        guideJob?.cancel()
 +        guideLoadedAtMs = WatchProgressClock.nowEpochMs()
 +        guideJob = scope.launch {
++            val now = guideLoadedAtMs
 +            val loading = mutableState.value
-+            var guide = LiveTvGuide()
-+            for (playlist in loading.playlists) {
-+                val channels = loading.channelsByPlaylist[playlist.id] ?: continue
-+                for (url in guideUrlsOf(playlist)) {
-+                    val part = try {
-+                        LiveTvFiles.guide(url, channels, guideLoadedAtMs, GuideMaxAgeMs)
-+                    } catch (_: LiveTvException) {
-+                        continue // channels play without a guide
-+                    }
-+                    guide += part
-+                }
++            val wanted = loading.playlists.flatMap { playlist ->
++                val channels = loading.channelsByPlaylist[playlist.id] ?: return@flatMap emptyList()
++                guideUrlsOf(playlist).map { it to channels }
 +            }
-+            mutableState.update { if (it.profileId == loading.profileId) it.copy(guide = guide) else it }
++            fun show(guides: List<LiveTvGuide>) = mutableState.update {
++                if (it.profileId == loading.profileId) it.copy(guide = guides.fold(LiveTvGuide(), LiveTvGuide::plus)) else it
++            }
++            // Going through a guide file takes seconds, so what was found in it last time comes first.
++            val saved = wanted.map { (url, channels) -> LiveTvFiles.savedGuide(url, channels) }
++            if (saved.any { it != null }) show(saved.mapNotNull { it?.guide })
++            if (wanted.isNotEmpty() && saved.all { it != null && now - it.readAtMs in 0..GuideReloadMs }) {
++                guideLoadedAtMs = saved.minOf { it?.readAtMs ?: now }
++                return@launch
++            }
++            show(
++                wanted.mapIndexedNotNull { index, (url, channels) ->
++                    try {
++                        LiveTvFiles.guide(url, channels, now, GuideMaxAgeMs)
++                    } catch (_: LiveTvException) {
++                        saved[index]?.guide // channels play without a guide
++                    }
++                },
++            )
 +        }
 +    }
 +
@@ -2133,7 +2664,7 @@ index 0000000..3812546
 +    link.substringAfter("://").substringBefore('/').substringBefore('?').substringAfterLast('@').substringBefore(':').removePrefix("www.")
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvScreen.kt
 new file mode 100644
-index 0000000..091cf56
+index 0000000..b379ea5
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/LiveTvScreen.kt
 @@ -0,0 +1,154 @@
@@ -2145,7 +2676,6 @@ index 0000000..091cf56
 +import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.lazy.items
 +import androidx.compose.foundation.lazy.rememberLazyListState
 +import androidx.compose.material.icons.Icons
 +import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -2196,7 +2726,7 @@ index 0000000..091cf56
 +) {
 +    val state by LiveTvRepository.state.collectAsStateWithLifecycle()
 +    var query by rememberSaveable { mutableStateOf("") }
-+    val shown = remember(state, query) { state.shown(query) }
++    val shown = rememberShownChannels(state, query)
 +    val listState = rememberLazyListState()
 +    val now = rememberLiveTvNow()
 +    val clock = rememberLiveTvClock()
@@ -2207,7 +2737,7 @@ index 0000000..091cf56
 +    BoxWithConstraints(modifier) {
 +        val twoColumns = maxWidth >= 600.dp
 +        val grid = rememberFoldGridState(maxWidth, fallbackColumns = 2)
-+        val rows = remember(shown, twoColumns) { shown.chunked(if (twoColumns) 2 else 1) }
++        val perRow = if (twoColumns) 2 else 1
 +        NuvioScreen(modifier = Modifier.fillMaxSize(), listState = listState) {
 +            stickyHeader(key = "header") {
 +                NuvioScreenHeader(title = stringResource(Res.string.live_tv_title)) {
@@ -2239,10 +2769,11 @@ index 0000000..091cf56
 +                            LiveTvFilters(state, PaddingValues(0.dp), Modifier.padding(top = 12.dp))
 +                        }
 +                    }
-+                    if (rows.isEmpty()) item(key = "empty") { LiveTvEmptyText(state) }
-+                    items(rows, key = { it.first().id }) { row ->
++                    if (shown.isEmpty()) item(key = "empty") { LiveTvEmptyText(state) }
++                    items((shown.size + perRow - 1) / perRow, key = { shown[it * perRow].id }) { row ->
 +                        val cells = @Composable {
-+                            row.forEach { channel ->
++                            for (index in row * perRow until minOf((row + 1) * perRow, shown.size)) {
++                                val channel = shown[index]
 +                                LiveTvChannelRow(channel, state, now, clock, onClick = { onChannelClick(channel) })
 +                            }
 +                        }
@@ -2357,12 +2888,13 @@ index 0000000..a617bc3
 +}
 diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParserTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParserTest.kt
 new file mode 100644
-index 0000000..ce140f8
+index 0000000..a81ebe2
 --- /dev/null
 +++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/LiveTvPlaylistParserTest.kt
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,148 @@
 +package com.nuvio.app.features.livetv
 +
++import kotlinx.coroutines.test.runTest
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertFalse
@@ -2370,7 +2902,43 @@ index 0000000..ce140f8
 +import kotlin.test.assertTrue
 +
 +class LiveTvPlaylistParserTest {
-+    private fun parse(text: String) = parseLiveTvPlaylist(text.trimIndent().lineSequence(), "list")
++    private fun parse(text: String, keep: (String) -> Unit = {}, onChannels: (List<LiveTvChannel>) -> Unit = {}): ParsedLiveTvPlaylist {
++        lateinit var parsed: ParsedLiveTvPlaylist
++        runTest { parsed = parseLiveTvPlaylist(text.trimIndent().lineSequence(), "list", keep, onChannels) }
++        return parsed
++    }
++
++    @Test
++    fun theKeptLinesReadTheSameWithoutTheFilms() {
++        val text = """
++            #EXTM3U url-tvg="http://guide.test/a.xml"
++            #EXTGRP:News
++            #EXTVLCOPT:http-user-agent=Mine
++            #EXTINF:-1 tvg-id="one" tvg-logo="http://logo.test/1.png",One, the first
++            http://tv.test/1.ts|Referer=http://site.test
++            #EXTINF:-1 group-title="Films",A film
++            #EXTVLCOPT:http-referrer=http://film.test
++            http://tv.test/movie/2.mkv
++            #EXTGRP:Sport
++            http://tv.test/movie/3.mkv
++            #EXTINF:-1 , ##### SPORT #####
++            http://tv.test/heading
++            http://tv.test/4.ts
++        """
++        val kept = ArrayList<String>()
++        val parsed = parse(text, keep = { kept += it })
++        assertEquals(listOf("One, the first", "Channel 2"), parsed.channels.map { it.name })
++        assertEquals(listOf("News", "Sport"), parsed.channels.map { it.group })
++        assertEquals(parsed, parse(kept.joinToString("\n")))
++        assertTrue(kept.none { "movie" in it || "film" in it || "Films" in it || "####" in it }, "$kept")
++    }
++
++    @Test
++    fun theFirstChannelsComeBeforeTheRest() {
++        val shown = ArrayList<Int>()
++        parse((1..1_000).joinToString("\n") { "http://tv.test/$it.ts" }, onChannels = { shown += it.size })
++        assertEquals(listOf(200, 400, 800), shown)
++    }
 +
 +    @Test
 +    fun readsNamesLogosGroupsAndGuideIds() {
@@ -2474,10 +3042,10 @@ index 0000000..ce140f8
 +}
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.ios.kt
 new file mode 100644
-index 0000000..50d1449
+index 0000000..a9aeb9d
 --- /dev/null
 +++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/livetv/LiveTvPlatform.ios.kt
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,28 @@
 +package com.nuvio.app.features.livetv
 +
 +import androidx.compose.runtime.Composable
@@ -2487,11 +3055,14 @@ index 0000000..50d1449
 +internal actual object LiveTvFiles {
 +    actual val supported: Boolean = false
 +
-+    actual suspend fun download(id: String, url: String): Unit = throw LiveTvException(LiveTvProblem.FileMissing)
++    actual suspend fun download(id: String, url: String, onChannels: (List<LiveTvChannel>) -> Unit): ParsedLiveTvPlaylist =
++        throw LiveTvException(LiveTvProblem.FileMissing)
 +
 +    actual suspend fun read(id: String): ParsedLiveTvPlaylist = throw LiveTvException(LiveTvProblem.FileMissing)
 +
 +    actual suspend fun guide(url: String, channels: List<LiveTvChannel>, nowMs: Long, maxAgeMs: Long): LiveTvGuide = LiveTvGuide()
++
++    actual suspend fun savedGuide(url: String, channels: List<LiveTvChannel>): SavedLiveTvGuide? = null
 +
 +    actual fun delete(id: String) = Unit
 +}

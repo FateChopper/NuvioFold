@@ -88,8 +88,100 @@ index b58fc7f..97c703c 100644
 +        LiveTvFiles.wipe(context)
      }
  }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NuvioExoPlayerPerformanceHelper.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NuvioExoPlayerPerformanceHelper.kt
+index 238d733..b9b33b5 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NuvioExoPlayerPerformanceHelper.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NuvioExoPlayerPerformanceHelper.kt
+@@ -17,6 +17,12 @@ internal object NuvioExoPlayerPerformanceHelper {
+     private const val MIN_BUFFER_MS = 15_000
+     private const val MAX_BUFFER_MS = 45_000
+     private const val BUFFER_FOR_PLAYBACK_MS = 3_000
++
++    /** A live server sends little faster than it plays, so each second of start buffer is a second of waiting. */
++    private const val LIVE_BUFFER_FOR_PLAYBACK_MS = 500
++
++    /** Kept after a stall, so a channel that arrives unevenly does not stall again at once. */
++    private const val LIVE_BUFFER_AFTER_REBUFFER_MS = 2_000
+     private const val LOCAL_FILE_MIN_BUFFER_MS = 5_000
+     private const val LOCAL_FILE_MAX_BUFFER_MS = 15_000
+     private const val LOCAL_FILE_TARGET_BUFFER_MB = 48
+@@ -86,12 +92,13 @@ internal object NuvioExoPlayerPerformanceHelper {
+         context: Context,
+         bufferSettings: PlaybackBufferSettings = PlaybackBufferSettings(),
+         localFileSource: Boolean = false,
++        live: Boolean = false,
+     ): DefaultLoadControl {
+         if (localFileSource && !bufferSettings.enabled) {
+             return localFileLoadControl()
+         }
+         if (bufferSettings.enabled) {
+-            return buildCustomLoadControl(context, bufferSettings)
++            return buildCustomLoadControl(context, bufferSettings, live)
+         }
+         if (!enabled) {
+             return DefaultLoadControl.Builder()
+@@ -99,8 +106,8 @@ internal object NuvioExoPlayerPerformanceHelper {
+                 .setBufferDurationsMs(
+                     DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                     50_000,
+-                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+-                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
++                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS.startFor(live),
++                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS.restartFor(live),
+                 )
+                 .build()
+         }
+@@ -110,12 +117,16 @@ internal object NuvioExoPlayerPerformanceHelper {
+             targetBufferMb = targetBufferMb,
+             minBufferMs = MIN_BUFFER_MS,
+             maxBufferMs = MAX_BUFFER_MS,
+-            bufferForPlaybackMs = BUFFER_FOR_PLAYBACK_MS,
+-            bufferForPlaybackAfterRebufferMs = BUFFER_FOR_PLAYBACK_MS,
++            bufferForPlaybackMs = BUFFER_FOR_PLAYBACK_MS.startFor(live),
++            bufferForPlaybackAfterRebufferMs = BUFFER_FOR_PLAYBACK_MS.restartFor(live),
+             backBufferMs = PlaybackBufferSettings.DEFAULT_BACK_BUFFER_MS,
+         )
+     }
+ 
++    private fun Int.startFor(live: Boolean): Int = if (live) coerceAtMost(LIVE_BUFFER_FOR_PLAYBACK_MS) else this
++
++    private fun Int.restartFor(live: Boolean): Int = if (live) coerceAtMost(LIVE_BUFFER_AFTER_REBUFFER_MS) else this
++
+     /**
+      * Downloaded files are read from disk, so a long buffer only wastes memory: keep the
+      * buffer small and let the byte cap win over the time thresholds.
+@@ -151,6 +162,7 @@ internal object NuvioExoPlayerPerformanceHelper {
+     private fun buildCustomLoadControl(
+         context: Context,
+         bufferSettings: PlaybackBufferSettings,
++        live: Boolean,
+     ): DefaultLoadControl {
+         val maxTargetMb = if (enabled) {
+             getWarningNativeMemoryLimitMb(context)
+@@ -163,8 +175,8 @@ internal object NuvioExoPlayerPerformanceHelper {
+                 targetBufferMb = settings.targetBufferSizeMb,
+                 minBufferMs = settings.minBufferMs,
+                 maxBufferMs = settings.maxBufferMs,
+-                bufferForPlaybackMs = settings.bufferForPlaybackMs,
+-                bufferForPlaybackAfterRebufferMs = settings.bufferForPlaybackAfterRebufferMs,
++                bufferForPlaybackMs = settings.bufferForPlaybackMs.startFor(live),
++                bufferForPlaybackAfterRebufferMs = settings.bufferForPlaybackAfterRebufferMs.restartFor(live),
+                 backBufferMs = effectiveBackBufferMs(settings.backBufferDurationMs, settings.minBufferMs),
+             )
+         }
+@@ -177,8 +189,8 @@ internal object NuvioExoPlayerPerformanceHelper {
+             .setBufferDurationsMs(
+                 settings.minBufferMs,
+                 settings.maxBufferMs,
+-                settings.bufferForPlaybackMs,
+-                settings.bufferForPlaybackAfterRebufferMs,
++                settings.bufferForPlaybackMs.startFor(live),
++                settings.bufferForPlaybackAfterRebufferMs.restartFor(live),
+             )
+             .setPrioritizeTimeOverSizeThresholds(true)
+             .setBackBuffer(settings.backBufferDurationMs, true)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index 87fd73d..d4bfc86 100644
+index 87fd73d..f203579 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
@@ -100,11 +192,12 @@ index 87fd73d..d4bfc86 100644
  import com.nuvio.app.features.streams.redactedForLogs
  import com.nuvio.app.features.usenet.UsenetPlayback
  import com.nuvio.app.foldable.subtitleWindowScale
-@@ -365,11 +366,17 @@ private fun ExoPlayerSurface(
+@@ -365,11 +366,18 @@ private fun ExoPlayerSurface(
          resolvedMediaItem.isLocalFileSource()
      }
  
 +    val live = remember(sourceUrl) { LiveTvPlayback.isLive(sourceUrl) }
++    val servedAsHls = remember(sourceUrl) { AtomicBoolean(false) }
      val extractorsFactory = remember(sourceUrl) {
          DefaultExtractorsFactory()
 -            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
@@ -119,7 +212,7 @@ index 87fd73d..d4bfc86 100644
                  AutoSyncPreferencesRepository.ensureLoaded()
                  if (AutoSyncPreferencesRepository.preferredSubtitleAutoSyncOnStart.value) {
                      AudioSyncFallback.initialize(context)
-@@ -418,7 +425,7 @@ private fun ExoPlayerSurface(
+@@ -418,7 +426,7 @@ private fun ExoPlayerSurface(
          }
          val media = if (
              !useVodCacheForSource(
@@ -128,7 +221,28 @@ index 87fd73d..d4bfc86 100644
                  youtubeChunked = useYoutubeChunkedPlayback,
                  adaptive = adaptive,
                  loopback = loopbackSource,
-@@ -793,6 +800,7 @@ private fun ExoPlayerSurface(
+@@ -437,7 +445,11 @@ private fun ExoPlayerSurface(
+             )
+         }
+         SubtitleRoutingDataSourceFactory(
+-            media = media,
++            media = if (live) {
++                LiveContentTypeDataSource.Factory(media) { type, path -> if (isHlsResponse(type, path)) servedAsHls.set(true) }
++            } else {
++                media
++            },
+             subtitles = subtitleDataSourceFactory(context, externalSubtitles),
+         )
+     }
+@@ -570,6 +582,7 @@ private fun ExoPlayerSurface(
+                 targetBufferSizeMb = playerSettings.targetBufferSizeMb,
+             ),
+             localFileSource = isLocalFileSource,
++            live = live,
+         )
+ 
+         // Audio focus is handled by PlayerAudioFocus, so a denied request (e.g. during a call)
+@@ -793,6 +806,7 @@ private fun ExoPlayerSurface(
              latestOnError.value(runBlocking { error.toDisplayMessage() })
          }
  
@@ -136,7 +250,7 @@ index 87fd73d..d4bfc86 100644
          val listener = object : Player.Listener {
              override fun onPlayerError(error: PlaybackException) {
                  syncPlayerViewKeepScreenOn()
-@@ -809,6 +817,13 @@ private fun ExoPlayerSurface(
+@@ -809,6 +823,13 @@ private fun ExoPlayerSurface(
                      error,
                  )
  
@@ -150,7 +264,26 @@ index 87fd73d..d4bfc86 100644
                  val positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
                  val durationMs = exoPlayer.duration.coerceAtLeast(0L)
                  if (
-@@ -865,6 +880,15 @@ private fun ExoPlayerSurface(
+@@ -836,11 +857,18 @@ private fun ExoPlayerSurface(
+ 
+                 if (isSourceError && !stallSession.probeAttempted) {
+                     stallSession.markMimeProbe()
++                    if (live && servedAsHls.get() && resolvedMediaItem.localConfiguration?.mimeType != MimeTypes.APPLICATION_M3U8) {
++                        LiveTvPlayback.learnType(sourceUrl, isHls = true)
++                        resolvedMediaItem = resolvedMediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build()
++                        latestOnError.value(null)
++                        return
++                    }
+                     coroutineScope.launch {
+                         val probedMime = withContext(Dispatchers.IO) {
+                             probeMimeType(sourceUrl, sanitizedSourceHeaders)
+                         }
+                         if (probedMime != null) {
++                            if (live) LiveTvPlayback.learnType(sourceUrl, isHls = probedMime == MimeTypes.APPLICATION_M3U8)
+                             Log.d(TAG, "Playback failed with source error. Probed MIME type: $probedMime. Retrying...")
+                             resolvedMediaItem = resolvedMediaItem.buildUpon()
+                                 .setMimeType(probedMime)
+@@ -865,6 +893,15 @@ private fun ExoPlayerSurface(
                      else -> "UNKNOWN($playbackState)"
                  }
                  Log.d(TAG, "onPlaybackStateChanged: $stateName")
@@ -166,7 +299,7 @@ index 87fd73d..d4bfc86 100644
                  if (playbackState == Player.STATE_READY) UsenetPlayback.markStartup(sourceUrl, "player_ready")
                  Log.i(
                      PLAYER_DIAGNOSTIC_TAG,
-@@ -1129,10 +1153,12 @@ private fun ExoPlayerSurface(
+@@ -1129,10 +1166,12 @@ private fun ExoPlayerSurface(
                  }
  
                  override fun seekTo(positionMs: Long) {
@@ -180,7 +313,16 @@ index 87fd73d..d4bfc86 100644
                      exoPlayer.seekTo((exoPlayer.currentPosition + offsetMs).coerceAtLeast(0L))
                  }
  
-@@ -3794,6 +3820,8 @@ private class SubtitleOffsetRenderer(
+@@ -2261,6 +2300,8 @@ private class NuvioLibmpvView(
+         applyRequestHeadersNow(currentRequestHeaders)
+         // Global like the headers, so it is set again (or cleared) before every file.
+         mpv.setPropertyString("demuxer-lavf-o", currentClearKeys?.let(::clearKeyLavfOptions).orEmpty())
++        // FFmpeg studies a transport stream for 5 seconds of its content, which a live server takes 5 seconds to send.
++        mpv.setPropertyString("demuxer-lavf-analyzeduration", if (LiveTvPlayback.isLive(sourceUrl)) "1" else "0")
+         setPausedNow(!playWhenReady)
+         mpv.setPropertyString("aid", "auto")
+         fileLoaded = false
+@@ -3794,6 +3835,8 @@ private class SubtitleOffsetRenderer(
  private fun diagnosticElapsedSince(startedAtMs: Long): Long =
      if (startedAtMs <= 0L) -1L else (SystemClock.elapsedRealtime() - startedAtMs).coerceAtLeast(0L)
  
@@ -810,10 +952,18 @@ index 9666c29..98f6059 100644
      val sourceUrl = activeSourceUrl
      if (playerControllerSourceUrl != sourceUrl || chaptersLoadedForSourceUrl == sourceUrl) return
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
-index 8e44cde..4cffeaa 100644
+index 8e44cde..3bab735 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt
-@@ -92,6 +92,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+@@ -5,6 +5,7 @@ import com.nuvio.app.core.network.NetworkCondition
+ import com.nuvio.app.core.network.NetworkStatusRepository
+ import com.nuvio.app.core.ui.LocalFold
+ import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.features.livetv.LiveTvPlayback
+ import com.nuvio.app.features.party.PartyRepository
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
+@@ -92,6 +93,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
      }
  
      LaunchedEffect(parentMetaType, parentMetaId) {
@@ -821,7 +971,7 @@ index 8e44cde..4cffeaa 100644
          playerMeta = MetaDetailsRepository.peek(parentMetaType, parentMetaId)
          playerMetaVideos = playerMeta?.videos.orEmpty()
          if (playerMetaVideos.isEmpty()) {
-@@ -158,6 +159,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+@@ -158,6 +160,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
          showSourcesPanel = false
          showEpisodesPanel = false
          showChaptersPanel = false
@@ -829,7 +979,18 @@ index 8e44cde..4cffeaa 100644
          chapters = emptyList()
          chaptersLoadedForSourceUrl = null
          clearChapterSkipState()
-@@ -676,6 +678,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
+@@ -246,6 +249,10 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+         }
+     }
+ 
++    LaunchedEffect(initialLoadCompleted, errorMessage) {
++        if (isLiveTv && (initialLoadCompleted || errorMessage != null)) LiveTvPlayback.started()
++    }
++
+     LaunchedEffect(playbackSession.videoId) {
+         subtitleDelayMs = PlayerTrackPreferenceStorage.loadSubtitleDelayMs(playbackSession.videoId) ?: 0
+         subtitleAutoSyncState = SubtitleAutoSyncUiState()
+@@ -676,6 +683,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
          showNextEpisodeCard = false
          nextEpisodeCardDismissed = false
          cancelNextEpisodeAutoPlay()
@@ -837,7 +998,7 @@ index 8e44cde..4cffeaa 100644
  
          val season = activeSeasonNumber
          val episode = activeEpisodeNumber
-@@ -1027,6 +1030,7 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
+@@ -1027,6 +1035,7 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
   * Each failed URL is refreshed at most once.
   */
  internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String?): Boolean {
