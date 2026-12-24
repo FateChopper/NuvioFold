@@ -21,6 +21,8 @@ bash build-nuvio.sh
 
 The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project. Never commit a keystore, account credentials or local settings.
 
+`collections.patch` is applied last. It adds the built-in collections (trending, the season, genres, moods, decades, studios, franchises) as a layer over a person's own: they are not saved, synced or exported until someone changes one. Their covers are drawn in code, with no logos or stills. The list is in `BuiltInCollectionCatalog.kt`. `BuiltInCollectionSource.kt` keeps them current: it asks TMDB or the installed addons what is trending when the app opens and every six hours, and changes seasons by date.
+
 The script writes an aligned unsigned ARM64 package, the source archive and a patch to `output/`. The two files under `test/` use a disposable emulator-only key. A manifest fixture at the preceding version code lets Android verify replacement with the x86_64 client. Keep these test files off release pages.
 
 For local development, use your own signing identity and an isolated emulator. Only the retained release key can sign official Nuvio Fold updates. See the [release procedure](../DEVELOPMENT.md#sign-and-publish) for offline signing and verification.
