@@ -59,37 +59,10 @@ button,input{font:inherit;color:inherit}
 .phone[data-view=title] .pane:last-child{border-left-width:.25cqw;border-radius:0 5cqw 5cqw 0;transform-origin:0 50%;transform:perspective(1300px) rotateY(calc(var(--f)*-.5deg))}
 .layer{position:absolute;inset:0;transition:opacity .28s}
 .phone:not([data-bent]) .bent,.phone[data-bent] .flat{opacity:0}
-.film{position:absolute;left:0;width:100%;height:100%;display:block}
-.flat .film{height:200%}
-.lower .flat .film{top:-100%}
-.flat .keys{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:12cqw;align-items:center}
-.upper .flat .keys{bottom:-3.5cqw}.lower .flat .keys{top:-3.5cqw}
-.keys svg{width:7cqw;height:7cqw}
-.hud{position:absolute;inset:auto 3cqw 3cqw}
-.name{font-weight:700;font-size:3.1cqw}
-.sub{opacity:.75;font-size:2.3cqw}
-.bar{height:.8cqw;border-radius:9px;background:linear-gradient(90deg,#fff 35%,#ffffff55 35%)}
-.hud .bar{margin-top:2cqw}
-.pad{padding:2.5cqw;display:grid;gap:1.6cqw;grid-template-rows:auto 1.7fr auto 1fr}
-.pad>div{display:grid;gap:1.6cqw}
-.key{background:#22222b;border-radius:2cqw;display:grid;place-items:center;padding:1cqw 2cqw;font-size:2.3cqw}
-.key svg{width:5cqw;height:5cqw}
-.key.on{background:#d4d4da;color:#111}
-.transport{grid-template-columns:1fr 1.4fr 1fr}
-.time{grid-template-columns:auto 1fr auto;padding:2cqw 2.5cqw}
-.time{align-items:center;background:#22222b;border-radius:2cqw;font-size:2.3cqw}
-.tools{grid-template-columns:repeat(5,1fr)}
-.about{position:absolute;inset:auto 4cqw 5cqw;display:grid;gap:2cqw}
-.about b{font-size:7cqw;line-height:1.08;letter-spacing:-.02em}
-.play{background:#fff;color:#111;font-weight:700;text-align:center;border-radius:99px;padding:2cqw}
-.poster{position:absolute;inset:0;width:100%;height:72%}
-.shade{position:absolute;inset:0;background:linear-gradient(#0c0c1200 25%,#0c0c12 66%)}
-.side{padding:5cqw 3.5cqw;display:grid;gap:2.6cqw;align-content:start}
-.cast{display:flex;gap:2.2cqw;font-size:2.1cqw;text-align:center}
-.cast i{display:grid;place-items:center;width:9.5cqw;height:9.5cqw;border-radius:50%;font-style:normal;font-weight:600;font-size:2.7cqw;margin-bottom:1cqw}
-.episode{position:relative;height:25cqw;border-radius:2.5cqw;overflow:hidden}
-.episode .film{height:100%}
-.episode span{position:absolute;inset:auto 0 0;padding:6cqw 2cqw 1.6cqw;background:linear-gradient(transparent,#000b);font-weight:650}
+.shot{background:0 0/100% 200%}
+.lower .shot{background-position:0 100%}
+.phone[data-view=title] .shot{background-size:200% 100%}
+.phone[data-view=title] .lower .shot{background-position:100% 0}
 
 .control{display:grid;gap:14px;max-width:460px!important}
 .views{display:grid;grid-template-columns:1fr 1fr;background:#2f2fa6;border-radius:14px;padding:4px}
@@ -161,8 +134,6 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1b1550"/><stop offset=".55" stop-color="#6a2f9e"/><stop offset="1" stop-color="#ff8f7a"/></linearGradient>
-<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#9a4a94"/><stop offset="1" stop-color="#140f3c"/></linearGradient>
 <linearGradient id="mark-l" x2="1" y2="1"><stop stop-color="#46e0f5"/><stop offset=".6" stop-color="#5a6af2"/><stop offset="1" stop-color="#7a5af5"/></linearGradient>
 <linearGradient id="mark-r" x2="1" y2="1"><stop stop-color="#2a7fd6"/><stop offset=".5" stop-color="#4646cf"/><stop offset="1" stop-color="#8331d2"/></linearGradient>
 <clipPath id="cut-l"><path d="M0 0H257V512H0z"/></clipPath><clipPath id="cut-r"><path d="M267 0H512V512H267z"/></clipPath>
@@ -171,19 +142,6 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <g transform="translate(-30 29)"><path id="tri" fill="url(#mark-l)" clip-path="url(#cut-l)" d="M150 96C150 70 176 56 198 69L404 188C434 205 434 248 404 265L198 384C176 397 150 383 150 357Z"/>
 <path fill="url(#mark-r)" clip-path="url(#cut-r)" d="M150 96C150 70 176 56 198 69L404 188C434 205 434 248 404 265L198 384C176 397 150 383 150 357Z"/>
 <path fill="#0b0b14" d="M214 190C214 178 226 171 236 177L318 224C328 230 328 243 318 249L236 296C226 302 214 295 214 283Z"/></g></symbol>
-<symbol id="film" viewBox="0 0 800 740" preserveAspectRatio="xMidYMid slice">
-<path fill="url(#sky)" d="M0 0H800V400H0z"/><circle cx="560" cy="300" r="78" fill="#ffd9a0"/>
-<path fill="#ffd3c4" opacity=".28" d="M60 170 190 160 330 172 200 182zM430 120 560 108 720 124 580 134zM300 236 420 228 520 238 400 246z"/>
-<path fill="#54297f" d="M0 330 90 280 170 318 260 250 350 330 450 300 540 350 640 300 720 335 800 290V410H0z"/>
-<path fill="url(#sea)" d="M0 396H800V740H0z"/>
-<path stroke="#ffd9a0" stroke-width="5" stroke-linecap="round" opacity=".7" d="M500 424h120M524 446h84M486 470h150M530 498h66M470 530h170M540 566h60"/>
-<path stroke="#fff" stroke-width="3" opacity=".16" d="M60 440h110M240 470h70M120 520h160M330 560h90M40 600h120M660 610h90M240 650h140"/>
-<path fill="#1a1147" d="M0 372 60 350 130 384 210 396 290 420H0zM60 352V290l8-14 8 14v66z"/><path fill="#ffe9b8" d="M62 290h12v12H62z"/>
-<path fill="#120b36" d="M0 740V640L120 670 240 700 330 740zM800 740V600L700 660 610 690 540 740z"/>
-</symbol>
-<symbol id="back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 8a8 8 0 1 1-2 5M6 3v5h5"/></symbol>
-<symbol id="fwd" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 8a8 8 0 1 0 2 5M18 3v5h-5"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h5v18H5zM14 3h5v18h-5z"/></symbol>
 </svg>
 
 <main>
@@ -195,13 +153,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <p>Prop your phone half open and the film stays above the hinge while the controls move below it.</p>
 <!-- CURRENT BUILD. The page always offers the project's own newest build. To swap it, change
      this link, the line below it, "Before you install" and the checksum. -->
-<a class="get" id="get" href="site/NuvioFold-round-25.apk" download>Download APK</a>
-<p class="facts">Alpha 8 test build from round 25, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
+<a class="get" id="get" href="site/NuvioFold-round-27.apk" download>Download APK</a>
+<p class="facts">Alpha 8 test build from round 27, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
 </div>
 </section>
 
 <section class="leaf indigo demo" aria-label="Try the fold">
-<div class="phone" id="phone" data-view="player" data-bent role="img" aria-label="Drawing of a foldable phone running Nuvio Fold">
+<div class="phone" id="phone" data-view="player" data-bent role="img" aria-label="A foldable phone running Nuvio Fold">
 <div class="pane upper" id="paneA"></div>
 <div class="pane lower" id="paneB"></div>
 </div>
@@ -245,14 +203,16 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <section class="leaf indigo">
 <h2>New in this build</h2>
 <ul>
-<li>A glass dock on the right when the phone is open, or on the left if you choose left hand</li>
-<li>Liquid glass on the dock, mini player, Home banner and Settings</li>
-<li>One flow from the logo to your profile to Home</li>
-<li>Posters that open into their title page and close back into place</li>
+<li>A new look on every screen, lit by the artwork you are viewing</li>
+<li>Unfold and the page opens from the crease; close the phone and it turns shut</li>
+<li>Swipe back and each transition plays in reverse under your finger</li>
+<li>The picture you tap grows into the player</li>
+<li>Live TV from your own M3U playlists</li>
+<li>Automatic updates from this website</li>
 </ul>
-<div class="boot"><video id="boot" src="site/boot.mp4" poster="site/boot-poster.webp" muted playsinline preload="metadata" aria-label="The Nuvio Fold logo turns to glass, folds shut and opens again"></video><div><p>The new opening animation</p><button id="replay">Play it</button></div></div>
+<div class="boot"><video id="boot" src="site/boot.mp4" poster="site/boot-poster.webp" muted playsinline preload="metadata" aria-label="The Nuvio Fold logo turns to glass, folds shut and opens again"></video><div><p>The opening animation</p><button id="replay">Play it</button></div></div>
 </section>
-<figure class="leaf shots"><img src="site/settings-glass.webp" width="1200" height="1286" loading="lazy" alt="Settings on an unfolded phone, with glass panels and the dock on the right edge"><figcaption>Settings on the open screen, drawn by the app’s own tests. The thin line marks the hinge, and the version number is a test label.</figcaption></figure>
+<figure class="leaf shots"><img src="site/home.webp" width="1260" height="1350" loading="lazy" alt="Home on an unfolded phone: a film’s artwork fills the page, with posters below and the glass dock on the right edge"><figcaption>Home on the open screen, with made-up titles. The thin line marks the hinge.</figcaption></figure>
 </div>
 
 <div class="leaves" id="install">
@@ -267,11 +227,11 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <section class="leaf ink">
 <h2>Before you install</h2>
 <ul class="know">
-<li><b>It is a test build</b>The code passed its automated tests, but this build hasn’t been tried on a real phone yet. Expect rough edges.</li>
+<li><b>It is a test build</b>The parts that changed were tested and reviewed, but nobody has tried this build on a real phone yet. Expect rough edges.</li>
 <li><b>It installs beside Nuvio Fold</b>Look for “Fold Alpha 8 Test”. It starts empty, and your main app and its data stay as they are. If you have an earlier test build, this one updates it.</li>
-<li><b>It can’t update itself</b>Come back here for the next build.</li>
+<li><b>It can keep itself up to date</b>In the app, open Settings, then About, and turn on Update automatically. Older test builds need this one installed by hand first.</li>
 </ul>
-<details><summary>SHA-256 checksum</summary><code>73c2cc85c9201a6af420ff52811448d9555e9d60e801bc5ff4196ebb6caf1447</code></details>
+<details><summary>SHA-256 checksum</summary><code>f0bb9ef1f155427ba1c398fb234cc56756bafbf38ba9349fbd8549027c8865e9</code></details>
 </section>
 </div>
 
@@ -280,8 +240,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <h2>Coming next</h2>
 <p>None of this is in the current download.</p>
 <ul>
-<li>A bolder glass look, also on title pages, pop-ups and the player</li>
-<li>Player controls on the side of your hand</li>
+<li>Search by describing what you feel like watching</li>
+<li>Sharper picture with AI upscaling</li>
+<li>Friends and shared watch parties</li>
 <li>One-tap downloads for films, episodes and whole seasons</li>
 <li>Casting to a TV</li>
 </ul>
@@ -302,22 +263,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-const icon=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>',film='<svg class="film" aria-hidden="true"><use href="#film"/></svg>';
-const keys='<div class="keys">'+icon('back')+icon('pause')+icon('fwd')+'</div>',title='<div class="name">Low Tide</div><div class="sub">S1 E8, Lighthouse</div>';
 const screens={
- player:{
-  a:'<div class="layer flat">'+film+keys+'</div><div class="layer bent">'+film+'</div>',
-  b:'<div class="layer flat">'+film+keys+'<div class="hud">'+title+'<div class="bar"></div></div></div><div class="layer bent pad"><div class="key" style="justify-items:start">'+title+'</div><div class="transport"><span class="key">'+icon('back')+'</span><span class="key on">'+icon('pause')+'</span><span class="key">'+icon('fwd')+'</span></div><div class="time">17:00<div class="bar"></div>48:00</div><div class="tools">'+['Subtitles','Audio','Speed','Fit','Stream'].map(t=>'<span class="key">'+t+'</span>').join('')+'</div></div>',
+ player:{flat:'watch-flat',bent:'watch-tabletop',
   says:['Half open: video on top, controls on the bottom.','Open flat: the video takes the whole screen.']},
- title:{
-  a:'<svg class="poster" aria-hidden="true"><use href="#film"/></svg><div class="shade"></div><div class="about"><b>Low Tide</b><div>2024, 2 seasons</div><div class="sub">A lighthouse keeper starts getting letters from a ship that sank.</div><div class="play">Play S1 E1</div></div>',
-  b:'<div class="side"><div class="name">Cast</div><div class="cast">'+[['ME','#54297f'],['TV','#24508c'],['IC','#8c2f5c'],['RO','#2c6b62']].map(([n,c])=>'<div><i style="background:'+c+'">'+n+'</i></div>').join('')+'</div><div class="name">Season 1</div><div class="episode">'+film+'<span>1. The first letter</span></div><div class="episode">'+film+'<span>2. Slack water</span></div></div>',
+ title:{flat:'browse-flat',bent:'browse-book',
   says:['Held like a book: the title on one side, episodes on the other.','Open flat: both halves line up as one page.']}
 };
+const layers=view=>['flat','bent'].map(k=>'<div class="layer shot '+k+'" style="background-image:url(site/'+screens[view][k]+'.webp)"></div>').join('');
 const phone=el('phone'),angle=el('angle');
 let said='';
 function show(view){
- phone.dataset.view=view;el('paneA').innerHTML=screens[view].a;el('paneB').innerHTML=screens[view].b;
+ phone.dataset.view=view;el('paneA').innerHTML=el('paneB').innerHTML=layers(view);
  for(const b of document.querySelectorAll('.views button'))b.setAttribute('aria-pressed',b.dataset.view===view);
  fold();
 }
