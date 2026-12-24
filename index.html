@@ -186,11 +186,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <div class="pitch">
 <h1>Nuvio for phones that fold</h1>
 <p>Prop your phone half open and the film stays above the hinge while the controls move below it.</p>
-<!-- CURRENT BUILD. To swap the download, change this link, the facts line, the
-     checksum under "Before you install" and TEST_VERSION in the script. When a signed release of the
-     same version or newer is on GitHub, the script points the button at it. -->
+<!-- CURRENT BUILD. The page always offers the project's own newest build. To swap it, change
+     this link, the line below it, "Before you install" and the checksum. -->
 <a class="get" id="get" href="https://github.com/FateChopper/NuvioFold/raw/claude/project-thread-ta69g7/NuvioFold-1.2.0-alpha.8-TEST.apk">Download APK</a>
-<p class="facts" id="facts">Alpha 8 test build, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
+<p class="facts">Alpha 8 test build, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
 </div>
 </section>
 
@@ -240,13 +239,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 </section>
 <section class="leaf ink">
 <h2>Before you install</h2>
-<ul class="know" id="testNotes">
+<ul class="know">
 <li><b>It is a test build</b>The code passed its automated tests, but nobody has reported back from a real foldable yet. Expect rough edges.</li>
 <li><b>It installs beside Nuvio Fold</b>Look for “Fold Alpha 8 Test”. It starts empty, and your existing app and its data stay as they are.</li>
 <li><b>It can’t update itself</b>Come back here for the next build.</li>
 </ul>
-<p id="signed">Want a signed release that can update itself? The latest is <a href="https://github.com/FateChopper/NuvioFold/releases/tag/1.2.0-alpha.6">Alpha 6</a>.</p>
-<details id="checksum"><summary>SHA-256 checksum</summary><code>b5ced5ed72555ede79684fbe521d0cee45eb101bf1da4fc4ff328d5a05725c02</code></details>
+<details><summary>SHA-256 checksum</summary><code>b5ced5ed72555ede79684fbe521d0cee45eb101bf1da4fc4ff328d5a05725c02</code></details>
 </section>
 </div>
 
@@ -267,7 +265,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 </main>
 
 <footer><div class="wrap"><p>An independent fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a>, open source under GPL-3.0.</p>
-<nav aria-label="Project"><a href="https://github.com/FateChopper/NuvioFold">Source code</a><a href="https://github.com/FateChopper/NuvioFold/releases">All releases</a><a href="https://github.com/FateChopper/NuvioFold/issues">Report a problem</a></nav></div></footer>
+<nav aria-label="Project"><a href="https://github.com/FateChopper/NuvioFold">Source code</a><a href="https://github.com/FateChopper/NuvioFold/issues">Report a problem</a></nav></div></footer>
 
 <script>
 'use strict';
@@ -312,44 +310,6 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
 }
 el('replay').onclick=()=>{el('boot').currentTime=0;el('boot').play().catch(()=>{})};
 
-const base='https://github.com/FateChopper/NuvioFold/releases',TEST_VERSION='1.2.0-alpha.8';
-function parse(tag){
- const m=/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})(?:-(alpha|beta)\.([1-9]\d{0,7}))?$/.exec(tag);
- return m&&[+m[1],+m[2],+m[3],m[4]==='alpha'?0:m[4]==='beta'?1:2,Number(m[5]||0)];
-}
-function compare(a,b){
- for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
- return 0;
-}
-// Newest signed release that is at least as new as `minimum`, or null.
-function candidate(list,minimum){
- let best=null;
- for(const row of list){
-  if(!row||row.draft!==false||typeof row.tag_name!=='string'||!Array.isArray(row.assets))continue;
-  const version=parse(row.tag_name);
-  if(!version||row.prerelease!==row.tag_name.includes('-'))continue;
-  if(compare(version,parse(minimum))<0||(best&&compare(version,best.version)<=0))continue;
-  const file='NuvioFold-'+row.tag_name+'-arm64-v8a.apk',url=base+'/download/'+row.tag_name+'/'+file;
-  const files=row.assets.filter(a=>a&&a.state==='uploaded'&&a.name===file&&a.browser_download_url===url&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=268435456);
-  if(files.length===1)best={version,url,tag:row.tag_name,bytes:files[0].size};
- }
- return best;
-}
-function offer(hit){
- if(!hit)return;
- el('get').href=hit.url;
- el('facts').textContent='Version '+hit.tag+', '+Math.round(hit.bytes/1e6)+' MB. Android 7 or later, 64-bit ARM. ';
- const notes=document.createElement('a');notes.href=base+'/tag/'+hit.tag;notes.textContent='Release notes';el('facts').append(notes);
- el('testNotes').innerHTML='<li><b>It is an early release</b>Expect rough edges, and report what breaks.</li><li><b>It updates the app you have</b>Install it over Alpha 3 or later and keep your library. The test copies are separate apps.</li>';
- el('signed').hidden=el('checksum').hidden=true;
-}
-async function load(){
- const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);
- try{const r=await fetch('https://api.github.com/repos/FateChopper/NuvioFold/releases?per_page=100',{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(r.ok){const list=await r.json();if(Array.isArray(list))offer(candidate(list,TEST_VERSION))}}
- catch(e){/* The test build stays on the button. */}finally{clearTimeout(timer)}
-}
-load();
 </script>
 </body>
 </html>

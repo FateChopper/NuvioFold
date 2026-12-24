@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Review a public Nuvio Fold release. This command never edits GitHub."""
 from hashlib import sha256
-from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -15,7 +14,6 @@ from release_apk import (DOWNLOAD, LAST_PREVIEW_CODE, LIMIT, REPO, SOURCE, TAG, 
                          check_notes, expected_assets, require, run, signed_version_code, verify)
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = "https://fatechopper.github.io/NuvioFold/"
 LAB = "alpha-1"
 LAB_VERSION = "1.2.0-alpha.1"
 LAB_APK = "c25447a58bca476b25cbf7d5af79932991894f5113d9b7c2398f075c9129c5bd"
@@ -33,39 +31,6 @@ def check_alpha2_pins():
     pins = (ALPHA2_APK, ALPHA2_SIGNER, ALPHA2_SOURCE)
     require(len(set(pins)) == 3 and all(re.fullmatch("[a-f0-9]{64}", pin)
             and len(set(pin)) > 1 for pin in pins), "Set the three verified Alpha 2 SHA-256 pins")
-
-
-class InstallerLinks(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.urls = []
-        self.labels = []
-        self.in_apk = False
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "a":
-            url = dict(attrs).get("href") or ""
-            self.in_apk = url.lower().endswith(".apk")
-            if self.in_apk:
-                self.urls.append(url)
-                self.labels.append("")
-
-    def handle_data(self, text):
-        if self.in_apk:
-            self.labels[-1] += text
-
-    def handle_endtag(self, tag):
-        if tag == "a":
-            self.in_apk = False
-
-
-def check_site(html, url):
-    links = InstallerLinks()
-    links.feed(html)
-    require(links.urls == [url], "The static page must have one primary APK matching the release")
-    if url.startswith(f"{DOWNLOAD}/{ALPHA2}/"):
-        require(re.match(r"Download APK\b", " ".join(links.labels[0].split())),
-                "Label the primary Alpha 2 button Download APK")
 
 
 def inventory(data, tag):
@@ -97,7 +62,6 @@ def check_copy(data, url):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     require(re.findall(r"\]\(([^)\s]+\.apk)\)", readme, re.I) == [url],
             "The README must link directly to this APK once")
-    check_site((ROOT / "index.html").read_text(encoding="utf-8"), url)
 
 
 def download(asset, target):
@@ -183,14 +147,10 @@ def review(role, tag):
     require(tag == LAB or TAG.fullmatch(tag), "Use a supported release tag")
     data = json.loads(run("gh", "api", f"repos/{REPO}/releases/tags/{tag}"))
     name, url = inventory(data, tag)
-    if role == "editor":
+    if role in ("editor", "publisher"):
         check_copy(data, url)
     elif role == "android":
         check_mobile(data, tag, name, url)
-    elif role == "publisher":
-        check_copy(data, url)
-        with urlopen(SITE, timeout=30) as page:
-            check_site(page.read(1048576).decode("utf-8"), url)
     else:
         raise ValueError("Unknown review role")
     print(f"{role} checks passed for {tag}")
