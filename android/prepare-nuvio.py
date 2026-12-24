@@ -47,3 +47,5 @@ for step in ('hero_refine.py', 'shelf_refine.py', 'discover_refine.py', 'player_
     run([sys.executable, str(here / step), str(root)], cwd=root, check=True)
 # Alpha 8: the foldable line (r017) merged onto the Alpha 7 tree, applied last.
 run(["git","apply","--whitespace=error",str(here/"NuvioFold-foldable.patch")],cwd=root,check=True)
+# Built-in, interactive collections, on top of the finished tree.
+run(["git","apply","--whitespace=error",str(here/"collections.patch")],cwd=root,check=True)

@@ -1,0 +1,3029 @@
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionLayerTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionLayerTest.kt
+new file mode 100644
+index 0000000..0bb2c74
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionLayerTest.kt
+@@ -0,0 +1,89 @@
++package com.nuvio.app.features.collection.builtin
++
++import android.app.Application
++import android.content.Context
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.collection.CollectionMobileSettingsStorage
++import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.collection.CollectionStorage
++import com.nuvio.app.features.home.HomeCatalogSettingsRepository
++import com.nuvio.app.features.home.HomeCatalogSettingsStorage
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The built-in collections lie over the person's own without ever being saved, until one is changed. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class BuiltInCollectionLayerTest {
++    private val builtIns = buildBuiltInCollections(emptyList(), hasTmdbKey = true, BuiltInLabels("Movies", "Series") { it.key })
++    private val weekend = Collection("c1", "Weekend")
++
++    @BeforeTest
++    fun start() {
++        val context = RuntimeEnvironment.getApplication()
++        listOf("nuvio_collections", "nuvio_collection_mobile_settings", "nuvio_home_catalog_settings").forEach {
++            context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
++        }
++        CollectionStorage.initialize(context)
++        CollectionMobileSettingsStorage.initialize(context)
++        HomeCatalogSettingsStorage.initialize(context)
++        reset()
++        CollectionRepository.setCollections(listOf(weekend))
++        CollectionRepository.setBuiltIns(builtIns)
++    }
++
++    @AfterTest
++    fun reset() {
++        CollectionRepository.setBuiltIns(BuiltInCollections())
++        CollectionRepository.clearLocalState()
++        HomeCatalogSettingsRepository.clearLocalState()
++    }
++
++    private fun shown() = CollectionRepository.collections.value.map { it.id }
++    private fun own() = CollectionRepository.ownCollections.value.map { it.id }
++
++    @Test
++    fun `built-in collections are shown but never saved or exported`() {
++        assertEquals(listOf("c1") + builtIns.collections.map { it.id }, shown())
++        assertEquals(listOf("c1"), own())
++        assertFalse("nuvio-builtin" in CollectionRepository.exportToJson())
++        assertFalse("nuvio-builtin" in CollectionStorage.loadPayload().orEmpty())
++    }
++
++    @Test
++    fun `the first change makes it the person's own and removing that restores it`() {
++        val genres = CollectionRepository.getCollection("nuvio-builtin-genres")!!
++        val changed = genres.copy(folders = genres.folders.reversed().drop(1))
++        CollectionRepository.updateCollection(changed)
++
++        assertEquals(listOf("c1", genres.id), own())
++        assertEquals(1, shown().count { it == genres.id })
++        assertEquals(changed.folders.map { it.id }, CollectionRepository.getCollection(genres.id)!!.folders.map { it.id })
++        assertTrue(genres.id in CollectionStorage.loadPayload().orEmpty())
++
++        CollectionRepository.removeCollection(genres.id)
++        assertEquals(genres, CollectionRepository.getCollection(genres.id))
++        assertEquals(listOf("c1"), own())
++    }
++
++    @Test
++    fun `a hidden built-in collection stays hidden and in place`() {
++        val home = HomeCatalogSettingsRepository
++        home.syncCollections(CollectionRepository.collections.value)
++        val key = "collection_nuvio-builtin-moods"
++        val order = home.uiState.value.items.map { it.key }
++        home.setEnabled(key, false)
++        home.syncCollections(CollectionRepository.collections.value)
++
++        assertEquals(order, home.uiState.value.items.map { it.key })
++        assertFalse(home.uiState.value.items.first { it.key == key }.enabled)
++    }
++}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FixtureAddon.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FixtureAddon.kt
+index 986d216..59cb07a 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FixtureAddon.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FixtureAddon.kt
+@@ -18,6 +18,7 @@ import okhttp3.mockwebserver.RecordedRequest
+ import okio.Buffer
+ import java.io.ByteArrayOutputStream
+ import java.net.URLDecoder
++import kotlin.random.Random
+ 
+ /**
+  * A local Stremio-style addon with made-up titles, so screens render real catalogs, details and artwork
+@@ -37,6 +38,9 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
+ 
+     val manifestUrl: String = server.url("/manifest.json").toString()
+ 
++    /** The same titles from an addon whose one movie and one series catalog are asked by genre. */
++    val genresManifestUrl: String = server.url("/genres/manifest.json").toString()
++
+     private fun url(path: String) = server.url(path).toString()
+ 
+     /** The first [count] titles as saved-library entries, with artwork served by this addon. */
+@@ -78,8 +82,9 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
+     private fun title(id: String) = TITLES.first { it.id == id }
+ 
+     private fun respond(path: String): MockResponse {
+-        val route = path.substringBefore('?')
++        val route = path.substringBefore('?').removePrefix("/genres")
+         return when {
++            path.startsWith("/genres/manifest.json") -> json(GENRES_MANIFEST)
+             route == "/manifest.json" -> json(MANIFEST)
+             route.startsWith("/catalog/") -> catalog(route)
+             route.startsWith("/meta/") -> meta(route)
+@@ -97,6 +102,7 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
+         val titles = TITLES
+             .filter { it.type == type && it.name.contains(query, ignoreCase = true) }
+             .let { if (catalogId == "new") it.reversed() else it }
++            .let { titles -> extras["genre"]?.let { titles.shuffled(Random(it.hashCode())) } ?: titles }
+         return json("""{"metas":[${titles.joinToString(",") { it.metaJson() }}]}""")
+     }
+ 
+@@ -194,6 +200,17 @@ class FixtureAddon(port: Int = 0) : AutoCloseable {
+             {"type":"series","id":"popular","name":"Popular"},
+             {"type":"movie","id":"new","name":"New"}]}"""
+ 
++        /** The genres are required, so Home shows no rows of its own for these catalogs. */
++        val GENRES_MANIFEST = listOf("movie", "series").joinToString(
++            prefix = """{"id":"org.nuviofold.genres","version":"1.0.0","name":"Fold Genres","description":"Screenshot fixtures",
++                "resources":["catalog","meta"],"types":["movie","series"],"idPrefixes":["fx-"],"catalogs":[""",
++            postfix = "]}",
++        ) { type ->
++            """{"type":"$type","id":"by-genre","name":"By genre","extra":[{"name":"genre","isRequired":true,"options":[
++                "Action","Adventure","Animation","Biography","Comedy","Crime","Documentary","Drama","Family","Fantasy",
++                "History","Horror","Mystery","Romance","Sci-Fi","Thriller","War","Western"]}]}"""
++        }
++
+         fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+ 
+         /** `foldart/<name>.webp`, or [orElse], cropped to [width] x [height]; a gradient from [seed] if there is neither. */
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldCollectionsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldCollectionsTest.kt
+new file mode 100644
+index 0000000..8101fe4
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldCollectionsTest.kt
+@@ -0,0 +1,185 @@
++package com.nuvio.app.foldable.screens
++
++import android.app.Application
++import androidx.compose.ui.test.hasContentDescription
++import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.test.SemanticsMatcher
++import androidx.compose.ui.test.onNodeWithContentDescription
++import androidx.compose.ui.test.onParent
++import androidx.compose.ui.test.performSemanticsAction
++import androidx.compose.ui.test.performTouchInput
++import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import com.nuvio.app.features.addons.AddonRepository
++import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.collection.builtin.BuiltInCollectionSource
++import com.nuvio.app.features.home.HomeCatalogSettingsRepository
++import com.nuvio.app.features.tmdb.TmdbSettingsRepository
++import com.nuvio.app.navigation.AppRoute
++import com.nuvio.app.navigation.CollectionsRoute
++import com.nuvio.app.navigation.FolderDetailRoute
++import com.nuvio.app.navigation.TabsRoute
++import kotlinx.coroutines.runBlocking
++import org.junit.After
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The built-in collections through the real app: Home, a held tile, arranging, a folder and the manager. Writes `col-*.png`. */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [32], application = Application::class)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++class FoldCollectionsTest(private val device: FoldDevice) {
++    @get:Rule
++    val publisher = WindowLayoutInfoPublisherRule()
++
++    @get:Rule
++    val compose = createEmptyComposeRule()
++
++    @After
++    fun reset() {
++        BuiltInCollectionSource.stop()
++        CollectionRepository.setCollections(emptyList())
++        TmdbSettingsRepository.setApiKey("")
++        AddonRepository.removeAddon(fixtures.genresManifestUrl)
++        HomeCatalogSettingsRepository.clearLocalState()
++    }
++
++    /** With a genre addon and a TMDB key all five rows are there without anyone making them. */
++    @Test
++    fun home() = app(tmdb = true) {
++        mapOf("genres" to "Genres", "moods" to "In the mood for", "decades" to "Through the decades", "studios" to "Studios", "franchises" to "Franchises").forEach { (name, row) ->
++            scrollTo(row)
++            advance(800)
++            settleImages()
++            capture("col-home-$name")
++        }
++    }
++
++    /** Hold a tile: posters, then Surprise me picks one. */
++    @Test
++    fun peekAndSurprise() = app {
++        hold("Action")
++        repeat(3) { settleImages() }
++        capture("col-peek")
++        tapText("Surprise me")
++        advance(2_500)
++        settleImages()
++        capture("col-surprise")
++        assertFalse(hasText("Surprise me"), "nothing was picked")
++    }
++
++    /** Taking a tile out and Done saves the person's own version; restoring it brings the built-in one back. */
++    @Test
++    fun arrange() = app {
++        hold("Action")
++        tapText("Rearrange tiles")
++        settleImages()
++        capture("col-arrange")
++        tap("Remove Action")
++        tapText("Done")
++        val own = CollectionRepository.ownCollections.value.single()
++        assertEquals("nuvio-builtin-genres", own.id)
++        assertEquals("genre-comedy", own.folders.first().id)
++        assertEquals("genre-comedy", CollectionRepository.getCollection("nuvio-builtin-genres")!!.folders.first().id)
++    }
++
++    /** A finger holds a tile and carries it past the next one. */
++    @Test
++    fun drag() = app {
++        hold("Action")
++        tapText("Rearrange tiles")
++        val tile = { title: String -> compose.onNodeWithContentDescription("Remove $title").onParent() }
++        val from = tile("Action").fetchSemanticsNode().boundsInRoot.center
++        val to = tile("Comedy").fetchSemanticsNode().boundsInRoot.center
++        tile("Action").performTouchInput { down(center) }
++        advance(700)
++        repeat(12) {
++            tile("Action").performTouchInput { moveBy((to - from) / 10f) }
++            advance(50)
++        }
++        capture("col-drag")
++        tile("Action").performTouchInput { up() }
++        advance(600)
++        tapText("Done")
++        assertEquals(listOf("genre-comedy", "genre-action"), CollectionRepository.ownCollections.value.single().folders.take(2).map { it.id })
++    }
++
++    /** A tile leans towards the finger on it. */
++    @Test
++    fun tilt() = app {
++        scrollTo("Genres")
++        compose.onAllNodes(hasContentDescription("Comedy"))[0].performTouchInput { down(bottomRight * 0.85f) }
++        advance(300)
++        capture("col-tilt")
++        compose.onAllNodes(hasContentDescription("Comedy"))[0].performTouchInput { cancel() }
++    }
++
++    @Test
++    fun hide() = app {
++        hold("Action")
++        tapText("Hide from Home")
++        assertFalse(HomeCatalogSettingsRepository.uiState.value.items.first { it.key == "collection_nuvio-builtin-genres" }.enabled)
++    }
++
++    @Test
++    fun folder() = app(route = FolderDetailRoute("nuvio-builtin-genres", "genre-scifi", "Genres")) {
++        repeat(2) { settleImages() }
++        capture("col-folder")
++        assertTrue(compose.onAllNodes(hasContentDescription("Surprise me")).fetchSemanticsNodes().isNotEmpty())
++    }
++
++    @Test
++    fun manager() = app(route = CollectionsRoute("Collections")) { capture("col-manager") }
++
++    /** No addon and no key: the guide comes first, and the tiles say what they need. */
++    @Test
++    fun firstRun() = app(addons = false) {
++        capture("col-first-home")
++        scrollTo("In the mood for")
++        capture("col-first-moods")
++        scrollTo("Genres")
++        tap("Action")
++        advance(1_500)
++        capture("col-first-folder")
++        assertTrue(hasText("Add a TMDB key"))
++    }
++
++    private fun FoldWindow.hold(tile: String) {
++        scrollTo("Genres")
++        val tileNode = hasContentDescription(tile) and SemanticsMatcher("can be held") { it.config.getOrNull(SemanticsActions.OnLongClick) != null }
++        compose.onAllNodes(tileNode)[0].performSemanticsAction(SemanticsActions.OnLongClick)
++        advance(1_500)
++    }
++
++    private fun app(
++        route: AppRoute = TabsRoute,
++        tmdb: Boolean = false,
++        addons: Boolean = true,
++        check: FoldWindow.() -> Unit,
++    ) = FoldWindow(compose, publisher, device).use { window ->
++        initializeAppPlatforms()
++        if (addons) {
++            installFixtureAddon()
++            runBlocking { AddonRepository.addAddon(fixtures.genresManifestUrl) }
++        }
++        TmdbSettingsRepository.setApiKey(if (tmdb) "not-a-key" else "")
++        BuiltInCollectionSource.start()
++        window.advanceUntil { CollectionRepository.collections.value.isNotEmpty() }
++        window.showApp(route = route, withAddon = addons)
++        window.check()
++    }
++
++    companion object {
++        @JvmStatic
++        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++        fun devices() = listOf(FoldDevice.FoldInnerFlat, FoldDevice.FoldCover, FoldDevice.FoldInnerBook)
++    }
++}
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_collections.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_collections.xml
+new file mode 100644
+index 0000000..b7d931a
+--- /dev/null
++++ b/composeApp/src/commonMain/composeResources/values/strings_fold_collections.xml
+@@ -0,0 +1,58 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="builtin_genres">Genres</string>
++    <string name="builtin_moods">In the mood for</string>
++    <string name="builtin_decades">Through the decades</string>
++    <string name="builtin_studios">Studios</string>
++    <string name="builtin_franchises">Franchises</string>
++    <string name="builtin_genre_action">Action</string>
++    <string name="builtin_genre_adventure">Adventure</string>
++    <string name="builtin_genre_animation">Animation</string>
++    <string name="builtin_genre_comedy">Comedy</string>
++    <string name="builtin_genre_crime">Crime</string>
++    <string name="builtin_genre_documentary">Documentary</string>
++    <string name="builtin_genre_drama">Drama</string>
++    <string name="builtin_genre_family">Family</string>
++    <string name="builtin_genre_fantasy">Fantasy</string>
++    <string name="builtin_genre_horror">Horror</string>
++    <string name="builtin_genre_mystery">Mystery</string>
++    <string name="builtin_genre_romance">Romance</string>
++    <string name="builtin_genre_scifi">Sci-Fi</string>
++    <string name="builtin_genre_thriller">Thriller</string>
++    <string name="builtin_genre_war">War</string>
++    <string name="builtin_genre_western">Western</string>
++    <string name="builtin_mood_feel_good">Feeling good</string>
++    <string name="builtin_mood_edge">Edge of your seat</string>
++    <string name="builtin_mood_mind">Mind-bending</string>
++    <string name="builtin_mood_cry">A good cry</string>
++    <string name="builtin_mood_scare">Lights off</string>
++    <string name="builtin_mood_epic">Epic adventures</string>
++    <string name="builtin_mood_true">True stories</string>
++    <string name="builtin_mood_date">Date night</string>
++    <string name="builtin_decade_classics">Before 1970</string>
++    <string name="builtin_movies">Movies</string>
++    <string name="builtin_series">Series</string>
++    <string name="collection_hold_hint">Preview and rearrange</string>
++    <string name="collection_surprise">Surprise me</string>
++    <string name="collection_surprise_again">Spin again</string>
++    <string name="collection_open">Open %1$s</string>
++    <string name="collection_arrange">Rearrange tiles</string>
++    <string name="collection_arrange_hint">Hold a tile and drag it to a new place.</string>
++    <string name="collection_edit">Edit collection</string>
++    <string name="collection_hide">Hide from Home</string>
++    <string name="collection_remove_tile">Remove %1$s</string>
++    <string name="collection_move_earlier">Move earlier</string>
++    <string name="collection_move_later">Move later</string>
++    <string name="collection_preview_empty">Nothing to show here yet.</string>
++    <string name="collection_preview_failed">Couldn\'t load this preview.</string>
++    <string name="collection_needs_source_title">Choose where this gets its titles</string>
++    <string name="collection_needs_source_message">Add an addon that has catalogs by genre, or your own free TMDB key. This collection then fills by itself.</string>
++    <string name="collection_needs_tmdb">Shows up when you add your TMDB key</string>
++    <string name="collection_needs_any">Fills when you add an addon with genres, or your TMDB key</string>
++    <string name="collection_add_tmdb_key">Add a TMDB key</string>
++    <string name="collection_builtin_section">Built in</string>
++    <string name="collection_builtin_on_home">Show %1$s on Home</string>
++    <string name="collection_restore">Restore original</string>
++    <string name="collection_restore_title">Restore original?</string>
++    <string name="collection_restore_message">Your changes to "%1$s" will be removed, and the built-in version comes back.</string>
++</resources>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index 670cddf..dffcc88 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -114,6 +114,8 @@ import com.nuvio.app.features.cloud.playbackVideoId
+ import com.nuvio.app.features.cloud.providerPosterUrl
+ import com.nuvio.app.features.collection.CollectionRepository
+ import com.nuvio.app.features.collection.CollectionSyncService
++import com.nuvio.app.features.collection.builtin.CollectionLinks
++import com.nuvio.app.features.collection.builtin.LocalCollectionLinks
+ import com.nuvio.app.features.details.MetaDetailsRepository
+ import com.nuvio.app.features.details.MetaScreenSettingsRepository
+ import com.nuvio.app.features.downloads.DownloadItem
+@@ -176,6 +178,7 @@ import com.nuvio.app.features.settings.CatalogsSettingsScreen
+ import com.nuvio.app.features.settings.LicensesAttributionsSettingsScreen
+ import com.nuvio.app.features.settings.MetaScreenSettingsScreen
+ import com.nuvio.app.features.settings.PluginsSettingsScreen
++import com.nuvio.app.features.settings.SettingsPage
+ import com.nuvio.app.features.settings.SupportersContributorsSettingsScreen
+ import com.nuvio.app.features.settings.ThemeSettingsRepository
+ import com.nuvio.app.features.streams.BingeGroupCacheRepository
+@@ -1417,10 +1420,22 @@ internal fun MainAppContent(
+             ) {
+             val verticalBarPadding = LocalVerticalBarPadding.current
+             val drawsUnderVerticalBar = currentRoute.drawsUnderVerticalBar(selectedTab)
++            val tmdbSettingsTitle = stringResource(SettingsPage.TmdbEnrichment.titleRes)
++            val collectionLinks = remember(navController, tmdbSettingsTitle, addonsSettingsTitle, collectionsTitle) {
++                CollectionLinks(
++                    edit = { id ->
++                        val title = CollectionRepository.getCollection(id)?.title ?: collectionsTitle
++                        navController.navigate(CollectionEditorRoute(collectionId = id, title = title))
++                    },
++                    openAddons = { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) },
++                    openTmdb = { navController.navigate(SettingsPageRoute(SettingsPage.TmdbEnrichment.name, tmdbSettingsTitle)) },
++                )
++            }
+             SharedTransitionLayout {
+                 CompositionLocalProvider(
+                     LocalPosterSources provides posterNavigation.takeIf { posterNavigationEnabled },
+                     LocalUseNativeNavigation provides useNativeNavigation,
++                    LocalCollectionLinks provides collectionLinks,
+                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
+                     LocalVerticalBarPadding provides if (drawsUnderVerticalBar) verticalBarPadding else PaddingValues(),
+                     LocalLibraryMembershipLookup provides libraryMembershipLookup,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionManagementScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionManagementScreen.kt
+index 7f52b85..41a2e29 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionManagementScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionManagementScreen.kt
+@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Delete
+ import androidx.compose.material.icons.rounded.Edit
+ import androidx.compose.material.icons.rounded.Folder
+ import androidx.compose.material.icons.rounded.Menu
++import androidx.compose.material.icons.rounded.Restore
+ import androidx.compose.material3.ExperimentalMaterial3Api
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+@@ -60,6 +61,8 @@ import com.nuvio.app.core.ui.NuvioSectionLabel
+ import com.nuvio.app.core.ui.NuvioStatusModal
+ import com.nuvio.app.core.ui.NuvioSurfaceCard
+ import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
++import com.nuvio.app.features.collection.builtin.BuiltInCollectionsCard
++import com.nuvio.app.features.collection.builtin.isBuiltInCollectionId
+ import nuvio.composeapp.generated.resources.*
+ import org.jetbrains.compose.resources.stringResource
+ import sh.calvin.reorderable.ReorderableCollectionItemScope
+@@ -72,7 +75,8 @@ fun CollectionManagementScreen(
+     onBack: () -> Unit,
+     onNavigateToEditor: (String?) -> Unit,
+ ) {
+-    val collections by CollectionRepository.collections.collectAsState()
++    val shownCollections by CollectionRepository.collections.collectAsState()
++    val collections by CollectionRepository.ownCollections.collectAsState()
+     val clipboardManager = LocalClipboardManager.current
+     var showImportDialog by remember { mutableStateOf(false) }
+     var importText by remember { mutableStateOf("") }
+@@ -107,17 +111,19 @@ fun CollectionManagementScreen(
+                 }
+             }
+         }
+-        item {
+-            NuvioSurfaceCard {
+-                Text(
+-                    text = stringResource(
+-                        Res.string.collections_count_summary,
+-                        collections.size,
+-                        collections.sumOf { it.folders.size },
+-                    ),
+-                    style = MaterialTheme.typography.bodyLarge,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                )
++        if (collections.isNotEmpty()) {
++            item {
++                NuvioSurfaceCard {
++                    Text(
++                        text = stringResource(
++                            Res.string.collections_count_summary,
++                            collections.size,
++                            collections.sumOf { it.folders.size },
++                        ),
++                        style = MaterialTheme.typography.bodyLarge,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    )
++                }
+             }
+         }
+ 
+@@ -128,9 +134,11 @@ fun CollectionManagementScreen(
+             )
+         }
+ 
+-        if (collections.isNotEmpty()) {
+-            item { NuvioSectionLabel(text = stringResource(Res.string.collections_your_collections)) }
+-        }
++        item { NuvioSectionLabel(text = stringResource(Res.string.collection_builtin_section)) }
++
++        item { BuiltInCollectionsCard(shownCollections, own = collections, onEdit = { onNavigateToEditor(it) }) }
++
++        item { NuvioSectionLabel(text = stringResource(Res.string.collections_your_collections)) }
+ 
+         if (collections.isNotEmpty()) {
+             item {
+@@ -144,9 +152,7 @@ fun CollectionManagementScreen(
+ 
+         if (collections.isEmpty()) {
+             item {
+-                NuvioSurfaceCard(
+-                    modifier = Modifier.padding(top = 24.dp),
+-                ) {
++                NuvioSurfaceCard {
+                     Icon(
+                         imageVector = Icons.Rounded.Folder,
+                         contentDescription = null,
+@@ -207,12 +213,16 @@ fun CollectionManagementScreen(
+ 
+     val deleteId = showDeleteConfirm
+     val deleteCollection = deleteId?.let { id -> collections.find { it.id == id } }
++    val restores = deleteId != null && isBuiltInCollectionId(deleteId) // the built-in one comes back in its place
+     NuvioStatusModal(
+-        title = stringResource(Res.string.collections_delete_title),
+-        message = stringResource(Res.string.collections_delete_message, deleteCollection?.title.orEmpty()),
++        title = stringResource(if (restores) Res.string.collection_restore_title else Res.string.collections_delete_title),
++        message = stringResource(
++            if (restores) Res.string.collection_restore_message else Res.string.collections_delete_message,
++            deleteCollection?.title.orEmpty(),
++        ),
+         isVisible = deleteId != null,
+         destructive = true,
+-        confirmText = stringResource(Res.string.action_delete),
++        confirmText = stringResource(if (restores) Res.string.collection_restore else Res.string.action_delete),
+         dismissText = stringResource(Res.string.action_cancel),
+         onConfirm = {
+             if (deleteId != null) {
+@@ -279,6 +289,7 @@ private fun CollectionListItem(
+     dragHandleScope: ReorderableCollectionItemScope,
+ ) {
+     val hapticFeedback = LocalHapticFeedback.current
++    val restores = isBuiltInCollectionId(collection.id)
+ 
+     NuvioSurfaceCard {
+         Row(
+@@ -352,8 +363,8 @@ private fun CollectionListItem(
+                 modifier = Modifier.size(36.dp),
+             ) {
+                 Icon(
+-                    imageVector = Icons.Rounded.Delete,
+-                    contentDescription = stringResource(Res.string.action_delete),
++                    imageVector = if (restores) Icons.Rounded.Restore else Icons.Rounded.Delete,
++                    contentDescription = stringResource(if (restores) Res.string.collection_restore else Res.string.action_delete),
+                     modifier = Modifier.size(20.dp),
+                     tint = MaterialTheme.colorScheme.error,
+                 )
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionRepository.kt
+index b30b6a4..647de44 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/CollectionRepository.kt
+@@ -7,6 +7,11 @@ import com.nuvio.app.features.addons.enabledAddons
+ import com.nuvio.app.features.addons.requiredExtraNames
+ import com.nuvio.app.features.addons.requiredGenreDefault
+ import com.nuvio.app.features.addons.requiresExtra
++import com.nuvio.app.features.collection.builtin.BuiltInCollections
++import com.nuvio.app.features.collection.builtin.isBuiltInCollectionId
++import com.nuvio.app.features.collection.builtin.withBuiltIns
++import kotlinx.atomicfu.locks.SynchronizedObject
++import kotlinx.atomicfu.locks.synchronized
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.MutableSharedFlow
+ import kotlinx.coroutines.flow.SharedFlow
+@@ -42,14 +47,37 @@ object CollectionRepository {
+         encodeDefaults = true
+     }
+ 
++    /** The profile's own collections: the only ones saved, synced and exported. */
+     private val _collections = MutableStateFlow<List<Collection>>(emptyList())
+-    val collections: StateFlow<List<Collection>> = _collections.asStateFlow()
++    internal val ownCollections: StateFlow<List<Collection>> = _collections.asStateFlow()
++    private val builtInLock = SynchronizedObject()
++    private var builtIns = BuiltInCollections()
++    private val _shownCollections = MutableStateFlow<List<Collection>>(emptyList())
++
++    /** The profile's own collections, then the built-in ones it hasn't changed. */
++    val collections: StateFlow<List<Collection>> = _shownCollections.asStateFlow()
+     private val _localChangeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+     internal val localChangeEvents: SharedFlow<Unit> = _localChangeEvents.asSharedFlow()
+     private var rawCollectionsJson: JsonElement = JsonArray(emptyList())
+ 
+     private var hasLoaded = false
+ 
++    private var own: List<Collection>
++        get() = _collections.value
++        set(value) = synchronized(builtInLock) {
++            _collections.value = value
++            publishShown()
++        }
++
++    internal fun setBuiltIns(value: BuiltInCollections) = synchronized(builtInLock) {
++        builtIns = value
++        publishShown()
++    }
++
++    private fun publishShown() {
++        _shownCollections.value = _collections.value.withBuiltIns(builtIns)
++    }
++
+     fun initialize() {
+         if (hasLoaded) return
+         hasLoaded = true
+@@ -61,7 +89,7 @@ object CollectionRepository {
+             rawCollectionsJson = parsed
+             val decoded = json.decodeFromJsonElement<List<Collection>>(parsed)
+             val normalized = normalizeCollections(decoded, source = "local storage")
+-            _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
++            own = CollectionMobileSettingsRepository.applyToCollections(normalized)
+             if (normalized.size != decoded.size) {
+                 persist(sync = false)
+             }
+@@ -72,45 +100,48 @@ object CollectionRepository {
+ 
+     fun onProfileChanged() {
+         hasLoaded = false
+-        _collections.value = emptyList()
++        own = emptyList()
+         rawCollectionsJson = JsonArray(emptyList())
+     }
+ 
+     fun clearLocalState() {
+         hasLoaded = false
+-        _collections.value = emptyList()
++        own = emptyList()
+         rawCollectionsJson = JsonArray(emptyList())
+     }
+ 
+     fun getCollection(id: String): Collection? =
+-        _collections.value.find { it.id == id }
++        _shownCollections.value.find { it.id == id }
+ 
+     fun addCollection(collection: Collection) {
+         ensureLoaded()
+         val decorated = CollectionMobileSettingsRepository.applyToCollection(collection)
+-        _collections.value = _collections.value.upsertCollectionById(decorated)
++        own = own.upsertCollectionById(decorated)
+         persist()
+     }
+ 
+     fun updateCollection(collection: Collection) {
+         ensureLoaded()
+         val decorated = CollectionMobileSettingsRepository.applyToCollection(collection)
+-        _collections.value = _collections.value.deduplicatedById().map {
+-            if (it.id == collection.id) decorated else it
++        val known = own.any { it.id == collection.id }
++        own = if (!known && isBuiltInCollectionId(collection.id)) {
++            own + decorated // the first change to a built-in collection makes it the profile's own
++        } else {
++            own.deduplicatedById().map { if (it.id == collection.id) decorated else it }
+         }
+         persist()
+     }
+ 
+     fun removeCollection(collectionId: String) {
+         ensureLoaded()
+-        _collections.value = _collections.value.filter { it.id != collectionId }
++        own = own.filter { it.id != collectionId }
+         persist()
+     }
+ 
+     fun setCollections(collections: List<Collection>) {
+         ensureLoaded()
+         val normalized = normalizeCollections(collections, source = "setCollections")
+-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
++        own = CollectionMobileSettingsRepository.applyToCollections(normalized)
+         persist()
+     }
+ 
+@@ -124,12 +155,12 @@ object CollectionRepository {
+ 
+     fun moveByIndex(fromIndex: Int, toIndex: Int) {
+         ensureLoaded()
+-        val list = _collections.value.toMutableList()
++        val list = own.toMutableList()
+         if (fromIndex == toIndex) return
+         if (fromIndex !in list.indices || toIndex !in list.indices) return
+         val item = list.removeAt(fromIndex)
+         list.add(toIndex, item)
+-        _collections.value = list
++        own = list
+         persist()
+     }
+ 
+@@ -146,7 +177,7 @@ object CollectionRepository {
+             }
+             rawCollectionsJson = json.parseToJsonElement(jsonString)
+             val imported = json.decodeFromString<List<Collection>>(jsonString).deduplicatedById()
+-            _collections.value = CollectionMobileSettingsRepository.applyToCollections(imported)
++            own = CollectionMobileSettingsRepository.applyToCollections(imported)
+             persist()
+             imported
+         }
+@@ -213,14 +244,14 @@ object CollectionRepository {
+     internal fun applyFromRemote(collections: List<Collection>, rawJson: JsonElement) {
+         rawCollectionsJson = rawJson
+         val normalized = normalizeCollections(collections, source = "remote sync")
+-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
++        own = CollectionMobileSettingsRepository.applyToCollections(normalized)
+         persist(sync = false)
+     }
+ 
+     internal fun onMobileSettingsChanged() {
+         if (!hasLoaded) return
+-        _collections.value = CollectionMobileSettingsRepository.applyToCollections(
+-            _collections.value.deduplicatedById(),
++        own = CollectionMobileSettingsRepository.applyToCollections(
++            own.deduplicatedById(),
+         )
+     }
+ 
+@@ -250,7 +281,7 @@ object CollectionRepository {
+     }
+ 
+     private fun mergedCollectionsJson(): JsonArray =
+-        CollectionJsonPreserver.merge(json, rawCollectionsJson, _collections.value).also {
++        CollectionJsonPreserver.merge(json, rawCollectionsJson, own).also {
+             rawCollectionsJson = it
+         }
+ }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
+index 671a6e6..4deac5b 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/FolderDetailScreen.kt
+@@ -29,6 +29,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.material3.LocalRippleConfiguration
+ import com.nuvio.app.core.ui.NuvioLoadingIndicator
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Casino
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.ScrollableTabRow
+ import androidx.compose.material3.Tab
+@@ -73,7 +77,13 @@ import com.nuvio.app.navigation.LocalUseNativeNavigation
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.filter
+ import kotlinx.coroutines.flow.map
++import com.nuvio.app.features.collection.builtin.BuiltInFolderCover
++import com.nuvio.app.features.collection.builtin.CollectionNeedsSource
++import com.nuvio.app.features.collection.builtin.builtInArt
++import com.nuvio.app.foldable.endBeforeVerticalHinge
++import com.nuvio.app.foldable.glass.foldPanel
+ import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.collection_surprise
+ import nuvio.composeapp.generated.resources.collections_folder_empty_items
+ import nuvio.composeapp.generated.resources.collections_folder_not_found
+ import nuvio.composeapp.generated.resources.collections_tab_all
+@@ -96,17 +106,19 @@ fun FolderDetailScreen(
+     val folder = uiState.folder
+     val useNativeNavigation = LocalUseNativeNavigation.current
+     val coverImageUrl = folder?.coverImageUrl?.takeIf { it.isNotBlank() }
++    val art = folder?.builtInArt()
++    val hasCover = coverImageUrl != null || art != null
+     val density = LocalDensity.current
+     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+     val maxHeroHeightPx = with(density) { FolderCoverHeight.toPx() }
+-    var heroHeightPx by remember(coverImageUrl, maxHeroHeightPx) {
+-        mutableFloatStateOf(if (coverImageUrl != null) maxHeroHeightPx else 0f)
++    var heroHeightPx by remember(hasCover, maxHeroHeightPx) {
++        mutableFloatStateOf(if (hasCover) maxHeroHeightPx else 0f)
+     }
+ 
+-    val heroScrollConnection = remember(coverImageUrl, maxHeroHeightPx) {
++    val heroScrollConnection = remember(hasCover, maxHeroHeightPx) {
+         object : NestedScrollConnection {
+             fun consumeHeroDelta(deltaY: Float): Float {
+-                if (coverImageUrl == null || deltaY == 0f) return 0f
++                if (!hasCover || deltaY == 0f) return 0f
+                 val previousHeight = heroHeightPx
+                 val nextHeight = (previousHeight + deltaY).coerceIn(0f, maxHeroHeightPx)
+                 heroHeightPx = nextHeight
+@@ -126,12 +138,12 @@ fun FolderDetailScreen(
+     }
+ 
+     val heroHeight = with(density) { heroHeightPx.toDp() }
+-    val heroCollapseFraction = if (coverImageUrl == null || maxHeroHeightPx == 0f) {
++    val heroCollapseFraction = if (!hasCover || maxHeroHeightPx == 0f) {
+         1f
+     } else {
+         1f - (heroHeightPx / maxHeroHeightPx)
+     }
+-    val contentModifier = if (coverImageUrl != null) {
++    val contentModifier = if (hasCover) {
+         Modifier.nestedScroll(heroScrollConnection)
+     } else {
+         Modifier
+@@ -151,13 +163,35 @@ fun FolderDetailScreen(
+             )
+         }
+ 
++        if (art != null && heroHeight > 0.dp) {
++            BuiltInFolderCover(
++                art = art,
++                title = null, // the page's header says it, right below
++                modifier = Modifier.fillMaxWidth().height(heroHeight)
++                    .then(if (LocalFoldAmbience.current) Modifier.featherArtwork() else Modifier),
++            )
++        }
++
+         if (!useNativeNavigation) {
+             NuvioScreenHeader(
+                 title = folder?.title ?: uiState.collectionTitle,
+                 modifier = Modifier.padding(horizontal = 16.dp),
+-                includeStatusBarPadding = coverImageUrl == null,
+-                topPadding = if (coverImageUrl != null) statusBarTop * heroCollapseFraction else null,
++                includeStatusBarPadding = !hasCover,
++                topPadding = if (hasCover) statusBarTop * heroCollapseFraction else null,
+                 onBack = onBack,
++                actions = {
++                    // Opens one of the titles on the page, whichever tabs or rows show them.
++                    val titles = remember(uiState.tabs) { uiState.tabs.flatMap { it.items }.distinctBy { it.id } }
++                    if (titles.size > 1) {
++                        IconButton(modifier = Modifier.foldPanel(), onClick = { onPosterClick(titles.random()) }) {
++                            Icon(
++                                Icons.Rounded.Casino,
++                                contentDescription = stringResource(Res.string.collection_surprise),
++                                tint = MaterialTheme.colorScheme.onBackground,
++                            )
++                        }
++                    }
++                },
+             )
+         }
+ 
+@@ -175,6 +209,11 @@ fun FolderDetailScreen(
+             return@Column
+         }
+ 
++        if (folder != null && uiState.tabs.isEmpty()) {
++            CollectionNeedsSource(Modifier.padding(16.dp).endBeforeVerticalHinge())
++            return@Column
++        }
++
+         when (uiState.viewMode) {
+             FolderViewMode.TABBED_GRID -> TabbedGridContent(
+                 uiState = uiState,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionCatalog.kt
+new file mode 100644
+index 0000000..8da73d1
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionCatalog.kt
+@@ -0,0 +1,362 @@
++package com.nuvio.app.features.collection.builtin
++
++import com.nuvio.app.features.addons.AddonCatalog
++import com.nuvio.app.features.addons.ManagedAddon
++import com.nuvio.app.features.addons.enabledAddons
++import com.nuvio.app.features.addons.requiredExtraNames
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.collection.CollectionFolder
++import com.nuvio.app.features.collection.CollectionSource
++import com.nuvio.app.features.collection.TmdbCollectionFilters
++import com.nuvio.app.features.collection.TmdbCollectionMediaType
++import com.nuvio.app.features.collection.TmdbCollectionSort
++import com.nuvio.app.features.collection.TmdbCollectionSourceType
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.StringResource
++
++private const val IdPrefix = "nuvio-builtin-"
++
++/** Where a built-in folder's titles come from. */
++internal sealed interface BuiltInQuery {
++    /** Addon catalogs for each genre in [names], or TMDB's own genre ids for movies and series. */
++    data class Genres(
++        val names: List<String>,
++        val tmdbMovie: String,
++        val tmdbSeries: String? = null,
++        val minVotes: Int? = null,
++        val preferTmdb: Boolean = false,
++    ) : BuiltInQuery
++
++    data class Years(val from: Int?, val to: Int) : BuiltInQuery
++
++    data class Tmdb(val type: TmdbCollectionSourceType, val id: Int) : BuiltInQuery
++}
++
++/** A folder's name: translated, or a proper name that reads the same everywhere. */
++internal sealed interface BuiltInTitle {
++    data class Translated(val resource: StringResource) : BuiltInTitle
++    data class Name(val text: String) : BuiltInTitle
++}
++
++/** [emoji] is the cover in other Nuvio apps, which don't have this app's drawings, once someone's own version syncs there. */
++internal data class BuiltInFolder(
++    val id: String,
++    val title: BuiltInTitle,
++    val emoji: String,
++    val query: BuiltInQuery,
++)
++
++internal data class BuiltInCollection(
++    val id: String,
++    val title: StringResource,
++    val tileShape: String,
++    val folders: List<BuiltInFolder>,
++) {
++    /** Addons have no catalogs for these, so without a TMDB key they stay off Home. */
++    val needsTmdb: Boolean = folders.none { it.query is BuiltInQuery.Genres }
++}
++
++internal fun isBuiltInCollectionId(id: String): Boolean = id.startsWith(IdPrefix)
++
++private fun genre(
++    id: String,
++    title: StringResource,
++    emoji: String,
++    movie: Int,
++    series: Int?,
++    name: String,
++) = BuiltInFolder("genre-$id", BuiltInTitle.Translated(title), emoji, BuiltInQuery.Genres(listOf(name), "$movie", series?.toString()))
++
++private fun mood(
++    id: String,
++    title: StringResource,
++    emoji: String,
++    movie: String,
++    series: String?,
++    vararg names: String,
++) = BuiltInFolder(
++    "mood-$id",
++    BuiltInTitle.Translated(title),
++    emoji,
++    BuiltInQuery.Genres(names.toList(), movie, series, minVotes = 200, preferTmdb = true),
++)
++
++private fun decade(from: Int, emoji: String) =
++    BuiltInFolder("decade-$from", BuiltInTitle.Name("${from}s"), emoji, BuiltInQuery.Years(from, from + 9))
++
++private fun studio(id: Int, name: String, emoji: String) =
++    BuiltInFolder("studio-$id", BuiltInTitle.Name(name), emoji, BuiltInQuery.Tmdb(TmdbCollectionSourceType.COMPANY, id))
++
++private fun network(id: Int, name: String, emoji: String) =
++    BuiltInFolder("network-$id", BuiltInTitle.Name(name), emoji, BuiltInQuery.Tmdb(TmdbCollectionSourceType.NETWORK, id))
++
++private fun franchise(id: Int, name: String, emoji: String) =
++    BuiltInFolder("franchise-$id", BuiltInTitle.Name(name), emoji, BuiltInQuery.Tmdb(TmdbCollectionSourceType.COLLECTION, id))
++
++/** The collections every profile starts with, in the order Home first shows them. */
++internal val BuiltInCatalog: List<BuiltInCollection> = listOf(
++    BuiltInCollection(
++        id = "${IdPrefix}genres",
++        title = Res.string.builtin_genres,
++        tileShape = "poster",
++        folders = listOf(
++            genre("action", Res.string.builtin_genre_action, "💥", 28, 10759, "Action"),
++            genre("comedy", Res.string.builtin_genre_comedy, "😂", 35, 35, "Comedy"),
++            genre("scifi", Res.string.builtin_genre_scifi, "🪐", 878, 10765, "Sci-Fi"),
++            genre("thriller", Res.string.builtin_genre_thriller, "🌀", 53, null, "Thriller"),
++            genre("drama", Res.string.builtin_genre_drama, "🎭", 18, 18, "Drama"),
++            genre("animation", Res.string.builtin_genre_animation, "🎨", 16, 16, "Animation"),
++            genre("horror", Res.string.builtin_genre_horror, "🌲", 27, null, "Horror"),
++            genre("romance", Res.string.builtin_genre_romance, "💞", 10749, null, "Romance"),
++            genre("adventure", Res.string.builtin_genre_adventure, "🏔️", 12, 10759, "Adventure"),
++            genre("crime", Res.string.builtin_genre_crime, "🕵️", 80, 80, "Crime"),
++            genre("fantasy", Res.string.builtin_genre_fantasy, "🌙", 14, 10765, "Fantasy"),
++            genre("mystery", Res.string.builtin_genre_mystery, "🗝️", 9648, 9648, "Mystery"),
++            genre("family", Res.string.builtin_genre_family, "🎈", 10751, 10751, "Family"),
++            genre("documentary", Res.string.builtin_genre_documentary, "🎥", 99, 99, "Documentary"),
++            genre("war", Res.string.builtin_genre_war, "🎖️", 10752, 10768, "War"),
++            genre("western", Res.string.builtin_genre_western, "🌵", 37, 37, "Western"),
++        ),
++    ),
++    BuiltInCollection(
++        id = "${IdPrefix}moods",
++        title = Res.string.builtin_moods,
++        tileShape = "landscape",
++        folders = listOf(
++            mood("feel-good", Res.string.builtin_mood_feel_good, "☀️", "35,10751", "35,10751", "Comedy", "Family"),
++            mood("edge", Res.string.builtin_mood_edge, "⚡", "53,28", "80,9648", "Thriller", "Action"),
++            mood("mind", Res.string.builtin_mood_mind, "🧠", "878,9648", "10765,9648", "Sci-Fi", "Mystery"),
++            mood("date", Res.string.builtin_mood_date, "🥂", "10749,35", null, "Romance", "Comedy"),
++            mood("scare", Res.string.builtin_mood_scare, "🔦", "27,53", null, "Horror", "Thriller"),
++            mood("epic", Res.string.builtin_mood_epic, "🗺️", "12,14", "10759,10765", "Adventure", "Fantasy"),
++            mood("cry", Res.string.builtin_mood_cry, "🌧️", "18,10749", null, "Drama", "Romance"),
++            mood("true", Res.string.builtin_mood_true, "📖", "36,18", "99", "Biography", "Documentary", "History"),
++        ),
++    ),
++    BuiltInCollection(
++        id = "${IdPrefix}decades",
++        title = Res.string.builtin_decades,
++        tileShape = "square",
++        folders = listOf(
++            decade(2020, "📱"),
++            decade(2010, "🎧"),
++            decade(2000, "💿"),
++            decade(1990, "📼"),
++            decade(1980, "🕹️"),
++            decade(1970, "🪩"),
++            BuiltInFolder(
++                "decade-classics",
++                BuiltInTitle.Translated(Res.string.builtin_decade_classics),
++                "🎞️",
++                BuiltInQuery.Years(null, 1969),
++            ),
++        ),
++    ),
++    BuiltInCollection(
++        id = "${IdPrefix}studios",
++        title = Res.string.builtin_studios,
++        tileShape = "landscape",
++        folders = listOf(
++            studio(420, "Marvel Studios", "🎬"),
++            studio(3, "Pixar", "🎬"),
++            studio(41077, "A24", "🎬"),
++            network(49, "HBO", "📺"),
++            studio(10342, "Studio Ghibli", "🎬"),
++            studio(174, "Warner Bros.", "🎬"),
++            network(213, "Netflix", "📺"),
++            studio(2, "Walt Disney Pictures", "🎬"),
++            studio(33, "Universal", "🎬"),
++            network(2552, "Apple TV+", "📺"),
++            studio(1, "Lucasfilm", "🎬"),
++        ),
++    ),
++    BuiltInCollection(
++        id = "${IdPrefix}franchises",
++        title = Res.string.builtin_franchises,
++        tileShape = "poster",
++        folders = listOf(
++            franchise(10, "Star Wars", "🌌"),
++            franchise(119, "The Lord of the Rings", "⛰️"),
++            franchise(1241, "Harry Potter", "🪄"),
++            franchise(726871, "Dune", "🏜️"),
++            franchise(86311, "The Avengers", "🛡️"),
++            franchise(263, "The Dark Knight", "🌃"),
++            franchise(2344, "The Matrix", "🟩"),
++            franchise(328, "Jurassic Park", "🦖"),
++            franchise(645, "James Bond", "🍸"),
++            franchise(404609, "John Wick", "🎯"),
++            franchise(87359, "Mission: Impossible", "🧨"),
++            franchise(9485, "Fast & Furious", "🏁"),
++            franchise(84, "Indiana Jones", "🧭"),
++            franchise(264, "Back to the Future", "⏱️"),
++            franchise(8091, "Alien", "👽"),
++            franchise(10194, "Toy Story", "🧸"),
++        ),
++    ),
++)
++
++private val BuiltInFolders: Map<String, BuiltInFolder> by lazy {
++    BuiltInCatalog.flatMap { it.folders }.associateBy { it.id }
++}
++
++internal fun builtInFolder(id: String): BuiltInFolder? = BuiltInFolders[id]
++
++/**
++ * What the built-in collections hold for the addons and TMDB key a profile has now.
++ *
++ * [collections] are ready to show. A collection that nothing can fill yet keeps its folders, without sources, if an
++ * addon could fill it, and is left out if only TMDB could. [sources] has every folder that can be filled, by its id.
++ */
++internal data class BuiltInCollections(
++    val collections: List<Collection> = emptyList(),
++    val sources: Map<String, List<CollectionSource>> = emptyMap(),
++)
++
++/** A built-in collection that no addon or TMDB key can fill yet. */
++internal fun Collection.isWaitingForSources(): Boolean =
++    isBuiltInCollectionId(id) && folders.none { it.resolvedSources.isNotEmpty() }
++
++internal class BuiltInLabels(
++    val movies: String,
++    val series: String,
++    val title: (StringResource) -> String,
++)
++
++internal fun buildBuiltInCollections(
++    addons: List<ManagedAddon>,
++    hasTmdbKey: Boolean,
++    labels: BuiltInLabels,
++): BuiltInCollections {
++    val genres = GenreCatalogs(addons)
++    val sources = mutableMapOf<String, List<CollectionSource>>()
++    val collections = BuiltInCatalog.mapNotNull { builtIn ->
++        val folders = builtIn.folders.map { folder ->
++            val folderSources = folder.query.sources(genres, hasTmdbKey, labels)
++            if (folderSources.isNotEmpty()) sources[folder.id] = folderSources
++            CollectionFolder(
++                id = folder.id,
++                title = when (val title = folder.title) {
++                    is BuiltInTitle.Name -> title.text
++                    is BuiltInTitle.Translated -> labels.title(title.resource)
++                },
++                coverEmoji = folder.emoji,
++                tileShape = builtIn.tileShape,
++                sources = folderSources,
++            )
++        }
++        val filled = folders.filter { it.sources.isNotEmpty() }
++        Collection(
++            id = builtIn.id,
++            title = labels.title(builtIn.title),
++            folders = filled.ifEmpty { if (builtIn.needsTmdb) return@mapNotNull null else folders },
++        )
++    }
++    return BuiltInCollections(collections, sources)
++}
++
++private fun BuiltInQuery.sources(
++    genres: GenreCatalogs,
++    hasTmdbKey: Boolean,
++    labels: BuiltInLabels,
++): List<CollectionSource> = when (this) {
++    is BuiltInQuery.Genres -> {
++        val fromAddons = genres.sources(names)
++        val useTmdb = hasTmdbKey && (preferTmdb || fromAddons.isEmpty())
++        if (!useTmdb) {
++            fromAddons
++        } else {
++            listOfNotNull(
++                discover(TmdbCollectionMediaType.MOVIE, labels, TmdbCollectionFilters(withGenres = tmdbMovie, voteCountGte = minVotes)),
++                tmdbSeries?.let {
++                    discover(TmdbCollectionMediaType.TV, labels, TmdbCollectionFilters(withGenres = it, voteCountGte = minVotes))
++                },
++            )
++        }
++    }
++    is BuiltInQuery.Years -> {
++        val filters = TmdbCollectionFilters(releaseDateGte = from?.let { "$it-01-01" }, releaseDateLte = "$to-12-31")
++        if (!hasTmdbKey) {
++            emptyList()
++        } else {
++            TmdbCollectionMediaType.entries.map { discover(it, labels, filters, TmdbCollectionSort.VOTE_COUNT_DESC) }
++        }
++    }
++    is BuiltInQuery.Tmdb -> if (!hasTmdbKey) {
++        emptyList()
++    } else {
++        val series = type == TmdbCollectionSourceType.NETWORK
++        val isFranchise = type == TmdbCollectionSourceType.COLLECTION
++        listOf(
++            CollectionSource(
++                provider = "tmdb",
++                tmdbSourceType = type.name,
++                title = if (series) labels.series else labels.movies,
++                tmdbId = id,
++                mediaType = if (series) TmdbCollectionMediaType.TV.value else TmdbCollectionMediaType.MOVIE.value,
++                sortBy = (if (isFranchise) TmdbCollectionSort.ORIGINAL else TmdbCollectionSort.POPULAR_DESC).value,
++            ),
++        )
++    }
++}
++
++private fun discover(
++    mediaType: TmdbCollectionMediaType,
++    labels: BuiltInLabels,
++    filters: TmdbCollectionFilters,
++    sort: TmdbCollectionSort = TmdbCollectionSort.POPULAR_DESC,
++) = CollectionSource(
++    provider = "tmdb",
++    tmdbSourceType = TmdbCollectionSourceType.DISCOVER.name,
++    title = if (mediaType == TmdbCollectionMediaType.TV) labels.series else labels.movies,
++    mediaType = mediaType.value,
++    sortBy = sort.value,
++    filters = filters,
++)
++
++/** Other names addons use for a genre. */
++private val GenreAliases = mapOf(
++    "Action" to listOf("Action & Adventure"),
++    "Adventure" to listOf("Action & Adventure"),
++    "Sci-Fi" to listOf("Science Fiction", "SciFi", "Sci-Fi & Fantasy"),
++    "Fantasy" to listOf("Sci-Fi & Fantasy"),
++    "War" to listOf("War & Politics"),
++    "Biography" to listOf("Biographical"),
++)
++
++/** The movie and series catalogs that can be asked for one genre, in the person's own addon order. */
++private class GenreCatalogs(addons: List<ManagedAddon>) {
++    private class Entry(val addonId: String, val catalog: AddonCatalog, val genres: Map<String, String>)
++
++    private val entries: List<Entry> = addons.enabledAddons()
++        .mapNotNull { it.manifest }
++        .filterNot { it.behaviorHints.adult }
++        .flatMap { manifest ->
++            manifest.catalogs
++                .filter { catalog -> catalog.requiredExtraNames().all { it.equals("genre", ignoreCase = true) } }
++                .map { catalog ->
++                    val options = catalog.extra
++                        .filter { it.name.trim().equals("genre", ignoreCase = true) }
++                        .flatMap { it.options }
++                    Entry(manifest.id, catalog, options.associateBy { it.trim().lowercase() })
++                }
++                .filter { it.genres.isNotEmpty() }
++        }
++
++    /** One movie and one series catalog for each of the genres in [names]. */
++    fun sources(names: List<String>): List<CollectionSource> = names.flatMap { name ->
++        CatalogTypes.mapNotNull { type -> source(name, type) }
++    }
++
++    private fun source(name: String, type: String): CollectionSource? =
++        (listOf(name) + GenreAliases[name].orEmpty()).firstNotNullOfOrNull { alias ->
++            entries.filter { it.catalog.type == type }.firstNotNullOfOrNull { entry ->
++                entry.genres[alias.lowercase()]?.let { option ->
++                    CollectionSource(addonId = entry.addonId, type = type, catalogId = entry.catalog.id, genre = option)
++                }
++            }
++        }
++
++    private companion object {
++        val CatalogTypes = listOf("movie", "series")
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionSource.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionSource.kt
+new file mode 100644
+index 0000000..25eb9a0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionSource.kt
+@@ -0,0 +1,86 @@
++package com.nuvio.app.features.collection.builtin
++
++import com.nuvio.app.features.addons.AddonRepository
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.tmdb.TmdbSettingsRepository
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.map
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.builtin_movies
++import nuvio.composeapp.generated.resources.builtin_series
++import org.jetbrains.compose.resources.StringResource
++import org.jetbrains.compose.resources.getString
++
++/** Keeps the built-in collections filled from the addons and TMDB key of the current profile. */
++internal object BuiltInCollectionSource {
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
++    private var job: Job? = null
++
++    /** Follows addons and the TMDB key from now on. Called again, it also picks up a new app language. */
++    fun start() {
++        TmdbSettingsRepository.ensureLoaded()
++        job?.cancel()
++        job = scope.launch {
++            val labels = loadLabels()
++            combine(
++                AddonRepository.uiState.map { it.addons }.distinctUntilChanged(),
++                TmdbSettingsRepository.uiState.map { TmdbSettingsRepository.effectiveApiKey().isNotBlank() }.distinctUntilChanged(),
++            ) { addons, hasTmdbKey -> buildBuiltInCollections(addons, hasTmdbKey, labels) }
++                .distinctUntilChanged()
++                .collect(CollectionRepository::setBuiltIns)
++        }
++    }
++
++    /** Stops following and takes the built-in collections away. For tests. */
++    internal fun stop() {
++        job?.cancel()
++        job = null
++        CollectionRepository.setBuiltIns(BuiltInCollections())
++    }
++
++    private suspend fun loadLabels(): BuiltInLabels {
++        val titles: Map<StringResource, String> = BuiltInCatalog
++            .flatMap { collection -> collection.folders.mapNotNull { (it.title as? BuiltInTitle.Translated)?.resource } + collection.title }
++            .associateWith { getString(it) }
++        return BuiltInLabels(getString(Res.string.builtin_movies), getString(Res.string.builtin_series), titles::getValue)
++    }
++}
++
++/**
++ * These own collections followed by the built-in ones that aren't among them. A built-in folder someone moved before
++ * anything could fill it gets its titles as soon as something can.
++ */
++internal fun List<Collection>.withBuiltIns(builtIns: BuiltInCollections): List<Collection> {
++    val ownIds = mapTo(mutableSetOf()) { it.id }
++    val filled = map { collection ->
++        if (!isBuiltInCollectionId(collection.id) || collection.folders.all { it.resolvedSources.isNotEmpty() }) return@map collection
++        collection.copy(
++            folders = collection.folders.map { folder ->
++                val sources = builtIns.sources[folder.id]
++                if (sources == null || folder.resolvedSources.isNotEmpty()) folder else folder.copy(sources = sources)
++            },
++        )
++    }
++    return filled + builtIns.collections.filter { it.id !in ownIds }
++}
++
++/** How many of a profile's own rows stay above the first built-in collection. */
++private const val RowsAboveBuiltIns = 2
++
++/**
++ * Home's row [order] with the built-in rows in [new] moved up to where they are seen: after the built-in rows already
++ * there, or else below the first two rows. Every other row keeps its place among the rest.
++ */
++internal fun placeNewBuiltIns(order: List<String>, new: List<String>): List<String> {
++    val rest = order.filterNot { it in new }
++    val lastBuiltIn = rest.indexOfLast { isBuiltInCollectionId(it.removePrefix("collection_")) }
++    val at = if (lastBuiltIn >= 0) lastBuiltIn + 1 else minOf(RowsAboveBuiltIns, rest.size)
++    return rest.take(at) + new + rest.drop(at)
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsCard.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsCard.kt
+new file mode 100644
+index 0000000..ed3ea8c
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsCard.kt
+@@ -0,0 +1,117 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Edit
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Switch
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.core.ui.NuvioSurfaceCard
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.home.HomeCatalogSettingsRepository
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.stringResource
++
++/** Every built-in collection, with a switch that puts it on Home. One that was changed is listed with the person's own. */
++@Composable
++internal fun BuiltInCollectionsCard(collections: List<Collection>, own: List<Collection>, onEdit: (String) -> Unit) {
++    val homeSettings by remember {
++        HomeCatalogSettingsRepository.snapshot()
++        HomeCatalogSettingsRepository.uiState
++    }.collectAsState()
++    LaunchedEffect(collections) { HomeCatalogSettingsRepository.syncCollections(collections) }
++    val shown = BuiltInCatalog.filter { builtIn -> own.none { it.id == builtIn.id } }
++    if (shown.isEmpty()) return
++    NuvioSurfaceCard {
++        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
++            shown.forEach { builtIn ->
++                val collection = collections.firstOrNull { it.id == builtIn.id }
++                val key = "collection_${builtIn.id}"
++                BuiltInRow(
++                    builtIn = builtIn,
++                    collection = collection,
++                    onHome = homeSettings.items.firstOrNull { it.key == key }?.enabled ?: true,
++                    onHomeChange = { HomeCatalogSettingsRepository.setEnabled(key, it) },
++                    onEdit = { onEdit(builtIn.id) },
++                )
++            }
++        }
++    }
++}
++
++@Composable
++private fun BuiltInRow(
++    builtIn: BuiltInCollection,
++    collection: Collection?,
++    onHome: Boolean,
++    onHomeChange: (Boolean) -> Unit,
++    onEdit: () -> Unit,
++) {
++    val title = stringResource(builtIn.title)
++    val filled = collection != null && !collection.isWaitingForSources()
++    val switchLabel = stringResource(Res.string.collection_builtin_on_home, title)
++    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        CoverStack(builtIn)
++        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
++            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
++            Text(
++                when {
++                    filled -> stringResource(Res.string.collections_folder_count, collection.folders.size)
++                    builtIn.needsTmdb -> stringResource(Res.string.collection_needs_tmdb)
++                    else -> stringResource(Res.string.collection_needs_any)
++                },
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++        }
++        if (filled) {
++            IconButton(onEdit) {
++                Icon(Icons.Rounded.Edit, stringResource(Res.string.collection_edit), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
++            }
++            Switch(onHome, onHomeChange, Modifier.semantics { contentDescription = switchLabel })
++        }
++    }
++}
++
++/** The first three covers, fanned like cards. */
++@Composable
++private fun CoverStack(builtIn: BuiltInCollection) {
++    Box(Modifier.width(66.dp).height(54.dp)) {
++        builtIn.folders.take(3).withIndex().reversed().forEach { (index, folder) ->
++            FolderArts[folder.id]?.let { art ->
++                BuiltInFolderCover(
++                    art = art,
++                    title = null,
++                    modifier = Modifier
++                        .align(Alignment.CenterStart)
++                        .padding(start = (index * 13).dp)
++                        .size(width = 38.dp, height = (54 - index * 7).dp)
++                        .clip(RoundedCornerShape(8.dp)),
++                )
++            }
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInFolderArt.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInFolderArt.kt
+new file mode 100644
+index 0000000..5ee471a
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/BuiltInFolderArt.kt
+@@ -0,0 +1,464 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.foundation.text.TextAutoSize
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.PathOperation
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.rotate
++import androidx.compose.ui.graphics.lerp
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.em
++import androidx.compose.ui.unit.sp
++import com.nuvio.app.features.collection.CollectionFolder
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.sin
++
++/**
++ * The app's own drawing for a built-in folder: three colours and a simple motif. Everything is drawn here, so nothing
++ * is downloaded and no studio's or film's artwork ships with the app.
++ */
++internal class FolderArt(val deep: Color, val mid: Color, val light: Color, val motif: Motif)
++
++internal enum class Motif {
++    Burst, Peaks, Bubbles, Arcs, Blinds, Lens, Curtain, Moon, Forest, Keyhole, Hearts, Planet, Spiral, Mesas, Rain, Pages,
++    Stripes, Grid, Beam, Road,
++}
++
++/** The drawing for this folder, unless its owner chose a picture or an emoji for it. */
++internal fun CollectionFolder.builtInArt(): FolderArt? {
++    val builtIn = builtInFolder(id) ?: return null
++    val keepsCover = coverImageUrl.isNullOrBlank() && focusGifUrl.isNullOrBlank() && coverEmoji == builtIn.emoji
++    return if (keepsCover) FolderArts[id] else null
++}
++
++private fun art(deep: Long, mid: Long, light: Long, motif: Motif) = FolderArt(Color(deep), Color(mid), Color(light), motif)
++
++internal val FolderArts: Map<String, FolderArt> = mapOf(
++    "genre-action" to art(0xFF5A0F12, 0xFFD8432B, 0xFFFFC145, Motif.Burst),
++    "genre-comedy" to art(0xFF8A3A00, 0xFFF39B1F, 0xFFFFE9A8, Motif.Arcs),
++    "genre-scifi" to art(0xFF0B1238, 0xFF3E4BC4, 0xFF8FE3FF, Motif.Planet),
++    "genre-thriller" to art(0xFF10181F, 0xFF1F5C63, 0xFFE6F2C4, Motif.Spiral),
++    "genre-drama" to art(0xFF3A0A1E, 0xFF9B1F42, 0xFFFFB6A3, Motif.Curtain),
++    "genre-animation" to art(0xFF28105E, 0xFF7A3FF2, 0xFFFF8AD0, Motif.Bubbles),
++    "genre-horror" to art(0xFF0C0708, 0xFF6B0F14, 0xFFF0452F, Motif.Forest),
++    "genre-romance" to art(0xFF5B0F3A, 0xFFE0457B, 0xFFFFC2B8, Motif.Hearts),
++    "genre-adventure" to art(0xFF0E3B3A, 0xFF2F8F6B, 0xFFFFD27A, Motif.Peaks),
++    "genre-crime" to art(0xFF11141C, 0xFF39465F, 0xFFF2C879, Motif.Blinds),
++    "genre-fantasy" to art(0xFF1B1147, 0xFF5E3FA8, 0xFFFFE2A0, Motif.Moon),
++    "genre-mystery" to art(0xFF0D1F2D, 0xFF27566B, 0xFFFFCF70, Motif.Keyhole),
++    "genre-family" to art(0xFF0B4A6F, 0xFF27A3C9, 0xFFFFD95A, Motif.Bubbles),
++    "genre-documentary" to art(0xFF15261E, 0xFF3F6B52, 0xFFE9DFB8, Motif.Lens),
++    "genre-war" to art(0xFF23230F, 0xFF6A6432, 0xFFE8B25A, Motif.Beam),
++    "genre-western" to art(0xFF5C1F0B, 0xFFC9582A, 0xFFFFD08A, Motif.Mesas),
++    "mood-feel-good" to art(0xFFB24A12, 0xFFFF9D3C, 0xFFFFF0B8, Motif.Arcs),
++    "mood-edge" to art(0xFF180B33, 0xFF6A1FB0, 0xFFFFD23F, Motif.Burst),
++    "mood-mind" to art(0xFF0A2540, 0xFF0F7C8A, 0xFFB8FFE4, Motif.Spiral),
++    "mood-date" to art(0xFF3D0C2E, 0xFFB3305F, 0xFFFFD2A6, Motif.Hearts),
++    "mood-scare" to art(0xFF050608, 0xFF25303A, 0xFFF5F0C8, Motif.Beam),
++    "mood-epic" to art(0xFF1C2350, 0xFF6C5BB5, 0xFFFFB88A, Motif.Peaks),
++    "mood-cry" to art(0xFF10233F, 0xFF3C6796, 0xFFCBE6FF, Motif.Rain),
++    "mood-true" to art(0xFF33241A, 0xFF8A6546, 0xFFF6E7CC, Motif.Pages),
++    "decade-2020" to art(0xFF111133, 0xFF5B4BFF, 0xFF7CF5D6, Motif.Bubbles),
++    "decade-2010" to art(0xFF0C2B45, 0xFF1E88C9, 0xFFFFE066, Motif.Lens),
++    "decade-2000" to art(0xFF1D2A35, 0xFF5E8296, 0xFFE4F6FF, Motif.Planet),
++    "decade-1990" to art(0xFF07403F, 0xFF12A08E, 0xFFFF6FA8, Motif.Stripes),
++    "decade-1980" to art(0xFF1E0A4A, 0xFFC02BA5, 0xFFFFA24D, Motif.Grid),
++    "decade-1970" to art(0xFF4A1E0A, 0xFFC4561C, 0xFFFFC65C, Motif.Arcs),
++    "decade-classics" to art(0xFF161616, 0xFF5B5750, 0xFFEFE7D6, Motif.Beam),
++    "studio-420" to art(0xFF4B0A0E, 0xFFC2202B, 0xFFFFD9C7, Motif.Pages),
++    "studio-3" to art(0xFF0C3C66, 0xFF3C95D6, 0xFFFFF2B0, Motif.Bubbles),
++    "studio-41077" to art(0xFF101010, 0xFF4A4A4A, 0xFFF4F1EA, Motif.Stripes),
++    "studio-10342" to art(0xFF1E4D3A, 0xFF62A86F, 0xFFF3F0C2, Motif.Peaks),
++    "studio-174" to art(0xFF0F2352, 0xFF33599F, 0xFFF0CF7A, Motif.Arcs),
++    "studio-2" to art(0xFF121C56, 0xFF4458C0, 0xFFE3E9FF, Motif.Moon),
++    "studio-33" to art(0xFF07142B, 0xFF1F5B8F, 0xFFBFE8FF, Motif.Planet),
++    "studio-1" to art(0xFF0D2016, 0xFF2E6E47, 0xFFD6F5C9, Motif.Beam),
++    "network-49" to art(0xFF17101F, 0xFF4F3A6B, 0xFFE9DDF7, Motif.Grid),
++    "network-213" to art(0xFF1C0507, 0xFF97121B, 0xFFFF8B7A, Motif.Curtain),
++    "network-2552" to art(0xFF1B1D22, 0xFF59606E, 0xFFF1F4FA, Motif.Lens),
++    "franchise-10" to art(0xFF07070F, 0xFF2B2F63, 0xFFFFE071, Motif.Planet),
++    "franchise-119" to art(0xFF1D2413, 0xFF66743A, 0xFFF2D08B, Motif.Peaks),
++    "franchise-1241" to art(0xFF1A1236, 0xFF5A3C78, 0xFFFFD98A, Motif.Moon),
++    "franchise-726871" to art(0xFF6A2F12, 0xFFD98440, 0xFFFFE0AE, Motif.Mesas),
++    "franchise-86311" to art(0xFF14204A, 0xFF5146A8, 0xFF9FE6FF, Motif.Burst),
++    "franchise-263" to art(0xFF0A0E16, 0xFF27405F, 0xFFF3C26B, Motif.Blinds),
++    "franchise-2344" to art(0xFF020D07, 0xFF0E5A33, 0xFF8CFFB4, Motif.Rain),
++    "franchise-328" to art(0xFF1E2A10, 0xFF557A2B, 0xFFFFB04A, Motif.Forest),
++    "franchise-645" to art(0xFF101114, 0xFF444A55, 0xFFF2EBDD, Motif.Lens),
++    "franchise-404609" to art(0xFF12081F, 0xFF7A1E78, 0xFF67E8FF, Motif.Blinds),
++    "franchise-87359" to art(0xFF3B0C0A, 0xFFB5321C, 0xFFFFD66B, Motif.Stripes),
++    "franchise-9485" to art(0xFF0B1530, 0xFF1C4FA8, 0xFFFF8A3C, Motif.Road),
++    "franchise-84" to art(0xFF3E2410, 0xFF9C6428, 0xFFFFDB94, Motif.Keyhole),
++    "franchise-264" to art(0xFF1A0E44, 0xFF5B35C9, 0xFFFFAA3D, Motif.Grid),
++    "franchise-8091" to art(0xFF050A08, 0xFF1F3B30, 0xFFB9F27C, Motif.Spiral),
++    "franchise-10194" to art(0xFF2A74B8, 0xFF6DB9EC, 0xFFFFFFFF, Motif.Bubbles),
++)
++
++/**
++ * A built-in folder's cover with its [title] on it. [tilt], from -1 to 1 on both axes, is read while drawing: the motif
++ * slides over its background as the card tips, so it reads as standing in front of it.
++ */
++@Composable
++internal fun BuiltInFolderCover(
++    art: FolderArt,
++    title: String?,
++    modifier: Modifier = Modifier,
++    tilt: () -> Offset = { Offset.Zero },
++) {
++    Box(modifier.clipToBounds()) {
++        Canvas(Modifier.fillMaxSize()) { drawFolderArt(art, tilt()) }
++        if (title != null) {
++            BasicText(
++                text = title,
++                modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 11.dp),
++                style = MaterialTheme.typography.titleLarge.copy(
++                    color = Color.White,
++                    fontWeight = FontWeight.Bold,
++                    letterSpacing = (-0.02).em,
++                    lineHeight = 1.05.em,
++                ),
++                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp, stepSize = 1.sp),
++                maxLines = title.count { it == ' ' }.plus(1).coerceAtMost(3), // shrinks a long word instead of breaking it
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
++    }
++}
++
++private fun DrawScope.drawFolderArt(art: FolderArt, tilt: Offset) {
++    drawRect(Brush.linearGradient(listOf(art.mid, art.deep), start = Offset(size.width * 0.2f, 0f), end = Offset(size.width * 0.8f, size.height)))
++    val reach = size.minDimension
++    val near = tilt * (reach * 0.07f)
++    val far = tilt * (reach * 0.03f)
++    when (art.motif) {
++        Motif.Burst -> burst(art, near)
++        Motif.Peaks -> peaks(art, near, far)
++        Motif.Bubbles -> bubbles(art, near, far)
++        Motif.Arcs -> arcs(art, near)
++        Motif.Blinds -> blinds(art, near, far)
++        Motif.Lens -> lens(art, near, far)
++        Motif.Curtain -> curtain(art, near)
++        Motif.Moon -> moon(art, near, far)
++        Motif.Forest -> forest(art, near, far)
++        Motif.Keyhole -> keyhole(art, near, far)
++        Motif.Hearts -> hearts(art, near, far)
++        Motif.Planet -> planet(art, near, far)
++        Motif.Spiral -> spiral(art, near)
++        Motif.Mesas -> mesas(art, near, far)
++        Motif.Rain -> rain(art, near, far)
++        Motif.Pages -> pages(art, near, far)
++        Motif.Stripes -> stripes(art, near)
++        Motif.Grid -> grid(art, near, far)
++        Motif.Beam -> beam(art, near, far)
++        Motif.Road -> road(art, near, far)
++    }
++    // Keeps the white title readable on the light motifs.
++    drawRect(Brush.verticalGradient(0.42f to Color.Transparent, 1f to art.deep.scrim()))
++}
++
++private fun Color.scrim(): Color = Color(red * 0.35f, green * 0.35f, blue * 0.35f, 0.88f)
++
++/** A place on the art, from 0 to 1 on both axes. */
++private fun DrawScope.at(x: Float, y: Float, shift: Offset = Offset.Zero) = Offset(size.width * x, size.height * y) + shift
++
++private fun DrawScope.shape(color: Color, points: List<Offset>) {
++    drawPath(
++        Path().apply {
++            points.forEachIndexed { index, point -> if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y) }
++            close()
++        },
++        color,
++    )
++}
++
++/** Scattered dots that are the same every time. */
++private fun DrawScope.stars(color: Color, count: Int, shift: Offset) {
++    repeat(count) { index ->
++        val x = (index * 0.618034f + 0.13f) % 1f
++        val y = (index * 0.381966f * 1.7f + 0.07f) % 0.7f
++        drawCircle(color.copy(alpha = 0.35f + 0.5f * ((index * 7) % 5) / 5f), size.minDimension * (0.006f + 0.005f * (index % 3)), at(x, y, shift))
++    }
++}
++
++private fun DrawScope.burst(art: FolderArt, near: Offset) {
++    val center = at(0.62f, 0.36f, near)
++    val reach = size.maxDimension * 1.4f
++    val rays = 14
++    repeat(rays) { index ->
++        val from = 2 * PI * index / rays
++        val to = from + PI / rays
++        shape(
++            art.light.copy(alpha = 0.26f), listOf(center,
++            center + Offset(cos(from).toFloat(), sin(from).toFloat()) * reach,
++            center + Offset(cos(to).toFloat(), sin(to).toFloat()) * reach))
++    }
++    val r = size.minDimension
++    val star = Path().apply {
++        repeat(24) { index ->
++            val radius = r * if (index % 2 == 0) 0.34f else 0.2f
++            val angle = PI * index / 12 + 0.2
++            val point = center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
++            if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
++        }
++        close()
++    }
++    drawPath(star, art.light)
++    drawCircle(art.mid, r * 0.11f, center)
++}
++
++private fun DrawScope.peaks(art: FolderArt, near: Offset, far: Offset) {
++    drawCircle(art.light, size.minDimension * 0.17f, at(0.68f, 0.27f, far))
++    shape(art.light.copy(alpha = 0.35f), listOf(at(-0.2f, 1f, far), at(0.2f, 0.42f, far), at(0.42f, 0.62f, far), at(0.74f, 0.36f, far), at(1.2f, 0.8f, far), at(1.2f, 1f, far)))
++    shape(art.mid.copy(alpha = 0.95f), listOf(at(-0.2f, 1.1f, near * 0.7f), at(0.02f, 0.7f, near * 0.7f), at(0.4f, 0.46f, near * 0.7f), at(0.78f, 0.78f, near * 0.7f), at(1.2f, 0.6f, near * 0.7f), at(1.2f, 1.1f, near * 0.7f)))
++    shape(Color.White.copy(alpha = 0.75f), listOf(at(0.4f, 0.46f, near * 0.7f), at(0.27f, 0.542f, near * 0.7f), at(0.36f, 0.56f, near * 0.7f), at(0.42f, 0.53f, near * 0.7f), at(0.5f, 0.544f, near * 0.7f)))
++    shape(art.deep, listOf(at(-0.2f, 1.2f, near), at(-0.2f, 0.8f, near), at(0.22f, 0.7f, near), at(0.6f, 0.9f, near), at(1.2f, 0.74f, near), at(1.2f, 1.2f, near)))
++}
++
++private fun DrawScope.bubbles(art: FolderArt, near: Offset, far: Offset) {
++    val r = size.minDimension
++    drawCircle(art.deep.copy(alpha = 0.5f), r * 0.42f, at(0.12f, 0.2f, far))
++    drawCircle(art.light, r * 0.27f, at(0.66f, 0.3f, near))
++    drawCircle(art.mid.copy(alpha = 0.75f), r * 0.2f, at(0.44f, 0.46f, near * 0.6f))
++    drawCircle(Color.White.copy(alpha = 0.85f), r * 0.07f, at(0.3f, 0.22f, near * 1.4f))
++    drawCircle(art.light.copy(alpha = 0.6f), r * 0.11f, at(0.9f, 0.56f, near * 1.2f))
++    drawCircle(Color.White.copy(alpha = 0.35f), r * 0.05f, at(0.58f, 0.21f, near))
++}
++
++private fun DrawScope.arcs(art: FolderArt, near: Offset) {
++    val r = size.minDimension
++    val center = at(0.5f, 0.56f)
++    val colors = listOf(art.light, art.mid, art.deep, art.light.copy(alpha = 0.85f))
++    colors.forEachIndexed { index, color ->
++        drawCircle(color, r * (0.62f - index * 0.14f), center + near * (index * 0.35f))
++    }
++    drawCircle(Color.White, r * 0.08f, center + near * 1.4f)
++}
++
++private fun DrawScope.blinds(art: FolderArt, near: Offset, far: Offset) {
++    drawCircle(Brush.radialGradient(listOf(art.light.copy(alpha = 0.9f), Color.Transparent), at(0.72f, 0.28f, far), size.minDimension * 0.75f), size.minDimension * 0.75f, at(0.72f, 0.28f, far))
++    val slat = size.height * 0.055f
++    rotate(-14f) {
++        repeat(14) { index ->
++            drawRect(art.deep, Offset(-size.width * 0.5f, slat * 2 * index - size.height * 0.15f) + near, Size(size.width * 2, slat))
++        }
++    }
++}
++
++private fun DrawScope.lens(art: FolderArt, near: Offset, far: Offset) {
++    val r = size.minDimension
++    val center = at(0.58f, 0.36f)
++    drawCircle(art.light, r * 0.4f, center + far)
++    drawCircle(art.deep, r * 0.35f, center + far)
++    drawCircle(art.mid, r * 0.27f, center + near * 0.6f)
++    drawCircle(art.deep, r * 0.18f, center + near)
++    drawCircle(art.light, r * 0.06f, center + near * 1.5f + Offset(-r * 0.07f, -r * 0.07f))
++}
++
++private fun DrawScope.curtain(art: FolderArt, near: Offset) {
++    val folds = 7
++    val width = size.width / folds
++    repeat(folds + 2) { index ->
++        val left = (index - 1) * width + near.x * (0.4f + 0.2f * (index % 3))
++        drawRect(
++            Brush.horizontalGradient(listOf(art.deep, art.mid, art.light.copy(alpha = 0.55f), art.mid, art.deep), left, left + width),
++            Offset(left, 0f),
++            Size(width + 1f, size.height),
++        )
++    }
++    val spot = at(0.5f, 0.42f, near)
++    drawCircle(Brush.radialGradient(listOf(art.light.copy(alpha = 0.65f), Color.Transparent), spot, size.minDimension * 0.5f), size.minDimension * 0.5f, spot)
++}
++
++private fun DrawScope.moon(art: FolderArt, near: Offset, far: Offset) {
++    stars(art.light, 22, far)
++    val r = size.minDimension * 0.27f
++    val center = at(0.6f, 0.32f, near)
++    drawCircle(Brush.radialGradient(listOf(art.light.copy(alpha = 0.35f), Color.Transparent), center, r * 2.1f), r * 2.1f, center)
++    val moon = Path().apply { addOval(Rect(center, r)) }
++    val bite = Path().apply { addOval(Rect(center + Offset(-r * 0.5f, -r * 0.22f), r * 0.86f)) }
++    drawPath(Path.combine(PathOperation.Difference, moon, bite), art.light)
++    drawOval(art.mid.copy(alpha = 0.8f), at(-0.3f, 0.66f, near), Size(size.width, size.height * 0.5f))
++    drawOval(art.deep, at(0.2f, 0.72f, near * 1.3f), Size(size.width * 1.2f, size.height * 0.5f))
++}
++
++private fun DrawScope.forest(art: FolderArt, near: Offset, far: Offset) {
++    drawCircle(art.light, size.minDimension * 0.24f, at(0.56f, 0.34f, far))
++    repeat(3) { layer ->
++        val shift = far + (near - far) * (layer / 2f)
++        val color = lerp(art.mid, art.deep, 0.35f + layer * 0.32f)
++        val count = 5 - layer
++        repeat(count + 2) { index ->
++            val x = (index - 0.5f + layer * 0.3f) / count
++            val top = 0.38f + layer * 0.12f + 0.07f * ((index * 3 + layer) % 3)
++            val half = 0.11f + layer * 0.03f
++            shape(color, listOf(at(x, top, shift), at(x + half, 1.1f, shift), at(x - half, 1.1f, shift)))
++        }
++    }
++}
++
++private fun DrawScope.keyhole(art: FolderArt, near: Offset, far: Offset) {
++    val r = size.minDimension
++    val center = at(0.55f, 0.33f)
++    drawCircle(art.mid, r * 0.44f, center + far)
++    drawCircle(art.light, r * 0.44f, center + far, style = Stroke(r * 0.025f))
++    drawCircle(art.light, r * 0.15f, center + near)
++    shape(art.light, listOf(center + near + Offset(-r * 0.06f, r * 0.08f), center + near + Offset(r * 0.06f, r * 0.08f), center + near + Offset(r * 0.13f, r * 0.34f), center + near + Offset(-r * 0.13f, r * 0.34f)))
++}
++
++private fun DrawScope.hearts(art: FolderArt, near: Offset, far: Offset) {
++    val r = size.minDimension * 0.27f
++    val left = at(0.5f, 0.36f, far) - Offset(r * 0.5f, 0f)
++    val right = at(0.5f, 0.36f, near) + Offset(r * 0.5f, 0f)
++    drawCircle(art.light, r, left)
++    drawCircle(art.mid, r, right)
++    val a = Path().apply { addOval(Rect(left, r)) }
++    val b = Path().apply { addOval(Rect(right, r)) }
++    drawPath(Path.combine(PathOperation.Intersect, a, b), Color.White)
++}
++
++private fun DrawScope.planet(art: FolderArt, near: Offset, far: Offset) {
++    stars(art.light, 26, far)
++    val r = size.minDimension * 0.25f
++    val center = at(0.56f, 0.35f, near)
++    val ring = Size(r * 3.5f, r * 0.95f)
++    val ringAt = center - Offset(ring.width / 2, ring.height / 2)
++    rotate(-18f, center) {
++        drawArc(art.light.copy(alpha = 0.7f), 180f, 180f, false, ringAt, ring, style = Stroke(r * 0.13f))
++        drawCircle(Brush.linearGradient(listOf(art.light, art.mid, art.deep), center - Offset(r, r), center + Offset(r, r)), r, center)
++        drawArc(art.light, 0f, 180f, false, ringAt, ring, style = Stroke(r * 0.13f, cap = StrokeCap.Butt))
++    }
++}
++
++private fun DrawScope.spiral(art: FolderArt, near: Offset) {
++    val r = size.minDimension
++    val center = at(0.55f, 0.36f)
++    val turns = 4.5f
++    val steps = 180
++    val path = Path()
++    repeat(steps + 1) { index ->
++        val t = index / steps.toFloat()
++        val angle = t * turns * 2 * PI
++        // The middle of the spiral leans further than its rim, like looking into a well.
++        val point = center + near * (1.6f * (1 - t)) + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * (r * 0.62f * t)
++        if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
++    }
++    drawPath(path, art.light.copy(alpha = 0.9f), style = Stroke(r * 0.045f, cap = StrokeCap.Round))
++}
++
++private fun DrawScope.mesas(art: FolderArt, near: Offset, far: Offset) {
++    drawCircle(art.light, size.minDimension * 0.25f, at(0.42f, 0.36f, far))
++    val back = near * 0.6f
++    shape(art.mid, listOf(at(0.5f, 1.1f, back), at(0.58f, 0.5f, back), at(0.62f, 0.46f, back), at(0.86f, 0.46f, back), at(0.9f, 0.52f, back), at(1.05f, 1.1f, back)))
++    shape(art.mid.copy(alpha = 0.85f), listOf(at(-0.2f, 1.1f, back), at(-0.2f, 0.6f, back), at(0.12f, 0.6f, back), at(0.2f, 1.1f, back)))
++    shape(art.deep, listOf(at(-0.2f, 1.2f, near), at(-0.2f, 0.78f, near), at(0.3f, 0.7f, near), at(0.7f, 0.76f, near), at(1.2f, 0.68f, near), at(1.2f, 1.2f, near)))
++}
++
++private fun DrawScope.rain(art: FolderArt, near: Offset, far: Offset) {
++    val columns = 11
++    repeat(columns) { column ->
++        val depth = (column * 5) % 3
++        val shift = far + (near - far) * (depth / 2f)
++        repeat(5) { row ->
++            val x = (column + 0.5f) / columns
++            val y = (row * 0.24f + (column * 0.37f) % 0.24f) - 0.06f
++            drawLine(
++                art.light.copy(alpha = 0.25f + depth * 0.3f),
++                at(x, y, shift),
++                at(x, y + 0.07f + depth * 0.035f, shift),
++                strokeWidth = size.minDimension * (0.01f + depth * 0.008f),
++                cap = StrokeCap.Round,
++            )
++        }
++    }
++}
++
++private fun DrawScope.pages(art: FolderArt, near: Offset, far: Offset) {
++    val sheet = Size(size.minDimension * 0.42f, size.minDimension * 0.56f)
++    val center = at(0.6f, 0.38f)
++    listOf(art.deep to 16f, art.mid to 4f, art.light to -9f).forEachIndexed { index, (color, angle) ->
++        val middle = center + far + (near - far) * (index / 2f)
++        rotate(angle, middle) {
++            drawRect(color, middle - Offset(sheet.width / 2, sheet.height / 2), sheet)
++            if (index == 2) {
++                repeat(4) { line ->
++                    drawRect(
++                        art.mid.copy(alpha = 0.55f),
++                        middle + Offset(-sheet.width * 0.34f, -sheet.height * 0.3f + line * sheet.height * 0.16f),
++                        Size(sheet.width * if (line == 3) 0.4f else 0.68f, sheet.height * 0.05f),
++                    )
++                }
++            }
++        }
++    }
++}
++
++private fun DrawScope.stripes(art: FolderArt, near: Offset) {
++    val band = size.maxDimension * 0.11f
++    rotate(-32f) {
++        listOf(art.light, art.mid, Color.White.copy(alpha = 0.85f), art.deep, art.light.copy(alpha = 0.6f)).forEachIndexed { index, color ->
++            drawRect(color, Offset(-size.width, size.height * 0.16f + index * band) + near * (0.4f + index * 0.25f), Size(size.width * 3, band * 0.72f))
++        }
++    }
++}
++
++private fun DrawScope.grid(art: FolderArt, near: Offset, far: Offset) {
++    val horizon = 0.56f
++    val sun = at(0.5f, horizon - 0.14f, far)
++    val r = size.minDimension * 0.27f
++    drawCircle(Brush.verticalGradient(listOf(art.light, art.mid), sun.y - r, sun.y + r), r, sun)
++    drawRect(art.deep, at(-0.2f, horizon), Size(size.width * 1.4f, size.height))
++    val line = art.light.copy(alpha = 0.75f)
++    val stroke = size.minDimension * 0.008f
++    val vanishing = at(0.5f, horizon) + Offset(near.x, 0f)
++    for (index in -7..7) drawLine(line, vanishing + Offset(index * size.width * 0.035f, 0f), at(0.5f + index * 0.3f, 1.1f), stroke)
++    repeat(6) { index -> at(0f, horizon + 0.5f * (index / 5f) * (index / 5f)).let { drawLine(line, it, it + Offset(size.width, 0f), stroke) } }
++}
++
++private fun DrawScope.beam(art: FolderArt, near: Offset, far: Offset) {
++    val lamp = at(0.08f, 0.16f)
++    val end = at(0.98f, 0.62f, near)
++    val spread = size.minDimension * 0.42f
++    drawPath(
++        Path().apply {
++            moveTo(lamp.x, lamp.y)
++            lineTo(end.x, end.y - spread)
++            lineTo(end.x - spread * 0.5f, end.y + spread)
++            close()
++        },
++        Brush.linearGradient(listOf(art.light, art.light.copy(alpha = 0.12f)), lamp, end),
++    )
++    drawCircle(art.light, size.minDimension * 0.075f, lamp)
++    stars(art.light, 9, far)
++}
++
++private fun DrawScope.road(art: FolderArt, near: Offset, far: Offset) {
++    val top = at(0.56f, 0.34f, far)
++    drawCircle(Brush.radialGradient(listOf(art.light, Color.Transparent), top, size.minDimension * 0.6f), size.minDimension * 0.6f, top)
++    shape(art.deep, listOf(at(-0.3f, 1.1f, near), top + Offset(-size.width * 0.02f, 0f), top + Offset(size.width * 0.02f, 0f), at(1.3f, 1.1f, near)))
++    repeat(4) { index ->
++        val from = 0.12f + index * 0.22f
++        val to = from + 0.05f + index * 0.03f
++        val foot = at(0.5f, 1.1f, near)
++        drawLine(art.light, top + (foot - top) * from, top + (foot - top) * to, size.minDimension * (0.008f + index * 0.011f))
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CardTilt.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CardTilt.kt
+new file mode 100644
+index 0000000..6ed17ff
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CardTilt.kt
+@@ -0,0 +1,91 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.VectorConverter
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.PointerEventType
++import androidx.compose.ui.input.pointer.pointerInput
++import com.nuvio.app.foldable.motion.FoldMotion
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.launch
++import kotlin.math.abs
++import kotlin.math.max
++
++private const val MaxDegrees = 9f
++private const val SheenAlpha = 0.28f
++
++/** Which way a card leans, from -1 to 1 on both axes: towards the finger while it is touched, level otherwise. */
++@Stable
++internal class CardTilt(private val scope: CoroutineScope) {
++    private val lean = Animatable(Offset.Zero, Offset.VectorConverter)
++
++    val value: Offset get() = lean.value
++
++    fun towards(target: Offset) {
++        scope.launch { lean.animateTo(target, FoldMotion.settle()) }
++    }
++
++    fun release() {
++        if (lean.targetValue == Offset.Zero) return
++        scope.launch { lean.animateTo(Offset.Zero, FoldMotion.lively()) }
++    }
++}
++
++@Composable
++internal fun rememberCardTilt(): CardTilt {
++    val scope = rememberCoroutineScope()
++    return remember(scope) { CardTilt(scope) }
++}
++
++/**
++ * Leans the card towards the finger, or towards a hovering pen or mouse, with a soft light under it. It only watches:
++ * taps, long presses and the row's scrolling work as before, and a scroll lets the card go. Costs nothing at rest.
++ */
++internal fun Modifier.leansToTouch(tilt: CardTilt): Modifier = this
++    .pointerInput(tilt) {
++        awaitEachGesture {
++            do {
++                val event = awaitPointerEvent(PointerEventPass.Final)
++                val change = event.changes.first()
++                val touching = change.pressed || event.type == PointerEventType.Enter || event.type == PointerEventType.Move
++                val scrolling = change.pressed && event.type == PointerEventType.Move && change.isConsumed
++                if (touching && !scrolling && event.type != PointerEventType.Exit) {
++                    tilt.towards(
++                        Offset(
++                            (change.position.x / size.width * 2 - 1).coerceIn(-1f, 1f),
++                            (change.position.y / size.height * 2 - 1).coerceIn(-1f, 1f),
++                        ),
++                    )
++                } else {
++                    tilt.release()
++                }
++            } while (event.changes.any { it.pressed })
++        }
++    }
++    .graphicsLayer {
++        val lean = tilt.value
++        rotationY = lean.x * MaxDegrees
++        rotationX = -lean.y * MaxDegrees
++        cameraDistance = 14f
++    }
++
++/** The light that follows the finger across a leaning card. Goes inside the card's clip. */
++internal fun Modifier.sheen(tilt: CardTilt): Modifier = drawWithContent {
++    drawContent()
++    val lean = tilt.value
++    if (lean == Offset.Zero) return@drawWithContent
++    val center = Offset((lean.x + 1) / 2 * size.width, (lean.y + 1) / 2 * size.height)
++    val strength = max(abs(lean.x), abs(lean.y)).coerceIn(0f, 1f)
++    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = SheenAlpha * strength), Color.Transparent), center, size.maxDimension * 0.7f))
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionLinks.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionLinks.kt
+new file mode 100644
+index 0000000..93cdad7
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionLinks.kt
+@@ -0,0 +1,57 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Immutable
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.core.ui.NuvioPrimaryButton
++import com.nuvio.app.core.ui.NuvioSurfaceCard
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.stringResource
++
++/** Where a collection's own buttons lead. */
++@Immutable
++internal class CollectionLinks(
++    val edit: (collectionId: String) -> Unit,
++    val openAddons: () -> Unit,
++    val openTmdb: () -> Unit,
++)
++
++internal val LocalCollectionLinks = staticCompositionLocalOf<CollectionLinks?> { null }
++
++/** Shown in a folder that nothing fills yet: the two ways to fill it. Names no addon, like the first-run guide. */
++@Composable
++internal fun CollectionNeedsSource(modifier: Modifier = Modifier) {
++    val links = LocalCollectionLinks.current
++    NuvioSurfaceCard(modifier) {
++        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++            Text(
++                stringResource(Res.string.collection_needs_source_title),
++                style = MaterialTheme.typography.titleMedium,
++                color = MaterialTheme.colorScheme.onSurface,
++            )
++            Text(
++                stringResource(Res.string.collection_needs_source_message),
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            if (links != null) {
++                Spacer(Modifier.height(4.dp))
++                NuvioPrimaryButton(stringResource(Res.string.fold_home_open_addons), onClick = links.openAddons)
++                TextButton(links.openTmdb, Modifier.align(Alignment.CenterHorizontally)) {
++                    Text(stringResource(Res.string.collection_add_tmdb_key))
++                }
++            }
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionPeekSheet.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionPeekSheet.kt
+new file mode 100644
+index 0000000..6a601f3
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/CollectionPeekSheet.kt
+@@ -0,0 +1,410 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.animation.AnimatedContent
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.grid.GridCells
++import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.lazy.grid.items
++import androidx.compose.foundation.lazy.grid.rememberLazyGridState
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Casino
++import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material.icons.rounded.Edit
++import androidx.compose.material.icons.rounded.Folder
++import androidx.compose.material.icons.rounded.OpenWith
++import androidx.compose.material.icons.rounded.VisibilityOff
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.hapticfeedback.HapticFeedbackType
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalHapticFeedback
++import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import coil3.compose.AsyncImage
++import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
++import com.nuvio.app.core.ui.NuvioBottomSheetDivider
++import com.nuvio.app.core.ui.NuvioModalBottomSheet
++import com.nuvio.app.core.ui.NuvioPrimaryButton
++import com.nuvio.app.core.ui.NuvioTokens
++import com.nuvio.app.core.ui.SkeletonBlock
++import com.nuvio.app.core.ui.dismissNuvioBottomSheet
++import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.core.ui.nuvioSafeBottomPadding
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.collection.CollectionFolder
++import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.home.HomeCatalogSettingsRepository
++import com.nuvio.app.features.home.MetaPreview
++import com.nuvio.app.foldable.motion.FoldMotion
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.stringResource
++import sh.calvin.reorderable.ReorderableItem
++import sh.calvin.reorderable.rememberReorderableLazyGridState
++import kotlin.random.Random
++
++private val PosterHeight = 156.dp
++private const val PosterRatio = 0.675f
++
++/** What a folder's titles are doing: null while they load. */
++private class Preview(val titles: List<MetaPreview>, val failed: Boolean = false)
++
++/** Held-down tile: a look inside [folder], a random pick from it, and the tools to change its [collection]. */
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++internal fun CollectionPeekSheet(
++    collection: Collection,
++    folder: CollectionFolder,
++    onDismiss: () -> Unit,
++    onOpenFolder: () -> Unit,
++    onOpenTitle: ((MetaPreview) -> Unit)?,
++) {
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    val scope = rememberCoroutineScope()
++    val links = LocalCollectionLinks.current
++    var arranging by remember { mutableStateOf(false) }
++
++    fun close(then: () -> Unit = {}) {
++        scope.launch {
++            dismissNuvioBottomSheet(sheetState, onDismiss)
++            then()
++        }
++    }
++
++    NuvioModalBottomSheet(onDismissRequest = { close() }, sheetState = sheetState) {
++        AnimatedContent(
++            targetState = arranging,
++            transitionSpec = { fadeIn(FoldMotion.fade()) togetherWith fadeOut(FoldMotion.fade()) },
++        ) { arrange ->
++            if (arrange) {
++                ArrangeTiles(collection, onDone = { close() })
++            } else {
++                Column(
++                    Modifier
++                        .verticalScroll(rememberScrollState())
++                        .padding(bottom = nuvioSafeBottomPadding(NuvioTokens.Space.s8)),
++                ) {
++                    PeekHeader(collection, folder)
++                    PeekTitles(folder, onOpenTitle?.let { open -> { title -> close { open(title) } } })
++                    NuvioBottomSheetDivider()
++                    NuvioBottomSheetActionRow(
++                        icon = Icons.Rounded.Folder,
++                        title = stringResource(Res.string.collection_open, folder.title),
++                        onClick = { close(onOpenFolder) },
++                    )
++                    if (collection.folders.size > 1) {
++                        NuvioBottomSheetActionRow(
++                            icon = Icons.Rounded.OpenWith,
++                            title = stringResource(Res.string.collection_arrange),
++                            onClick = { arranging = true },
++                        )
++                    }
++                    if (links != null) {
++                        NuvioBottomSheetActionRow(
++                            icon = Icons.Rounded.Edit,
++                            title = stringResource(Res.string.collection_edit),
++                            onClick = { close { links.edit(collection.id) } },
++                        )
++                    }
++                    NuvioBottomSheetActionRow(
++                        icon = Icons.Rounded.VisibilityOff,
++                        title = stringResource(Res.string.collection_hide),
++                        onClick = { close { HomeCatalogSettingsRepository.setEnabled("collection_${collection.id}", false) } },
++                    )
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun PeekHeader(collection: Collection, folder: CollectionFolder) {
++    Column(Modifier.padding(horizontal = MaterialTheme.nuvio.spacing.screenHorizontal, vertical = 12.dp)) {
++        Text(
++            collection.title,
++            style = MaterialTheme.typography.labelLarge,
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++        )
++        Text(
++            folder.title,
++            style = MaterialTheme.typography.headlineSmall,
++            fontWeight = FontWeight.Bold,
++            color = MaterialTheme.colorScheme.onSurface,
++            maxLines = 2,
++            overflow = TextOverflow.Ellipsis,
++        )
++    }
++}
++
++/** The folder's posters in a strip, and the button that spins it and stops on one of them. */
++@Composable
++private fun PeekTitles(folder: CollectionFolder, onOpenTitle: ((MetaPreview) -> Unit)?) {
++    val edge = MaterialTheme.nuvio.spacing.screenHorizontal
++    if (folder.resolvedSources.isEmpty()) {
++        CollectionNeedsSource(Modifier.padding(horizontal = edge).padding(bottom = 12.dp))
++        return
++    }
++    val preview by produceState<Preview?>(null, folder.id, folder.resolvedSources) {
++        value = loadFolderPreview(folder).let { titles -> Preview(titles.orEmpty(), failed = titles == null) }
++    }
++    val titles = preview?.titles.orEmpty()
++    val strip = rememberLazyListState()
++    val scope = rememberCoroutineScope()
++    val haptics = LocalHapticFeedback.current
++    var picked by remember(titles) { mutableIntStateOf(-1) }
++    var spinning by remember(titles) { mutableStateOf(false) }
++
++    fun spin() {
++        if (spinning || titles.isEmpty()) return
++        scope.launch {
++            spinning = true
++            try {
++                val next = nextPick(titles.size, picked)
++                picked = -1
++                strip.spinTo(next)
++                picked = next
++                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
++            } finally {
++                spinning = false
++            }
++        }
++    }
++
++    Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
++        Box(Modifier.fillMaxWidth().height(PosterHeight + 16.dp), contentAlignment = Alignment.CenterStart) {
++            when {
++                preview == null -> Row(Modifier.padding(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                    repeat(3) { SkeletonBlock(width = PosterHeight * PosterRatio, height = PosterHeight, cornerRadius = 12.dp) }
++                }
++                titles.isEmpty() -> Text(
++                    stringResource(if (preview?.failed == true) Res.string.collection_preview_failed else Res.string.collection_preview_empty),
++                    Modifier.padding(horizontal = edge),
++                    style = MaterialTheme.typography.bodyLarge,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                )
++                else -> LazyRow(
++                    state = strip,
++                    contentPadding = PaddingValues(horizontal = edge, vertical = 8.dp),
++                    horizontalArrangement = Arrangement.spacedBy(10.dp),
++                ) {
++                    itemsIndexed(titles) { index, title ->
++                        PeekPoster(
++                            title = title,
++                            emphasis = if (picked < 0) null else index == picked,
++                            onClick = onOpenTitle?.let { open -> { open(title) } },
++                        )
++                    }
++                }
++            }
++        }
++        if (titles.size > 1 && onOpenTitle != null) {
++            val choice = titles.getOrNull(picked)
++            Row(
++                Modifier.padding(horizontal = edge),
++                horizontalArrangement = Arrangement.spacedBy(10.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                NuvioPrimaryButton(
++                    text = if (choice == null) stringResource(Res.string.collection_surprise) else stringResource(Res.string.collection_open, choice.name),
++                    modifier = Modifier.weight(1f),
++                    onClick = { if (choice == null) spin() else onOpenTitle(choice) },
++                )
++                if (choice != null) {
++                    Box(
++                        Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.nuvio.colors.surfaceCard).clickable { spin() },
++                        contentAlignment = Alignment.Center,
++                    ) {
++                        Icon(Icons.Rounded.Casino, stringResource(Res.string.collection_surprise_again), tint = MaterialTheme.colorScheme.onSurface)
++                    }
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun PeekPoster(title: MetaPreview, emphasis: Boolean?, onClick: (() -> Unit)?) {
++    val scale by animateFloatAsState(if (emphasis == true) 1.08f else 1f, FoldMotion.lively())
++    val alpha by animateFloatAsState(if (emphasis == false) 0.4f else 1f, FoldMotion.fade())
++    Box(
++        Modifier
++            .fillMaxHeight()
++            .aspectRatio(PosterRatio)
++            .graphicsLayer {
++                scaleX = scale
++                scaleY = scale
++                this.alpha = alpha
++            }
++            .clip(RoundedCornerShape(12.dp))
++            .background(MaterialTheme.colorScheme.surfaceVariant)
++            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)),
++        contentAlignment = Alignment.Center,
++    ) {
++        Text(
++            title.name,
++            Modifier.padding(8.dp),
++            style = MaterialTheme.typography.labelMedium,
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++            maxLines = 4,
++            overflow = TextOverflow.Ellipsis,
++        )
++        AsyncImage(title.poster, title.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
++    }
++}
++
++/** A random place among [count] that isn't [current]. */
++internal fun nextPick(count: Int, current: Int, random: Random = Random): Int {
++    if (count < 2 || current !in 0 until count) return random.nextInt(count)
++    return (current + 1 + random.nextInt(count - 1)) % count
++}
++
++/** Runs along the strip and stops with [index] in the middle. */
++private suspend fun LazyListState.spinTo(index: Int) {
++    animateScrollToItem(index)
++    val info = layoutInfo
++    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return
++    val middle = (info.viewportSize.width - item.size) / 2 - info.beforeContentPadding
++    animateScrollToItem(index, -middle)
++}
++
++/** The collection's tiles in a grid to drag about, or take out. Nothing is saved until Done. */
++@Composable
++private fun ArrangeTiles(collection: Collection, onDone: () -> Unit) {
++    var folders by remember { mutableStateOf(collection.folders) }
++    val haptics = LocalHapticFeedback.current
++    val grid = rememberLazyGridState()
++    val reorder = rememberReorderableLazyGridState(grid) { from, to ->
++        folders = folders.moved(from.index, to.index)
++        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++    }
++    val earlier = stringResource(Res.string.collection_move_earlier)
++    val later = stringResource(Res.string.collection_move_later)
++
++    Column(Modifier.padding(bottom = nuvioSafeBottomPadding(16.dp))) {
++        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
++            Text(collection.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
++            Text(
++                stringResource(Res.string.collection_arrange_hint),
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++        }
++        LazyVerticalGrid(
++            columns = GridCells.Adaptive(100.dp),
++            state = grid,
++            modifier = Modifier.weight(1f, fill = false).heightIn(max = 460.dp),
++            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
++            horizontalArrangement = Arrangement.spacedBy(10.dp),
++            verticalArrangement = Arrangement.spacedBy(10.dp),
++        ) {
++            items(folders, key = { it.id }) { folder ->
++                ReorderableItem(reorder, key = folder.id) { dragging ->
++                    val lift by animateFloatAsState(if (dragging) 1.08f else 1f, FoldMotion.lively())
++                    val index = folders.indexOf(folder)
++                    ArrangeTile(
++                        folder = folder,
++                        onRemove = { folders = folders - folder }.takeIf { folders.size > 1 },
++                        modifier = Modifier
++                            .graphicsLayer {
++                                scaleX = lift
++                                scaleY = lift
++                            }
++                            .longPressDraggableHandle(
++                                onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
++                            )
++                            .semantics {
++                                customActions = listOf(
++                                    CustomAccessibilityAction(earlier) { (index > 0).also { if (it) folders = folders.moved(index, index - 1) } },
++                                    CustomAccessibilityAction(later) {
++                                        (index < folders.lastIndex).also { if (it) folders = folders.moved(index, index + 1) }
++                                    },
++                                )
++                            },
++                    )
++                }
++            }
++        }
++        NuvioPrimaryButton(
++            text = stringResource(Res.string.action_done),
++            modifier = Modifier.padding(horizontal = 20.dp).padding(top = 14.dp),
++            onClick = {
++                if (folders != collection.folders) CollectionRepository.updateCollection(collection.copy(folders = folders))
++                onDone()
++            },
++        )
++    }
++}
++
++@Composable
++private fun ArrangeTile(folder: CollectionFolder, onRemove: (() -> Unit)?, modifier: Modifier = Modifier) {
++    Box(modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp))) {
++        FolderCover(folder, Modifier.fillMaxSize(), showTitle = true)
++        if (onRemove != null) {
++            Box(
++                Modifier
++                    .align(Alignment.TopEnd)
++                    .size(40.dp)
++                    .clickable(onClick = onRemove)
++                    .padding(8.dp)
++                    .background(Color.Black.copy(alpha = 0.6f), CircleShape),
++                contentAlignment = Alignment.Center,
++            ) {
++                Icon(
++                    Icons.Rounded.Close,
++                    stringResource(Res.string.collection_remove_tile, folder.title),
++                    Modifier.size(16.dp),
++                    tint = Color.White,
++                )
++            }
++        }
++    }
++}
++
++internal fun <T> List<T>.moved(from: Int, to: Int): List<T> =
++    if (from !in indices || to !in indices) this else toMutableList().apply { add(to, removeAt(from)) }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderCover.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderCover.kt
+new file mode 100644
+index 0000000..ef3bb38
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderCover.kt
+@@ -0,0 +1,54 @@
++package com.nuvio.app.features.collection.builtin
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import coil3.compose.AsyncImage
++import com.nuvio.app.features.collection.CollectionFolder
++
++/** A still picture of any folder, built-in or not, for small tiles: its image, the app's drawing, its emoji or its initials. */
++@Composable
++internal fun FolderCover(folder: CollectionFolder, modifier: Modifier = Modifier, showTitle: Boolean) {
++    val art = folder.builtInArt()
++    if (art != null) {
++        BuiltInFolderCover(art, folder.title.takeIf { showTitle }, modifier)
++        return
++    }
++    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
++        val image = folder.coverImageUrl?.takeIf { it.isNotBlank() }
++        when {
++            image != null -> AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
++            !folder.coverEmoji.isNullOrBlank() -> Text(folder.coverEmoji, fontSize = 32.sp)
++            else -> Text(folder.title.take(2).uppercase(), style = MaterialTheme.typography.headlineSmall)
++        }
++        if (showTitle) {
++            Text(
++                folder.title,
++                Modifier
++                    .align(Alignment.BottomStart)
++                    .fillMaxWidth()
++                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
++                    .padding(start = 10.dp, end = 10.dp, top = 20.dp, bottom = 8.dp),
++                color = Color.White,
++                style = MaterialTheme.typography.labelLarge,
++                fontWeight = FontWeight.Bold,
++                maxLines = 2,
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderPreview.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderPreview.kt
+new file mode 100644
+index 0000000..3966f2a
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/collection/builtin/FolderPreview.kt
+@@ -0,0 +1,58 @@
++package com.nuvio.app.features.collection.builtin
++
++import com.nuvio.app.features.addons.AddonRepository
++import com.nuvio.app.features.catalog.fetchCatalogPage
++import com.nuvio.app.features.collection.CollectionFolder
++import com.nuvio.app.features.collection.CollectionSource
++import com.nuvio.app.features.collection.TmdbCollectionSourceResolver
++import com.nuvio.app.features.collection.findCollectionCatalog
++import com.nuvio.app.features.home.HomeCatalogSettingsRepository
++import com.nuvio.app.features.home.MetaPreview
++import com.nuvio.app.features.home.filterReleasedItems
++import com.nuvio.app.features.home.stableKey
++import com.nuvio.app.features.trakt.TraktPublicListSourceResolver
++import com.nuvio.app.features.watchprogress.CurrentDateProvider
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.async
++import kotlinx.coroutines.awaitAll
++import kotlinx.coroutines.coroutineScope
++
++private const val MaxSources = 3
++private const val MaxTitles = 40
++
++/** The first titles of [folder], taken in turn from its first sources. Null when none of them answered. */
++internal suspend fun loadFolderPreview(folder: CollectionFolder): List<MetaPreview>? = coroutineScope {
++    val lists = folder.resolvedSources.take(MaxSources).map { source ->
++        async {
++            try {
++                source.firstPage()
++            } catch (e: CancellationException) {
++                throw e
++            } catch (_: Exception) {
++                null
++            }
++        }
++    }.awaitAll().filterNotNull()
++    if (lists.isEmpty()) return@coroutineScope null
++    val titles = lists.interleaved().distinctBy { it.stableKey() }
++    val hideUnreleased = HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent
++    (if (hideUnreleased) titles.filterReleasedItems(CurrentDateProvider.todayIsoDate()) else titles).take(MaxTitles)
++}
++
++private suspend fun CollectionSource.firstPage(): List<MetaPreview>? = when {
++    isTmdb -> TmdbCollectionSourceResolver.resolve(source = this, page = 1).items
++    isTrakt -> TraktPublicListSourceResolver.resolve(source = this, page = 1).items
++    else -> {
++        val catalog = addonCatalogSource()
++        val addon = catalog?.let { AddonRepository.uiState.value.addons.findCollectionCatalog(it)?.addon }
++        if (addon == null) {
++            null
++        } else {
++            fetchCatalogPage(addon.manifestUrl, catalog.type, catalog.catalogId, genre = catalog.genre, maxItems = MaxTitles).items
++        }
++    }
++}
++
++/** One from each list in turn: a, x, b, y, c. */
++internal fun <T> List<List<T>>.interleaved(): List<T> =
++    (0 until (maxOfOrNull { it.size } ?: 0)).flatMap { index -> mapNotNull { it.getOrNull(index) } }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeCatalogSettingsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeCatalogSettingsRepository.kt
+index fbe0d97..97ff205 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeCatalogSettingsRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeCatalogSettingsRepository.kt
+@@ -4,6 +4,8 @@ import androidx.compose.ui.text.intl.Locale
+ import com.nuvio.app.features.addons.ManagedAddon
+ import com.nuvio.app.features.collection.Collection
+ import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.collection.builtin.isBuiltInCollectionId
++import com.nuvio.app.features.collection.builtin.placeNewBuiltIns
+ import com.nuvio.app.features.servers.ServerCatalog
+ import com.nuvio.app.features.servers.ServerRepository
+ import kotlinx.atomicfu.atomic
+@@ -405,6 +407,13 @@ object HomeCatalogSettingsRepository {
+                 order = stored?.order ?: nextOrder++,
+             )
+         }
++        val newBuiltIns = collectionDefinitions
++            .filter { isBuiltInCollectionId(it.collectionId) && it.key !in current }
++            .map { it.key }
++        if (newBuiltIns.isNotEmpty()) {
++            val order = placeNewBuiltIns(normalized.values.sortedBy { it.order }.map { it.key }, newBuiltIns)
++            order.forEachIndexed { index, key -> normalized[key]?.let { normalized[key] = it.copy(order = index) } }
++        }
+         preferences = normalized.toMap()
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
+index e6f8340..83b7b49 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt
+@@ -129,6 +129,8 @@ import com.nuvio.app.features.watching.domain.WatchingContentRef
+ import com.nuvio.app.features.watching.domain.daysUntilExplicitRelease
+ import com.nuvio.app.features.watching.domain.isReleasedBy
+ import com.nuvio.app.features.collection.CollectionRepository
++import com.nuvio.app.features.collection.builtin.BuiltInCollectionSource
++import com.nuvio.app.features.collection.builtin.isWaitingForSources
+ import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.features.home.components.HomeCollectionRowSection
+ import com.nuvio.app.foldable.glass.FoldGlassTier
+@@ -171,6 +173,7 @@ fun HomeScreen(
+     LaunchedEffect(Unit) {
+         AddonRepository.initialize()
+         CollectionRepository.initialize()
++        BuiltInCollectionSource.start()
+         ContinueWatchingPreferencesRepository.ensureLoaded()
+         WatchedRepository.ensureLoaded()
+         WatchProgressRepository.ensureLoaded()
+@@ -1025,7 +1028,7 @@ fun HomeScreen(
+     val isResolvingHeroSources = addonManifestsLoading || homeUiState.isLoading
+ 
+     val visibleCollections = remember(collections) {
+-        collections.filter { it.folders.isNotEmpty() }
++        collections.filter { it.folders.isNotEmpty() && !it.isWaitingForSources() }
+     }
+     val collectionsMap = remember(visibleCollections) {
+         visibleCollections.associateBy { "collection_${it.id}" }
+@@ -1036,6 +1039,11 @@ fun HomeScreen(
+     val enabledHomeItems = remember(homeSettingsUiState.items) {
+         homeSettingsUiState.items.filter { it.enabled }
+     }
++    // Built-in collections that nothing fills yet, shown only on a Home that has nothing else.
++    val waitingCollections = remember(collections, enabledHomeItems) {
++        val enabledKeys = enabledHomeItems.mapTo(mutableSetOf()) { it.key }
++        collections.filter { it.isWaitingForSources() && "collection_${it.id}" in enabledKeys }
++    }
+     val keyedEnabledHomeItems = remember(enabledHomeItems) {
+         enabledHomeItems.withDuplicateSafeLazyKeys(HomeCatalogSettingsItem::key)
+     }
+@@ -1290,6 +1298,16 @@ fun HomeScreen(
+                                 }
+                             }
+                         }
++                        waitingCollections.forEach { collection ->
++                            item(key = "waiting_${collection.id}", contentType = "collection") {
++                                HomeCollectionRowSection(
++                                    collection = collection,
++                                    modifier = Modifier.padding(bottom = 12.dp),
++                                    sectionPadding = homeSectionPadding,
++                                    onFolderClick = onFolderClick,
++                                )
++                            }
++                        }
+                     }
+ 
+                     homeUiState.sections.isEmpty() && homeUiState.heroItems.isEmpty() &&
+@@ -1360,6 +1378,7 @@ fun HomeScreen(
+                                             sectionPadding = homeSectionPadding,
+                                             animateGifs = animateCollectionGifs,
+                                             onFolderClick = onFolderClick,
++                                            onPosterClick = onPosterClick,
+                                         )
+                                     }
+                                 }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
+index 32384fd..619f116 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeCollectionRowSection.kt
+@@ -15,9 +15,16 @@ import androidx.compose.material3.CardDefaults
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.onLongClick
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Dp
+@@ -27,13 +34,24 @@ import com.nuvio.app.core.ui.NuvioCardDepthSurface
+ import com.nuvio.app.core.ui.LocalScreenActive
+ import com.nuvio.app.core.ui.NuvioShelfSection
+ import com.nuvio.app.core.ui.PosterLandscapeAspectRatio
++import com.nuvio.app.core.ui.PosterZoomAnchorHolder
+ import com.nuvio.app.core.ui.landscapePosterWidth
+ import com.nuvio.app.core.ui.nuvioCardDepth
+ import com.nuvio.app.core.ui.posterCardClickable
+ import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
+ import com.nuvio.app.features.collection.Collection
+ import com.nuvio.app.features.collection.CollectionFolder
++import com.nuvio.app.features.collection.builtin.BuiltInFolderCover
++import com.nuvio.app.features.collection.builtin.CollectionPeekSheet
++import com.nuvio.app.features.collection.builtin.builtInArt
++import com.nuvio.app.features.collection.builtin.leansToTouch
++import com.nuvio.app.features.collection.builtin.rememberCardTilt
++import com.nuvio.app.features.collection.builtin.sheen
++import com.nuvio.app.features.home.MetaPreview
+ import com.nuvio.app.features.home.PosterShape
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.collection_hold_hint
++import org.jetbrains.compose.resources.stringResource
+ 
+ @Composable
+ fun HomeCollectionRowSection(
+@@ -42,6 +60,7 @@ fun HomeCollectionRowSection(
+     sectionPadding: Dp? = null,
+     animateGifs: Boolean = true,
+     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
++    onPosterClick: ((MetaPreview) -> Unit)? = null,
+ ) {
+     if (collection.folders.isEmpty()) return
+ 
+@@ -52,6 +71,7 @@ fun HomeCollectionRowSection(
+             sectionPadding = sectionPadding,
+             animateGifs = animateGifs,
+             onFolderClick = onFolderClick,
++            onPosterClick = onPosterClick,
+         )
+     } else {
+         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+@@ -61,6 +81,7 @@ fun HomeCollectionRowSection(
+                 sectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value),
+                 animateGifs = animateGifs,
+                 onFolderClick = onFolderClick,
++                onPosterClick = onPosterClick,
+             )
+         }
+     }
+@@ -73,7 +94,9 @@ private fun HomeCollectionRowSectionContent(
+     sectionPadding: Dp,
+     animateGifs: Boolean,
+     onFolderClick: ((collectionId: String, folderId: String) -> Unit)?,
++    onPosterClick: ((MetaPreview) -> Unit)?,
+ ) {
++    var peekedFolderId by rememberSaveable(collection.id) { mutableStateOf<String?>(null) }
+     NuvioShelfSection(
+         title = collection.title,
+         entries = collection.folders,
+@@ -86,6 +109,17 @@ private fun HomeCollectionRowSectionContent(
+             folder = folder,
+             animateGifs = animateGifs,
+             onClick = onFolderClick?.let { { it(collection.id, folder.id) } },
++            onLongClick = onFolderClick?.let { { peekedFolderId = folder.id } },
++        )
++    }
++    val peeked = collection.folders.firstOrNull { it.id == peekedFolderId }
++    if (peeked != null && onFolderClick != null) {
++        CollectionPeekSheet(
++            collection = collection,
++            folder = peeked,
++            onDismiss = { peekedFolderId = null },
++            onOpenFolder = { onFolderClick(collection.id, peeked.id) },
++            onOpenTitle = onPosterClick,
+         )
+     }
+ }
+@@ -96,7 +130,10 @@ private fun CollectionFolderCard(
+     modifier: Modifier = Modifier,
+     animateGifs: Boolean = true,
+     onClick: (() -> Unit)? = null,
++    onLongClick: (() -> Unit)? = null,
+ ) {
++    val art = folder.builtInArt()
++    val tilt = rememberCardTilt()
+     val posterCardStyle = rememberPosterCardStyleUiState()
+     val isLandscapeMode = posterCardStyle.catalogLandscapeModeEnabled
+     val shape = if (isLandscapeMode) PosterShape.Landscape else folder.posterShape
+@@ -128,6 +165,7 @@ private fun CollectionFolderCard(
+             modifier = Modifier
+                 .fillMaxWidth()
+                 .aspectRatio(aspectRatio)
++                .then(if (onClick != null) Modifier.leansToTouch(tilt) else Modifier)
+                 .nuvioCardDepth(
+                     shape = shapeCorner,
+                     surface = NuvioCardDepthSurface.Posters,
+@@ -141,10 +179,16 @@ private fun CollectionFolderCard(
+             ),
+         ) {
+             Box(
+-                modifier = Modifier.fillMaxSize(),
++                modifier = Modifier.fillMaxSize().sheen(tilt),
+                 contentAlignment = Alignment.Center,
+             ) {
+                 when {
++                    art != null -> BuiltInFolderCover(
++                        art = art,
++                        title = folder.title.takeUnless { folder.hideTitle },
++                        modifier = Modifier.fillMaxSize(),
++                        tilt = tilt::value,
++                    )
+                     !imageUrl.isNullOrBlank() -> {
+                         CollectionCardRemoteImage(
+                             imageUrl = imageUrl,
+@@ -173,16 +217,29 @@ private fun CollectionFolderCard(
+                 }
+ 
+                 if (onClick != null) {
++                    val holdLabel = stringResource(Res.string.collection_hold_hint)
+                     Box(
+                         modifier = Modifier
+                             .fillMaxSize()
+-                            .posterCardClickable(onClick = onClick, onLongClick = null),
++                            .semantics {
++                                contentDescription = folder.title
++                                if (onLongClick != null) onLongClick(holdLabel) { onLongClick(); true }
++                            }
++                            .posterCardClickable(
++                                onClick = onClick,
++                                onLongClick = onLongClick?.let { longClick ->
++                                    {
++                                        PosterZoomAnchorHolder.consume() // for the poster menu, which this tile doesn't open
++                                        longClick()
++                                    }
++                                },
++                            ),
+                     )
+                 }
+             }
+         }
+ 
+-        if (!folder.hideTitle) {
++        if (!folder.hideTitle && art == null) {
+             Text(
+                 text = folder.title,
+                 style = MaterialTheme.typography.bodyMedium,
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsTest.kt
+new file mode 100644
+index 0000000..2485b52
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/collection/builtin/BuiltInCollectionsTest.kt
+@@ -0,0 +1,139 @@
++package com.nuvio.app.features.collection.builtin
++
++import com.nuvio.app.features.addons.AddonBehaviorHints
++import com.nuvio.app.features.addons.AddonCatalog
++import com.nuvio.app.features.addons.AddonExtraProperty
++import com.nuvio.app.features.addons.AddonManifest
++import com.nuvio.app.features.addons.ManagedAddon
++import com.nuvio.app.features.collection.Collection
++import com.nuvio.app.features.collection.CollectionFolder
++import kotlin.random.Random
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
++
++class BuiltInCollectionsTest {
++    private val labels = BuiltInLabels("Movies", "Series") { it.key }
++
++    @Test
++    fun `every built-in folder has its own id and a cover`() {
++        val ids = BuiltInCatalog.flatMap { it.folders }.map { it.id }
++        assertEquals(ids.distinct(), ids)
++        assertEquals(emptyList(), ids.filter { it !in FolderArts })
++        assertEquals(emptySet(), FolderArts.keys - ids.toSet())
++    }
++
++    @Test
++    fun `an addon with genres fills genres and moods and nothing else`() {
++        val built = build(genreAddon("Action", "Science Fiction", "Comedy"))
++
++        assertEquals(listOf("genres", "moods"), built.names())
++        val genres = built.collections.first().folders
++        assertEquals(listOf("genre-action", "genre-comedy", "genre-scifi"), genres.map { it.id })
++        // The addon is asked with the name it uses itself.
++        assertEquals("Science Fiction", genres.last().resolvedSources.single().genre)
++        assertEquals("genres.test", genres.last().resolvedSources.single().addonId)
++    }
++
++    @Test
++    fun `a genre is asked for once per type when an addon answers to several of its names`() {
++        val scifi = build(genreAddon("Sci-Fi", "Science Fiction")).sources.getValue("genre-scifi")
++        assertEquals(listOf("Sci-Fi"), scifi.map { it.genre })
++    }
++
++    @Test
++    fun `a TMDB key fills every collection`() {
++        val built = build(hasTmdbKey = true)
++
++        assertEquals(listOf("genres", "moods", "decades", "studios", "franchises"), built.names())
++        assertEquals(BuiltInCatalog.map { it.folders.size }, built.collections.map { it.folders.size })
++        assertTrue(built.sources.values.flatten().all { it.isTmdb })
++    }
++
++    @Test
++    fun `genres stay with the addon when there is a TMDB key too`() {
++        val built = build(genreAddon("Action"), hasTmdbKey = true)
++        assertTrue(built.sources.getValue("genre-action").none { it.isTmdb })
++        assertTrue(built.sources.getValue("genre-comedy").all { it.isTmdb })
++        assertTrue(built.sources.getValue("mood-edge").all { it.isTmdb })
++    }
++
++    @Test
++    fun `with nothing to fill them genres and moods wait and the rest are left out`() {
++        val built = build()
++        assertEquals(listOf("genres", "moods"), built.names())
++        assertTrue(built.collections.all { it.isWaitingForSources() })
++        assertEquals(BuiltInCatalog[0].folders.size, built.collections[0].folders.size)
++    }
++
++    @Test
++    fun `adult disabled and search-only addons are not used`() {
++        val search = AddonCatalog("movie", "s", "S", listOf(genreExtra("Action"), AddonExtraProperty("search", isRequired = true)))
++        listOf(
++            genreAddon("Action", adult = true),
++            genreAddon("Action").copy(enabled = false),
++            addon(listOf(search)),
++        ).forEach { assertTrue(build(it).sources.isEmpty(), "$it") }
++    }
++
++    @Test
++    fun `an own version hides the built-in one and keeps its place`() {
++        val mine = Collection("nuvio-builtin-genres", "Mine", folders = listOf(CollectionFolder("genre-comedy", "Laughs")))
++        val shown = listOf(mine, Collection("c1", "Weekend")).withBuiltIns(build(hasTmdbKey = true))
++
++        assertEquals(listOf("nuvio-builtin-genres", "c1"), shown.take(2).map { it.id })
++        assertEquals(1, shown.count { it.id == mine.id })
++        // It was arranged before anything could fill it, and has titles now.
++        assertEquals("Laughs", shown[0].folders.single().title)
++        assertTrue(shown[0].folders.single().resolvedSources.isNotEmpty())
++    }
++
++    @Test
++    fun `new built-in rows go below the first two and after each other`() {
++        val genres = "collection_nuvio-builtin-genres"
++        val studios = "collection_nuvio-builtin-studios"
++        assertEquals(listOf("a", "b", genres, "c"), placeNewBuiltIns(listOf("a", "b", "c", genres), listOf(genres)))
++        assertEquals(listOf(genres, studios, "a", "b"), placeNewBuiltIns(listOf(genres, "a", "b", studios), listOf(studios)))
++        assertEquals(listOf(genres), placeNewBuiltIns(listOf(genres), listOf(genres)))
++    }
++
++    @Test
++    fun `surprise me never repeats itself`() {
++        val random = Random(4)
++        var current = -1
++        repeat(200) {
++            val next = nextPick(5, current, random)
++            assertTrue(next in 0..4)
++            assertNotEquals(current, next)
++            current = next
++        }
++        assertEquals(0, nextPick(1, 0, random))
++    }
++
++    @Test
++    fun `titles from several sources take turns and tiles move`() {
++        assertEquals(listOf("a", "x", "b", "c"), listOf(listOf("a", "b", "c"), listOf("x")).interleaved())
++        assertEquals(emptyList(), emptyList<List<String>>().interleaved())
++        assertEquals(listOf(2, 3, 1), listOf(1, 2, 3).moved(0, 2))
++        assertEquals(listOf(1, 2), listOf(1, 2).moved(0, 5))
++    }
++
++    private fun build(vararg addons: ManagedAddon, hasTmdbKey: Boolean = false) =
++        buildBuiltInCollections(addons.toList(), hasTmdbKey, labels)
++
++    private fun BuiltInCollections.names() = collections.map { it.id.removePrefix("nuvio-builtin-") }
++
++    private fun genreExtra(vararg genres: String) = AddonExtraProperty("genre", options = genres.toList())
++
++    private fun genreAddon(vararg genres: String, adult: Boolean = false) =
++        addon(listOf(AddonCatalog("movie", "top", "Top", listOf(genreExtra(*genres)))), adult)
++
++    private fun addon(catalogs: List<AddonCatalog>, adult: Boolean = false) = ManagedAddon(
++        manifestUrl = "https://example.com/manifest.json",
++        manifest = AddonManifest(
++            id = "genres.test", name = "Genres", description = "", version = "1", resources = emptyList(), types = listOf("movie"),
++            catalogs = catalogs, behaviorHints = AddonBehaviorHints(adult = adult), transportUrl = "https://example.com",
++        ),
++    )
++}
