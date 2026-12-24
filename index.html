@@ -131,8 +131,7 @@ details{margin-top:20px}
 .boot button{min-height:44px;padding:8px 20px;border:2px solid currentColor;border-radius:12px;background:none;font-weight:650;cursor:pointer}
 .boot button:hover{background:var(--white);color:var(--ink)}
 
-.handoff{display:grid;grid-template-columns:1fr 1fr;gap:32px clamp(32px,6vw,88px);align-items:center}
-.handoff p{margin-top:16px;max-width:52ch}
+.do{margin-top:28px}
 .do .get{margin:0 8px 12px 0}
 .copy{min-height:62px;padding:15px 26px;border:2px solid var(--ink);border-radius:14px;background:none;font-size:19px;font-weight:680;cursor:pointer}
 .copy:hover{background:var(--cyan)}
@@ -153,7 +152,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 .postures li{display:grid;grid-template-columns:96px 1fr;column-gap:20px;align-items:center}
 .postures svg{height:80px;margin:0;grid-row:1/3}
 .postures h3{align-self:end}.postures p{align-self:start;margin-top:2px}
-.more,.handoff{grid-template-columns:1fr;gap:20px}
+.more{grid-template-columns:1fr;gap:20px}
 .copy{width:100%}.do .get{margin-right:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -196,8 +195,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <p>Prop your phone half open and the film stays above the hinge while the controls move below it.</p>
 <!-- CURRENT BUILD. The page always offers the project's own newest build. To swap it, change
      this link, the line below it, "Before you install" and the checksum. -->
-<a class="get" id="get" href="site/NuvioFold-round-23.apk" download>Download APK</a>
-<p class="facts">Alpha 8 test build from round 23, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
+<a class="get" id="get" href="site/NuvioFold-round-25.apk" download>Download APK</a>
+<p class="facts">Alpha 8 test build from round 25, 70 MB. Android 7 or later, 64-bit ARM. <a href="#install">How to install</a></p>
 </div>
 </section>
 
@@ -220,7 +219,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <h2>It follows the way you hold it</h2>
 <ul class="postures">
 <li><svg viewBox="0 0 150 120" aria-hidden="true"><rect x="50" y="10" width="50" height="100" rx="8" fill="#14113d"/><rect x="55" y="16" width="40" height="88" rx="4" fill="#46e0f5"/><rect x="60" y="90" width="30" height="9" rx="4.5" fill="#14113d"/></svg><h3>Closed</h3><p>A one-hand layout with the navigation bar at the bottom.</p></li>
-<li><svg viewBox="0 0 150 120" aria-hidden="true"><rect x="26" y="8" width="98" height="104" rx="9" fill="#14113d"/><rect x="31" y="13" width="88" height="94" rx="5" fill="#46e0f5"/><rect x="36" y="20" width="10" height="52" rx="5" fill="#14113d"/></svg><h3>Open flat</h3><p>The bar becomes a side rail, so the page gets the full height.</p></li>
+<li><svg viewBox="0 0 150 120" aria-hidden="true"><rect x="26" y="8" width="98" height="104" rx="9" fill="#14113d"/><rect x="31" y="13" width="88" height="94" rx="5" fill="#46e0f5"/><rect x="104" y="44" width="10" height="50" rx="5" fill="#14113d"/></svg><h3>Open flat</h3><p>The glass dock moves to the side, by the hand you use.</p></li>
 <li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#14113d" d="M75 20 24 6V104L75 116zM75 20 126 6V104L75 116z"/><path fill="#46e0f5" d="M72 27 29 15V99L72 109z"/><path fill="#4646cf" d="M78 27 121 15V99L78 109z"/></svg><h3>Book</h3><p>Cards, dialogs and sheets stay off the crease.</p></li>
 <li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#14113d" d="M30 6H120V64H30z"/><path fill="#46e0f5" d="M35 11H115V60H35z"/><path fill="#14113d" d="M30 66H120L138 114H12z"/><path fill="#4646cf" d="M36 71H114L129 108H21z"/></svg><h3>Tabletop</h3><p>Video above, controls below. Subtitles can move below too.</p></li>
 <li><svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#4646cf" d="M44 14H112L142 112H126z"/><path fill="#14113d" d="M38 14H108L124 112H22z"/><path fill="#46e0f5" d="M43 20H103L117 106H29z"/></svg><h3>Tent</h3><p>The video stays full screen on the side facing you.</p></li>
@@ -237,10 +236,24 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <div><dt>Secure DNS</dt><dd>Use Cloudflare, Google or Quad9 for add-ons, details and sync.</dd></div>
 <div><dt>Seek previews</dt><dd>See the frame you are about to jump to.</dd></div>
 <div><dt>Sleep timer</dt><dd>Playback stops at the time you pick.</dd></div>
-<div><dt>Glass navigation</dt><dd>Choose Liquid, Frosted or Solid in Settings, under Layout.</dd></div>
+<div><dt>Glass that suits you</dt><dd>Choose Liquid, Frosted or Solid in Settings, under Look.</dd></div>
 </dl>
 </div>
 </section>
+
+<div class="leaves next">
+<section class="leaf indigo">
+<h2>New in this build</h2>
+<ul>
+<li>A glass dock on the right when the phone is open, or on the left if you choose left hand</li>
+<li>Liquid glass on the dock, mini player, Home banner and Settings</li>
+<li>One flow from the logo to your profile to Home</li>
+<li>Posters that open into their title page and close back into place</li>
+</ul>
+<div class="boot"><video id="boot" src="site/boot.mp4" poster="site/boot-poster.webp" muted playsinline preload="metadata" aria-label="The Nuvio Fold logo turns to glass, folds shut and opens again"></video><div><p>The new opening animation</p><button id="replay">Play it</button></div></div>
+</section>
+<figure class="leaf shots"><img src="site/settings-glass.webp" width="1200" height="1286" loading="lazy" alt="Settings on an unfolded phone, with glass panels and the dock on the right edge"><figcaption>Settings on the open screen, drawn by the app’s own tests. The thin line marks the hinge, and the version number is a test label.</figcaption></figure>
+</div>
 
 <div class="leaves" id="install">
 <section class="leaf cyan">
@@ -254,38 +267,33 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
 <section class="leaf ink">
 <h2>Before you install</h2>
 <ul class="know">
-<li><b>It is a test build</b>The code passed its automated tests, but nobody has reported back from a real foldable yet. Expect rough edges.</li>
+<li><b>It is a test build</b>The code passed its automated tests, but this build hasn’t been tried on a real phone yet. Expect rough edges.</li>
 <li><b>It installs beside Nuvio Fold</b>Look for “Fold Alpha 8 Test”. It starts empty, and your main app and its data stay as they are. If you have an earlier test build, this one updates it.</li>
 <li><b>It can’t update itself</b>Come back here for the next build.</li>
 </ul>
-<details><summary>SHA-256 checksum</summary><code>e9f5777630a4cdb9fe03fb9fcb4bf91692f2c099881959ddf76648b9f111c5c9</code></details>
+<details><summary>SHA-256 checksum</summary><code>73c2cc85c9201a6af420ff52811448d9555e9d60e801bc5ff4196ebb6caf1447</code></details>
 </section>
 </div>
 
 <div class="leaves next">
 <section class="leaf indigo">
-<h2>In the works</h2>
+<h2>Coming next</h2>
 <p>None of this is in the current download.</p>
 <ul>
-<li>Clear, light-bending glass beyond the navigation bar</li>
-<li>New screen animations made for 120 Hz</li>
+<li>A bolder glass look, also on title pages, pop-ups and the player</li>
+<li>Player controls on the side of your hand</li>
 <li>One-tap downloads for films, episodes and whole seasons</li>
 <li>Casting to a TV</li>
 </ul>
-<div class="boot"><video id="boot" src="site/boot.mp4" poster="site/boot-poster.webp" muted playsinline preload="metadata" aria-label="The Nuvio Fold logo turns to glass, folds shut and opens again"></video><div><p>The new opening animation</p><button id="replay">Play it</button></div></div>
 </section>
-<figure class="leaf shots"><img src="site/glass-home.webp" width="1120" height="1200" loading="lazy" alt="Design picture of the Home screen with clear glass navigation and a glass panel over a moonlit landscape"><figcaption>A design picture of the glass Home screen, not a screenshot</figcaption></figure>
-</div>
-
-<section class="band" id="chatgpt">
-<div class="wrap handoff">
-<div><h2>Carry on with ChatGPT</h2>
-<p>The handoff tells ChatGPT what Nuvio Fold is, how the code is laid out, what is being built and what comes next.</p></div>
+<section class="leaf" id="chatgpt">
+<h2>Carry on with ChatGPT</h2>
+<p>The handoff tells ChatGPT what Nuvio Fold is, how the code is laid out, what is being built and what comes next.</p>
 <div class="do"><a class="get" href="https://chatgpt.com/?q=Take%20over%20the%20open-source%20Android%20project%20Nuvio%20Fold.%20First%20read%20the%20full%20handoff%20at%20https%3A%2F%2Ffatechopper.github.io%2FNuvioFold%2Fsite%2Fchatgpt-handoff.txt%20and%20follow%20its%20%22Start%20here%22%20steps.%20If%20you%20can%27t%20open%20that%20link%2C%20tell%20me%20and%20I%20will%20paste%20the%20handoff%20here." target="_blank" rel="noopener">Open in ChatGPT</a>
 <button class="copy" id="copy">Copy the handoff</button>
 <p id="copied" role="status">If ChatGPT can’t open the link, copy the handoff and paste it into the chat. You can also <a href="site/chatgpt-handoff.txt">read it first</a>.</p></div>
-</div>
 </section>
+</div>
 </main>
 
 <footer><div class="wrap"><p>An independent fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a>, open source under GPL-3.0.</p>

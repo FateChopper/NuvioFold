@@ -29,16 +29,19 @@ In the prepared tree, look here first:
 WHERE THINGS STAND
 - main has Alpha 8 (1.2.0-alpha.8, build 181), which includes rounds 1 to 17.
 - Rounds 18 to 23 are open pull requests, each built on the one before: #19, #20, #21, #22, #23, #25. They add saved Moments, your own subtitle files, fingerprint unlock, scheduled night audio, hide or drop a show, add-on health, Secure DNS, launcher shortcuts and frame-rate work.
-- Round 24 is on branch fold/a8-r024: liquid glass on navigation, the mini player, Home and Settings, the Nuvio Fold logo, and the new boot animation. It was still in code review when this was written.
+- Round 24 is on branch fold/a8-r024: liquid glass on navigation, the mini player, the Home banner and Settings, the Nuvio Fold logo, and the boot animation.
+- Pull request #29 builds on round 24: a new glass dock for the unfolded screen, on the right or the left depending on the person's hand. It asks once and can be changed in Settings, Look, Appearance.
+- Round 25 is pull request #30, built on #29: one flow from the boot animation to profiles to Home, and posters that open into their title page. The shared motion code is in the foldable/motion folder and the dock is in foldable/dock. This is the newest code.
 - Pull request #24 is a separate Rust engine experiment. The app does not use it yet.
 - Pull requests #2 to #17 are the older rounds. Their work is already in Alpha 8.
-- The website offers a test build of round 23. It has its own app id and installs beside the main app.
+- The website offers a test build of round 25. It has its own app id and installs beside the main app.
 Some work may be newer than this file. Check the open pull requests and recent branches before you start.
 
 BEING WORKED ON
-1. A new glass dock for the unfolded screen: on the right side, or the left for left-handed people. On a real phone the old one stayed at the bottom because of a default setting. Not in the repository yet when this was written.
-2. Fluid motion made for 120 Hz: one flow from the boot animation to profiles to Home, posters that open into their title page, and smooth touch, list and pop-up animations.
-3. Liquid glass on Details, pop-ups and the player. The look should be clear and light-bending, bolder than round 24.
+1. Round 26: a bolder, clear, light-bending glass look on Home, title pages, sheets, the player and Settings.
+2. The remaining touch and pop-up animations, made for 120 Hz.
+3. Player controls that follow the chosen hand. Read FoldOptions.dockSide. Right and Left are physical sides, so do not mirror them for right-to-left languages.
+Known gap: changing hands moves the page in a single frame.
 
 NEXT, IN ORDER
 1. Downloads: one tap for films and episodes, whole seasons, several episodes at once.
@@ -60,7 +63,7 @@ RULES
 TESTING
 In the prepared tree, run the host tests:
   ./gradlew :composeApp:testAndroidHostTest -Pnuvio.android.distribution=full
-Round 23 ran 4,504 tests with 0 failures and 277 skipped. The screenshot tests draw each main screen as a Fold (cover, flat, book, tabletop), a Pixel Fold, a Flip and a normal phone.
+Round 25 ran 4,583 tests with 0 failures and 277 skipped. One Java process can run out of memory on the full set, so split it into about four parts. The screenshot tests draw each main screen as a Fold (cover, flat, book, tabletop), a Pixel Fold, a Flip and a normal phone.
 Most testing used simulated folds. Still to check on real hardware: playback, hinge detection, 120 Hz frame pacing, glass over real artwork, fingerprint unlock and Secure DNS.
 
 START HERE
