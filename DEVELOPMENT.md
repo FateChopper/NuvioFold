@@ -111,11 +111,15 @@ Keep an encrypted offline backup of the release keystore and protect its passphr
 3. On the offline signing machine, use a reviewed copy of [sign_request.py](tools/sign_request.py) with Python and the cryptography package. Pipe just the base64 value of `FOLD_SIGN_REQUEST` on standard input. Supply the path to the owner-only directory containing `fold-release.p12` and `keystore.pass` as the only argument. Check the repository, commit and run first. Never sign requests supplied by a third party.
 4. Record the public signature in `tools/signed-build.json` with the run ID, commit, version, code, certificate SHA-256, unsigned APK SHA-256 and source ZIP SHA-256. Review the changes and merge to main. Any changed app inputs require a fresh build and signature.
 5. Run [Publish verified Nuvio Fold update](.github/workflows/publish-alpha.yml) on main with that build ID. Publication is opt-in. Android apksig checks the public response, and apksigner validates the resulting APK. The workflow rejects a changed identity, mismatched source, reused version, lower version code or incorrect release assets.
-6. After publication run [Release review](.github/workflows/release-review.yml) with the tag. Confirm the public installer, checksum, source and website agree. Keep all previous releases intact.
+6. After publication run [Release review](.github/workflows/release-review.yml) with the tag. Confirm the public installer, checksum, source and README agree. Keep all previous releases intact.
 
 ## Update channels
 
-The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs and corresponds to **Previews** on the website. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code. Run `node tools/check.cjs` to exercise the website selector.
+The app's Beta channel includes alpha, beta and stable updates. It is the default for prerelease installs. Stable receives final releases only. The Full app checks for newer versions and can stage an eligible download on unmetered networks. Android asks the user to confirm installation. The installer checks the package, release certificate and a strictly higher version code.
+
+## Website
+
+`index.html` and `site/` are served by GitHub Pages from main. The page offers the project's own newest build, whether or not it has been published as a GitHub release. To swap the build, change its link, size, checksum and notes in `index.html`, and the link in `tools/check.cjs`. Run `node tools/check.cjs` after any change.
 
 ## Experimental player components
 

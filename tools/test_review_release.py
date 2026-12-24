@@ -28,13 +28,6 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             review.inventory(self.data, "alpha-1")
 
-    def test_no_wrong_or_duplicate_downloads(self):
-        link = f'<a href="{self.url}">Download</a>'
-        review.check_site(link, self.url)
-        for html in ("", link * 2, link.replace("alpha-1/", "beta-1/")):
-            with self.assertRaises(ValueError):
-                review.check_site(html, self.url)
-
     def test_reject_other_asset_hosts(self):
         self.data["assets"][0]["browser_download_url"] = "https://example.net/demo.apk"
         with self.assertRaises(ValueError):
@@ -116,12 +109,6 @@ class Alpha2Tests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 self.manifest = original.replace(old, new)
                 self.verify()
-
-    def test_button_text(self):
-        link = f'<a href="{self.url}">Download APK · 87 MB ↓</a>'
-        review.check_site(link, self.url)
-        with self.assertRaisesRegex(ValueError, "Download APK"):
-            review.check_site(link.replace("Download APK", "View demo"), self.url)
 
     def test_production_still_requires_production_verifier(self):
         with patch.object(review, "download"), patch.object(review, "verify",
