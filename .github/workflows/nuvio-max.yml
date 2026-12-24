@@ -75,6 +75,21 @@ jobs:
           name: Pictures from Windows
           path: rust/crates/max/seen
   macos:
+    # One build for both kinds of Mac.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: pack/macos.sh dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NUVIO MAX for Mac
+          path: rust/crates/max/dist
+  macos-check:
+    needs: macos
     strategy:
       fail-fast: false
       matrix:
@@ -82,21 +97,21 @@ jobs:
           - { system: macos-15, name: Apple silicon }
           - { system: macos-15-intel, name: Intel }
     runs-on: ${{ matrix.system }}
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: brew install mpv dylibbundler
-      - run: pack/macos.sh dist
-      - name: Start the packed app
-        run: dev/check-macos.sh dist/*.dmg dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: NUVIO MAX for Mac
+          path: rust/crates/max/dist
+      - run: dev/check-macos.sh dist/NUVIO-MAX-macos.dmg seen
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: NUVIO MAX for Mac (${{ matrix.name }})
-          path: rust/crates/max/dist
+          name: Pictures from a Mac (${{ matrix.name }})
+          path: rust/crates/max/seen
   android-tv:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

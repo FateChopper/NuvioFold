@@ -3,9 +3,9 @@
 set -euo pipefail
 hdiutil attach -quiet -nobrowse -mountpoint /tmp/nuvio-max "$1"
 app="/tmp/nuvio-max/NUVIO MAX.app"
-mkdir -p /tmp/nuvio-home
+mkdir -p /tmp/nuvio-home "$2"
 # The player's library has to load with everything it needs from inside the app.
-python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.2.dylib"
+python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.dylib"
 python3 -m http.server 7010 --bind 127.0.0.1 --directory "$(dirname "$0")" >/dev/null 2>&1 &
 server=$!
 NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$2/mac-player.log" \

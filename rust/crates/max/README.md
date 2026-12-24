@@ -33,7 +33,7 @@ Each script takes the output folder. `.github/workflows/nuvio-max.yml` runs all 
 | --- | --- | --- |
 | `pack/linux.sh` | AppImage, for systems with glibc 2.39 or newer when built on Ubuntu 24.04 | Linux |
 | `pack/windows.sh` | Installer and portable zip | Linux |
-| `pack/macos.sh` | Disk image for the Mac's own processor | macOS |
+| `pack/macos.sh` | One disk image for Apple silicon and Intel, macOS 11 and newer | macOS |
 | `pack/android.sh [abi...]` | APK for Android TV 8 and newer, in `android/app/build/outputs/apk/release` | Linux or macOS |
 
 The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` and `NUVIO_MAX_KEY_ALIAS`. Without them the APK gets a test key. An update only installs over an app with the same key.
