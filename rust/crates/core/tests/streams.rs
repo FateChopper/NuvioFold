@@ -77,6 +77,17 @@ fn keeps_valid_subtitles_only() {
 }
 
 #[test]
+fn keeps_remote_subtitles_only() {
+    let stream = one(
+        r#"{"url": "https://a.test/v", "subtitles": [{"url": " HTTPS://a.test/1.srt "}, {"url": "http://a.test/2.srt"},
+            {"url": "file:///data/data/app/auth.xml"}, {"url": "content://app.provider/x"},
+            {"url": "data:text/plain;base64,MQ=="}, {"url": "/dev/zero"}, {"url": "https"}]}"#,
+    );
+    let urls: Vec<_> = stream.subtitles.iter().map(|subtitle| subtitle.url.as_str()).collect();
+    assert_eq!(urls, ["HTTPS://a.test/1.srt", "http://a.test/2.srt"]);
+}
+
+#[test]
 fn entries_without_a_source_are_dropped() {
     assert!(parse(r#"{"name": "Nothing"}, {"ytId": " "}, 3, null"#).is_empty());
     assert!(parse_streams("{}", "Addon", "addon.id", None).unwrap().is_empty());

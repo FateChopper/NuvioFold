@@ -235,8 +235,13 @@ fn proxy_headers(headers: &Object) -> Option<ProxyHeaders> {
 fn subtitle(json: &Json) -> Option<StreamSubtitle> {
     let subtitle = json.as_object()?;
     let text = |name| subtitle.get(name).and_then(Json::quoted_text).and_then(trimmed).map(str::to_owned);
+    // Add-ons name remote subtitles only: a `file:`, `content:` or `data:` address would make the player read local data.
+    let url = text("url").filter(|url| {
+        let scheme = url.split_once(':').map_or("", |(scheme, _)| scheme);
+        scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
+    })?;
     Some(StreamSubtitle {
-        url: text("url")?,
+        url,
         language: text("lang").or_else(|| text("language")).unwrap_or_else(|| "und".to_owned()),
         name: text("label").or_else(|| text("name")),
     })
