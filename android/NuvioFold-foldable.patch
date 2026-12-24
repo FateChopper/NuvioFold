@@ -233,6 +233,131 @@ index 5ec5a53..3c067e0 100644
  
      private fun update(tag: String) = AppUpdate(
          tag = tag,
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/AdaptiveRefreshTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/AdaptiveRefreshTest.kt
+new file mode 100644
+index 0000000..c3899c6
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/AdaptiveRefreshTest.kt
+@@ -0,0 +1,119 @@
++package com.nuvio.app
++
++import android.app.Activity
++import android.app.Application
++import android.content.Context
++import android.content.Intent
++import android.os.Looper
++import android.os.PowerManager
++import android.view.Display
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.android.controller.ActivityController
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowDisplayManager
++import java.time.Duration
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The browsing hint: 120 Hz while touched or drawing, never pinned, never while a video plays. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h914dp-xxhdpi")
++class AdaptiveRefreshTest {
++    private lateinit var controller: ActivityController<Activity>
++    private lateinit var refresh: AdaptiveRefresh
++    private val activity get() = controller.get()
++    private val hint get() = activity.window.attributes.preferredRefreshRate
++
++    @BeforeTest
++    fun open() {
++        val context = RuntimeEnvironment.getApplication()
++        val width = context.resources.displayMetrics.widthPixels
++        val height = context.resources.displayMetrics.heightPixels
++        ShadowDisplayManager.setSupportedModes(
++            Display.DEFAULT_DISPLAY,
++            // The current mode is id 0.
++            mode(0, width, height, 60f),
++            mode(1, width, height, 120f),
++        )
++        prefs(context).edit().clear().commit()
++        controller = Robolectric.buildActivity(Activity::class.java).setup().windowFocusChanged(true)
++        refresh = AdaptiveRefresh(activity)
++        refresh.resume()
++    }
++
++    @AfterTest
++    fun close() {
++        refresh.pause()
++        controller.pause().stop().destroy()
++        FoldOptions.animationRate = 0f
++    }
++
++    @Test
++    fun aTouchAsksFor120HzAndIdleGivesItBack() {
++        refresh.touch(true)
++        assertEquals(120f, hint)
++        refresh.touch(false)
++        idle(Duration.ofMillis(1300))
++        assertEquals(120f, hint, "still held just after the finger lifts")
++        idle(Duration.ofMillis(200))
++        assertEquals(0f, hint)
++        assertEquals(0, activity.window.attributes.preferredDisplayModeId, "never pins a display mode")
++    }
++
++    @Test
++    fun aVideoPlayerGetsNoWindowHintOnlyItsControlsVote() {
++        refresh.startPlayer()
++        assertEquals(120f, FoldOptions.animationRate)
++        refresh.touch(true)
++        assertEquals(0f, hint, "the video keeps its own frame rate")
++        refresh.finishPlayer()
++        assertEquals(0f, FoldOptions.animationRate)
++    }
++
++    @Test
++    fun pictureInPictureWithdrawsTheControlsVote() {
++        refresh.startPlayer()
++        refresh.pictureInPictureChanged(entered = true)
++        assertEquals(0f, FoldOptions.animationRate)
++    }
++
++    @Test
++    fun batterySaverAndTheSettingTurnItOff() {
++        shadowOf(activity.getSystemService(PowerManager::class.java)).setIsPowerSaveMode(true)
++        activity.sendBroadcast(Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
++        idle(Duration.ZERO)
++        refresh.touch(true)
++        assertEquals(0f, hint, "battery saver")
++
++        shadowOf(activity.getSystemService(PowerManager::class.java)).setIsPowerSaveMode(false)
++        activity.sendBroadcast(Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
++        prefs(activity).edit().putBoolean("boost", false).commit()
++        idle(Duration.ZERO)
++        refresh.touch(true)
++        assertEquals(0f, hint, "Smooth browsing off")
++    }
++
++    @Test
++    fun theBrowsingRateIsTheFastestModeUpTo120AtTheCurrentResolution() {
++        val modes = arrayOf(mode(1, 1080, 2400, 60f), mode(2, 1080, 2400, 120f), mode(3, 1080, 2400, 144f), mode(4, 720, 1600, 90f))
++        assertEquals(120f, browsingRate(1080, 2400, modes))
++        assertEquals(90f, browsingRate(720, 1600, modes))
++        assertEquals(0f, browsingRate(1080, 2400, arrayOf(mode(1, 1080, 2400, 60f))), "a 60 Hz panel gets no hint")
++        val arr = arrayOf(mode(1, 1080, 2400, 60f), mode(2, 1080, 2400, 144f))
++        assertEquals(120f, browsingRate(1080, 2400, arr, renderRates = floatArrayOf(30f, 60f, 120f)), "an ARR render rate")
++        assertEquals(0f, browsingRate(1080, 2400, arrayOf(mode(1, 1080, 2400, 60f)), floatArrayOf(120f)), "never above the panel")
++    }
++
++    private fun idle(duration: Duration) = shadowOf(Looper.getMainLooper()).idleFor(duration)
++
++    private fun prefs(context: Context) = context.getSharedPreferences("fold_motion", Context.MODE_PRIVATE)
++
++    private fun mode(id: Int, width: Int, height: Int, rate: Float) =
++        ShadowDisplayManager.ModeBuilder.modeBuilder(id).setWidth(width).setHeight(height).setRefreshRate(rate).build()
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/BaselineProfileTargetTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/core/build/BaselineProfileTargetTest.kt
 new file mode 100644
 index 0000000..ed23b03
@@ -10550,6 +10675,83 @@ index 0000000..1edfa9b
 +        const val MESSAGE = "Added to Plan to Watch"
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/FrameRateReadoutTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/FrameRateReadoutTest.kt
+new file mode 100644
+index 0000000..e4b5474
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/FrameRateReadoutTest.kt
+@@ -0,0 +1,71 @@
++package com.nuvio.app.foldable
++
++import android.app.Application
++import androidx.compose.ui.test.assertIsDisplayed
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.longClick
++import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.performTouchInput
++import com.nuvio.app.core.ui.NuvioTheme
++import com.nuvio.app.features.player.PlayerMediaInfo
++import com.nuvio.app.features.player.StreamInfoOverlay
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34], application = Application::class)
++class FrameRateReadoutTest {
++    @get:Rule
++    val compose = createComposeRule()
++
++    @Test
++    fun aFrameIsLateOnlyPastItsDeadline() {
++        val counter = LateFrameCounter()
++        counter.frame(durationNs = 8_000_000, deadlineNs = 8_333_333)
++        counter.frame(durationNs = 8_333_333, deadlineNs = 8_333_333)
++        counter.frame(durationNs = 12_000_000, deadlineNs = 8_333_333)
++        assertEquals(3, counter.frames)
++        assertEquals(1, counter.late)
++    }
++
++    /** The overlay's tap-to-close merges its text into one node, so the texts are found in the unmerged tree. */
++    @Test
++    fun theReadoutIsHiddenUntilALongPressAndATapStillCloses() {
++        var dismissed = false
++        compose.setContent {
++            NuvioTheme {
++                StreamInfoOverlay(
++                    visible = true,
++                    addonName = "Addon",
++                    addonLogo = null,
++                    streamName = "Stream",
++                    streamDescription = null,
++                    playbackEngine = null,
++                    serverPlayback = null,
++                    mediaInfo = PlayerMediaInfo(),
++                    audioTrack = null,
++                    subtitleTrack = null,
++                    addonSubtitle = null,
++                    onDismiss = { dismissed = true },
++                )
++            }
++        }
++        compose.onNodeWithText("DISPLAY", useUnmergedTree = true).assertDoesNotExist()
++
++        compose.onNodeWithText("Addon", useUnmergedTree = true).performTouchInput { longClick() }
++        compose.onNodeWithText("DISPLAY", useUnmergedTree = true).assertIsDisplayed()
++        compose.onNodeWithText("60 Hz", useUnmergedTree = true).assertIsDisplayed()
++
++        compose.onNodeWithText("Addon", useUnmergedTree = true).performTouchInput { longClick() }
++        compose.onNodeWithText("DISPLAY", useUnmergedTree = true).assertDoesNotExist()
++
++        compose.onNodeWithText("Addon", useUnmergedTree = true).performClick()
++        assertTrue(dismissed)
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/GuestFirstRunTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/GuestFirstRunTest.kt
 new file mode 100644
 index 0000000..d674791
@@ -12275,17 +12477,19 @@ index 0000000..93a7f2f
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt
 new file mode 100644
-index 0000000..d1fd515
+index 0000000..59029e1
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/SecureDnsTest.kt
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,261 @@
 +package com.nuvio.app.foldable
 +
 +import android.app.Application
 +import android.content.Context
 +import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.ui.test.assertCountEquals
 +import androidx.compose.ui.test.assertIsDisplayed
 +import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onAllNodesWithText
 +import androidx.compose.ui.test.onNodeWithText
 +import androidx.compose.ui.test.performClick
 +import com.nuvio.app.core.ui.NuvioTheme
@@ -12314,6 +12518,7 @@ index 0000000..d1fd515
 +import java.net.ServerSocket
 +import java.net.SocketTimeoutException
 +import java.net.UnknownHostException
++import kotlin.time.Duration.Companion.milliseconds
 +import kotlin.time.Duration.Companion.seconds
 +import kotlin.time.TestTimeSource
 +import kotlin.time.TimeSource
@@ -12395,6 +12600,12 @@ index 0000000..d1fd515
 +            val elapsed = started.elapsedNow()
 +            assertTrue("fell back after $elapsed", elapsed < DohCallTimeout + 2.seconds)
 +            assertEquals(listOf("media.example.com"), systemAsked)
++
++            // The real timeout arrives in the shape the back-off expects, so the next lookup skips the resolver.
++            val again = TimeSource.Monotonic.markNow()
++            lookup.lookup("posters.example.com")
++            assertTrue("second lookup took ${again.elapsedNow()}", again.elapsedNow() < 500.milliseconds)
++            assertEquals(listOf("media.example.com", "posters.example.com"), systemAsked)
 +        }
 +    }
 +
@@ -12489,9 +12700,10 @@ index 0000000..d1fd515
 +            NuvioTheme { LazyColumn { secureDnsSection(isTablet = false) } }
 +        }
 +
-+        compose.onNodeWithText("Network").assertIsDisplayed()
++        compose.onNodeWithText("NETWORK").assertIsDisplayed()
 +        compose.onNodeWithText("Secure DNS").performClick()
 +        compose.onNodeWithText("The device's DNS, including its Private DNS setting.").assertIsDisplayed()
++        compose.onAllNodesWithText("encrypted lookups for the app's web requests", substring = true).assertCountEquals(1)
 +        compose.onNodeWithText("Cloudflare").performClick()
 +
 +        assertEquals(SecureDns.Cloudflare, SecureDnsSettings.state.value)
@@ -14415,6 +14627,97 @@ index 0000000..afb78f5
 +        )
 +    }
 +}
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/VideoFrameRateTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/VideoFrameRateTest.kt
+new file mode 100644
+index 0000000..4cdcfe7
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/VideoFrameRateTest.kt
+@@ -0,0 +1,85 @@
++package com.nuvio.app.foldable
++
++import android.view.Surface
++import androidx.media3.common.C
++import androidx.media3.exoplayer.ExoPlayer
++import com.nuvio.app.features.player.buildWithAssSupportCompat
++import com.nuvio.app.features.player.releaseWithAssSupportCompat
++import io.mockk.mockk
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [34])
++class VideoFrameRateTest {
++    private data class Call(val surface: Surface, val fps: Float, val compatibility: Int, val strategy: Int)
++
++    private val calls = mutableListOf<Call>()
++    private val vote = VideoFrameRateVote { surface, fps, compatibility, strategy -> calls += Call(surface, fps, compatibility, strategy) }
++    private val surface = mockk<Surface>()
++
++    @Test
++    fun theVideoRateIsVotedAsAFixedSourceThatSwitchesOnlyWhenSeamless() {
++        vote.attach(surface)
++        vote.videoFps(23.976f)
++        assertEquals(
++            listOf(Call(surface, 23.976f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)),
++            calls,
++        )
++    }
++
++    @Test
++    fun stoppingClearsTheVoteOnce() {
++        vote.attach(surface)
++        vote.videoFps(24f)
++        vote.videoFps(Float.NaN)
++        vote.videoFps(0f)
++        assertEquals(listOf(24f, 0f), calls.map { it.fps })
++    }
++
++    @Test
++    fun aRateKnownBeforeTheSurfaceIsVotedWhenItArrives() {
++        vote.videoFps(25f)
++        assertEquals(emptyList(), calls)
++        vote.attach(surface)
++        vote.detach()
++        vote.videoFps(50f)
++        val next = mockk<Surface>()
++        vote.attach(next)
++        assertEquals(listOf(surface to 25f, next to 50f), calls.map { it.surface to it.fps })
++    }
++
++    @Test
++    fun theSameRateIsNotVotedTwice() {
++        vote.attach(surface)
++        vote.videoFps(30f)
++        vote.videoFps(30f)
++        assertEquals(1, calls.size)
++    }
++
++    @Test
++    @Config(sdk = [29])
++    fun belowApi30NothingIsVoted() {
++        vote.attach(surface)
++        vote.videoFps(24f)
++        assertEquals(emptyList(), calls)
++    }
++
++    @Test
++    fun exoPlayerKeepsMedia3sOnlyIfSeamlessStrategy() {
++        val context = RuntimeEnvironment.getApplication()
++        val standard = ExoPlayer.Builder(context).build()
++        val withAss = ExoPlayer.Builder(context).buildWithAssSupportCompat(context = context)
++        try {
++            assertEquals(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS, standard.videoChangeFrameRateStrategy)
++            assertEquals(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS, withAss.videoChangeFrameRateStrategy)
++        } finally {
++            standard.release()
++            withAss.releaseWithAssSupportCompat()
++        }
++    }
++}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassCopyTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/glass/FoldGlassCopyTest.kt
 new file mode 100644
 index 0000000..40a2943
@@ -16104,10 +16407,10 @@ index 0000000..534d8a0
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt
 new file mode 100644
-index 0000000..2a76f3c
+index 0000000..a3ad85b
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMenuDialogMatrixTest.kt
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,360 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -16205,6 +16508,10 @@ index 0000000..2a76f3c
 +        assertClearOfHinge(card.subtitle, HIDE_EPISODE, DROP_SHOW)
 +        assertClearOfHinge(hasContentDescription(card.title))
 +        assertPosterShown(card.title)
++        if (bentHinge != null) {
++            compose.onNodeWithText(REMOVE).assertIsDisplayed()
++            assertClearOfTabBar(REMOVE) // the r023 split puts the menu in the pane that holds the tab bar (review 4)
++        }
 +        tapText(HIDE_EPISODE)
 +        capture("cw-undo-hide")
 +        assertClearOfHinge(UNDO)
@@ -16266,6 +16573,8 @@ index 0000000..2a76f3c
 +        capture("secure-dns-dialog")
 +        // Not the title: the row behind the dialog shows it too, and the page may lie across the hinge.
 +        assertClearOfHinge(DNS_OFF_DESCRIPTION, CLOUDFLARE, QUAD9, DONE)
++        // All four choices in view without scrolling (r022 finding 1). Partly clipped rows still pass: see the PNGs.
++        listOf(CLOUDFLARE, GOOGLE, QUAD9).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
 +        tapText(CLOUDFLARE)
 +        compose.onNodeWithText(CLOUDFLARE).assertIsDisplayed() // now the row's description
 +    }
@@ -16343,6 +16652,20 @@ index 0000000..2a76f3c
 +        check(width >= least) { "the lifted poster is $width px wide, under $least px, on $device" }
 +    }
 +
++    /**
++     * The element showing [text] does not overlap a nav-bar tab (here the Library tab, which every bottom bar has).
++     * The tab's bounds are its icon's, a little inside the bar's glass, so a row just touching the glass still passes.
++     * Logs `tab-bar-gap:` with the space from the row down to the tab, in dp (negative for a rail tab above it).
++     */
++    private fun assertClearOfTabBar(text: String) {
++        val row = compose.onNodeWithText(text).fetchSemanticsNode().boundsInWindow
++        compose.onAllNodes(hasContentDescription(LIBRARY_TAB)).fetchSemanticsNodes().forEach { node ->
++            val tab = node.boundsInWindow
++            println("tab-bar-gap: $device ${(tab.top - row.bottom) / compose.density.density} dp")
++            check(!row.overlaps(tab)) { "\"$text\" at $row lies under the tab bar's $tab on $device" }
++        }
++    }
++
 +    private fun onDevice(block: FoldWindow.() -> Unit) = FoldWindow(compose, publisher, device).use(block)
 +
 +    companion object {
@@ -16358,6 +16681,7 @@ index 0000000..2a76f3c
 +        private const val SECURE_DNS = "Secure DNS"
 +        private const val DNS_OFF_DESCRIPTION = "The device's DNS, including its Private DNS setting."
 +        private const val CLOUDFLARE = "Cloudflare"
++        private const val GOOGLE = "Google"
 +        private const val QUAD9 = "Quad9"
 +        private const val CONTENT_PAGE = "Content & Discovery"
 +        private const val ADDONS_PAGE = "Addons"
@@ -16368,9 +16692,13 @@ index 0000000..2a76f3c
 +        private const val DONE = "Done"
 +        private const val HIDE_EPISODE = "Hide this episode"
 +        private const val DROP_SHOW = "Drop show"
++
++        /** The zoom menu's last row: in view without scrolling while bent. */
++        private const val REMOVE = "Remove"
 +        private const val UNDO = "Undo"
 +        private const val ENABLE_P2P = "Enable P2P"
 +        private const val CLOSE = "Close"
++        private const val LIBRARY_TAB = "Library"
 +        private const val DIALOG_SETTLE_MS = 1_000L
 +
 +        /** The tenth of the App Language options, in view without scrolling when they sit in two columns. */
@@ -16731,10 +17059,10 @@ index 0000000..e736782
 +}
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
 new file mode 100644
-index 0000000..f046d8b
+index 0000000..a95de9a
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldScreenMatrixTest.kt
-@@ -0,0 +1,1575 @@
+@@ -0,0 +1,1621 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
@@ -16809,6 +17137,7 @@ index 0000000..f046d8b
 +import androidx.compose.ui.test.hasContentDescription
 +import androidx.compose.ui.test.hasSetTextAction
 +import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.test.longClick
 +import androidx.compose.ui.test.onNodeWithContentDescription
 +import androidx.compose.ui.test.onNodeWithText
 +import androidx.compose.ui.test.performClick
@@ -16827,6 +17156,7 @@ index 0000000..f046d8b
 +import com.nuvio.app.features.details.MetaVideo
 +import com.nuvio.app.features.library.LibraryLayoutMode
 +import com.nuvio.app.features.player.AddonSubtitle
++import com.nuvio.app.features.player.AndroidPlaybackEngine
 +import com.nuvio.app.features.player.AudioTrack
 +import com.nuvio.app.features.player.AudioTrackModal
 +import com.nuvio.app.features.player.BookPostureSplit
@@ -16836,6 +17166,7 @@ index 0000000..f046d8b
 +import com.nuvio.app.features.player.PlayerMovieDetails
 +import com.nuvio.app.features.player.PlayerControlsShell
 +import com.nuvio.app.features.player.PlayerLayoutMetrics
++import com.nuvio.app.features.player.PlayerMediaInfo
 +import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 +import com.nuvio.app.features.player.PlayerResizeMode
 +import com.nuvio.app.features.player.NightModeSchedule
@@ -16848,6 +17179,7 @@ index 0000000..f046d8b
 +import com.nuvio.app.features.player.SubtitleAutoSyncUiState
 +import com.nuvio.app.features.player.SubtitleModal
 +import com.nuvio.app.features.player.SubtitleStyleState
++import com.nuvio.app.features.player.StreamInfoOverlay
 +import com.nuvio.app.features.player.SubtitleTrack
 +import com.nuvio.app.features.player.TabletopPostureSplit
 +import com.nuvio.app.features.player.bookPostureOrNull
@@ -17411,6 +17743,24 @@ index 0000000..f046d8b
 +    }
 +
 +    /**
++     * Stream info over S1E8, then with its hidden frame-rate readout shown (r023 goal 4): a long press on the text
++     * adds the DISPLAY section, refresh rate and late frames, under the source, video, audio and subtitle sections. It
++     * opens in the player's modal pane, as in the app: the screen when flat, below the hinge in tabletop. Robolectric's
++     * display runs at 60 Hz and draws no counted frames, so the values are placeholders; the layout is what is shot.
++     */
++    @Test
++    fun playerStreamInfo() = onDevice(device.playerWindow) {
++        show { AppEnvironment { SeriesPlayer(fixtures.episodes(SERIES_ID), modals = { FixtureStreamInfo() }) } }
++        advance(1_000)
++        capture("player-stream-info")
++        compose.onNodeWithText(STREAM_INFO_SOURCE, useUnmergedTree = true).performTouchInput { longClick() }
++        advance(1_000) // the readout's first sample
++        capture("player-stream-info-fps")
++        compose.onNodeWithText(STREAM_INFO_DISPLAY, useUnmergedTree = true).assertExists()
++        assertClearOfHinge(STREAM_INFO_DISPLAY, STREAM_INFO_REFRESH_RATE, STREAM_INFO_LATE_FRAMES)
++    }
++
++    /**
 +     * The subtitle panel in German on the short windows (r016 U1): the 640×360 phone and the cover's 800×360 player,
 +     * where "Subtitle Delay" sits under the title. Logs `delay-label:` like [playerSubtitles].
 +     */
@@ -17870,6 +18220,10 @@ index 0000000..f046d8b
 +        private const val TRAKT_KEYS_DISCONNECTING = "Disconnecting Trakt…"
 +        private const val REVOKE_WAIT_MS = 10_000L
 +        private const val MORE_CONTROLS = "More controls"
++        private const val STREAM_INFO_SOURCE = "SOURCE"
++        private const val STREAM_INFO_DISPLAY = "DISPLAY"
++        private const val STREAM_INFO_REFRESH_RATE = "Refresh rate"
++        private const val STREAM_INFO_LATE_FRAMES = "Late frames"
 +        private val COMPACT_PANE_WIDTHS = listOf(280, 360, 480)
 +        private const val COMPACT_MENU_PANE_WIDTH = 360
 +        private const val STRIP_PANE_HEIGHT = 180
@@ -18162,6 +18516,26 @@ index 0000000..f046d8b
 +        )
 +    }
 +}
++
++/** Stream info for S1E8 as libmpv reports a typical 4K WEB-DL: HEVC at 23.976 fps, E-AC3 5.1, English subtitles. */
++@Composable
++private fun FixtureStreamInfo() = StreamInfoOverlay(
++    visible = true,
++    addonName = "Fold Fixtures",
++    addonLogo = null,
++    streamName = "The.Tabletop.Society.S01E08.2160p.WEB-DL",
++    streamDescription = "4K · HDR10 · 6.1 GB",
++    playbackEngine = AndroidPlaybackEngine.Libmpv,
++    serverPlayback = null,
++    mediaInfo = PlayerMediaInfo(
++        videoCodec = "HEVC", videoWidth = 3840, videoHeight = 2160, videoFrameRate = 23.976f, videoBitrate = 15_400_000,
++        audioCodec = "E-AC3", audioChannels = 6, audioSampleRate = 48_000,
++    ),
++    audioTrack = AudioTrack(index = 0, id = "a0", label = "English · E-AC3 5.1", language = "en", isSelected = true),
++    subtitleTrack = SubtitleTrack(index = 0, id = "s0", label = "English", language = "en", isSelected = true),
++    addonSubtitle = null,
++    onDismiss = {},
++)
 +
 +/** The audio panel with the tracks of a typical WEB-DL release and its adjustments shown. */
 +@Composable
@@ -19357,6 +19731,54 @@ index 0000000..e9eaa18
 +    // Many providers report .srt/.ass as application/octet-stream, so the picker shows every file and the copy checks the name.
 +    return { launcher.launch(arrayOf("*/*")) }
 +}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/MpvSurfaceView.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/MpvSurfaceView.android.kt
+index a3401a8..88f0ebe 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/MpvSurfaceView.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/MpvSurfaceView.android.kt
+@@ -11,6 +11,7 @@ import android.view.SurfaceView
+ import android.view.TextureView
+ import android.widget.FrameLayout
+ import androidx.annotation.RequiresApi
++import com.nuvio.app.foldable.VideoFrameRateVote
+ import `is`.xyz.mpv.MPV
+ import kotlinx.coroutines.CompletableDeferred
+ import kotlinx.coroutines.CoroutineScope
+@@ -32,6 +33,7 @@ internal abstract class MpvSurfaceView(context: Context, private val vo: String)
+     protected val released = AtomicBoolean(false)
+     private var destroyJob: Job? = null
+     private var surfaceAttached = false
++    private val frameRate = VideoFrameRateVote()
+ 
+     protected abstract fun initOptions()
+     protected abstract fun observeProperties()
+@@ -85,6 +87,11 @@ internal abstract class MpvSurfaceView(context: Context, private val vo: String)
+         }.onFailure(::logFailure)
+     }
+ 
++    /** From any thread: the video's frame rate, or 0 when no video is open. */
++    fun setVideoFrameRate(fps: Double) {
++        post { frameRate.videoFps(fps.toFloat()) }
++    }
++
+     fun releaseMpv() {
+         if (!released.compareAndSet(false, true)) return
+         surfaceReady.cancel()
+@@ -115,6 +122,7 @@ internal abstract class MpvSurfaceView(context: Context, private val vo: String)
+                 SurfaceControl.Transaction().use {
+                     it.setLayer(layer, 1).setVisibility(layer, true).apply()
+                 }
++                frameRate.attach(output)
+                 attach(output)
+             }
+ 
+@@ -126,6 +134,7 @@ internal abstract class MpvSurfaceView(context: Context, private val vo: String)
+             override fun surfaceDestroyed(holder: SurfaceHolder) {
+                 val oldLayer = layer
+                 val oldOutput = output
++                frameRate.detach()
+                 SurfaceControl.Transaction().use { it.reparent(oldLayer, null).apply() }
+                 detach {
+                     oldOutput.release()
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NightModeSchedule.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NightModeSchedule.android.kt
 new file mode 100644
 index 0000000..24ef9fd
@@ -19372,7 +19794,7 @@ index 0000000..24ef9fd
 +    return now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
 +}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index 3d36cd2..2fe2aac 100644
+index 3d36cd2..87fd73d 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -1,5 +1,6 @@
@@ -19457,7 +19879,24 @@ index 3d36cd2..2fe2aac 100644
      }
  }
  
-@@ -1949,7 +1960,16 @@ private fun LibmpvPlayerSurface(
+@@ -1593,6 +1604,8 @@ private fun LibmpvPlayerSurface(
+         val observer = object : MPV.EventObserver {
+             override fun eventProperty(property: String) {
+                 if (property == "sub-text" || property == "sid") view.updateStyledSubtitle()
++                // Unavailable: no file open, or one without a frame rate.
++                if (property == "container-fps") view.setVideoFrameRate(0.0)
+             }
+             override fun eventProperty(property: String, value: Long) {
+                 if (property == "sid") view.updateStyledSubtitle()
+@@ -1623,6 +1636,7 @@ private fun LibmpvPlayerSurface(
+                 if (property == "duration" || property == "time-pos" || property == "speed") {
+                     dispatchSnapshot()
+                 }
++                if (property == "container-fps") view.setVideoFrameRate(value)
+             }
+             override fun eventProperty(property: String, value: MPVNode) {
+                 if (property == "track-list") {
+@@ -1949,7 +1963,16 @@ private fun LibmpvPlayerSurface(
      }
  
      val belowHinge = LocalCaptionBand.current != null
@@ -19475,7 +19914,7 @@ index 3d36cd2..2fe2aac 100644
          AndroidView(
              modifier = if (belowHinge) modifier else Modifier.fillMaxSize(),
              factory = { viewContext ->
-@@ -1975,16 +1995,38 @@ private fun LibmpvPlayerSurface(
+@@ -1975,16 +1998,38 @@ private fun LibmpvPlayerSurface(
                  playerViewRef = view
                  view.applyResizeMode(resizeMode)
                  view.setLowerCaptionMode(belowHinge)
@@ -19515,7 +19954,7 @@ index 3d36cd2..2fe2aac 100644
  private tailrec fun Context.findActivity(): Activity? =
      when (this) {
          is Activity -> this
-@@ -2035,6 +2077,8 @@ private class NuvioLibmpvView(
+@@ -2035,6 +2080,8 @@ private class NuvioLibmpvView(
      private var appliedAssScale = 1.0
      private var appliedAssBold: Boolean? = null
      private var appliedSubPos: Int? = null
@@ -19524,7 +19963,7 @@ index 3d36cd2..2fe2aac 100644
  
      fun updateStyledSubtitle() {
          executeMpv {
-@@ -2045,7 +2089,7 @@ private class NuvioLibmpvView(
+@@ -2045,7 +2092,7 @@ private class NuvioLibmpvView(
                  mpv.setPropertyString("sub-ass-override", assOverride)
                  appliedAssOverride = assOverride
              }
@@ -19533,7 +19972,7 @@ index 3d36cd2..2fe2aac 100644
              if (appliedAssScale != scale) {
                  mpv.setPropertyDouble("sub-scale", scale)
                  appliedAssScale = scale
-@@ -2064,7 +2108,7 @@ private class NuvioLibmpvView(
+@@ -2064,7 +2111,7 @@ private class NuvioLibmpvView(
                  }
                  appliedAssBold = assBold
              }
@@ -19542,7 +19981,15 @@ index 3d36cd2..2fe2aac 100644
              if (styled != styledSubtitleVisible) {
                  mpv.setPropertyBoolean("sub-visibility", !styled)
                  styledSubtitleVisible = styled
-@@ -2516,7 +2560,7 @@ private class NuvioLibmpvView(
+@@ -2119,6 +2166,7 @@ private class NuvioLibmpvView(
+             "time-pos" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
+             "demuxer-cache-time" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
+             "speed" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
++            "container-fps" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
+             "track-list" to MPV.mpvFormat.MPV_FORMAT_NODE,
+             "sid" to MPV.mpvFormat.MPV_FORMAT_INT64,
+             "sub-text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+@@ -2516,7 +2564,7 @@ private class NuvioLibmpvView(
              }
  
              override fun setSubtitleUri(url: String) {
@@ -19551,7 +19998,7 @@ index 3d36cd2..2fe2aac 100644
              }
  
              override fun clearExternalSubtitle() {
-@@ -2603,10 +2647,16 @@ private class NuvioLibmpvView(
+@@ -2603,10 +2651,16 @@ private class NuvioLibmpvView(
  
              override val supportsAudioAmplification = true
  
@@ -19572,7 +20019,7 @@ index 3d36cd2..2fe2aac 100644
              }
          }
  
-@@ -2844,6 +2894,26 @@ internal fun extractMpvUserAgentAndHeaders(
+@@ -2844,6 +2898,26 @@ internal fun extractMpvUserAgentAndHeaders(
  
  private const val LIBMPV_MAX_VOLUME_PERCENT = 400
  
@@ -19599,7 +20046,7 @@ index 3d36cd2..2fe2aac 100644
  private fun libmpvCacheBytes(): Int =
      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 * 1024 * 1024 else 32 * 1024 * 1024
  
-@@ -3099,7 +3169,12 @@ private fun PlayerView.releaseLibassOverlay() {
+@@ -3099,7 +3173,12 @@ private fun PlayerView.releaseLibassOverlay() {
      setTag(R.id.libass_overlay_bound_player, null)
  }
  
@@ -19613,7 +20060,7 @@ index 3d36cd2..2fe2aac 100644
  
  /** Height of a fitted video inside [viewSize], or null if either size is unknown. */
  private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Float? {
-@@ -3108,26 +3183,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
+@@ -3108,26 +3187,6 @@ private fun displayedVideoHeightPx(viewSize: IntSize, videoSize: VideoSize): Flo
      return minOf(viewSize.height.toFloat(), viewSize.width / videoAspect)
  }
  
@@ -19640,7 +20087,7 @@ index 3d36cd2..2fe2aac 100644
  /**
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
-@@ -3207,8 +3262,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
+@@ -3207,8 +3266,9 @@ private fun android.widget.FrameLayout.findAssOverlayChild(): AssSubtitleSurface
   * [pipVideoHeightPx] is null outside PiP. In PiP it is the video height outside PiP (0 if unknown),
   * so subtitles shrink and grow with the video exactly as it is shown full screen.
   */
@@ -19652,7 +20099,7 @@ index 3d36cd2..2fe2aac 100644
      findViewById<android.widget.FrameLayout>(R.id.libass_overlay_container_gl)
          ?.findAssOverlayChild()
          ?.invalidateSubtitles()
-@@ -3230,7 +3286,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3230,7 +3290,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                  if (style.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT,
              )
          )
@@ -19661,7 +20108,7 @@ index 3d36cd2..2fe2aac 100644
          when {
              pipVideoHeightPx == null -> setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp)
              // The PiP window matches the video, so a fraction of its height follows window resizes.
-@@ -3239,7 +3295,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
+@@ -3239,7 +3299,7 @@ private fun PlayerView.applySubtitleStyle(style: SubtitleStyleState, pipVideoHei
                      pipVideoHeightPx,
              )
              // Full-screen size unknown: fall back to a fixed PiP scale.
@@ -20421,6 +20868,61 @@ index 0000000..7c5cc5c
 +        preferences?.edit()?.apply { if (payload == null) remove(key) else putString(key, payload) }?.apply()
 +    }
 +}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.android.kt
+new file mode 100644
+index 0000000..b433105
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.android.kt
+@@ -0,0 +1,49 @@
++package com.nuvio.app.foldable
++
++import android.os.Build
++import android.os.Handler
++import android.os.Looper
++import android.view.FrameMetrics
++import android.view.Window
++import androidx.activity.compose.LocalActivity
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.LocalView
++import kotlinx.coroutines.delay
++
++private const val SampleMillis = 500L
++
++@Composable
++internal actual fun rememberFrameRateSample(): FrameRateSample? {
++    val window = LocalActivity.current?.window ?: return null
++    val view = LocalView.current
++    val counter = remember(window) { LateFrameCounter() }
++    var sample by remember(window) { mutableStateOf<FrameRateSample?>(null) }
++    DisposableEffect(window, counter) {
++        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
++            if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 0L) {
++                counter.frame(metrics.getMetric(FrameMetrics.TOTAL_DURATION), metrics.deadlineNs(view.display?.refreshRate))
++            }
++        }
++        // Delivered on the main thread, where the sample below reads the counter.
++        val added = runCatching { window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper())) }.isSuccess
++        onDispose { if (added) runCatching { window.removeOnFrameMetricsAvailableListener(listener) } }
++    }
++    LaunchedEffect(counter) {
++        while (true) {
++            sample = FrameRateSample(view.display?.refreshRate ?: 0f, counter.frames, counter.late)
++            delay(SampleMillis)
++        }
++    }
++    return sample
++}
++
++private fun FrameMetrics.deadlineNs(refreshHz: Float?): Long {
++    val deadline = if (Build.VERSION.SDK_INT >= 31) getMetric(FrameMetrics.DEADLINE) else 0L
++    return if (deadline > 0L) deadline else (1_000_000_000.0 / (refreshHz ?: 60f).coerceIn(24f, 240f)).toLong()
++}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.android.kt
 new file mode 100644
 index 0000000..5fd6452
@@ -20730,6 +21232,62 @@ index 0000000..b1ef188
 +            .setKeySize(256)
 +            .build()
 +        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KeyStoreType).apply { init(spec) }.generateKey()
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/VideoFrameRate.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/VideoFrameRate.kt
+new file mode 100644
+index 0000000..e831efc
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/VideoFrameRate.kt
+@@ -0,0 +1,50 @@
++package com.nuvio.app.foldable
++
++import android.os.Build
++import android.view.Surface
++
++/**
++ * The video's own frame rate, voted on one output surface (API 30+): the display may switch to a rate that shows it
++ * evenly, but only where that switch is seamless. A rate of 0 withdraws the vote. Use from one thread (main).
++ */
++internal class VideoFrameRateVote(
++    private val setFrameRate: (surface: Surface, fps: Float, compatibility: Int, strategy: Int) -> Unit = ::setSurfaceFrameRate,
++) {
++    private var surface: Surface? = null
++    private var fps = 0f
++
++    /** A new output surface; the current rate, if any, is voted on it. */
++    fun attach(surface: Surface) {
++        this.surface = surface
++        if (fps > 0f) vote(surface, fps)
++    }
++
++    /** Before the surface is released: its vote goes with it. */
++    fun detach() {
++        surface = null
++    }
++
++    /** The video's frames per second; 0, NaN or a negative value clears the vote. */
++    fun videoFps(value: Float) {
++        val next = if (value.isFinite() && value > 0f) value else 0f
++        if (next == fps) return
++        fps = next
++        surface?.let { vote(it, next) }
++    }
++
++    private fun vote(surface: Surface, fps: Float) {
++        if (Build.VERSION.SDK_INT < 30) return
++        runCatching {
++            setFrameRate(surface, fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)
++        }
++    }
++}
++
++private fun setSurfaceFrameRate(surface: Surface, fps: Float, compatibility: Int, strategy: Int) {
++    when {
++        Build.VERSION.SDK_INT >= 31 -> surface.setFrameRate(fps, compatibility, strategy)
++        // API 30's two-argument call is documented to switch only when seamless.
++        // API 30 has no strategy argument; API 31 documents this call as its ONLY_IF_SEAMLESS default.
++        Build.VERSION.SDK_INT == 30 -> surface.setFrameRate(fps, compatibility)
 +    }
 +}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.android.kt
@@ -21517,20 +22075,20 @@ index 0000000..10ae816
 +</resources>
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml
 new file mode 100644
-index 0000000..cedcf6a
+index 0000000..e51928f
 --- /dev/null
 +++ b/composeApp/src/commonMain/composeResources/values/strings_fold_network.xml
 @@ -0,0 +1,11 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <string name="fold_network_section">Network</string>
++    <string name="fold_network_section">NETWORK</string>
 +    <string name="fold_secure_dns_title">Secure DNS</string>
 +    <string name="fold_secure_dns_off">Off</string>
 +    <string name="fold_secure_dns_off_description">The device's DNS, including its Private DNS setting.</string>
 +    <string name="fold_secure_dns_cloudflare">Cloudflare</string>
 +    <string name="fold_secure_dns_google">Google</string>
 +    <string name="fold_secure_dns_quad9">Quad9</string>
-+    <string name="fold_secure_dns_provider_description">Encrypted lookups for the app's web requests, not for playback in the mpv player. Local network names go to the provider first; when it can't answer, the device's DNS does.</string>
++    <string name="fold_secure_dns_provider_description">Cloudflare, Google and Quad9: encrypted lookups for the app's web requests, not for playback in the mpv player. Local network names go to the provider first; when it can't answer, the device's DNS does.</string>
 +</resources>
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_playback.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_playback.xml
 new file mode 100644
@@ -21563,10 +22121,10 @@ index 0000000..32c76ae
 +</resources>
 diff --git a/composeApp/src/commonMain/composeResources/values/strings_fold_player.xml b/composeApp/src/commonMain/composeResources/values/strings_fold_player.xml
 new file mode 100644
-index 0000000..2490d0d
+index 0000000..256e686
 --- /dev/null
 +++ b/composeApp/src/commonMain/composeResources/values/strings_fold_player.xml
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,24 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
 +    <string name="fold_player_speed_label">Speed %1$s</string>
@@ -21586,6 +22144,10 @@ index 0000000..2490d0d
 +    <string name="fold_subtitle_size_larger">Larger subtitles</string>
 +    <string name="subtitle_from_file">From file</string>
 +    <string name="subtitle_open_file">Open file…</string>
++    <string name="fold_stream_info_section_display">DISPLAY</string>
++    <string name="fold_stream_info_refresh_rate">Refresh rate</string>
++    <string name="fold_stream_info_late_frames">Late frames</string>
++    <string name="fold_stream_info_late_of_total">%1$d of %2$d</string>
 +</resources>
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt
 index bcc6b40..dce76e4 100644
@@ -22399,7 +22961,7 @@ index 6bebb79..ab8c43d 100644
  		extra
  }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
-index f4c8b02..361172c 100644
+index f4c8b02..d307b71 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/PosterZoomActionOverlay.kt
 @@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.height
@@ -22431,7 +22993,7 @@ index f4c8b02..361172c 100644
  
      // A context menu shows a snapshot of the moment it was invoked; don't let
      // repository updates mid-animation relabel or reorder the rows.
-@@ -240,17 +247,26 @@ fun NuvioPosterZoomActionOverlay(
+@@ -240,17 +247,28 @@ fun NuvioPosterZoomActionOverlay(
                  detectTapGestures { close() }
              },
      ) {
@@ -22449,12 +23011,14 @@ index f4c8b02..361172c 100644
 +        // In tabletop the poster sits beside the menu if the pane leaves it room, else above it as when flat; a menu
 +        // taller than the space left scrolls.
 +        val posterBeside = tabletop && pane.width - menuWidth - PosterZoomGap >= PosterZoomMinWidthBesideMenu
++        // Too narrow for that (Flip): the poster takes the pane above the hinge and the menu the half on the table.
++        val splitAtHinge = tabletop && !posterBeside
 +        val maxPosterWidth = when {
 +            posterBeside -> pane.width - menuWidth - PosterZoomGap
 +            aspect >= 1f -> pane.width * 0.8f
 +            else -> pane.width * 0.6f
 +        }
-+        val posterHeight = min(maxPosterWidth / aspect, if (posterBeside) pane.height else pane.height * 0.44f)
++        val posterHeight = min(maxPosterWidth / aspect, if (tabletop) pane.height else pane.height * 0.44f)
          val posterWidth = posterHeight * aspect
 -        val menuWidth = min(280.dp, maxWidth - NuvioTokens.Space.s48)
 -        val columnWidth = max(posterWidth, menuWidth)
@@ -22462,18 +23026,19 @@ index f4c8b02..361172c 100644
  
          Box(
              modifier = Modifier
-@@ -273,21 +289,20 @@ fun NuvioPosterZoomActionOverlay(
+@@ -273,21 +291,19 @@ fun NuvioPosterZoomActionOverlay(
                  ),
          )
  
 -        Column(
-+        PosterZoomStage(
-+            posterBeside = posterBeside,
-             modifier = Modifier
-                 .align(Alignment.Center)
+-            modifier = Modifier
+-                .align(Alignment.Center)
 -                .width(columnWidth),
 -            horizontalAlignment = Alignment.CenterHorizontally,
-+                .foldPane(),
++        PosterZoomStage(
++            posterBeside = posterBeside,
++            splitAtHinge = splitAtHinge,
++            modifier = if (splitAtHinge) Modifier.fillMaxSize() else Modifier.align(Alignment.Center).foldPane(),
 +            poster = {
 +                // Invisible slot marking where the zoomed poster comes to rest.
 +                Box(
@@ -22495,7 +23060,7 @@ index f4c8b02..361172c 100644
              Column(
                  modifier = Modifier
                      .width(columnWidth)
-@@ -327,6 +342,7 @@ fun NuvioPosterZoomActionOverlay(
+@@ -327,6 +343,7 @@ fun NuvioPosterZoomActionOverlay(
              Column(
                  modifier = Modifier
                      .width(menuWidth)
@@ -22503,7 +23068,7 @@ index f4c8b02..361172c 100644
                      .graphicsLayer {
                          val progress = menu.value
                          val clamped = progress.coerceIn(0f, 1f)
-@@ -340,7 +356,8 @@ fun NuvioPosterZoomActionOverlay(
+@@ -340,7 +357,8 @@ fun NuvioPosterZoomActionOverlay(
                          shape = RoundedCornerShape(NuvioTokens.Space.s20.toPx())
                          clip = true
                      }
@@ -22513,7 +23078,7 @@ index f4c8b02..361172c 100644
              ) {
                  frozenActions.forEachIndexed { index, action ->
                      if (index > 0) {
-@@ -555,3 +572,4 @@ private fun androidx.compose.ui.unit.Density.posterCornerRadiusPx(
+@@ -555,3 +573,4 @@ private fun androidx.compose.ui.unit.Density.posterCornerRadiusPx(
  }
  
  private val PosterZoomFinalCornerRadius = NuvioTokens.Space.s18
@@ -30020,6 +30585,77 @@ index 91fa8bc..32655da 100644
              },
              modifier = modifier
                  .fillMaxWidth()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamInfoOverlay.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamInfoOverlay.kt
+index 7a42838..a6c4497 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamInfoOverlay.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StreamInfoOverlay.kt
+@@ -1,5 +1,6 @@
+ package com.nuvio.app.features.player
+ 
++import androidx.compose.foundation.gestures.detectTapGestures
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.FlowRow
+@@ -16,15 +17,21 @@ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import coil3.compose.AsyncImage
++import com.nuvio.app.foldable.rememberFrameRateSample
+ import nuvio.composeapp.generated.resources.*
+ import org.jetbrains.compose.resources.stringResource
+ import kotlin.math.roundToInt
+@@ -51,9 +58,14 @@ internal fun StreamInfoOverlay(
+         modifier = modifier,
+         contentPadding = PaddingValues(horizontal = 44.dp, vertical = 20.dp),
+     ) {
++        // Hidden: a long press shows the display's frame rate until the overlay closes.
++        var showFrameRate by remember { mutableStateOf(false) }
+         Column(
+             modifier = Modifier
+                 .align(Alignment.BottomStart)
++                .pointerInput(onDismiss) {
++                    detectTapGestures(onLongPress = { showFrameRate = !showFrameRate }, onTap = { onDismiss() })
++                }
+                 .verticalScroll(rememberScrollState()),
+             verticalArrangement = Arrangement.spacedBy(12.dp),
+         ) {
+@@ -164,6 +176,22 @@ internal fun StreamInfoOverlay(
+                     }
+                 }
+             }
++
++            if (showFrameRate) DisplayFrameRateSection()
++        }
++    }
++}
++
++@Composable
++private fun DisplayFrameRateSection() {
++    val sample = rememberFrameRateSample() ?: return
++    StreamInfoSection(stringResource(Res.string.fold_stream_info_section_display)) {
++        StreamInfoRow {
++            StreamInfoItem(stringResource(Res.string.fold_stream_info_refresh_rate), "${sample.refreshHz.roundToInt()} Hz")
++            StreamInfoItem(
++                stringResource(Res.string.fold_stream_info_late_frames),
++                stringResource(Res.string.fold_stream_info_late_of_total, sample.late, sample.frames),
++            )
+         }
+     }
+ }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StyledSubtitle.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StyledSubtitle.kt
 index 68bb67f..4432fca 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/StyledSubtitle.kt
@@ -34132,23 +34768,25 @@ index 9b3d089..9712484 100644
          ) {
              engineOrder.forEach { engine ->
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
-index 3ff70b8..a5f3cde 100644
+index 3ff70b8..ca2a778 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackSettingsDialogs.kt
-@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
+@@ -4,13 +4,24 @@ import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.fillMaxWidth
  import androidx.compose.foundation.layout.heightIn
  import androidx.compose.foundation.lazy.LazyColumn
 +import androidx.compose.foundation.lazy.grid.GridCells
++import androidx.compose.foundation.lazy.grid.GridItemSpan
 +import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 +import androidx.compose.foundation.lazy.grid.items
 +import androidx.compose.foundation.lazy.grid.rememberLazyGridState
  import androidx.compose.foundation.lazy.items
  import androidx.compose.foundation.lazy.rememberLazyListState
  import com.nuvio.app.core.ui.DialogButton
-@@ -11,6 +15,11 @@ import com.nuvio.app.core.ui.DialogButtons
+ import com.nuvio.app.core.ui.DialogButtons
  import com.nuvio.app.core.ui.DialogOption
  import com.nuvio.app.core.ui.DialogSurface
++import com.nuvio.app.core.ui.nuvio
  import androidx.compose.material3.ExperimentalMaterial3Api
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Text
@@ -34158,7 +34796,7 @@ index 3ff70b8..a5f3cde 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.unit.dp
-@@ -39,7 +48,8 @@ internal fun LanguageSelectionDialog(
+@@ -39,7 +50,8 @@ internal fun LanguageSelectionDialog(
          LazyColumn(
              modifier = Modifier
                  .fillMaxWidth()
@@ -34168,16 +34806,17 @@ index 3ff70b8..a5f3cde 100644
              verticalArrangement = Arrangement.spacedBy(8.dp),
          ) {
              items(options) { option ->
-@@ -70,6 +80,8 @@ internal fun <T> SettingsChoiceDialog(
+@@ -70,6 +82,9 @@ internal fun <T> SettingsChoiceDialog(
      selected: T,
      label: @Composable (T) -> String,
      description: @Composable (T) -> String? = { null },
 +    message: String? = null,
++    footer: String? = null,
 +    columns: Int = 1,
      onSelect: (T) -> Unit,
      onDismiss: () -> Unit,
  ) {
-@@ -77,17 +89,29 @@ internal fun <T> SettingsChoiceDialog(
+@@ -77,17 +92,29 @@ internal fun <T> SettingsChoiceDialog(
          onDismissRequest = onDismiss,
          title = title,
      ) {
@@ -34211,6 +34850,23 @@ index 3ff70b8..a5f3cde 100644
          ) {
              items(options) { option ->
                  val isSelected = option == selected
+@@ -99,6 +126,16 @@ internal fun <T> SettingsChoiceDialog(
+                     onClick = { onSelect(option) },
+                 )
+             }
++            // What the options share, said once after them; in a short pane it scrolls so the options stay in view.
++            if (footer != null) {
++                item(span = { GridItemSpan(maxLineSpan) }) {
++                    Text(
++                        text = footer,
++                        style = MaterialTheme.typography.bodySmall,
++                        color = MaterialTheme.nuvio.colors.textMuted,
++                    )
++                }
++            }
+         }
+ 
+         DialogButtons {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt
 index 1bbf3bc..16378ac 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/PlaybackStreamDialogs.kt
@@ -36781,10 +37437,10 @@ index 0000000..d434818
 +private fun Constraints.fixedWidth(width: Int) = copy(minWidth = width, maxWidth = width)
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldMiniPlayer.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldMiniPlayer.kt
 new file mode 100644
-index 0000000..23fb77f
+index 0000000..14a3b2d
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FoldMiniPlayer.kt
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,316 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.animation.core.animateDpAsState
@@ -36840,9 +37496,11 @@ index 0000000..23fb77f
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.text.style.TextOverflow
 +import androidx.compose.ui.unit.Constraints
++import androidx.compose.ui.unit.constrainHeight
 +import androidx.compose.ui.unit.Dp
 +import androidx.compose.ui.unit.LayoutDirection
 +import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.offset
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
 +import coil3.compose.AsyncImage
 +import com.nuvio.app.core.auth.AuthRepository
@@ -36927,7 +37585,7 @@ index 0000000..23fb77f
 +    val shown = item?.takeUnless { hidden } ?: return
 +    DisposableEffect(Unit) { onDispose { shownCardHeight.value = 0.dp } }
 +    val density = LocalDensity.current
-+    val bottom by animateDpAsState(
++    val bottom = animateDpAsState(
 +        targetValue = foldMiniPlayerBottomPadding(
 +            bottomBarHeight = bottomBarHeight,
 +            safeBottomInset = nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding(),
@@ -36939,11 +37597,19 @@ index 0000000..23fb77f
 +        onRestore = { MiniPlayerSession.restore()?.let(onRestore) },
 +        onDismiss = MiniPlayerSession::dismiss,
 +        modifier = modifier
-+            .padding(start = MaterialTheme.nuvio.spacing.screenHorizontal, end = MaterialTheme.nuvio.spacing.screenHorizontal, bottom = bottom)
++            .padding(horizontal = MaterialTheme.nuvio.spacing.screenHorizontal)
++            .bottomPadding { bottom.value }
 +            .foldMiniPlayerPane()
 +            .onSizeChanged { shownCardHeight.value = with(density) { it.height.toDp() } }
 +            .testTag(FoldMiniPlayerTag),
 +    )
++}
++
++/** Bottom padding read while measuring, so animating it relayouts the card without recomposing it. */
++private fun Modifier.bottomPadding(bottom: () -> Dp): Modifier = layout { measurable, constraints ->
++    val padding = bottom().roundToPx().coerceAtLeast(0)
++    val placeable = measurable.measure(constraints.offset(vertical = -padding))
++    layout(placeable.width, constraints.constrainHeight(placeable.height + padding)) { placeable.place(0, 0) }
 +}
 +
 +/** The docked resume card: artwork, title (+ SxEy), a progress bar, ▶ (restore) and ×. Every target is ≥ 48 dp. */
@@ -37582,9 +38248,43 @@ index 0000000..53c865b
 +        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 +    }
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.kt
+new file mode 100644
+index 0000000..b33d13d
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.kt
+@@ -0,0 +1,28 @@
++package com.nuvio.app.foldable
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Immutable
++
++/** The display's current refresh rate and the frames drawn and late since the readout opened. */
++@Immutable
++internal data class FrameRateSample(val refreshHz: Float, val frames: Int, val late: Int)
++
++/** Counts frames: a frame is late when it took longer than its deadline (one refresh period). */
++internal class LateFrameCounter {
++    var frames = 0
++        private set
++    var late = 0
++        private set
++
++    fun frame(durationNs: Long, deadlineNs: Long) {
++        frames++
++        if (durationNs > deadlineNs) late++
++    }
++}
++
++/**
++ * Measures while composed, updating about twice a second; null where the platform can't measure. Nothing is logged or
++ * kept after it leaves composition.
++ */
++@Composable
++internal expect fun rememberFrameRateSample(): FrameRateSample?
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/HingeRow.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/HingeRow.kt
 new file mode 100644
-index 0000000..d2bb6bc
+index 0000000..e160edc
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/HingeRow.kt
 @@ -0,0 +1,159 @@
@@ -37692,8 +38392,8 @@ index 0000000..d2bb6bc
 +        }
 +    }
 +
-+    /** Goes on the LazyRow: records its position and width. */
-+    val rowModifier: Modifier = hinge.modifier.onSizeChanged { rowWidth = it.width }
++    /** Goes on the LazyRow: records its x and width. Only x: the row moves vertically on every frame of a page scroll. */
++    val rowModifier: Modifier = hinge.sharedRowModifier.onSizeChanged { rowWidth = it.width }
 +
 +    /** Goes on each card: sets the hinge-aligned width. */
 +    val cardModifier: Modifier = Modifier.layout { measurable, constraints ->
@@ -38422,18 +39122,21 @@ index 0000000..b10e2e6
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt
 new file mode 100644
-index 0000000..111b035
+index 0000000..8a81eef
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/PosterZoomStage.kt
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,66 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.ColumnScope
 +import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
 +import androidx.compose.runtime.Composable
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
@@ -38442,16 +39145,30 @@ index 0000000..111b035
 +/**
 + * The poster zoom overlay's resting [poster] and its [details] (title and menu): the poster above the details, or
 + * beside them when [posterBeside]. The details get the height that is left, so a menu weighted in them scrolls when
-+ * the pane is short.
++ * the pane is short. With [splitAtHinge] (tabletop, too narrow for side by side) the poster fills the pane above the
++ * hinge and the details hang from the top of the pane below it, away from the floating tab bar.
 + */
 +@Composable
 +internal fun PosterZoomStage(
 +    posterBeside: Boolean,
 +    poster: @Composable () -> Unit,
 +    modifier: Modifier = Modifier,
++    splitAtHinge: Boolean = false,
 +    details: @Composable ColumnScope.() -> Unit,
 +) {
-+    if (posterBeside) {
++    if (splitAtHinge) {
++        HingeStack(
++            modifier = modifier,
++            top = { Box(Modifier.fillMaxSize().padding(HingeClearance), contentAlignment = Alignment.Center) { poster() } },
++            bottom = {
++                Column(
++                    modifier = Modifier.fillMaxSize().padding(HingeClearance),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                    content = details,
++                )
++            },
++        )
++    } else if (posterBeside) {
 +        Row(
 +            modifier = modifier,
 +            horizontalArrangement = Arrangement.spacedBy(PosterZoomGap),
@@ -38647,10 +39364,10 @@ index 0000000..436c847
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt
 new file mode 100644
-index 0000000..3204f5d
+index 0000000..7a68026
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/SecureDnsSection.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,53 @@
 +package com.nuvio.app.foldable
 +
 +import androidx.compose.foundation.lazy.LazyListScope
@@ -38693,15 +39410,8 @@ index 0000000..3204f5d
 +                options = SecureDns.entries,
 +                selected = choice,
 +                label = { stringResource(it.label) },
-+                description = {
-+                    stringResource(
-+                        if (it == SecureDns.Off) {
-+                            Res.string.fold_secure_dns_off_description
-+                        } else {
-+                            Res.string.fold_secure_dns_provider_description
-+                        },
-+                    )
-+                },
++                description = { if (it == SecureDns.Off) stringResource(Res.string.fold_secure_dns_off_description) else null },
++                footer = stringResource(Res.string.fold_secure_dns_provider_description),
 +                onSelect = {
 +                    SecureDnsSettings.set(it)
 +                    choosing = false
@@ -40765,6 +41475,18 @@ index 0000000..5ec3e6a
 +        if (payload == null) defaults.removeObjectForKey(key) else defaults.setObject(payload, forKey = key)
 +    }
 +}
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.ios.kt
+new file mode 100644
+index 0000000..b8c5334
+--- /dev/null
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/FrameRateReadout.ios.kt
+@@ -0,0 +1,6 @@
++package com.nuvio.app.foldable
++
++import androidx.compose.runtime.Composable
++
++@Composable
++internal actual fun rememberFrameRateSample(): FrameRateSample? = null
 diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/foldable/LauncherShortcuts.ios.kt
 new file mode 100644
 index 0000000..57c4ed7
