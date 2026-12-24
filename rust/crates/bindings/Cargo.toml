@@ -1,0 +1,23 @@
+[package]
+name = "nuvio-bindings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What the Kotlin app calls, and the generator for its Kotlin side."
+
+[lib]
+crate-type = ["cdylib"]
+name = "nuvio_bindings"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+nuvio-core = { path = "../core" }
+uniffi = "0.33"
