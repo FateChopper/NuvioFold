@@ -19,7 +19,7 @@ git -C mobile lfs pull
 bash build-nuvio.sh
 ```
 
-The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project. Never commit a keystore, account credentials or local settings.
+The build needs a clean mobile checkout. It applies the patches, adds Jetpack WindowManager and connects the existing Nuvio player to the hinge position. Upstream changes after that revision come from `nuvio-beta10.patch`, applied last: [451f164...333093a](https://github.com/NuvioMedia/NuvioMobile/compare/451f164b350b9d0151ae31ec078661b47876b1e6...333093ab112a1663b9f27f40d461ab78e023ff0e), merged by hand where Fold had changed the same code. It reads [the documented public client configuration](https://nuvio.tv/docs/server-api) from the project. Never commit a keystore, account credentials or local settings.
 
 The script writes an aligned unsigned ARM64 package, the source archive and a patch to `output/`. The two files under `test/` use a disposable emulator-only key. A manifest fixture at the preceding version code lets Android verify replacement with the x86_64 client. Keep these test files off release pages.
 
