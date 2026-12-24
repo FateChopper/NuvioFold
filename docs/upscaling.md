@@ -24,7 +24,7 @@ ArtCNN is published as compute shaders. mpv did not run those on OpenGL ES or de
 
 1. **HDR and Dolby Vision** are never upscaled. The models learned from SDR.
 2. **Protected video** (Widevine on a TV) can't be upscaled: the app is not allowed to read its frames. Tunneled playback and external players bypass the app's GPU step as well.
-3. **Upscale only when it shows.** The picture must be stretched by more than 1.3×. A 1080p film on a 2160-pixel-wide fold screen is left alone; the same film on a 4K TV is upscaled.
+3. **Upscale only when it shows.** The picture must be stretched by more than 1.3×. A OnePlus Open's inner screen (2440 × 2268) stretches a 1080p widescreen film by 1.27× at most, so it is left alone; the same film on a 4K TV is upscaled.
 4. **Choose by measured speed.** Every model is timed once on the device. The best one that fits the setting's share of a frame's time is used: Battery saver 15%, Balanced 35%, Best picture 60%.
 5. **Memory.** A model may use at most 1/24 of the device's RAM.
 6. **Step down.** Two spells of 12 or more dropped frames within five seconds bring a lighter model, then none.
@@ -32,6 +32,19 @@ ArtCNN is published as compute shaders. mpv did not run those on OpenGL ES or de
 8. **Stream info** says which model runs, or why none does.
 
 On ExoPlayer, live channels are left alone too, because ExoPlayer accepts video effects only before it opens the stream, and a second start would slow down channel changes. All other video starts without the GPU step, so titles that aren't upscaled keep the direct path to the screen.
+
+## On a OnePlus Open
+
+It has a Snapdragon 8 Gen 2 (Adreno 740) and 16 GB of memory. The stretch depends on the video and the screen:
+
+| Video | Inner screen, 2440 × 2268 | Cover screen, 2484 × 1116 |
+| --- | --- | --- |
+| 1080p widescreen | up to 1.27×, not upscaled | 1.03×, not upscaled |
+| 1080p in 4:3, such as older series | up to 1.69×, upscaled | 1.03×, not upscaled |
+| 720p | up to 1.91×, upscaled | 1.55×, upscaled |
+| 480p | up to 2.86×, upscaled | 2.33×, upscaled |
+
+Memory is no limit there: the largest model needs about 190 MB for 720p, and the app allows itself about 680 MB. For 720p at 24 frames a second, Balanced leaves 14.6 ms a frame. Counting multiplications, FSRCNNX 8 would need about a tenth of the chip's listed half-precision speed (3.5 TFLOPS) to fit, and FSRCNNX 16 and ArtCNN about 36% and 44%. So the lighter models should fit, and the heavy ones may only fit with Best picture. This is an estimate, not a measurement; the app decides from its own timing.
 
 ## TV and desktop apps
 
