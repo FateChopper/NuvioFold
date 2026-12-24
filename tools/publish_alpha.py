@@ -30,7 +30,7 @@ Android 7+ · ARM64 · Build {CODE}. Install over Alpha 6 or 7.
 
 **Foldables** — Layouts avoid the hinge. In tabletop, video sits above the fold and controls below, with captions below the hinge. A mini player keeps playing while you browse, and each screen remembers its caption size.
 
-**Liquid Glass** — A new glass navigation bar and rail. Choose Liquid, Frosted or Solid under **Settings → Layout → Glass effect**.
+**Liquid Glass** — A new glass navigation bar, and a side dock for your right or left hand when unfolded. Choose Liquid, Frosted or Solid under **Settings → Layout → Glass effect**.
 
 **Playback** — Seek thumbnails, a sleep timer and subtitles that return when you rewind. Torrent and Usenet are unchanged.
 
