@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::party::{LETTERS, Media};
+use crate::sources::body;
 
 /// The project behind the phone app's friends. The key only names it, and is public.
 const SERVER: &str = match option_env!("NUVIO_MAX_FRIENDS") {
@@ -513,17 +514,11 @@ impl Service {
             .header("content-type", "application/json")
             .timeout(Duration::from_secs(20))
             .body(with.to_string());
-        let mut answer = request.send().await.map_err(|_| Problem::Network)?;
+        let answer = request.send().await.map_err(|_| Problem::Network)?;
         if !answer.status().is_success() {
             return Err(Problem::Network);
         }
-        let mut bytes = Vec::new();
-        while let Some(chunk) = answer.chunk().await.map_err(|_| Problem::Network)? {
-            if bytes.len() + chunk.len() > LARGEST {
-                return Err(Problem::Network);
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = body(answer, LARGEST).await.map_err(|_| Problem::Network)?;
         let answer: Value = serde_json::from_slice(&bytes).map_err(|_| Problem::Network)?;
         match answer.get("error").and_then(Value::as_str) {
             None => Ok(answer),

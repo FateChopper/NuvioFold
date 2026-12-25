@@ -1,4 +1,4 @@
-//! Everything read from the user's add-ons.
+//! Everything read from the user's add-ons, and how the other services read a response.
 
 use std::time::Duration;
 
@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail};
 use nuvio_core::addons::{AddonManifest, normalize_manifest_url, resource_url};
 use nuvio_core::catalog::{CatalogPage, catalog_url};
 use nuvio_core::streams::{Stream, StreamSubtitle, parse_streams};
-use reqwest::Client;
+use reqwest::{Client, Response};
 use serde_json::Value;
 
 use crate::store::Addon;
@@ -50,16 +50,40 @@ pub fn client() -> Client {
         .expect("the network client has a fixed, valid setup")
 }
 
-/// Reads a response, refusing one that is too large to be what was asked for.
+/// Reads what is at an address, refusing an answer that is too large to be what was asked for.
 pub async fn fetch(client: &Client, url: &str, limit: usize) -> Result<Vec<u8>> {
-    let mut response = client.get(url).send().await.map_err(|_| anyhow::anyhow!("The server can't be reached"))?;
+    let response = client.get(url).send().await.map_err(|_| anyhow::anyhow!("The server can't be reached"))?;
     if !response.status().is_success() {
         bail!("The server answered {}", response.status().as_u16());
     }
+    Ok(body(response, limit).await?)
+}
+
+/// Why the body of a response couldn't be read.
+#[derive(Debug)]
+pub enum Unread {
+    /// The connection broke off. Without the address, which can hold a key.
+    Broken(reqwest::Error),
+    TooLarge,
+}
+
+impl std::fmt::Display for Unread {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Broken(error) => error.fmt(f),
+            Self::TooLarge => f.write_str("The response is too large"),
+        }
+    }
+}
+
+impl std::error::Error for Unread {}
+
+/// The body of a response, unless it is larger than `limit`.
+pub async fn body(mut response: Response, limit: usize) -> Result<Vec<u8>, Unread> {
     let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(reqwest::Error::without_url)? {
+    while let Some(chunk) = response.chunk().await.map_err(|error| Unread::Broken(error.without_url()))? {
         if body.len() + chunk.len() > limit {
-            bail!("The response is too large");
+            return Err(Unread::TooLarge);
         }
         body.extend_from_slice(&chunk);
     }

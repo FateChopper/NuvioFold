@@ -9,6 +9,7 @@ use reqwest::{Client, Method, header};
 use serde_json::{Value, json};
 use tokio::time::sleep;
 
+use crate::sources::{self, Unread};
 use crate::store::Settings;
 use crate::torrents::{Request, largest, magnet, named_file};
 
@@ -133,15 +134,13 @@ impl Account {
             }
         }
         // Addresses can hold the key, so the errors of the network client are never passed on.
-        let mut answer = request.send().await.map_err(|_| NoAnswer(format!("{name} can't be reached")))?;
+        let answer = request.send().await.map_err(|_| NoAnswer(format!("{name} can't be reached")))?;
         let status = answer.status();
-        let mut bytes = Vec::new();
-        while let Some(chunk) = answer.chunk().await.map_err(|_| NoAnswer(format!("{name} stopped answering")))? {
-            if bytes.len() + chunk.len() > LIMIT {
-                bail!("{name} sent too much");
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = match sources::body(answer, LIMIT).await {
+            Ok(bytes) => bytes,
+            Err(Unread::Broken(_)) => return Err(NoAnswer(format!("{name} stopped answering")).into()),
+            Err(Unread::TooLarge) => bail!("{name} sent too much"),
+        };
         let value: Value = serde_json::from_slice(&bytes).unwrap_or_default();
         if matches!(status.as_u16(), 401 | 403) {
             bail!("{name} doesn't accept your key, or your plan there has ended");

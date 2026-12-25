@@ -14,6 +14,7 @@ use reqwest::{Client, Method, Url};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::sources::body;
 use crate::store::Addon;
 use crate::titles::text;
 
@@ -543,19 +544,13 @@ impl Server {
 }
 
 async fn read(request: reqwest::RequestBuilder) -> Result<Value> {
-    let mut response = request.send().await.map_err(|_| anyhow::anyhow!("The server can't be reached"))?;
+    let response = request.send().await.map_err(|_| anyhow::anyhow!("The server can't be reached"))?;
     match response.status().as_u16() {
         200..=299 => {}
         401 => bail!("The server doesn't accept this sign-in any more"),
         status => bail!("The server answered {status}"),
     }
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(reqwest::Error::without_url)? {
-        if body.len() + chunk.len() > MAX_ANSWER {
-            bail!("The response is too large");
-        }
-        body.extend_from_slice(&chunk);
-    }
+    let body = body(response, MAX_ANSWER).await?;
     if body.is_empty() {
         return Ok(Value::Null);
     }

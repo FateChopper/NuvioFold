@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
+use crate::sources::{self, Unread};
 use crate::store::{now, replace_private};
 
 /// The server the phone app uses. Another can be chosen when the app is built, for tests.
@@ -160,16 +161,12 @@ impl Nuvio {
             None => self.client.get(url),
         };
         let bearer = if token.is_empty() { KEY } else { token };
-        let mut response =
-            request.header("apikey", KEY).bearer_auth(bearer).send().await.map_err(|_| Problem::Offline)?;
+        let response = request.header("apikey", KEY).bearer_auth(bearer).send().await.map_err(|_| Problem::Offline)?;
         let status = response.status();
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| Problem::Offline)? {
-            if bytes.len() + chunk.len() > LARGEST {
-                return Err(Problem::Refused("the answer is too large".into()));
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = sources::body(response, LARGEST).await.map_err(|unread| match unread {
+            Unread::Broken(_) => Problem::Offline,
+            Unread::TooLarge => Problem::Refused("the answer is too large".into()),
+        })?;
         if status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS {
             return Err(Problem::Offline);
         }
