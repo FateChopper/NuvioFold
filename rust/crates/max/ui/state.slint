@@ -69,6 +69,8 @@ export struct SettingRow {
 
 export struct TrackRow {
     title: string,
+    // At the right of the row.
+    value: string,
     selected: bool,
 }
 
@@ -270,6 +272,7 @@ export global Ui {
     in property <bool> player-controls;
     in property <bool> player-paused;
     in property <bool> player-has-next;
+    in property <bool> player-has-episodes;
     in property <float> player-position;
     in property <float> player-buffered;
     in property <string> player-time;

@@ -9,7 +9,7 @@ mod backend;
 
 pub use backend::Player;
 
-use crate::upscale::Mode;
+use crate::store::Settings;
 
 #[derive(Debug, Clone, Default)]
 pub struct Subtitle {
@@ -31,11 +31,8 @@ pub struct PlayRequest {
     pub has_next: bool,
     pub audio_language: String,
     pub subtitle_language: String,
-    pub subtitle_size: u32,
-    /// Android's player chooses the model itself. On desktop the app does.
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-    pub upscaling: Mode,
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    /// The settings when it started. Android's player reads them all from here.
+    pub settings: Settings,
     pub anime: bool,
     /// How Android's player shows the same loading screen.
     #[cfg(target_os = "android")]

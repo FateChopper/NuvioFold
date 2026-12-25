@@ -238,7 +238,7 @@ impl App {
         self.menu = Some(Menu { picks, title, video });
         self.menu_row = rows.iter().position(|row| row.2 && matches!(row.0, Pick::Setting(_))).unwrap_or(0);
         let row = self.menu_row as i32;
-        let rows = rows.into_iter().map(|(_, title, selected)| TrackRow { title: title.into(), selected }).collect();
+        let rows = rows.into_iter().map(|(_, title, selected)| TrackRow { title: title.into(), selected, ..TrackRow::default() }).collect();
         self.ui(|ui| {
             ui.set_menu_row(row);
             ui.set_menu(model(rows));

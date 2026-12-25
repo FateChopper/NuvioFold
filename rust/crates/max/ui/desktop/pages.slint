@@ -216,13 +216,13 @@ export component DeskTitle inherits Rectangle {
                 text: action;
                 primary: i == 0;
                 ring: Ui.by-keys && !Ui.sheet-open && Ui.zone == 0 && Ui.col == i;
-                icon: i == 0 ? @image-url("../icons/play.svg")
-                    : action == "Saved" || action == "Watched" ? @image-url("../icons/check.svg")
+                icon: action == "Saved" || action == "Watched" ? @image-url("../icons/check.svg")
                     : action == "Save" ? @image-url("../icons/plus.svg")
                     : action == "Trailer" ? @image-url("../icons/film.svg")
                     : action == "Mark watched" ? @image-url("../icons/eye.svg")
                     : action == "Surprise me" ? @image-url("../icons/shuffle.svg")
-                    : @image-url("../icons/replay.svg");
+                    : action == "Start over" ? @image-url("../icons/replay.svg")
+                    : @image-url("../icons/play.svg");
                 zone: 0;
                 at-col: i;
             }

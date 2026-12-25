@@ -149,8 +149,10 @@ export component Player inherits Rectangle {
                     Tool { index: 4; icon: @image-url("icons/audio.svg"); }
                     Tool { index: 5; icon: @image-url("icons/subs.svg"); }
                     Tool { index: 6; icon: @image-url("icons/speed.svg"); }
-                    Tool { index: 7; icon: @image-url("icons/streams.svg"); }
-                    if !Ui.tv: Tool { index: 8; icon: @image-url("icons/full.svg"); }
+                    if Ui.player-has-episodes: Tool { index: 7; icon: @image-url("icons/episodes.svg"); }
+                    Tool { index: 8; icon: @image-url("icons/streams.svg"); }
+                    Tool { index: 9; icon: @image-url("icons/settings.svg"); }
+                    if !Ui.tv: Tool { index: 10; icon: @image-url("icons/full.svg"); }
                 }
             }
         }
@@ -158,7 +160,7 @@ export component Player inherits Rectangle {
     if Ui.player-panel-title != "": Rectangle {
         x: Ui.win-w - self.width - 48 * Ui.u;
         y: Ui.win-h - self.height - 188 * Ui.u;
-        width: 420 * Ui.u;
+        width: 480 * Ui.u;
         height: min(8, Ui.player-tracks.length) * 52 * Ui.u + 84 * Ui.u;
         border-radius: 32 * Ui.u;
         background: #14121bf0;
@@ -179,7 +181,8 @@ export component Player inherits Rectangle {
                 height: 50 * Ui.u;
                 border-radius: self.height / 2;
                 background: self.focused ? #ffffff : transparent;
-                Label { x: 18 * Ui.u; width: parent.width - 70 * Ui.u; text: track.title; font-size: 16 * Ui.u; font-weight: track.selected ? 600 : 400; color: parent.focused ? Ink.ink : Ink.text; }
+                Label { x: 18 * Ui.u; width: parent.width - (track.selected ? 76 : 36) * Ui.u - (track.value == "" ? 0px : value.preferred-width + 14 * Ui.u); text: track.title; font-size: 16 * Ui.u; font-weight: track.selected ? 600 : 400; color: parent.focused ? Ink.ink : Ink.text; }
+                value := Label { x: parent.width - self.width - (track.selected ? 52 : 20) * Ui.u; text: track.value; font-size: 15 * Ui.u; color: parent.focused ? Ink.ink : Ink.soft; }
                 if track.selected: Image { x: parent.width - 42 * Ui.u; width: 22 * Ui.u; source: @image-url("icons/check.svg"); colorize: parent.focused ? Ink.ink : Ink.text; }
                 Tap { zone: 2; at-row: i; }
             }

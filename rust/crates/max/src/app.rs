@@ -138,6 +138,9 @@ pub struct App {
     pub sheet_turn: u64,
     pub playing: Option<Playing>,
     pub player: Option<crate::player::Player>,
+    pub sleep: Option<crate::panels::Sleep>,
+    /// Episodes that started by themselves since the last button.
+    pub unattended: u32,
     #[cfg(not(target_os = "android"))]
     pub upscaler: crate::upscale::Upscaler,
     pub ticker: Timer,
@@ -157,6 +160,7 @@ pub struct App {
     born: Instant,
     pub confirm: bool,
     toast_turn: u64,
+    pub account: crate::account::Account,
 }
 
 /// A screen to return to, as it was left.
@@ -178,6 +182,7 @@ pub enum Place {
     Addon(usize),
     Cast(usize),
     Similar(usize),
+    Profile(usize),
     Logo,
 }
 
@@ -290,6 +295,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         sheet_turn: 0,
         playing: None,
         player: None,
+        sleep: None,
+        unattended: 0,
         #[cfg(not(target_os = "android"))]
         upscaler: crate::upscale::Upscaler::default(),
         ticker: Timer::default(),
@@ -306,6 +313,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         born: Instant::now(),
         confirm: false,
         toast_turn: 0,
+        account: crate::account::Account::default(),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -324,6 +332,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.live();
         app.scene_of(None, false);
         app.reload_sources();
+        app.open_account();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
@@ -511,7 +520,7 @@ impl App {
     pub fn show_focus(&mut self) {
         let typing = !self.tv
             && !self.dock_focused
-            && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0) || self.typing_key);
+            && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0) || (self.typing_key && self.screen != Screen::Account));
         let back = !self.trail.is_empty();
         self.ui(|ui| {
             ui.set_can_go_back(back);
@@ -801,6 +810,7 @@ impl App {
             Place::Episode(index) => set_card(&self.episode_cards, index),
             Place::Cast(index) => set_card(&self.cast_cards, index),
             Place::Similar(index) => set_card(&self.similar_cards, index),
+            Place::Profile(index) => set_card(&self.account.cards, index),
             Place::Addon(index) => {
                 if let Some(mut row) = self.addon_rows.row_data(index) {
                     row.has_logo = image.is_some();

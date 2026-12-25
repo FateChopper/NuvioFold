@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::titles::Title;
 use crate::upscale::Mode;
 
-const MAX_HISTORY: usize = 400;
+pub const MAX_HISTORY: usize = 400;
 const MAX_RECENT: usize = 10;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -25,6 +25,8 @@ pub struct Data {
     /// The latest searches, newest first.
     pub recent: Vec<String>,
     pub settings: Settings,
+    /// What was the same in the Nuvio account last time.
+    pub synced: Option<crate::sync::Common>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -257,6 +259,8 @@ impl Data {
 
 pub struct Store {
     file: PathBuf,
+    /// Counts the changes, so a sync knows whether there is something to do.
+    pub saves: std::cell::Cell<u64>,
     pub data: Data,
 }
 
@@ -275,11 +279,12 @@ impl Store {
         for progress in data.progress.iter().filter(|progress| progress.watched) {
             data.marks.entry(progress.mark()).or_insert(progress.updated);
         }
-        Self { file, data }
+        Self { file, saves: Default::default(), data }
     }
 
     /// Replaces the file in one step, so a crash or power cut can't leave half of it.
     pub fn save(&self) {
+        self.saves.set(self.saves.get() + 1);
         let write = || -> std::io::Result<()> {
             if let Some(folder) = self.file.parent() {
                 fs::create_dir_all(folder)?;

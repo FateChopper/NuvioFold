@@ -47,7 +47,7 @@ pub fn client() -> Client {
 
 /// Reads a response, refusing one that is too large to be what was asked for.
 pub async fn fetch(client: &Client, url: &str, limit: usize) -> Result<Vec<u8>> {
-    let mut response = client.get(url).send().await.map_err(reqwest::Error::without_url)?;
+    let mut response = client.get(url).send().await.map_err(|_| anyhow::anyhow!("The server can't be reached"))?;
     if !response.status().is_success() {
         bail!("The server answered {}", response.status().as_u16());
     }

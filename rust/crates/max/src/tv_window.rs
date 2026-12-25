@@ -157,7 +157,7 @@ impl TvWindow {
     fn input(&self, event: &InputEvent) -> InputStatus {
         match event {
             InputEvent::KeyEvent(key) => {
-                let Some(text) = key_text(key.key_code()) else { return InputStatus::Unhandled };
+                let Some(text) = key_text(key.key_code(), key.meta_state().shift_on()) else { return InputStatus::Unhandled };
                 let _ = self.send(match key.action() {
                     KeyAction::Down if key.repeat_count() > 0 => WindowEvent::KeyPressRepeated { text },
                     KeyAction::Down => WindowEvent::KeyPressed { text },
@@ -185,7 +185,7 @@ impl TvWindow {
 }
 
 /// What Slint calls a key. Volume and the like stay with Android.
-fn key_text(code: Keycode) -> Option<SharedString> {
+fn key_text(code: Keycode, shift: bool) -> Option<SharedString> {
     let key = match code {
         Keycode::DpadUp => Key::UpArrow,
         Keycode::DpadDown => Key::DownArrow,
@@ -196,12 +196,25 @@ fn key_text(code: Keycode) -> Option<SharedString> {
         Keycode::Del => Key::Backspace,
         Keycode::PageUp => Key::PageUp,
         Keycode::PageDown => Key::PageDown,
-        _ => return letter(code).map(SharedString::from),
+        _ => return letter(code, shift).map(SharedString::from),
     };
     Some(key.into())
 }
 
-fn letter(code: Keycode) -> Option<char> {
+fn letter(code: Keycode, shift: bool) -> Option<char> {
+    // What links and searches need of a keyboard's upper row.
+    let above = match code {
+        Keycode::Semicolon => Some(':'),
+        Keycode::Slash => Some('?'),
+        Keycode::Minus => Some('_'),
+        Keycode::Keycode5 => Some('%'),
+        Keycode::Keycode7 => Some('&'),
+        Keycode::Equals => Some('+'),
+        _ => None,
+    };
+    if shift && above.is_some() {
+        return above;
+    }
     let code_of = u32::from;
     let from = |first: Keycode, start: char, count: u32| {
         let at = code_of(code).checked_sub(code_of(first)).filter(|at| *at < count)?;
@@ -212,6 +225,7 @@ fn letter(code: Keycode) -> Option<char> {
         Keycode::Period => Some('.'),
         Keycode::Slash => Some('/'),
         Keycode::Minus => Some('-'),
+        Keycode::Equals => Some('='),
         _ => None,
     })
 }

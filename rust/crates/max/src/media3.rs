@@ -9,6 +9,9 @@ use jni::objects::{JObject, JString};
 use jni::sys::{jint, jlong};
 use serde_json::json;
 
+use crate::panels::Tuning;
+use crate::store::Settings;
+
 use super::{Chapter, PlayRequest, State, Track};
 
 static REPORT: Mutex<Option<State>> = Mutex::new(None);
@@ -39,8 +42,8 @@ impl Player {
             "hasNext": request.has_next,
             "audioLanguage": request.audio_language,
             "subtitleLanguage": request.subtitle_language,
-            "subtitleSize": request.subtitle_size,
-            "upscaling": request.upscaling,
+            "subtitleSize": request.settings.subtitle_size,
+            "upscaling": request.settings.upscaling,
             "anime": request.anime,
             "loading": request.loading.describe(),
         });
@@ -65,12 +68,18 @@ impl Player {
         1.0
     }
 
-    pub fn change_volume(&self, _by: f64) -> f64 {
+    pub fn change_volume(&self, _by: f64, _most: u32) -> f64 {
         100.0
     }
 
     pub fn toggle_mute(&self) -> bool {
         false
+    }
+
+    pub fn tune(&self, _tuning: &Tuning, _settings: &Settings, _colour: &str) {}
+
+    pub fn facts(&self) -> Vec<(String, String)> {
+        Vec::new()
     }
 
     pub fn tracks(&self) -> Vec<Track> {

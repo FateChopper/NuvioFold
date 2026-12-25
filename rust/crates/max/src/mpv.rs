@@ -15,6 +15,9 @@ use anyhow::{Context, Result, bail};
 use libloading::Library;
 use serde_json::Value;
 
+use crate::panels::{Picture as Fitting, Tuning};
+use crate::store::Settings;
+
 use super::{Chapter, PlayRequest, State, Track};
 use crate::upscale::Picture;
 
@@ -303,7 +306,7 @@ impl Player {
             ("cache", "yes"),
             ("demuxer-max-bytes", "192MiB"),
             ("demuxer-max-back-bytes", "64MiB"),
-            ("volume-max", "130"),
+            ("volume-max", "200"),
             ("sub-auto", "no"),
         ] {
             // Options that an older mpv doesn't know are skipped.
@@ -428,7 +431,6 @@ impl Player {
         self.set("alang", &request.audio_language);
         self.set("slang", &request.subtitle_language);
         self.set("sid", if request.subtitle_language.is_empty() { "no" } else { "auto" });
-        self.set("sub-scale", &format!("{:.2}", f64::from(request.subtitle_size) / 100.0));
         self.set("speed", "1");
         self.set("pause", "no");
         self.command(&["loadfile", &request.url, "replace"]);
@@ -463,8 +465,9 @@ impl Player {
         self.command(&["seek", &format!("{position:.2}"), "absolute"]);
     }
 
-    pub fn change_volume(&self, by: f64) -> f64 {
-        let volume = (self.number("volume") + by).clamp(0.0, 130.0);
+    /// Changes the volume, up to `most` percent.
+    pub fn change_volume(&self, by: f64, most: u32) -> f64 {
+        let volume = (self.number("volume") + by).clamp(0.0, f64::from(most));
         self.set("volume", &volume.to_string());
         volume
     }
@@ -481,6 +484,51 @@ impl Player {
 
     pub fn speed(&self) -> f64 {
         self.number("speed")
+    }
+
+    /// Everything the viewer can change while it plays.
+    pub fn tune(&self, tuning: &Tuning, settings: &Settings, colour: &str) {
+        self.set("panscan", if tuning.picture == Fitting::Fill { "1" } else { "0" });
+        self.set("keepaspect", if tuning.picture == Fitting::Stretch { "no" } else { "yes" });
+        self.set("sub-delay", &format!("{:.2}", tuning.subtitle_delay));
+        self.set("audio-delay", &format!("{:.2}", tuning.audio_delay));
+        self.set("sub-scale", &format!("{:.2}", f64::from(settings.subtitle_size) / 100.0));
+        self.set("sub-color", colour);
+        self.set("sub-pos", &(100 - settings.subtitle_lift.min(60).max(if tuning.raised { 20 } else { 0 })).to_string());
+        self.set("sub-back-color", if settings.subtitle_box { "#B0000000" } else { "#00000000" });
+        self.set("sub-border-style", if settings.subtitle_box { "background-box" } else { "outline-and-shadow" });
+        // Lifts quiet voices and holds loud scenes back.
+        let night = "lavfi=[acompressor=threshold=0.06:ratio=5:attack=8:release=260:makeup=3.2,alimiter=limit=0.9]";
+        let filter = if settings.night_mode { night } else { "" };
+        if self.get("af").unwrap_or_default().is_empty() == settings.night_mode {
+            self.set("af", filter);
+        }
+    }
+
+    /// What the picture and the sound are made of.
+    pub fn facts(&self) -> Vec<(String, String)> {
+        let text = |name: &str| self.get(name).filter(|text| !text.is_empty());
+        let rate = |name: &str| text(name).and_then(|text| text.parse::<f64>().ok()).filter(|rate| *rate > 0.0);
+        let mut facts = Vec::new();
+        let mut add = |name: &str, value: Option<String>| facts.extend(value.map(|value| (name.to_owned(), value)));
+        add("Picture", text("video-params/w").zip(text("video-params/h")).map(|(width, height)| format!("{width} × {height}")));
+        add("Shown at", rate("osd-width").zip(rate("osd-height")).map(|(width, height)| format!("{width:.0} × {height:.0}")));
+        add("Frames", rate("container-fps").map(|fps| format!("{fps:.2} per second")));
+        let hdr = match self.get("video-params/gamma").as_deref() {
+            Some("pq") => "HDR10",
+            Some("hlg") => "HLG",
+            _ => "Standard",
+        };
+        add("Colours", Some(hdr.to_owned()));
+        add("Video format", text("video-format").map(|name| name.to_uppercase()));
+        let card = text("hwdec-current").is_some_and(|name| name != "no");
+        add("Decoded by", Some(if card { "The graphics card" } else { "The processor" }.to_owned()));
+        add("Video data", rate("video-bitrate").map(|rate| format!("{:.1} Mbit/s", rate / 1e6)));
+        add("Sound format", text("audio-codec-name").map(|name| name.to_uppercase()));
+        add("Sound channels", text("audio-params/channel-count"));
+        add("Loaded ahead", rate("demuxer-cache-duration").map(|seconds| format!("{seconds:.0} seconds")));
+        add("Frames left out", text("frame-drop-count"));
+        facts
     }
 
     /// Selects a track, or turns subtitles off with `None`.
