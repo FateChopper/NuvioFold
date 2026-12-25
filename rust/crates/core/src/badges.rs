@@ -11,7 +11,7 @@ use regex::{RegexSet, RegexSetBuilder, SetMatches};
 const CACHE_BYTES: usize = 16 << 20;
 
 /// Reading a pack takes about a millisecond. Whatever takes longer waits until it is needed.
-#[derive(Debug, uniffi::Object)]
+#[derive(Debug)]
 pub struct BadgePatterns {
     patterns: Vec<Option<Pattern>>,
     parts: Vec<String>,
@@ -27,9 +27,7 @@ struct Pattern {
     parts: Vec<usize>,
 }
 
-#[uniffi::export]
 impl BadgePatterns {
-    #[uniffi::constructor]
     pub fn new(patterns: Vec<String>) -> Self {
         let mut indexes = HashMap::new();
         let patterns = patterns
@@ -72,9 +70,7 @@ impl BadgePatterns {
             })
         })
     }
-}
 
-impl BadgePatterns {
     fn indexes(&self, mut include: impl FnMut(&Option<Pattern>) -> bool) -> Vec<u32> {
         (0..).zip(&self.patterns).filter(|(_, pattern)| include(pattern)).map(|(index, _)| index).collect()
     }

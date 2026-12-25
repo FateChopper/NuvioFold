@@ -21,7 +21,7 @@ use crate::text::{is_space, trim};
 const MAX_UNPACKED: u64 = 1 << 30;
 
 /// Which part of a guide to keep.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone)]
 pub struct GuideRequest {
     /// The guide ids of the playlist's channels in lower case, one per line.
     pub ids: String,
@@ -29,7 +29,7 @@ pub struct GuideRequest {
     pub names: String,
     pub now_ms: i64,
     pub ahead_ms: i64,
-    pub max_per_channel: u32,
+    pub max_per_channel: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,7 +171,7 @@ impl<'a> Collector<'a> {
 
     fn add_programme(&mut self, id: String, programme: Programme) {
         let programmes = self.guide.programmes.entry(id).or_default();
-        if programmes.len() >= self.request.max_per_channel as usize {
+        if programmes.len() >= self.request.max_per_channel {
             // Guides are usually in time order. If not, the earliest programmes stay.
             let latest = programmes.iter().enumerate().rev().max_by_key(|(_, programme)| programme.start_ms);
             match latest.map(|(index, latest)| (index, latest.start_ms)) {

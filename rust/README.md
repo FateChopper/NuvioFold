@@ -5,7 +5,8 @@ The app's screens, player and fold layouts stay in Kotlin. The logic behind them
 | Crate | What it holds |
 | --- | --- |
 | `crates/core` | The logic, without any Android code: addon manifests, catalogs, streams, automatic stream selection, stream badges, the Live TV guide and subtitle sync |
-| `crates/bindings` | The functions Kotlin calls. [UniFFI](https://mozilla.github.io/uniffi-rs) generates the Kotlin side. Subtitle sync uses JNI, which copies large number arrays faster |
+| `crates/android` | The functions the phone app calls, as plain JNI: stream badges, the Live TV guide and subtitle sync |
+| `crates/bindings` | The rest for Kotlin, not connected yet. [UniFFI](https://mozilla.github.io/uniffi-rs) generates the Kotlin side, which needs [JNA](https://github.com/java-native-access/jna) |
 
 ## Build and test
 
@@ -15,7 +16,9 @@ rustup target add aarch64-linux-android x86_64-linux-android
 ANDROID_NDK_ROOT=/path/to/ndk ./build-android.sh
 ```
 
-`build-android.sh` writes the libraries to `build/jniLibs` and the Kotlin side to `build/kotlin`. Use NDK r28 or newer, whose libraries load on phones with 16 KB memory pages. The Kotlin side needs [JNA](https://github.com/java-native-access/jna).
+`build-android.sh` writes the phone app's library to `build/jniLibs`. Use NDK r28 or newer, whose libraries load on phones with 16 KB memory pages.
+
+In the app, `AndroidRustEngine` loads the library and `RustEngine` describes its functions. Without the library, as on iOS, the app's Kotlin code does the same work. `AndroidRustEngineTest` compares the two.
 
 ## Same behavior as the Kotlin app
 

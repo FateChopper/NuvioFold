@@ -487,10 +487,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "nuvio-bindings"
+name = "nuvio-android"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "nuvio-core",
+]
+
+[[package]]
+name = "nuvio-bindings"
+version = "0.1.0"
+dependencies = [
  "nuvio-core",
  "uniffi",
 ]
