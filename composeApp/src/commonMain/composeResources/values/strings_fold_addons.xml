@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_addon_timed_out">No answer within %1$d s.</string>
+    <string name="fold_addon_timeout_title">Wait for this addon</string>
+    <string name="fold_addon_timeout_value">Timeout: %1$s</string>
+    <string name="fold_addon_timeout_default">Default</string>
+    <string name="fold_addon_timeout_default_description">Up to 60 s, as before. Other addons never wait for this one.</string>
+    <string name="fold_addon_timeout_seconds">%1$d s</string>
+    <string name="fold_addon_status_slow">Slow: about %1$d s to answer lately</string>
+    <string name="fold_addon_status_failing">Failing: %1$d of the last %2$d requests failed</string>
+</resources>

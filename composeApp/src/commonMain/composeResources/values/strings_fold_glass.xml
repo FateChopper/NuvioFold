@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_glass_effect">Glass effect</string>
+    <string name="fold_glass_effect_description">How the navigation and floating panels show what is behind them</string>
+    <string name="fold_glass_liquid">Liquid</string>
+    <string name="fold_glass_frosted">Frosted</string>
+    <string name="fold_glass_solid">Solid</string>
+    <string name="fold_glass_liquid_footer">Blur with light bending at the edges. Older Android versions show a simpler effect.</string>
+    <string name="fold_glass_frosted_footer">Blur and tint, without light bending. Lighter on the battery.</string>
+    <string name="fold_glass_solid_footer">No transparency: opaque surfaces with the same layout.</string>
+    <string name="fold_glass_system_footer">Your device's contrast setting is on, so glass stays solid. Your choice applies when it is off.</string>
+    <string name="fold_glass_calm">Calm glass while scrolling</string>
+    <string name="fold_glass_calm_description">Bends light less while you scroll</string>
+    <string name="fold_rating_chip_description">IMDb rating %1$s</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_dock_side">Dock when unfolded</string>
+    <string name="fold_dock_side_description">Put it on the side of the hand you hold your phone with</string>
+    <string name="fold_dock_right">Right hand</string>
+    <string name="fold_dock_left">Left hand</string>
+    <string name="fold_dock_bottom">Bottom</string>
+    <string name="fold_hand_title">Which hand do you use?</string>
+    <string name="fold_hand_message">The dock sits by that thumb when your phone is open. You can change this in Settings → Look → Appearance.</string>
+    <string name="fold_hand_done">Done</string>
+</resources>

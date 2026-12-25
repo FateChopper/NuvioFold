@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_guest_default_profile_name">Me</string>
+    <string name="fold_guest_pin_unavailable">Profile PINs need your own Nuvio server.</string>
+</resources>

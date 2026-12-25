@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_home_addon_guide_title">What are addons?</string>
+    <string name="fold_home_addon_guide_message">Addons supply the catalogs and streams you see in Nuvio. You choose which ones to add.</string>
+    <string name="fold_home_open_addons">Open Addons</string>
+    <string name="fold_up_next_hide_episode">Hide this episode</string>
+    <string name="fold_up_next_drop_show">Drop show</string>
+    <string name="fold_up_next_episode_hidden">This episode of %1$s is hidden. The next one will show up.</string>
+    <string name="fold_up_next_show_dropped">%1$s is dropped until you watch it again.</string>
+    <string name="fold_up_next_undo">Undo</string>
+    <string name="fold_hero_next">Next featured title, %1$s</string>
+    <string name="fold_hero_previous">Previous featured title, %1$s</string>
+    <string name="fold_hero_more">More actions for %1$s</string>
+    <string name="settings_poster_automatic">Automatic</string>
+</resources>

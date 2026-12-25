@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_details_mute_trailer">Mute the trailer</string>
+    <string name="fold_details_unmute_trailer">Unmute the trailer</string>
+    <string name="fold_details_unwatched_first">Unwatched first</string>
+    <string name="fold_details_play_unavailable">No streams</string>
+</resources>

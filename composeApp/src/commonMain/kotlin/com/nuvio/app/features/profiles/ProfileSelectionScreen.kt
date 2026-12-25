@@ -1,0 +1,600 @@
+package com.nuvio.app.features.profiles
+
+import com.nuvio.app.foldable.glass.foldPanel
+import com.nuvio.app.foldable.motion.AvatarHandover
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.FoldPosture
+import com.nuvio.app.core.ui.LocalFoldPosture
+import com.nuvio.app.core.ui.NuvioBackButton
+import com.nuvio.app.core.ui.NuvioToastHost
+import com.nuvio.app.core.ui.LocalVerticalBarPadding
+import com.nuvio.app.core.ui.posterLiftSource
+import com.nuvio.app.core.ui.rememberPosterLiftSource
+import com.nuvio.app.features.settings.MemberBrandWordmark
+import com.nuvio.app.foldable.HingeSplit
+import com.nuvio.app.foldable.foldToastPane
+import com.nuvio.app.foldable.HingeStack
+import com.nuvio.app.foldable.motion.AvatarSize
+import com.nuvio.app.foldable.motion.FoldMotion
+import com.nuvio.app.foldable.motion.LocalLaunchHandoff
+import com.nuvio.app.foldable.motion.PressScale
+import com.nuvio.app.foldable.motion.arriving
+import com.nuvio.app.foldable.motion.popping
+import com.nuvio.app.foldable.motion.rememberArrival
+import kotlinx.coroutines.launch
+import nuvio.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun ProfileSelectionScreen(
+    onProfileSelected: (NuvioProfile) -> Unit,
+    onEditProfile: (NuvioProfile) -> Unit,
+    onAddProfile: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    interactionEnabled: Boolean = true,
+    activeProfileIndex: Int? = null,
+    modifier: Modifier = Modifier,
+    startupUnlockProfileIndex: Int? = null,
+    chosenProfileIndex: Int? = null,
+) {
+    val handoff = LocalLaunchHandoff.current
+    val staying = remember(handoff) { { handoff?.staying() ?: 1f } }
+    val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var pinDialogProfile by remember { mutableStateOf<NuvioProfile?>(null) }
+    var isEditMode by remember { mutableStateOf(false) }
+
+    LaunchedEffect(startupUnlockProfileIndex) {
+        if (startupUnlockProfileIndex != null && interactionEnabled && !isEditMode) {
+            pinDialogProfile = profileState.profiles.find { it.profileIndex == startupUnlockProfileIndex && it.pinEnabled }
+        }
+    }
+
+    // The launch logo passes here on its way to the wordmark.
+    val titleArrival = rememberArrival(delayMillis = if (handoff == null) 0 else 120)
+    val manageArrival = rememberArrival(delayMillis = 260)
+    val onProfileClick: (NuvioProfile) -> Unit = { profile ->
+        if (interactionEnabled) {
+            routeProfileSelection(
+                profile = profile,
+                isEditMode = isEditMode,
+                activeProfileIndex = activeProfileIndex,
+                onEditProfile = onEditProfile,
+                onActiveProfileSelected = { scope.launch { showAlreadyActiveProfileToast(it) } },
+                onPinRequired = { pinDialogProfile = it },
+                onProfileSelected = onProfileSelected,
+            )
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        AvatarRepository.refreshAvatars()
+    }
+
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    val brandMark = @Composable { isTabletLayout: Boolean ->
+        MemberBrandWordmark(
+            height = if (isTabletLayout) 42.dp else 34.dp,
+            modifier = if (handoff == null) {
+                Modifier.arriving(titleArrival)
+            } else {
+                Modifier.onPlaced { handoff.wordmark = it }.graphicsLayer { alpha = handoff.wordmarkAlpha() }
+            },
+        )
+    }
+    val title = @Composable {
+        Text(
+            text = stringResource(Res.string.profile_who_is_watching),
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontSize = 30.sp,
+                letterSpacing = 0.sp,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.arriving(titleArrival, staying),
+        )
+    }
+    val profileCards = @Composable { inOneRow: Boolean ->
+        val profiles = profileState.profiles
+        val items = profiles.size + if (isEditMode && profiles.size < MAX_PROFILES) 1 else 0
+
+        if (inOneRow) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    for (currentIndex in 0 until items) {
+                        if (currentIndex < profiles.size) {
+                            val profile = profiles[currentIndex]
+                            ProfileAvatarCard(
+                                profile = profile,
+                                isEditMode = isEditMode,
+                                position = currentIndex,
+                                chosen = profile.profileIndex == chosenProfileIndex,
+                                staying = staying,
+                                enabled = interactionEnabled,
+                                onClick = {
+                                    onProfileClick(profile)
+                                },
+                            )
+                        } else {
+                            AddProfileCard(
+                                position = currentIndex,
+                                enabled = interactionEnabled,
+                                onClick = onAddProfile,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                var index = 0
+                while (index < items) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        for (col in 0..1) {
+                            if (index < items) {
+                                val currentIndex = index
+                                if (currentIndex < profiles.size) {
+                                    val profile = profiles[currentIndex]
+                                    ProfileAvatarCard(
+                                        profile = profile,
+                                        isEditMode = isEditMode,
+                                        position = currentIndex,
+                                        chosen = profile.profileIndex == chosenProfileIndex,
+                                        staying = staying,
+                                        enabled = interactionEnabled,
+                                        onClick = {
+                                            onProfileClick(profile)
+                                        },
+                                    )
+                                } else {
+                                    AddProfileCard(
+                                        position = currentIndex,
+                                        enabled = interactionEnabled,
+                                        onClick = onAddProfile,
+                                    )
+                                }
+                                index++
+                            } else {
+                                if (profiles.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.width(150.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val manageButton = @Composable {
+        Box(
+            modifier = Modifier
+                .arriving(manageArrival, staying)
+                .foldPanel()
+                .clip(CircleShape)
+                .background(if (isEditMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
+                .clickable(enabled = interactionEnabled, role = androidx.compose.ui.semantics.Role.Button) { isEditMode = !isEditMode }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (isEditMode) {
+                    stringResource(Res.string.action_done)
+                } else {
+                    stringResource(Res.string.profile_manage_profiles)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isEditMode) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+
+    val arrangement = foldArrangement()
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize(),
+    ) {
+        val isTabletLayout = maxWidth >= 768.dp
+        when (arrangement) {
+            FoldArrangement.Book -> HingeSplit(
+                modifier = Modifier.fillMaxSize(),
+                fallbackStartWidth = maxWidth / 2,
+                start = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { brandMark(true) }
+                },
+                end = {
+                    Box(Modifier.fillMaxSize().padding(top = statusBarTop), contentAlignment = Alignment.Center) {
+                        Column(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            title()
+                            Spacer(modifier = Modifier.height(28.dp))
+                            profileCards(false)
+                            Spacer(modifier = Modifier.height(28.dp))
+                            manageButton()
+                        }
+                        NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter).foldToastPane())
+                    }
+                },
+            )
+            FoldArrangement.Tabletop -> HingeStack(
+                modifier = Modifier.fillMaxSize(),
+                top = {
+                    Box(Modifier.padding(top = statusBarTop), contentAlignment = Alignment.Center) {
+                        Column(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            brandMark(isTabletLayout)
+                            Spacer(modifier = Modifier.height(18.dp))
+                            title()
+                            Spacer(modifier = Modifier.height(24.dp))
+                            profileCards(true)
+                        }
+                    }
+                },
+                bottom = {
+                    Box(Modifier.fillMaxSize().padding(top = 28.dp), contentAlignment = Alignment.TopCenter) {
+                        manageButton()
+                    }
+                },
+            )
+            null -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = statusBarTop)
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = if (isTabletLayout) Arrangement.Center else Arrangement.Top,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(modifier = Modifier.height(if (isTabletLayout) 0.dp else 60.dp))
+                brandMark(isTabletLayout)
+                Spacer(modifier = Modifier.height(if (isTabletLayout) 22.dp else 18.dp))
+                title()
+                Spacer(modifier = Modifier.height(if (isTabletLayout) 28.dp else 48.dp))
+                profileCards(isTabletLayout)
+                Spacer(modifier = Modifier.height(if (isTabletLayout) 28.dp else 48.dp))
+                manageButton()
+                Spacer(modifier = Modifier.height(if (isTabletLayout) 0.dp else 32.dp))
+            }
+        }
+
+        if (onBack != null && interactionEnabled) {
+            NuvioBackButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(LocalVerticalBarPadding.current)
+                    .padding(start = 16.dp, top = statusBarTop + 8.dp),
+            )
+        }
+
+        if (arrangement != FoldArrangement.Book) {
+            NuvioToastHost(modifier = Modifier.align(Alignment.TopCenter).foldToastPane())
+        }
+    }
+
+    pinDialogProfile?.let { profile ->
+        val unlocked = {
+            pinDialogProfile = null
+            if (interactionEnabled && profile.profileIndex != activeProfileIndex) {
+                onProfileSelected(profile)
+            }
+        }
+        PinEntryDialog(
+            profileName = profile.name,
+            onVerify = { pin -> ProfileRepository.verifyPin(profile.profileIndex, pin) },
+            onVerified = { unlocked() },
+            onDismiss = { pinDialogProfile = null },
+            biometricUnlock = rememberProfileBiometricUnlock(profile, onUnlocked = unlocked),
+        )
+    }
+}
+
+@Composable
+private fun ProfileAvatarCard(
+    profile: NuvioProfile,
+    isEditMode: Boolean,
+    position: Int,
+    chosen: Boolean,
+    staying: () -> Float,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val arrival = rememberArrival(delayMillis = 100 + position * 45, FoldMotion.lively())
+    val avatar = rememberPosterLiftSource(key = null)
+    AvatarHandover(avatar, chosen)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(150.dp)
+            .popping(arrival, staying)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(
+                enabled = enabled,
+                interactionSource = null,
+                indication = PressScale,
+                onClick = onClick,
+            )
+            .padding(8.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(AvatarSize).posterLiftSource(avatar),
+            contentAlignment = Alignment.Center,
+        ) {
+            ProfileAvatar(profile)
+
+            if (isEditMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            if (profile.pinEnabled && !isEditMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = profile.name.ifBlank {
+                stringResource(Res.string.profile_label_number, profile.profileIndex)
+            },
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AddProfileCard(
+    position: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val arrival = rememberArrival(delayMillis = 100 + position * 45, FoldMotion.lively())
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(150.dp)
+            .popping(arrival)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(
+                enabled = enabled,
+                interactionSource = null,
+                indication = PressScale,
+                onClick = onClick,
+            )
+            .padding(8.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(110.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .border(
+                        2.dp,
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(Res.string.compose_profile_add_profile),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Book: everything but the brand mark in the end pane. Tabletop: the buttons in the bottom pane. */
+private enum class FoldArrangement { Book, Tabletop }
+
+@Composable
+@ReadOnlyComposable
+private fun foldArrangement(): FoldArrangement? {
+    val posture = LocalFoldPosture.current ?: return null
+    return when {
+        posture.orientation == FoldPosture.Orientation.Vertical -> FoldArrangement.Book
+        posture.isHalfOpened -> FoldArrangement.Tabletop
+        else -> null
+    }
+}
+
+/** A profile's round picture, or its initial, as large as the picker shows it. */
+@Composable
+internal fun BoxScope.ProfileAvatar(profile: NuvioProfile) {
+    val avatarColor = remember(profile.avatarColorHex) {
+        parseHexColor(profile.avatarColorHex)
+    }
+    val avatars by AvatarRepository.avatars.collectAsStateWithLifecycle()
+    val avatarItem = remember(profile.avatarId, avatars) {
+        profile.avatarId?.let { id -> avatars.find { it.id == id } }
+    }
+    val avatarImageUrl = remember(profile.avatarUrl, avatarItem) {
+        profileAvatarImageUrl(profile, avatarItem)
+    }
+
+    if (avatarImageUrl != null) {
+        val bgColor = avatarItem?.bgColor?.let { parseHexColor(it) } ?: avatarColor
+        Box(
+            modifier = Modifier
+                .size(110.dp)
+                .clip(CircleShape)
+                .background(bgColor.copy(alpha = 0.2f)),
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .clip(CircleShape)
+            .background(
+                if (avatarItem != null) {
+                    avatarItem.bgColor?.let { parseHexColor(it) } ?: avatarColor
+                } else {
+                    avatarColor.copy(alpha = 0.15f)
+                },
+            )
+            .then(
+                if (avatarImageUrl == null) Modifier.border(2.dp, avatarColor.copy(alpha = 0.4f), CircleShape)
+                else Modifier,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (avatarImageUrl != null) {
+            AsyncImage(
+                model = avatarImageUrl,
+                contentDescription = avatarItem?.displayName ?: profile.name,
+                modifier = Modifier.size(100.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        } else if (profile.name.isNotBlank()) {
+            Text(
+                text = profile.name.take(1).uppercase(),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 38.sp),
+                color = avatarColor,
+                fontWeight = FontWeight.Bold,
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Person,
+                contentDescription = null,
+                tint = avatarColor,
+                modifier = Modifier.size(46.dp),
+            )
+        }
+    }
+}

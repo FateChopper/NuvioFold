@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_playback_gesture_seek">Swipe To Seek</string>
+    <string name="fold_playback_gesture_seek_description">Swipe sideways to move through the video.</string>
+    <string name="fold_playback_gesture_brightness">Brightness Swipe</string>
+    <string name="fold_playback_gesture_brightness_description">Swipe up or down on the left side to change brightness.</string>
+    <string name="fold_playback_gesture_volume">Volume Swipe</string>
+    <string name="fold_playback_gesture_volume_description">Swipe up or down on the right side to change volume.</string>
+    <string name="fold_playback_gesture_double_tap">Double-Tap To Seek</string>
+    <string name="fold_playback_gesture_double_tap_description">Double-tap the left or right side to skip back or ahead.</string>
+    <string name="fold_playback_seek_step">Double-Tap Seek Step</string>
+    <string name="fold_playback_seek_step_value">%1$d seconds</string>
+    <string name="fold_playback_rewind_subtitles">Subtitles When I Rewind</string>
+    <string name="fold_playback_rewind_subtitles_description">When subtitles are off, jumping back 5 seconds to 2 minutes shows them until you catch up.</string>
+    <string name="settings_playback_night_schedule">Night mode schedule</string>
+    <string name="settings_playback_night_schedule_description">While Night Mode is Off, turn it on from %1$s to %2$s. A choice made in the player holds until it closes.</string>
+    <string name="settings_playback_night_schedule_start">Starts at</string>
+    <string name="settings_playback_night_schedule_end">Ends at</string>
+    <string name="settings_playback_night_schedule_level">Night level</string>
+    <string name="settings_playback_night_schedule_same_as_end">Same as the end time</string>
+    <string name="settings_playback_night_schedule_same_as_start">Same as the start time</string>
+    <string name="settings_playback_night_schedule_same_time">The schedule cannot start and end at the same time, or it would never run. Pick another time.</string>
+</resources>

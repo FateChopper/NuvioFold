@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_auto_update_title">Update automatically</string>
+    <string name="fold_auto_update_description">Installs new versions on Wi-Fi while you’re not using the app. Sometimes Android asks you to confirm first.</string>
+</resources>

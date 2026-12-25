@@ -1,0 +1,37 @@
+<resources>
+    <string name="live_tv_title">Live TV</string>
+    <string name="live_tv_settings_description">Watch channels from your own playlist</string>
+    <string name="live_tv_manage">Manage playlists</string>
+    <string name="live_tv_intro">Add the M3U playlist from your TV provider, as a link or a file. The app comes with no channels of its own. Playlists stay on this device.</string>
+    <string name="live_tv_playlists">Playlists</string>
+    <string name="live_tv_add_link">Add a link</string>
+    <string name="live_tv_add_file">Open a file</string>
+    <string name="live_tv_field_link">Playlist link</string>
+    <string name="live_tv_field_name">Name (optional)</string>
+    <string name="live_tv_field_guide">Programme guide link (optional)</string>
+    <string name="live_tv_add">Add</string>
+    <string name="live_tv_save">Save</string>
+    <string name="live_tv_update">Update channels</string>
+    <string name="live_tv_remove">Remove playlist</string>
+    <string name="live_tv_updating">Updating…</string>
+    <plurals name="live_tv_channel_count">
+        <item quantity="one">%1$d channel</item>
+        <item quantity="other">%1$d channels</item>
+    </plurals>
+    <string name="live_tv_search">Search channels</string>
+    <string name="live_tv_all">All</string>
+    <string name="live_tv_favourites">Favourites</string>
+    <string name="live_tv_add_favourite">Add %1$s to favourites</string>
+    <string name="live_tv_remove_favourite">Remove %1$s from favourites</string>
+    <string name="live_tv_no_match">No channels match your search.</string>
+    <string name="live_tv_no_favourites">Tap the star next to a channel to keep it here.</string>
+    <string name="live_tv_watch">Watch</string>
+    <string name="live_tv_next">%1$s  %2$s</string>
+    <string name="live_tv_channels">Channels</string>
+    <string name="live_tv_live">Live</string>
+    <string name="live_tv_problem_no_connection">Could not reach the playlist. Check the link and your connection.</string>
+    <string name="live_tv_problem_refused">The server refused the link. Check that it is still valid.</string>
+    <string name="live_tv_problem_too_large">This playlist is too large to open.</string>
+    <string name="live_tv_problem_not_a_playlist">No channels found. Check that this is an M3U playlist.</string>
+    <string name="live_tv_problem_file_missing">The file is no longer here. Open it again.</string>
+</resources>

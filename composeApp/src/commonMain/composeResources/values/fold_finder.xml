@@ -1,0 +1,5 @@
+<resources>
+    <string name="fold_find_episodes">Find episodes</string>
+    <string name="fold_finder_hint">Title, plot, 7 or S2E7</string>
+    <string name="fold_reverse_order">Reverse order</string>
+</resources>

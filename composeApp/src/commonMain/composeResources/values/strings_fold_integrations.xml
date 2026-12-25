@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_account_unavailable_error">This build has no Nuvio account server. Connect your own server to sign in.</string>
+    <string name="fold_integration_unavailable_short">Not available in this build</string>
+    <string name="fold_integration_trakt_unavailable">Add your own Trakt app keys below.</string>
+    <string name="fold_integration_trakt_sync_failed">Couldn't sync with Trakt. Try again later.</string>
+    <string name="fold_integration_simkl_unavailable">Needs a Simkl app key, which this build doesn't include.</string>
+    <string name="fold_integration_mdblist_unavailable">Account sign-in is not available in this build. Ratings still work with your own MDBList API key.</string>
+    <string name="fold_integration_mdblist_key_required">Enter your MDBList API key to fetch ratings.</string>
+    <string name="fold_integration_tmdb_add_key">Add your own TMDB API key to turn on metadata enrichment</string>
+    <string name="fold_integration_source_on_device">Using %1$s (on this device)</string>
+    <string name="fold_integration_source_guest">Saved on this device</string>
+    <string name="fold_trakt_keys_title">Your Trakt app keys</string>
+    <string name="fold_trakt_keys_redirect">Create an app on Trakt with this redirect URI, then enter its keys here:</string>
+    <string name="fold_trakt_keys_help">The keys stay on this device. A free Trakt account allows one connected app.</string>
+    <string name="fold_trakt_keys_client_id">Client ID</string>
+    <string name="fold_trakt_keys_client_secret">Client Secret</string>
+    <string name="fold_trakt_keys_save">Save keys</string>
+    <string name="fold_trakt_keys_saved">Keys saved on this device</string>
+    <string name="fold_trakt_keys_remove">Remove keys</string>
+    <string name="fold_trakt_keys_save_failed">Couldn't save the keys on this device</string>
+    <string name="fold_trakt_keys_disconnect_title">Disconnect Trakt?</string>
+    <string name="fold_trakt_keys_disconnecting">Disconnecting Trakt…</string>
+    <string name="fold_trakt_keys_disconnect_message">Changing the app keys disconnects Trakt. Connect again afterwards.</string>
+</resources>

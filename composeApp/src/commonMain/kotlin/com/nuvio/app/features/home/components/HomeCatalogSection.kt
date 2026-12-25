@@ -1,0 +1,123 @@
+package com.nuvio.app.features.home.components
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.NuvioShelfItemSpacing
+import com.nuvio.app.core.ui.NuvioShelfSection
+import com.nuvio.app.core.ui.PosterCardStyleUiState
+import com.nuvio.app.core.ui.landscapePosterWidth
+import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
+import com.nuvio.app.features.home.HomeCatalogSection
+import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.PosterShape
+import com.nuvio.app.features.home.stableKey
+import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.foldable.rememberHingeAlignedRow
+
+@Composable
+fun HomeCatalogRowSection(
+    section: HomeCatalogSection,
+    modifier: Modifier = Modifier,
+    entries: List<MetaPreview> = section.items,
+    watchedKeys: Set<String> = emptySet(),
+    fullyWatchedSeriesKeys: Set<String> = emptySet(),
+    sectionPadding: Dp? = null,
+    showRatings: Boolean = false,
+    onViewAllClick: (() -> Unit)? = null,
+    onPosterClick: ((MetaPreview) -> Unit)? = null,
+    onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+) {
+    if (sectionPadding != null) {
+        HomeCatalogRowSectionContent(
+            section = section,
+            entries = entries,
+            watchedKeys = watchedKeys,
+            fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+            modifier = modifier.fillMaxWidth(),
+            sectionPadding = sectionPadding,
+            showRatings = showRatings,
+            onViewAllClick = onViewAllClick,
+            onPosterClick = onPosterClick,
+            onPosterLongClick = onPosterLongClick,
+        )
+    } else {
+        BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+            HomeCatalogRowSectionContent(
+                section = section,
+                entries = entries,
+                watchedKeys = watchedKeys,
+                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                modifier = Modifier.fillMaxWidth(),
+                sectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value),
+                showRatings = showRatings,
+                onViewAllClick = onViewAllClick,
+                onPosterClick = onPosterClick,
+                onPosterLongClick = onPosterLongClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeCatalogRowSectionContent(
+    section: HomeCatalogSection,
+    entries: List<MetaPreview>,
+    watchedKeys: Set<String>,
+    fullyWatchedSeriesKeys: Set<String>,
+    modifier: Modifier,
+    sectionPadding: Dp,
+    showRatings: Boolean,
+    onViewAllClick: (() -> Unit)?,
+    onPosterClick: ((MetaPreview) -> Unit)?,
+    onPosterLongClick: ((MetaPreview) -> Unit)?,
+) {
+    val posterCardStyle = rememberPosterCardStyleUiState()
+    val rowState = rememberLazyListState()
+    val hingeRow = rememberHingeAlignedRow(
+        state = rowState,
+        baseCardWidth = posterCardStyle.rowCardWidth(entries.firstOrNull()?.posterShape),
+        baseSpacing = NuvioShelfItemSpacing,
+        contentPadding = sectionPadding,
+    )
+
+    NuvioShelfSection(
+        title = section.title,
+        entries = entries,
+        modifier = modifier,
+        headerHorizontalPadding = sectionPadding,
+        rowContentPadding = hingeRow?.contentPaddingFor(entries.size) ?: PaddingValues(horizontal = sectionPadding),
+        rowModifier = hingeRow?.rowModifier ?: Modifier,
+        itemSpacing = hingeRow?.spacing ?: NuvioShelfItemSpacing,
+        flingBehavior = hingeRow?.flingBehavior,
+        state = rowState,
+        onViewAllClick = onViewAllClick,
+        key = { item -> item.stableKey() },
+    ) { item ->
+        HomePosterCard(
+            item = item,
+            modifier = hingeRow?.cardModifier ?: Modifier,
+            useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
+            isWatched = WatchingState.isPosterWatched(
+                watchedKeys = watchedKeys,
+                item = item,
+                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+            ),
+            showRating = showRatings,
+            onClick = onPosterClick?.let { { it(item) } },
+            onLongClick = onPosterLongClick?.let { { it(item) } },
+        )
+    }
+}
+
+/**
+ * The width [HomePosterCard] gives the cards of a row whose first item has [firstShape]: the landscape width in
+ * landscape mode or for landscape posters, otherwise the base width (posters and squares).
+ */
+internal fun PosterCardStyleUiState.rowCardWidth(firstShape: PosterShape?): Dp =
+    if (catalogLandscapeModeEnabled || firstShape == PosterShape.Landscape) landscapePosterWidth(widthDp) else widthDp.dp
