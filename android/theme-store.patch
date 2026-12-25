@@ -30,10 +30,10 @@ index 45173db..92bb821 100644
  
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/themestore/SkinTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/themestore/SkinTest.kt
 new file mode 100644
-index 0000000..294f251
+index 0000000..62c113b
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/themestore/SkinTest.kt
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,187 @@
 +package com.nuvio.app.features.themestore
 +
 +import android.app.Application
@@ -86,6 +86,22 @@ index 0000000..294f251
 +        (skin.palettes.ifEmpty { listOf(null) }).forEach { palette ->
 +            val choice = SkinChoice(skin, palette)
 +            assertEquals(choice, Skins.decode(Skins.encode(choice)))
++        }
++    }
++
++    @Test
++    fun `a theme can be light or dark as the device is`() {
++        val auto = Skins.decode("plaza/auto")
++        assertEquals(auto, Skins.decode(Skins.encode(auto)))
++        assertEquals("Daylight", auto.on(darkDevice = false).palette?.name)
++        assertEquals("Night", auto.on(darkDevice = true).palette?.name)
++        assertEquals(false, Skins.decode("binge-night/auto").followsDevice, "one version only")
++    }
++
++    @Test
++    fun `every theme has a name of our own to fall back on`() {
++        listOf(true, false).forEach { afterServices ->
++            assertEquals(Skins.all.size, Skins.all.map { SkinNames.of(it.id, afterServices) }.toSet().size)
 +        }
 +    }
 +
@@ -157,6 +173,25 @@ index 0000000..294f251
 +    }
 +
 +    @Test
++    fun `trying themes on stores nothing until one is kept`() {
++        val plaza = Skins.decode("plaza")
++        SkinRepository.apply(plaza)
++        SkinRepository.startTrying()
++        SkinRepository.tryOn(Skins.decode("channels"))
++        SkinRepository.goBack()
++        assertEquals(plaza, SkinRepository.choice.value)
++        SkinRepository.startTrying()
++        SkinRepository.tryOn(Skins.decode("channels"))
++        SkinRepository.load()
++        assertEquals(plaza, SkinRepository.choice.value, "a try is over when the profile loads")
++        SkinRepository.startTrying()
++        SkinRepository.tryOn(Skins.decode("channels"))
++        SkinRepository.keep()
++        SkinRepository.load()
++        assertEquals(Skins.Channels, SkinRepository.choice.value.skin)
++    }
++
++    @Test
 +    fun `each profile wears its own theme`() {
 +        val mine = ProfileRepository.activeProfileId
 +        val black = SkinChoice(Skins.Handheld, Skins.Handheld.palettes.last())
@@ -211,7 +246,7 @@ index d674791..12f80ae 100644
          const val GATE_SETTLE_MS = 5_000L
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FirstThemeTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FirstThemeTest.kt
 new file mode 100644
-index 0000000..bb70a1f
+index 0000000..3c9a66a
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FirstThemeTest.kt
 @@ -0,0 +1,85 @@
@@ -288,7 +323,7 @@ index 0000000..bb70a1f
 +        compose.onAllNodes(hasText("Night") and hasClickAction())[0].performClick()
 +        window.advance(500)
 +        assertTrue(SkinRepository.asksFirst.value)
-+        compose.onNodeWithText("Start with Plaza").performClick()
++        compose.onNodeWithText("Start with ${Skins.Plaza.name}").performClick()
 +        window.advance(1_500)
 +        assertEquals("plaza/Night", Skins.encode(SkinRepository.choice.value))
 +        assertEquals(false, SkinRepository.asksFirst.value)
@@ -380,21 +415,36 @@ index 9d69051..be4c6e2 100644
          private const val OFFICIAL_SERVER = "api.nuvio.tv"
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt
 new file mode 100644
-index 0000000..3cbacf4
+index 0000000..e4afb00
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,170 @@
 +package com.nuvio.app.foldable.screens
 +
 +import android.app.Application
 +import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.test.longClick
++import androidx.compose.ui.test.onAllNodesWithContentDescription
++import androidx.compose.ui.test.onAllNodesWithText
++import androidx.compose.ui.test.performClick
++import androidx.compose.ui.test.performTouchInput
++import androidx.startup.AppInitializer
 +import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import com.nuvio.app.core.auth.AuthRepository
++import com.nuvio.app.core.auth.AuthStorage
++import com.nuvio.app.core.network.ServerConfigurationStorage
++import com.nuvio.app.features.library.LibraryRepository
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.profiles.ProfileStorage
 +import com.nuvio.app.features.themestore.SkinChoice
 +import com.nuvio.app.features.themestore.SkinRepository
 +import com.nuvio.app.features.themestore.Skins
 +import com.nuvio.app.foldable.FoldProfileStorage
++import com.russhwolf.settings.SettingsInitializer
++import kotlinx.coroutines.runBlocking
 +import org.junit.After
 +import org.junit.Assert.assertEquals
++import org.junit.Assume.assumeTrue
 +import org.junit.Before
 +import org.junit.Rule
 +import org.junit.Test
@@ -449,8 +499,77 @@ index 0000000..3cbacf4
 +        it.showApp(tab = "Profile")
 +        it.tapSettingsPage("Look", "Theme store")
 +        it.capture("skin-store-$name")
-+        it.tapText("Plaza")
++        it.tapText(Skins.LiquidGlass.name)
 +        it.capture("skin-sheet-$name")
++    }
++
++    /** One tap on the plus saves the big title; the tick takes it out again. */
++    @Test
++    fun saveFromHome() {
++        assumeTrue("Wii U has no big title", choice.skin != Skins.Plaza)
++        assumeTrue("the feed of a phone has a menu on each preview instead", choice.skin != Skins.Channels || device != FoldDevice.FoldCover)
++        inSkin {
++            it.showApp()
++            val before = LibraryRepository.uiState.value.items.size
++            compose.onAllNodesWithContentDescription("Add to library")[0].performClick()
++            it.advance(1_500)
++            assertEquals(before + 1, LibraryRepository.uiState.value.items.size)
++            compose.onAllNodesWithContentDescription("Remove from library")[0].performClick()
++            it.advance(1_500)
++            assertEquals(before, LibraryRepository.uiState.value.items.size)
++        }
++    }
++
++    /** Trying themes over Home from the store: Home changes at once, and Back puts the old one on again. */
++    @Test
++    fun switcher() = inSkin {
++        it.showApp(tab = "Profile")
++        it.tapSettingsPage("Look", "Theme store")
++        it.tapText("Try themes on your Home")
++        it.advance(1_500)
++        it.capture("skin-switcher-$name")
++        SkinRepository.tryOn(Skins.decode(null))
++        it.advance(1_000)
++        assertEquals(Skins.Nuvio, SkinRepository.choice.value.skin)
++        it.tapText("Go back")
++        it.advance(1_000)
++        assertEquals(null, SkinRepository.before.value)
++    }
++
++    /** The short way there: hold the profile picture, then one tap. */
++    @Test
++    fun holdProfileToChangeTheme() = asGuest {
++        inSkin {
++            it.showApp()
++            compose.onAllNodesWithContentDescription("Profile")[0].performTouchInput { longClick() }
++            it.advance(1_000)
++            it.capture("skin-hold-$name")
++            compose.onAllNodesWithText("Try themes on your Home")[0].performClick()
++            it.advance(1_000)
++            assertEquals(choice, SkinRepository.before.value)
++            it.tapText("Go back")
++            it.advance(1_000)
++        }
++    }
++
++    /** Somebody without an account, who always has one profile. */
++    private fun asGuest(test: () -> Unit) {
++        val context = RuntimeEnvironment.getApplication()
++        AppInitializer.getInstance(context).initializeComponent(SettingsInitializer::class.java)
++        AuthStorage.initialize(context)
++        ServerConfigurationStorage.initialize(context)
++        ProfileStorage.initialize(context)
++        try {
++            runBlocking {
++                AuthRepository.signInAnonymously()
++                ProfileRepository.ensureGuestDefaultProfile()
++            }
++            test()
++        } finally {
++            AuthStorage.clearAnonymousUserId()
++            AuthRepository.reinitialize()
++            ProfileRepository.clearInMemory()
++        }
 +    }
 +
 +    private fun inSkin(test: (FoldWindow) -> Unit) = FoldWindow(compose, publisher, device).use {
@@ -22913,7 +23032,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/composeApp/src/commonMain/composeResources/values/strings.xml b/composeApp/src/commonMain/composeResources/values/strings.xml
-index 226b6c5..7909a92 100644
+index 226b6c5..7798096 100644
 --- a/composeApp/src/commonMain/composeResources/values/strings.xml
 +++ b/composeApp/src/commonMain/composeResources/values/strings.xml
 @@ -586,6 +586,9 @@
@@ -22926,7 +23045,7 @@ index 226b6c5..7909a92 100644
      <string name="settings_licenses_attributions_haze_license">Licensed under the Apache License, Version 2.0.</string>
      <string name="settings_licenses_attributions_nuvio_title">Nuvio Mobile</string>
      <string name="settings_licenses_attributions_nuvio_body">Source code and license terms are available in the project repository.</string>
-@@ -2700,4 +2703,33 @@
+@@ -2700,4 +2703,42 @@
      </plurals>
      <string name="player_android_libmpv_output_gpu_next_desc">Modern libmpv renderer with higher quality processing.</string>
      <string name="player_android_libmpv_output_gpu_desc">Compatibility renderer for devices that have issues with GPU next.</string>
@@ -22952,16 +23071,25 @@ index 226b6c5..7909a92 100644
 +    <string name="skin_handheld_tagline">One row, big tiles, nothing else</string>
 +    <string name="skin_handheld_description">Pick a shelf, then slide through large square tiles. The one you stop on is outlined, named and described.</string>
 +    <string name="skin_binge_tagline">Lights off, volume up</string>
-+    <string name="skin_binge_description">Black, red and loud: a billboard, giant numbers on your first row, and filters for series and films.</string>
-+    <string name="skin_blue_tagline">Wide cards on deep navy</string>
++    <string name="skin_binge_description">Black, red and loud: a billboard, giant numbers on your first row, and one-tap filters for series and films.</string>
++    <string name="skin_blue_tagline">Wide cards on midnight blue</string>
 +    <string name="skin_blue_description">A wide carousel melts into rows of landscape cards. Unfolded, the tabs move to a pill at the top.</string>
 +    <string name="skin_storybook_tagline">A night sky full of stories</string>
-+    <string name="skin_storybook_description">A soft carousel under the stars, glowing tiles that open whole catalogs, and a rail of icons when unfolded.</string>
++    <string name="skin_storybook_description">A soft carousel on deep teal, glowing tiles that open whole catalogs, and a rail of icons when unfolded.</string>
++    <string name="skin_channels_tagline">Started titles on top, big previews below</string>
++    <string name="skin_channels_description">What you are watching waits in a row of circles, one tap away. Below it, wide previews fill the screen under quick tabs, and on a big screen your titles stay listed at the side.</string>
++    <string name="skin_switcher_open">Try themes on your Home</string>
++    <string name="skin_switcher_hint">Tap to try. Nothing changes until you keep it.</string>
++    <string name="skin_switcher_keep">Keep it</string>
++    <string name="skin_switcher_back">Go back</string>
++    <string name="skin_follows_device">As my device</string>
++    <string name="theme_store_names">The themes are our own take on looks we like. They are not made or approved by the companies some are named after.</string>
++    <string name="skin_for_profile">For %1$s</string>
 +    <string name="skin_previous_row">Previous row</string>
 +    <string name="skin_next_row">Next row</string>
  </resources>
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/App.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/App.kt
-index 2fdcec2..bda281e 100644
+index 2fdcec2..74929c6 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/App.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/App.kt
 @@ -21,6 +21,8 @@ import com.nuvio.app.core.ui.platformProvidesImageLoader
@@ -22973,12 +23101,13 @@ index 2fdcec2..bda281e 100644
  import com.nuvio.app.foldable.glass.FoldSheetBackdropHost
  import com.nuvio.app.navigation.AppRoute
  import com.nuvio.app.navigation.TabsRoute
-@@ -108,7 +110,10 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
+@@ -108,7 +110,11 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
  
      val customThemeColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
  
 -    NuvioTheme(appTheme = selectedTheme, amoled = amoledEnabled, customThemeColors = customThemeColors) {
-+    val skin by SkinRepository.choice.collectAsStateWithLifecycle()
++    val chosenSkin by SkinRepository.choice.collectAsStateWithLifecycle()
++    val skin = chosenSkin.on(darkDevice = androidx.compose.foundation.isSystemInDarkTheme())
 +    SkinSystemBars(skin)
 +
 +    NuvioTheme(skin, selectedTheme, amoledEnabled, customThemeColors) {
@@ -23074,18 +23203,53 @@ index 0df2e3c..fa20f02 100644
  private fun LoadingContent(
      playIntro: Boolean,
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-index 92f308d..5c8ebbc 100644
+index 92f308d..5967614 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
-@@ -186,6 +186,7 @@ import com.nuvio.app.features.streams.PlaybackAvailability
+@@ -142,6 +142,7 @@ import com.nuvio.app.features.library.TrackingMembershipRemovalConfirmationHost
+ import com.nuvio.app.features.library.executeTrackingMembershipOperation
+ import com.nuvio.app.features.library.librarySectionItemKey
+ import com.nuvio.app.features.library.showTrackingMembershipRewriteFeedback
++import com.nuvio.app.features.home.MetaPreview
+ import com.nuvio.app.features.library.toLibraryItem
+ import com.nuvio.app.features.library.toggleLibraryWithFeedback
+ import com.nuvio.app.features.library.toMetaPreview
+@@ -186,6 +187,8 @@ import com.nuvio.app.features.streams.PlaybackAvailability
  import com.nuvio.app.features.streams.rememberPlaybackAvailability
  import com.nuvio.app.features.streams.StreamLaunchStore
  import com.nuvio.app.features.streams.StreamsRepository
++import com.nuvio.app.features.themestore.LocalSaveTitle
 +import com.nuvio.app.features.themestore.SkinDarkPage
  import com.nuvio.app.features.tracking.RewatchPromptHost
  import com.nuvio.app.features.tracking.TrackingLibraryTab
  import com.nuvio.app.features.tracking.TrackingMembershipApplyResult
-@@ -1646,6 +1647,7 @@ internal fun MainAppContent(
+@@ -323,6 +326,17 @@ internal fun MainAppContent(
+         var pickerError by remember { mutableStateOf<String?>(null) }
+         var pendingTrackingRemoval by remember { mutableStateOf<PendingTrackingMembershipRemoval?>(null) }
+         val trackingListsUpdateFailedMessage = stringResource(Res.string.tracking_lists_update_failed)
++        val saveTitle: (MetaPreview) -> Unit = remember(coroutineScope, trackingListsUpdateFailedMessage) {
++            { title ->
++                coroutineScope.launch {
++                    toggleLibraryWithFeedback(
++                        item = title.toLibraryItem(savedAtEpochMs = 0L),
++                        failureMessage = trackingListsUpdateFailedMessage,
++                        onRemovalConfirmation = { pending -> pendingTrackingRemoval = pending },
++                    )
++                }
++            }
++        }
+         remember { AddonRepository.initialize() }
+         val librarySourceMode by remember {
+             LibraryRepository.ensureLoaded()
+@@ -1432,6 +1446,7 @@ internal fun MainAppContent(
+                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
+                     LocalVerticalBarPadding provides if (drawsUnderVerticalBar) verticalBarPadding else PaddingValues(),
+                     LocalLibraryMembershipLookup provides libraryMembershipLookup,
++                    LocalSaveTitle provides saveTitle,
+                     com.nuvio.app.foldable.LocalFoldBottomBarHeight provides foldBottomBarHeight,
+                     com.nuvio.app.foldable.LocalFoldDockInset provides foldDockInset,
+                 ) {
+@@ -1646,6 +1661,7 @@ internal fun MainAppContent(
                      )
                  }
                  entry<DetailRoute> { route ->
@@ -23093,7 +23257,7 @@ index 92f308d..5c8ebbc 100644
                      FoldDetailPage {
                          DetailsDestination(
                              route = route,
-@@ -1656,8 +1658,10 @@ internal fun MainAppContent(
+@@ -1656,8 +1672,10 @@ internal fun MainAppContent(
                              animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                          )
                      }
@@ -23104,7 +23268,7 @@ index 92f308d..5c8ebbc 100644
                      FoldPageGlass {
                          PersonDestination(
                              route = route,
-@@ -1666,11 +1670,14 @@ internal fun MainAppContent(
+@@ -1666,11 +1684,14 @@ internal fun MainAppContent(
                              animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                          )
                      }
@@ -23119,7 +23283,7 @@ index 92f308d..5c8ebbc 100644
                  }
                  entry<StreamRoute>(
                      // Its wide layout has live glass, which would go dark while the page is scaled.
-@@ -1678,6 +1685,7 @@ internal fun MainAppContent(
+@@ -1678,6 +1699,7 @@ internal fun MainAppContent(
                          NavDisplay.popTransitionSpec { withPicture(posterNavigation.playback, FoldMotion.dissolve()) } +
                          NavDisplay.predictivePopTransitionSpec { withPicture(posterNavigation.playback, FoldMotion.swipe(scale = false)) },
                  ) { route ->
@@ -23127,7 +23291,7 @@ index 92f308d..5c8ebbc 100644
                      FoldPageGlass {
                          StreamDestination(
                              route = route,
-@@ -1690,6 +1698,7 @@ internal fun MainAppContent(
+@@ -1690,6 +1712,7 @@ internal fun MainAppContent(
                              openExternalStreamUrl = ::openExternalStreamUrl,
                          )
                      }
@@ -23135,7 +23299,7 @@ index 92f308d..5c8ebbc 100644
                  }
                  entry<PlayerRoute>(
                      metadata = NavDisplay.transitionSpec { withPicture(posterNavigation.playback, FoldMotion.dissolve()) } +
-@@ -1702,6 +1711,7 @@ internal fun MainAppContent(
+@@ -1702,6 +1725,7 @@ internal fun MainAppContent(
                              onDispose { visiblePlayerEntries -= 1 }
                          }
                      }
@@ -23143,7 +23307,7 @@ index 92f308d..5c8ebbc 100644
                      PlayerDestination(
                          route = route,
                          navController = navController,
-@@ -1716,6 +1726,7 @@ internal fun MainAppContent(
+@@ -1716,6 +1740,7 @@ internal fun MainAppContent(
                          openExternalStreamUrl = ::openExternalStreamUrl,
                          onOpenPartyMedia = ::openPartyMedia,
                      )
@@ -23152,10 +23316,10 @@ index 92f308d..5c8ebbc 100644
                  entry<CatalogRoute> { route ->
                      FoldPageGlass {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
-index 6930de7..15e09e0 100644
+index 6930de7..d8f9f16 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
-@@ -54,6 +54,13 @@ import com.nuvio.app.features.profiles.NuvioProfile
+@@ -54,6 +54,14 @@ import com.nuvio.app.features.profiles.NuvioProfile
  import com.nuvio.app.features.profiles.ProfileSwitcherTab
  import com.nuvio.app.features.settings.NavBarStyle
  import com.nuvio.app.features.settings.ThemeSettingsRepository
@@ -23163,13 +23327,14 @@ index 6930de7..15e09e0 100644
 +import com.nuvio.app.features.themestore.LocalSkinTopBar
 +import com.nuvio.app.features.themestore.SkinNavigation
 +import com.nuvio.app.features.themestore.SkinNavigationPlace
++import com.nuvio.app.features.themestore.SkinSwitcher
 +import com.nuvio.app.features.themestore.SkinTopBarHeight
 +import com.nuvio.app.features.themestore.place
 +import com.nuvio.app.features.themestore.skinRailWidth
  import com.nuvio.app.foldable.FoldWidthClass
  import com.nuvio.app.foldable.ReportFoldBottomBarHeight
  import com.nuvio.app.foldable.ReportFoldDockInset
-@@ -112,9 +119,17 @@ internal fun MainTabsDestination(
+@@ -112,9 +120,17 @@ internal fun MainTabsDestination(
          } else {
              liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
          }
@@ -23188,7 +23353,7 @@ index 6930de7..15e09e0 100644
          val drawsUnderDock = selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
          val tabsRouteActive = rootRouteActive
          val navBarScrollState = rememberNuvioNavBarScrollState()
-@@ -165,8 +180,8 @@ internal fun MainTabsDestination(
+@@ -165,8 +181,8 @@ internal fun MainTabsDestination(
                          onProfileSelected = onProfileSelected,
                          onAddProfileRequested = onAddProfileRequested,
                          hazeState = navBarHazeState,
@@ -23199,7 +23364,7 @@ index 6930de7..15e09e0 100644
                      )
                  },
              ),
-@@ -179,7 +194,9 @@ internal fun MainTabsDestination(
+@@ -179,7 +195,9 @@ internal fun MainTabsDestination(
              containerColor = Color.Transparent,
              contentWindowInsets = WindowInsets(0),
              bottomBar = {
@@ -23210,7 +23375,7 @@ index 6930de7..15e09e0 100644
                      NuvioClassicNavigationBar {
                          NavItem(
                              selected = selectedTab == AppScreenTab.Home,
-@@ -222,21 +239,22 @@ internal fun MainTabsDestination(
+@@ -222,21 +240,22 @@ internal fun MainTabsDestination(
                  }
              },
          ) { innerPadding ->
@@ -23238,7 +23403,7 @@ index 6930de7..15e09e0 100644
              val asksForHand = showSideDock && FoldOptions.askForHand && initialHomeReady && rootRouteActive && !LocalLaunchCovers.current()
              // A screen reader must not walk into what the prompt covers.
              val behindPrompt = if (asksForHand) Modifier.clearAndSetSemantics {} else Modifier
-@@ -245,6 +263,7 @@ internal fun MainTabsDestination(
+@@ -245,6 +264,7 @@ internal fun MainTabsDestination(
                      LocalNuvioBottomNavigationOverlayPadding provides bottomOverlay,
                      LocalNuvioNavBarScrollState provides navBarScrollState,
                      LocalFoldSideDockShown provides showSideDock,
@@ -23246,7 +23411,7 @@ index 6930de7..15e09e0 100644
                      LocalVerticalBarPadding provides (slidingPadding?.takeIf { drawsUnderDock } ?: LocalVerticalBarPadding.current),
                  ) {
                      AppTabHost(
-@@ -260,6 +279,7 @@ internal fun MainTabsDestination(
+@@ -260,6 +280,7 @@ internal fun MainTabsDestination(
                              .nestedScroll(rememberFoldGlassCalmConnection())
                              .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
                              .padding(innerPadding)
@@ -23254,7 +23419,7 @@ index 6930de7..15e09e0 100644
                              .then(if (slidingPadding != null && !drawsUnderDock) Modifier.padding(slidingPadding) else Modifier)
                              .then(behindPrompt),
                      )
-@@ -286,6 +306,22 @@ internal fun MainTabsDestination(
+@@ -286,6 +307,22 @@ internal fun MainTabsDestination(
                              hazeState = navBarHazeState.takeUnless { solidDock },
                          )
                      }
@@ -23277,6 +23442,16 @@ index 6930de7..15e09e0 100644
                  } else if (isTabletLayout && !useNativeBottomTabs) {
                      val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
                      FloatingNavigationBar(
+@@ -321,5 +358,9 @@ internal fun MainTabsDestination(
+                 }
+             }
+         }
++        // Over the tabs too, which a bottom bar draws above the page.
++        SkinSwitcher(active = rootRouteActive && initialHomeReady) {
++            if (selectedTab != AppScreenTab.Home) onTabSelected(AppScreenTab.Home)
++        }
+     }
+ }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
 index f2c19eb..b03cf30 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
@@ -23681,6 +23856,118 @@ index 8af796e..3cdec2e 100644
          bottomLeftLogoUrl = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank()) item.logo else null,
          bottomLeftText = if (isLandscapeMode && showLandscapeOverlay && effectiveLandscapePoster.isNullOrBlank() && item.logo.isNullOrBlank() && !hidesLabel) item.name else null,
          isWatched = isWatched,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfilePopupContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfilePopupContent.kt
+index 739e6b2..43924c4 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfilePopupContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfilePopupContent.kt
+@@ -32,6 +32,10 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.rounded.Add
+ import androidx.compose.material.icons.rounded.Check
+ import androidx.compose.material.icons.rounded.Lock
++import androidx.compose.material.icons.rounded.Palette
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.ui.semantics.Role
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+@@ -57,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.features.themestore.LocalSkin
++import com.nuvio.app.features.themestore.Skins
+ import dev.chrisbanes.haze.HazeState
+ import dev.chrisbanes.haze.HazeTint
+ import dev.chrisbanes.haze.hazeEffect
+@@ -78,11 +84,14 @@ internal fun ProfilePopupContent(
+     onDismissRequest: () -> Unit,
+     onProfileSelected: (NuvioProfile) -> Unit,
+     onAddProfileRequested: () -> Unit,
++    onThemesRequested: (() -> Unit)? = null,
+     onPinCancelled: () -> Unit,
+     onPinVerified: (NuvioProfile) -> Unit,
+ ) {
+     val tokens = MaterialTheme.nuvio
+     val shape = RoundedCornerShape(22.dp)
++    // Themes with their own colours may be light; only the glass ones have the dark glass panel.
++    val themed = LocalSkin.current.takeIf { it.skin != Skins.LiquidGlass }?.palette
+     val panelAlignment = if (opensBelow) Alignment.TopCenter else Alignment.BottomCenter
+     val dismissPopup by rememberUpdatedState(onDismissRequest)
+     var panelBounds by remember { mutableStateOf(Rect.Zero) }
+@@ -109,7 +118,9 @@ internal fun ProfilePopupContent(
+                     .shadow(12.dp, shape)
+                     .clip(shape)
+                     .then(
+-                        if (hazeState != null) {
++                        if (themed != null) {
++                            Modifier.background(themed.surface)
++                        } else if (hazeState != null) {
+                             Modifier.hazeEffect(hazeState) {
+                                 blurRadius = 24.dp
+                                 backgroundColor = Color(0xFF1C1C1E)
+@@ -193,6 +204,17 @@ internal fun ProfilePopupContent(
+                                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                                     }
+                                 }
++                                if (onThemesRequested != null) {
++                                    Row(
++                                        Modifier.fillMaxWidth().clip(tokens.shapes.compactCard).background(tokens.colors.surfaceCard)
++                                            .clickable(role = Role.Button, onClick = onThemesRequested).heightIn(min = 48.dp).padding(horizontal = 12.dp),
++                                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
++                                        verticalAlignment = Alignment.CenterVertically,
++                                    ) {
++                                        Icon(Icons.Rounded.Palette, null, Modifier.size(20.dp), tokens.colors.textPrimary)
++                                        Text(stringResource(Res.string.skin_switcher_open), color = tokens.colors.textPrimary, style = MaterialTheme.typography.labelLarge, maxLines = 2)
++                                    }
++                                }
+                             }
+                         }
+                     }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSwitcherTab.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSwitcherTab.kt
+index 0bde04c..893cfa7 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSwitcherTab.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileSwitcherTab.kt
+@@ -66,6 +66,8 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Density
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.IntOffset
+ import androidx.compose.ui.unit.dp
+@@ -77,6 +79,7 @@ import coil3.compose.AsyncImage
+ import com.nuvio.app.core.ui.NuvioTokens
+ import com.nuvio.app.core.ui.nuvio
+ import dev.chrisbanes.haze.HazeState
++import com.nuvio.app.features.themestore.SkinRepository
+ import com.nuvio.app.isIos
+ import com.nuvio.app.foldable.motion.LocalProfileSwitch
+ import kotlinx.coroutines.delay
+@@ -204,8 +207,11 @@ fun ProfileSwitcherTab(
+         }
+     }
+ 
++    // The placeholder icon names itself; a real picture has no name of its own for a screen reader.
++    val spokenName = stringResource(Res.string.compose_nav_profile).takeIf { activeProfile != null && triggerContent == null }
+     Box(
+         modifier = modifier
++            .then(if (spokenName != null) Modifier.semantics { contentDescription = spokenName } else Modifier)
+             .onGloballyPositioned { triggerCoordinates = it }
+             .clickable(
+                 interactionSource = remember { MutableInteractionSource() },
+@@ -297,6 +303,10 @@ fun ProfileSwitcherTab(
+                         showPopup = false
+                         onAddProfileRequested()
+                     },
++                    onThemesRequested = {
++                        showPopup = false
++                        SkinRepository.startTrying()
++                    },
+                     onPinCancelled = { pinProfile = null },
+                     onPinVerified = { profile ->
+                         if (
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppBrandWordmark.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppBrandWordmark.kt
 index 2a6ef6c..688b57d 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppBrandWordmark.kt
@@ -23935,10 +24222,10 @@ index a7c65b3..8979aaf 100644
          _customThemePreference.value = CustomThemeColors.decode(ThemeSettingsStorage.loadCustomThemeColors(profileId))
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/FirstThemePage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/FirstThemePage.kt
 new file mode 100644
-index 0000000..1732db4
+index 0000000..680f3b3
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/FirstThemePage.kt
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,244 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.animation.AnimatedVisibility
@@ -23949,6 +24236,7 @@ index 0000000..1732db4
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.border
 +import androidx.compose.foundation.horizontalScroll
++import androidx.compose.foundation.isSystemInDarkTheme
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24031,8 +24319,9 @@ index 0000000..1732db4
 +        exit = fadeOut(FoldMotion.fade()) + scaleOut(FoldMotion.travel(), 1.08f),
 +    ) {
 +        val pager = rememberPagerState { Skins.all.size }
-+        val palettes = remember { mutableStateMapOf<String, SkinPalette>() }
-+        fun choiceOf(skin: Skin) = SkinChoice(skin, palettes[skin.id] ?: skin.palettes.firstOrNull())
++        val versions = remember { mutableStateMapOf<String, SkinChoice>() }
++        val dark = isSystemInDarkTheme()
++        fun choiceOf(skin: Skin) = (versions[skin.id] ?: Skins.decode(skin.id)).on(dark)
 +        val choice = choiceOf(Skins.all[pager.targetPage])
 +        SystemBarIcons(dark = asks && choice.palette?.light == true)
 +        val theme by ThemeSettingsRepository.selectedTheme.collectAsStateWithLifecycle()
@@ -24043,7 +24332,7 @@ index 0000000..1732db4
 +            // Takes the touches that hit nothing, so that Home below gets none.
 +            Box(Modifier.fillMaxSize().background(base).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }) {
 +                FoldPageGlass {
-+                    FirstThemeContent(pager, choice, ::choiceOf, onPalette = { palettes[choice.skin.id] = it })
++                    FirstThemeContent(pager, choice, ::choiceOf, onVersion = { versions[choice.skin.id] = it })
 +                }
 +            }
 +        }
@@ -24051,7 +24340,7 @@ index 0000000..1732db4
 +}
 +
 +@Composable
-+private fun FirstThemeContent(pager: PagerState, choice: SkinChoice, choiceOf: (Skin) -> SkinChoice, onPalette: (SkinPalette) -> Unit) {
++private fun FirstThemeContent(pager: PagerState, choice: SkinChoice, choiceOf: (Skin) -> SkinChoice, onVersion: (SkinChoice) -> Unit) {
 +    BoxWithConstraints(Modifier.fillMaxSize()) {
 +        when {
 +            LocalFold.current != null -> HingeStack(
@@ -24065,7 +24354,7 @@ index 0000000..1732db4
 +                    ) {
 +                        Heading(center = true)
 +                        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) { SkinNames(pager, Modifier) }
-+                        Versions(choice, onPalette)
++                        SkinVersions(choice, onChoose = onVersion)
 +                        UseButton(choice, Modifier.widthIn(max = 420.dp).fillMaxWidth())
 +                    }
 +                },
@@ -24082,7 +24371,7 @@ index 0000000..1732db4
 +                            Heading(center = false)
 +                            Column(Modifier.selectableGroup(), Arrangement.spacedBy(4.dp)) { SkinNames(pager, Modifier.fillMaxWidth(), taglines = true) }
 +                        }
-+                        Versions(choice, onPalette)
++                        SkinVersions(choice, onChoose = onVersion)
 +                        UseButton(choice, Modifier.fillMaxWidth())
 +                    }
 +                },
@@ -24100,7 +24389,7 @@ index 0000000..1732db4
 +                    Text(stringResource(choice.skin.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
 +                }
 +                // As high with one version as with two, so the previews keep their size.
-+                Box(Modifier.heightIn(min = 48.dp)) { Versions(choice, onPalette) }
++                Box(Modifier.heightIn(min = 48.dp)) { SkinVersions(choice, onChoose = onVersion) }
 +                UseButton(choice, Modifier.padding(horizontal = 24.dp).fillMaxWidth())
 +            }
 +        }
@@ -24170,14 +24459,6 @@ index 0000000..1732db4
 +}
 +
 +@Composable
-+private fun Versions(choice: SkinChoice, onPalette: (SkinPalette) -> Unit) {
-+    if (choice.skin.palettes.size < 2) return
-+    Row(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp)) {
-+        choice.skin.palettes.forEach { palette -> PaletteChip(palette, palette == choice.palette) { onPalette(palette) } }
-+    }
-+}
-+
-+@Composable
 +private fun UseButton(choice: SkinChoice, modifier: Modifier) {
 +    val haptics = LocalHapticFeedback.current
 +    SkinButton(
@@ -24191,10 +24472,10 @@ index 0000000..1732db4
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
 new file mode 100644
-index 0000000..c78c255
+index 0000000..c7b08d6
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
-@@ -0,0 +1,324 @@
+@@ -0,0 +1,370 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.runtime.Immutable
@@ -24209,6 +24490,8 @@ index 0000000..c78c255
 +import nuvio.composeapp.generated.resources.skin_binge_tagline
 +import nuvio.composeapp.generated.resources.skin_blue_description
 +import nuvio.composeapp.generated.resources.skin_blue_tagline
++import nuvio.composeapp.generated.resources.skin_channels_description
++import nuvio.composeapp.generated.resources.skin_channels_tagline
 +import nuvio.composeapp.generated.resources.skin_glass_description
 +import nuvio.composeapp.generated.resources.skin_glass_tagline
 +import nuvio.composeapp.generated.resources.skin_group_consoles
@@ -24245,10 +24528,10 @@ index 0000000..c78c255
 +internal enum class SkinTypeface { App, Glass, Rounded, Plain, Condensed, Source, Commissioner }
 +
 +/** How a skin moves between tabs. Each one but [Dock] has a narrow and a wide form in SkinNavigation.kt. */
-+internal enum class SkinNavigationKind { Dock, SplitCapsule, HeaderTabs, PillTabs, Rail, GlossyButtons, RoundButtons }
++internal enum class SkinNavigationKind { Dock, SplitCapsule, HeaderTabs, PillTabs, Rail, GlossyButtons, RoundButtons, ChannelBar }
 +
 +/** Which Home a skin shows. [Nuvio] is the app's own HomeScreen. */
-+internal enum class SkinHomeKind { Nuvio, Panes, Billboard, Wide, Worlds, TileGrid, TileRow }
++internal enum class SkinHomeKind { Nuvio, Panes, Billboard, Wide, Worlds, TileGrid, TileRow, Channels }
 +
 +internal enum class SkinGroup(val title: StringResource) {
 +    Nuvio(Res.string.skin_group_nuvio),
@@ -24265,7 +24548,6 @@ index 0000000..c78c255
 +@Immutable
 +internal data class Skin(
 +    val id: String,
-+    val name: String,
 +    val group: SkinGroup,
 +    val tagline: StringResource,
 +    val description: StringResource,
@@ -24281,13 +24563,21 @@ index 0000000..c78c255
 +    /** The lights behind every page of a glass skin; the app's own when null. */
 +    val lights: List<FoldAmbienceLight>? = null,
 +) {
++    val name: String get() = SkinNames.of(id)
++
 +    /** For pages that are always dark: title pages, the player and what leads to it. */
 +    val darkPalette: SkinPalette? get() = palettes.firstOrNull { !it.light }
 +}
 +
-+/** The skin in use and which of its palettes. */
++internal val Skin.hasDayAndNight: Boolean get() = palettes.map { it.light }.distinct().size == 2
++
++/** The skin in use and which of its palettes. With [followsDevice] it is light by day and dark by night, as the device is. */
 +@Immutable
-+internal data class SkinChoice(val skin: Skin, val palette: SkinPalette?) {
++internal data class SkinChoice(val skin: Skin, val palette: SkinPalette?, val followsDevice: Boolean = false) {
++    /** The light or the dark version, as the device is, if the user wants that. */
++    fun on(darkDevice: Boolean): SkinChoice =
++        if (followsDevice) copy(palette = skin.palettes.firstOrNull { it.light != darkDevice } ?: palette) else this
++
 +    fun dark(): SkinChoice = if (palette?.light == true) copy(palette = skin.darkPalette) else this
 +}
 +
@@ -24296,7 +24586,6 @@ index 0000000..c78c255
 +internal object Skins {
 +    val Nuvio = Skin(
 +        id = "nuvio",
-+        name = "Nuvio",
 +        group = SkinGroup.Nuvio,
 +        tagline = Res.string.skin_nuvio_tagline,
 +        description = Res.string.skin_nuvio_description,
@@ -24305,7 +24594,6 @@ index 0000000..c78c255
 +
 +    val LiquidGlass = Skin(
 +        id = "liquid-glass",
-+        name = "Liquid Glass",
 +        group = SkinGroup.Nuvio,
 +        tagline = Res.string.skin_glass_tagline,
 +        description = Res.string.skin_glass_description,
@@ -24341,7 +24629,6 @@ index 0000000..c78c255
 +
 +    val Plaza = Skin(
 +        id = "plaza",
-+        name = "Plaza",
 +        group = SkinGroup.Consoles,
 +        tagline = Res.string.skin_plaza_tagline,
 +        description = Res.string.skin_plaza_description,
@@ -24384,7 +24671,6 @@ index 0000000..c78c255
 +
 +    val Handheld = Skin(
 +        id = "handheld",
-+        name = "Handheld",
 +        group = SkinGroup.Consoles,
 +        tagline = Res.string.skin_handheld_tagline,
 +        description = Res.string.skin_handheld_description,
@@ -24418,14 +24704,13 @@ index 0000000..c78c255
 +        typeface = SkinTypeface.Plain,
 +        navigation = SkinNavigationKind.RoundButtons,
 +        home = SkinHomeKind.TileRow,
-+        cardCorner = 4.dp,
-+        buttonCorner = 4.dp,
-+        posterCorner = 2.dp,
++        cardCorner = 14.dp,
++        buttonCorner = 12.dp,
++        posterCorner = 12.dp,
 +    )
 +
 +    val BingeNight = Skin(
 +        id = "binge-night",
-+        name = "Binge Night",
 +        group = SkinGroup.Streaming,
 +        tagline = Res.string.skin_binge_tagline,
 +        description = Res.string.skin_binge_description,
@@ -24446,29 +24731,28 @@ index 0000000..c78c255
 +        typeface = SkinTypeface.Condensed,
 +        navigation = SkinNavigationKind.HeaderTabs,
 +        home = SkinHomeKind.Billboard,
-+        cardCorner = 6.dp,
-+        buttonCorner = 4.dp,
-+        posterCorner = 4.dp,
++        cardCorner = 10.dp,
++        buttonCorner = 6.dp,
++        posterCorner = 8.dp,
 +    )
 +
 +    val BlueHour = Skin(
 +        id = "blue-hour",
-+        name = "Blue Hour",
 +        group = SkinGroup.Streaming,
 +        tagline = Res.string.skin_blue_tagline,
 +        description = Res.string.skin_blue_description,
 +        palettes = listOf(
 +            SkinPalette(
 +                name = "Dusk",
-+                background = Color(0xFF0D1722),
-+                surface = Color(0xFF182838),
-+                card = Color(0xFF22364A),
++                background = Color(0xFF050B14),
++                surface = Color(0xFF131F2D),
++                card = Color(0xFF1D2C3D),
 +                ink = Color.White,
 +                inkSoft = Color(0xFFAFBFCD),
-+                accent = Color(0xFF3DA9FF),
++                accent = Color(0xFF2E9BFF),
 +                onAccent = Color(0xFF04192B),
 +                accentAlt = Color(0xFF1B5E95),
-+                border = Color(0xFF30465A),
++                border = Color(0xFF2C3F52),
 +            ),
 +        ),
 +        typeface = SkinTypeface.Source,
@@ -24481,23 +24765,22 @@ index 0000000..c78c255
 +
 +    val Storybook = Skin(
 +        id = "storybook",
-+        name = "Storybook",
 +        group = SkinGroup.Streaming,
 +        tagline = Res.string.skin_storybook_tagline,
 +        description = Res.string.skin_storybook_description,
 +        palettes = listOf(
 +            SkinPalette(
 +                name = "Midnight",
-+                background = Color(0xFF0B1238),
-+                backgroundEnd = Color(0xFF2A1A5E),
-+                surface = Color(0xFF1B2556),
-+                card = Color(0xFF263168),
++                background = Color(0xFF071A33),
++                backgroundEnd = Color(0xFF0B4A5C),
++                surface = Color(0xFF12304C),
++                card = Color(0xFF1C3F5E),
 +                ink = Color(0xFFF9F9FF),
-+                inkSoft = Color(0xFFC2C8EA),
-+                accent = Color(0xFF9CC4FF),
-+                onAccent = Color(0xFF0A1740),
-+                accentAlt = Color(0xFFE3A7FF),
-+                border = Color(0xFF4A568F),
++                inkSoft = Color(0xFFC3D8E6),
++                accent = Color(0xFF9FE4F2),
++                onAccent = Color(0xFF06263A),
++                accentAlt = Color(0xFF8FB8FF),
++                border = Color(0xFF3F6684),
 +            ),
 +        ),
 +        typeface = SkinTypeface.Commissioner,
@@ -24508,23 +24791,572 @@ index 0000000..c78c255
 +        posterCorner = 14.dp,
 +    )
 +
-+    val all: List<Skin> = listOf(Nuvio, LiquidGlass, Plaza, Handheld, BingeNight, BlueHour, Storybook)
++    val Channels = Skin(
++        id = "channels",
++        group = SkinGroup.Streaming,
++        tagline = Res.string.skin_channels_tagline,
++        description = Res.string.skin_channels_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Dark",
++                background = Color(0xFF0E0E10),
++                surface = Color(0xFF18181B),
++                card = Color(0xFF26262C),
++                ink = Color(0xFFEFEFF1),
++                inkSoft = Color(0xFFADADB8),
++                accent = Color(0xFF8A3FFC),
++                onAccent = Color.White,
++                accentAlt = Color(0xFFBF94FF),
++                border = Color(0xFF3A3A44),
++            ),
++            SkinPalette(
++                name = "Light",
++                background = Color(0xFFF7F7F8),
++                surface = Color.White,
++                card = Color(0xFFE9E9EE),
++                ink = Color(0xFF0E0E10),
++                inkSoft = Color(0xFF53535F),
++                accent = Color(0xFF772CE8),
++                onAccent = Color.White,
++                accentAlt = Color(0xFF6A1FD6),
++                border = Color(0xFFD3D3D9),
++                light = true,
++            ),
++        ),
++        typeface = SkinTypeface.Glass,
++        navigation = SkinNavigationKind.ChannelBar,
++        home = SkinHomeKind.Channels,
++        cardCorner = 12.dp,
++        buttonCorner = 20.dp,
++        posterCorner = 8.dp,
++    )
++
++    val all: List<Skin> = listOf(Nuvio, LiquidGlass, Plaza, Handheld, BingeNight, BlueHour, Storybook, Channels)
++
++    private const val DeviceVersion = "auto"
 +
 +    /** The choice stored as `<skin>/<palette>`. Anything unknown is the app's own look. */
 +    fun decode(stored: String?): SkinChoice {
 +        val skin = all.firstOrNull { it.id == stored?.substringBefore('/') } ?: Nuvio
-+        val palette = skin.palettes.firstOrNull { it.name == stored?.substringAfter('/', "") } ?: skin.palettes.firstOrNull()
-+        return SkinChoice(skin, palette)
++        val version = stored?.substringAfter('/', "")
++        val palette = skin.palettes.firstOrNull { it.name == version } ?: skin.palettes.firstOrNull()
++        return SkinChoice(skin, palette, followsDevice = version == DeviceVersion && skin.hasDayAndNight)
 +    }
 +
-+    fun encode(choice: SkinChoice): String = listOfNotNull(choice.skin.id, choice.palette?.name).joinToString("/")
++    fun encode(choice: SkinChoice): String = 
++        listOfNotNull(choice.skin.id, if (choice.followsDevice) DeviceVersion else choice.palette?.name).joinToString("/")
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt
+new file mode 100644
+index 0000000..ee4a724
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt
+@@ -0,0 +1,354 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.combinedClickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyListScope
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.pager.HorizontalPager
++import androidx.compose.foundation.pager.rememberPagerState
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.MoreVert
++import androidx.compose.material.icons.rounded.PlayArrow
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.BiasAlignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.blur
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.features.home.components.shouldBlurContinueWatchingArtwork
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import com.nuvio.app.features.watchprogress.continueWatchingItemKey
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.compose_settings_page_continue_watching
++import nuvio.composeapp.generated.resources.fold_hero_more
++import nuvio.composeapp.generated.resources.home_view_all
++import org.jetbrains.compose.resources.stringResource
++
++/**
++ * Started titles as circles on top, then one large preview after another under tabs that stay in reach. On a wide page the
++ * started titles are a list at the side, beside a stage and rows of previews.
++ */
++@Composable
++internal fun ChannelsHome(state: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val groups = rememberTileGroups(state)
++    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
++        val width = maxWidth
++        val top = skinTopInset()
++        when {
++            posture == SkinPosture.Book -> SkinPanes(
++                posture,
++                width / 2,
++                lead = {
++                    Column(Modifier.fillMaxSize().padding(top = top + 12.dp), Arrangement.spacedBy(12.dp)) {
++                        if (state.heroes.isNotEmpty()) Stage(state, wide = false, Modifier.padding(horizontal = 16.dp))
++                        ChannelList(state, Modifier.weight(1f), top = 0.dp)
++                    }
++                },
++                rest = { ChannelRows(state, groups, scroll, width / 2, columns = 1, stage = false, top = top + 4.dp) },
++            )
++            posture == SkinPosture.Tabletop -> SkinPanes(
++                posture,
++                width / 2,
++                lead = { Box(Modifier.fillMaxSize().padding(top = top + 8.dp, bottom = 8.dp, start = 16.dp, end = 16.dp), Alignment.Center) { if (state.heroes.isNotEmpty()) Stage(state, wide = true) } },
++                rest = { ChannelRows(state, groups, scroll, width, columns = 3, stage = false, top = 8.dp, circles = true) },
++            )
++            width >= 600.dp -> Row {
++                val side = if (state.resume.isEmpty()) 0.dp else if (width >= 1000.dp) 270.dp else 232.dp
++                if (side > 0.dp) ChannelList(state, Modifier.width(side).fillMaxHeight().background(MaterialTheme.colorScheme.surface), top + 12.dp)
++                Box(Modifier.weight(1f)) {
++                    ChannelRows(state, groups, scroll, width - side, columns = ((width - side) / 230.dp).toInt().coerceIn(2, 5), stage = state.heroes.isNotEmpty(), top = top + 12.dp)
++                }
++            }
++            else -> ChannelFeed(state, groups, scroll)
++        }
++    }
++}
++
++/** The page of a phone: circles, tabs and one preview below the other. */
++@Composable
++private fun ChannelFeed(state: SkinHomeState, groups: List<SkinTileGroup>, scroll: SkinHomeScroll) {
++    val colors = MaterialTheme.colorScheme
++    val scope = rememberCoroutineScope()
++    // What to resume is in the circles already.
++    val tabs = remember(groups) { groups.filter { it.key != "resume" }.sortedBy { it.key == "upcoming" }.ifEmpty { groups } }
++    var chosen by rememberSaveable { mutableStateOf("") }
++    val group = tabs.firstOrNull { it.key == chosen } ?: tabs.firstOrNull() ?: return
++    val list = scroll.list
++    val hasCircles = state.resume.isNotEmpty()
++    Column {
++        // The status bar keeps its own ground while the page scrolls under it.
++        Spacer(Modifier.fillMaxWidth().padding(top = skinTopInset()))
++        LazyColumn(Modifier.weight(1f), list, PaddingValues(bottom = skinBottomInset())) {
++            if (hasCircles) item("circles", "circles") { Circles(state, 16.dp, Modifier.padding(top = 10.dp, bottom = 4.dp)) }
++            stickyHeader("tabs", "tabs") {
++                ShelfTabs(tabs, group, Modifier.background(colors.background)) {
++                    chosen = it.key
++                    val head = if (hasCircles) 1 else 0
++                    scope.launch { if (list.firstVisibleItemIndex >= head) list.scrollToItem(head) }
++                }
++            }
++            items(group.tiles, key = { "${group.key}_${it.key}" }, contentType = { "preview" }) { tile ->
++                PreviewCard(tile, state, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp))
++            }
++        }
++    }
++}
++
++@Composable
++private fun ShelfTabs(tabs: List<SkinTileGroup>, chosen: SkinTileGroup, modifier: Modifier, onChoose: (SkinTileGroup) -> Unit) {
++    val colors = MaterialTheme.colorScheme
++    val list = rememberLazyListState()
++    LazyRow(modifier.fillMaxWidth().selectableGroup(), list, PaddingValues(horizontal = 6.dp)) {
++        itemsIndexed(tabs, key = { _, tab -> tab.key }) { _, tab ->
++            val on = tab === chosen
++            Box(
++                Modifier.heightIn(min = 48.dp).selectable(on, role = Role.Tab) { onChoose(tab) }.padding(horizontal = 10.dp).drawBehind {
++                    if (on) drawRect(colors.primary, Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx()))
++                },
++                Alignment.Center,
++            ) {
++                Text(
++                    tab.title.replace(" - ", " "),
++                    color = if (on) colors.secondary else colors.onBackground,
++                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
++                    maxLines = 1,
++                )
++            }
++        }
++    }
++}
++
++/** Started titles in a row; the ring around each shows how far it is, and a tap goes on. */
++@Composable
++private fun Circles(state: SkinHomeState, margin: Dp, modifier: Modifier = Modifier) {
++    val colors = MaterialTheme.colorScheme
++    LazyRow(modifier, contentPadding = PaddingValues(horizontal = margin - 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
++        items(state.resume, key = { continueWatchingItemKey(it) + it.videoId }) { item ->
++            Column(
++                Modifier.width(80.dp).clip(RoundedCornerShape(12.dp))
++                    .combinedClickable(enabled = state.onResume != null, role = Role.Button, onLongClick = state.onResumeMenu?.let { { it(item) } }) { state.onResume?.invoke(item) }
++                    .padding(vertical = 4.dp),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(4.dp),
++            ) {
++                Avatar(item, state, 66.dp)
++                Text(item.title, Modifier.padding(horizontal = 4.dp), color = colors.onBackground, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
++            }
++        }
++    }
++}
++
++@Composable
++private fun Avatar(item: ContinueWatchingItem, state: SkinHomeState, size: Dp) {
++    val colors = MaterialTheme.colorScheme
++    val progress = item.skinProgress()
++    val art = item.skinArt(wide = false)
++    Box(
++        Modifier.size(size).drawBehind {
++            val line = 3.dp.toPx()
++            val room = Size(this.size.width - line, this.size.height - line)
++            val at = Offset(line / 2, line / 2)
++            drawArc(if (progress == null) colors.primary else colors.outline, 0f, 360f, false, at, room, style = Stroke(line))
++            if (progress != null) drawArc(colors.primary, -90f, 360f * progress, false, at, room, style = Stroke(line, cap = StrokeCap.Round))
++        }.padding(6.dp).clip(CircleShape),
++    ) {
++        val blurred = item.shouldBlurContinueWatchingArtwork(state.blurUnwatched, true, art)
++        SkinArt(art, item.title, Modifier.fillMaxSize().then(if (blurred) Modifier.blur(12.dp) else Modifier), alignment = BiasAlignment(0f, -0.4f), describe = false)
++    }
++}
++
++/** The side of a wide page: every started title with what is left of it. */
++@Composable
++private fun ChannelList(state: SkinHomeState, modifier: Modifier, top: Dp) {
++    val colors = MaterialTheme.colorScheme
++    LazyColumn(modifier, contentPadding = PaddingValues(top = top, bottom = skinBottomInset())) {
++        if (state.resume.isNotEmpty()) item("title") {
++            Text(
++                stringResource(Res.string.compose_settings_page_continue_watching),
++                Modifier.padding(horizontal = 14.dp, vertical = 8.dp).semantics { heading() },
++                color = colors.onSurface,
++                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
++        items(state.resume, key = { continueWatchingItemKey(it) + it.videoId }) { item ->
++            Row(
++                Modifier.fillMaxWidth()
++                    .combinedClickable(enabled = state.onResume != null, role = Role.Button, onLongClick = state.onResumeMenu?.let { { it(item) } }) { state.onResume?.invoke(item) }
++                    .padding(horizontal = 14.dp, vertical = 7.dp),
++                horizontalArrangement = Arrangement.spacedBy(10.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Avatar(item, state, 46.dp)
++                Column(Modifier.weight(1f)) {
++                    Text(item.title, color = colors.onSurface, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++                    Text(item.skinDetail(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                }
++            }
++        }
++    }
++}
++
++/** The big title of a wide page, with its words beside it. */
++@Composable
++private fun Stage(state: SkinHomeState, wide: Boolean, modifier: Modifier = Modifier) {
++    val colors = MaterialTheme.colorScheme
++    val pager = rememberPagerState { state.heroes.size }
++    val current = state.heroes[pager.currentPage.coerceAtMost(state.heroes.lastIndex)]
++    val picture: @Composable (Modifier) -> Unit = { frame ->
++        Box(frame.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant)) {
++            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
++                val item = state.heroes[page]
++                SkinArt(item.banner ?: item.landscapePoster, item.name, Modifier.fillMaxSize().combinedClickable(enabled = state.onTitle != null) { state.onTitle?.invoke(item) }, item.poster, BiasAlignment(0f, -0.3f))
++            }
++        }
++    }
++    val words: @Composable (Modifier) -> Unit = { frame ->
++        Column(frame, Arrangement.spacedBy(8.dp)) {
++            Text(current.name, color = colors.onSurface, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
++            Tags(current.genres.take(2) + listOfNotNull(current.releaseInfo))
++            if (wide) current.description?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) }
++            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                SkinDetailsButton(current, state, Modifier.weight(1f, fill = false), Icons.Rounded.PlayArrow)
++                SkinSaveButton(current, fill = colors.surfaceVariant, ink = colors.onSurface)
++            }
++            SkinDots(pager)
++        }
++    }
++    Box(modifier.clip(RoundedCornerShape(14.dp)).background(colors.surface).padding(12.dp)) {
++        if (wide) {
++            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
++                picture(Modifier.weight(1.5f).aspectRatio(16f / 9f))
++                words(Modifier.weight(1f))
++            }
++        } else {
++            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++                picture(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
++                words(Modifier.fillMaxWidth())
++            }
++        }
++    }
++}
++
++/** Every row of Home as a line of previews that slides sideways. */
++@Composable
++private fun ChannelRows(state: SkinHomeState, groups: List<SkinTileGroup>, scroll: SkinHomeScroll, width: Dp, columns: Int, stage: Boolean, top: Dp, circles: Boolean = false) {
++    val margin = 16.dp
++    val gap = 12.dp
++    // The next preview peeks in, so that a row is seen to go on.
++    val card = (width - margin * 2 - gap * columns - 24.dp) / columns
++    val viewAll = stringResource(Res.string.home_view_all)
++    LazyColumn(Modifier.fillMaxSize(), scroll.list, PaddingValues(top = top, bottom = skinBottomInset()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
++        if (circles && state.resume.isNotEmpty()) item("circles", "circles") { Circles(state, margin) }
++        if (stage) item("stage", "stage") { Stage(state, wide = true, Modifier.padding(horizontal = margin)) }
++        rows(groups.filter { it.key != "resume" }.sortedBy { it.key == "upcoming" }) { group ->
++            val opensAll = group.tiles.lastOrNull { it.opensAll }
++            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
++                SkinHeading(group.title, Modifier.padding(horizontal = margin), action = viewAll, onClick = opensAll?.open)
++                LazyRow(contentPadding = PaddingValues(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(gap)) {
++                    items(group.tiles.filter { !it.opensAll }, key = { it.key }, contentType = { "preview" }) { PreviewCard(it, state, Modifier.width(card), kinds = 1) }
++                }
++            }
++        }
++    }
++}
++
++private fun LazyListScope.rows(groups: List<SkinTileGroup>, row: @Composable (SkinTileGroup) -> Unit) = items(groups, key = { it.key }, contentType = { "row" }) { row(it) }
++
++/** A wide picture with the poster, title, kinds and menu under it. */
++@Composable
++private fun PreviewCard(tile: SkinTile, state: SkinHomeState, modifier: Modifier, kinds: Int = 2) {
++    val colors = MaterialTheme.colorScheme
++    if (tile.opensAll) {
++        SkinButton(tile.title, { tile.open?.invoke() }, modifier.fillMaxWidth(), fill = colors.surfaceVariant, ink = colors.onSurface)
++        return
++    }
++    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        TileFace(remember(tile) { tile.wide() }, state, Modifier.fillMaxWidth().aspectRatio(16f / 9f), LocalSkin.current.skin.posterCorner)
++        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++            SkinArt(tile.art, tile.title, Modifier.size(34.dp, 46.dp).clip(RoundedCornerShape(5.dp)), tile.fallbackArt, describe = false)
++            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
++                Text(tile.title, color = colors.onBackground, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++                val meta = tile.meta
++                if (meta != null) Tags(meta.genres.take(kinds) + listOfNotNull(meta.releaseInfo))
++                else tile.detail?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++            }
++            tile.menu?.let { more ->
++                Box(Modifier.size(48.dp).clip(CircleShape).combinedClickable(role = Role.Button) { more() }, Alignment.TopEnd) {
++                    Icon(Icons.Rounded.MoreVert, stringResource(Res.string.fold_hero_more, tile.title), Modifier.padding(top = 2.dp).size(24.dp), colors.onSurfaceVariant)
++                }
++            }
++        }
++    }
++}
++
++/** The same tile with its wide picture in front. */
++private fun SkinTile.wide() = SkinTile(
++    key, title, detail, about, wideArt ?: art, art ?: fallbackArt, wideArt, blurred, progress, opensAll, meta, open, menu,
++)
++
++@Composable
++private fun Tags(tags: List<String>) {
++    val colors = MaterialTheme.colorScheme
++    if (tags.isEmpty()) return
++    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++        tags.forEach { tag ->
++            Text(
++                tag,
++                Modifier.background(colors.surfaceVariant, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp),
++                color = colors.onSurfaceVariant,
++                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinConvenience.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinConvenience.kt
+new file mode 100644
+index 0000000..3a128e0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinConvenience.kt
+@@ -0,0 +1,139 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.slideInVertically
++import androidx.compose.animation.slideOutVertically
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.combinedClickable
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material.icons.rounded.Check
++import androidx.compose.material.icons.rounded.PlayArrow
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.blur
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.features.home.MetaPreview
++import com.nuvio.app.features.home.components.shouldBlurContinueWatchingArtwork
++import com.nuvio.app.features.library.LocalLibraryMembershipLookup
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import com.nuvio.app.foldable.motion.FoldMotion
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.action_resume
++import nuvio.composeapp.generated.resources.hero_add_to_library
++import nuvio.composeapp.generated.resources.hero_remove_from_library
++import nuvio.composeapp.generated.resources.home_continue_watching_hours_minutes_left
++import nuvio.composeapp.generated.resources.home_continue_watching_minutes_left
++import org.jetbrains.compose.resources.stringResource
++
++/** Saves a title to the library, or takes it out again. Null where nothing can be saved. */
++internal val LocalSaveTitle = staticCompositionLocalOf<((MetaPreview) -> Unit)?> { null }
++
++/** Whole minutes still to watch, or null if they are not known. */
++internal fun ContinueWatchingItem.minutesLeft(): Long? {
++    if (isNextUp || durationMs <= 0L) return null
++    val at = resumePositionMs.takeIf { it > 0L } ?: (durationMs * (skinProgress() ?: return null)).toLong()
++    return ((durationMs - at) + 59_999L).div(60_000L).takeIf { it > 0L }
++}
++
++/** "S1 E4 · 38m left", as far as it is known. */
++@Composable
++internal fun ContinueWatchingItem.skinDetail(): String {
++    val left = minutesLeft()?.let { minutes ->
++        if (minutes >= 60L) stringResource(Res.string.home_continue_watching_hours_minutes_left, minutes / 60L, minutes % 60L)
++        else stringResource(Res.string.home_continue_watching_minutes_left, minutes)
++    }
++    val episode = if (seasonNumber != null && episodeNumber != null) "S$seasonNumber E$episodeNumber" else subtitle.takeIf { left == null }
++    return listOfNotNull(episode?.takeIf { it.isNotBlank() }, left).joinToString("  ·  ")
++}
++
++/** What was watched last, one tap away at the thumb while a big picture keeps the row of started titles out of sight. */
++@Composable
++internal fun SkinContinueBar(state: SkinHomeState, visible: Boolean, modifier: Modifier = Modifier) {
++    val item = state.resume.firstOrNull() ?: return
++    val open = state.onResume ?: return
++    AnimatedVisibility(
++        visible,
++        modifier,
++        enter = slideInVertically(FoldMotion.travel()) { it / 2 } + fadeIn(FoldMotion.fade()),
++        exit = slideOutVertically(FoldMotion.travel()) { it / 2 } + fadeOut(FoldMotion.fade()),
++    ) {
++        val colors = MaterialTheme.colorScheme
++        val skin = LocalSkin.current.skin
++        val shape = RoundedCornerShape(skin.cardCorner.coerceIn(10.dp, 22.dp))
++        val art = item.skinArt(wide = true)
++        Box(
++            Modifier.fillMaxWidth().shadow(10.dp, shape).clip(shape).background(colors.surfaceVariant).border(1.dp, colors.outline, shape)
++                .combinedClickable(
++                    role = Role.Button,
++                    onClickLabel = stringResource(Res.string.action_resume),
++                    onLongClick = state.onResumeMenu?.let { { it(item) } },
++                ) { open(item) },
++        ) {
++            Row(Modifier.height(64.dp).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
++                val blurred = item.shouldBlurContinueWatchingArtwork(state.blurUnwatched, true, art)
++                SkinArt(
++                    art,
++                    item.title,
++                    Modifier.size(84.dp, 48.dp).clip(RoundedCornerShape(skin.posterCorner.coerceIn(4.dp, 12.dp))).then(if (blurred) Modifier.blur(18.dp) else Modifier),
++                    describe = false,
++                )
++                Column(Modifier.weight(1f)) {
++                    Text(item.title, color = colors.onSurface, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++                    Text(item.skinDetail(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                }
++                Box(Modifier.size(44.dp).background(colors.primary, RoundedCornerShape(skin.buttonCorner)), Alignment.Center) {
++                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(28.dp), colors.onPrimary)
++                }
++            }
++            item.skinProgress()?.let { SkinProgress(it, Modifier.align(Alignment.BottomStart).fillMaxWidth()) }
++        }
++    }
++}
++
++/** A plus that saves [item] at once, and a tick once it is saved. */
++@Composable
++internal fun SkinSaveButton(
++    item: MetaPreview,
++    modifier: Modifier = Modifier,
++    fill: Color = Color(0xCC4A4A4A),
++    ink: Color = Color.White,
++    shape: Shape = RoundedCornerShape(LocalSkin.current.skin.buttonCorner),
++) {
++    val save = LocalSaveTitle.current
++    if (save == null && !LocalSkinPreview.current) return
++    val saved = LocalLibraryMembershipLookup.current.contains(item.id, item.type)
++    Box(modifier.size(48.dp).clip(shape).background(fill).clickable(role = Role.Button) { save?.invoke(item) }, Alignment.Center) {
++        Icon(
++            if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
++            stringResource(if (saved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
++            tint = ink,
++        )
++    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt
 new file mode 100644
-index 0000000..ea3f802
+index 0000000..54ee6f4
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt
-@@ -0,0 +1,652 @@
+@@ -0,0 +1,712 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.foundation.background
@@ -24568,6 +25400,7 @@ index 0000000..ea3f802
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.derivedStateOf
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.remember
@@ -24586,6 +25419,10 @@ index 0000000..ea3f802
 +import androidx.compose.ui.platform.LocalDensity
 +import androidx.compose.ui.semantics.Role
 +import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.features.profiles.ProfileRepository
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.text.style.TextAlign
 +import androidx.compose.ui.text.style.TextOverflow
@@ -24615,6 +25452,7 @@ index 0000000..ea3f802
 +import nuvio.composeapp.generated.resources.media_movies
 +import nuvio.composeapp.generated.resources.media_series
 +import nuvio.composeapp.generated.resources.upcoming_section_title
++import nuvio.composeapp.generated.resources.skin_for_profile
 +import org.jetbrains.compose.resources.stringResource
 +
 +/** The Home of the skin in use. [posture] is given by a preview, which is always flat. */
@@ -24629,6 +25467,7 @@ index 0000000..ea3f802
 +            SkinHomeKind.Worlds -> WorldsHome(state, posture, scroll.list)
 +            SkinHomeKind.TileGrid -> TileGridHome(state, posture, scroll)
 +            SkinHomeKind.TileRow -> TileRowHome(state, posture, scroll)
++            SkinHomeKind.Channels -> ChannelsHome(state, posture, scroll)
 +        }
 +    }
 +}
@@ -24646,14 +25485,16 @@ index 0000000..ea3f802
 +    val modifier: Modifier get() = if (pane) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(height)
 +}
 +
-+/** A list of rows below a hero, or beside it on a bent screen. */
++/** A list of rows below a hero, or beside it on a bent screen. What was watched last floats over it until its row is in sight, unless [resumeInHero]. */
 +@Composable
 +private fun SkinFeed(
++    state: SkinHomeState,
 +    posture: SkinPosture,
 +    list: LazyListState,
 +    gap: Dp,
 +    heroHeight: (width: Dp, height: Dp) -> Dp,
 +    hero: (@Composable (HeroRoom) -> Unit)?,
++    resumeInHero: Boolean = false,
 +    rows: LazyListScope.(width: Dp) -> Unit,
 +) = BoxWithConstraints(Modifier.fillMaxSize()) {
 +    val top = skinTopInset()
@@ -24684,6 +25525,23 @@ index 0000000..ea3f802
 +        SkinPanes(posture, width / 2, lead = { hero?.invoke(room) }, rest = { feed(room.width) })
 +    } else {
 +        feed(width)
++        // Only while the row of started titles is still out of sight.
++        val rowHidden by remember(list) {
++            derivedStateOf {
++                val page = list.layoutInfo
++                val row = page.visibleItemsInfo.firstOrNull { it.contentType == "resume" }
++                list.firstVisibleItemIndex == 0 && (row == null || row.offset + row.size * 0.7f > page.viewportEndOffset - page.afterContentPadding)
++            }
++        }
++        if (hero != null && !(resumeInHero && width >= 600.dp)) {
++            SkinContinueBar(
++                state,
++                visible = rowHidden,
++                // At the start on a wide page, clear of the crease in its middle.
++                Modifier.align(Alignment.BottomStart).padding(start = skinMargin(width) - 4.dp, end = skinMargin(width) - 4.dp, bottom = (bottom - 14.dp).coerceAtLeast(8.dp))
++                    .widthIn(max = if (width >= 600.dp) minOf(width / 2 - 48.dp, 420.dp) else width),
++            )
++        }
 +    }
 +}
 +
@@ -24715,6 +25573,7 @@ index 0000000..ea3f802
 +    // On a wide flat page the first row goes beside the hero.
 +    val beside = posture == SkinPosture.Flat && state.heroes.isNotEmpty() && state.resume.isNotEmpty()
 +    SkinFeed(
++        state,
 +        posture,
 +        list,
 +        gap = 14.dp,
@@ -24745,6 +25604,7 @@ index 0000000..ea3f802
 +                }
 +            }
 +        },
++        resumeInHero = true,
 +    ) { width ->
 +        val pane: @Composable (String, (() -> Unit)?, @Composable () -> Unit) -> Unit = { title, open, content ->
 +            Column(
@@ -24788,7 +25648,10 @@ index 0000000..ea3f802
 +                    Text(current.factLine().orEmpty(), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
 +                    SkinDots(pager, on = Color.White, off = Color.White.copy(alpha = 0.4f))
 +                }
-+                SkinDetailsButton(current, state, icon = Icons.Rounded.PlayArrow, fill = Color.White, ink = Color(0xFF14245C))
++                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                    SkinDetailsButton(current, state, icon = Icons.Rounded.PlayArrow, fill = Color.White, ink = Color(0xFF14245C))
++                    SkinSaveButton(current, fill = Color.White.copy(alpha = 0.22f))
++                }
 +            }
 +        }
 +    }
@@ -24817,19 +25680,26 @@ index 0000000..ea3f802
 +    )
 +}
 +
-+/** A billboard, the first row with giant numbers, then posters set tight. */
++/** Home with only series or only films on it, and the chips that choose; no chips where there is one kind. */
 +@Composable
-+private fun BillboardHome(everything: SkinHomeState, posture: SkinPosture, list: LazyListState) {
++private fun rememberKindFilter(everything: SkinHomeState): Pair<SkinHomeState, @Composable (Modifier) -> Unit> {
 +    var kind by rememberSaveable { mutableStateOf(Kind.All) }
 +    val hasBoth = remember(everything) {
 +        everything.shelves.filterIsInstance<SkinTitles>().flatMap { it.items }.map { it.kind() }.distinct().size == 2
 +    }
 +    val state = remember(everything, kind, hasBoth) { everything.only(if (hasBoth) kind else Kind.All) }
++    return Pair(state) { modifier -> if (hasBoth) KindChips(kind, { kind = it }, modifier) }
++}
++
++/** A billboard, the first row with giant numbers, then posters set tight. */
++@Composable
++private fun BillboardHome(everything: SkinHomeState, posture: SkinPosture, list: LazyListState) {
++    val (state, filters) = rememberKindFilter(everything)
 +    val titles = resumeTitles()
 +    val viewAll = stringResource(Res.string.home_view_all)
 +    val pager = rememberHeroPager(state)
-+    val filters: @Composable (Modifier) -> Unit = { modifier -> if (hasBoth) KindChips(kind, { kind = it }, modifier) }
 +    SkinFeed(
++        state,
 +        posture,
 +        list,
 +        gap = 14.dp,
@@ -24889,6 +25759,17 @@ index 0000000..ea3f802
 +        room.modifier.background(Brush.verticalGradient(listOf(glow.copy(alpha = 0.75f), Color.Black))).padding(top = skinTopInset() + 6.dp, bottom = 8.dp),
 +        verticalArrangement = Arrangement.spacedBy(8.dp),
 +    ) {
++        val profiles by ProfileRepository.state.collectAsStateWithLifecycle()
++        profiles.activeProfile?.name?.takeIf { it.isNotBlank() }?.let {
++            Text(
++                stringResource(Res.string.skin_for_profile, it),
++                Modifier.padding(horizontal = 16.dp).semantics { heading() },
++                color = Color.White,
++                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
 +        filters(Modifier.padding(horizontal = 16.dp))
 +        HorizontalPager(
 +            pager,
@@ -24913,6 +25794,7 @@ index 0000000..ea3f802
 +                    Text(item.genres.take(3).joinToString("  •  "), color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
 +                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 +                        SkinDetailsButton(item, state, Modifier.weight(1f), Icons.Rounded.PlayArrow, Color.White, Color.Black)
++                        SkinSaveButton(item)
 +                        MoreButton(item, state)
 +                    }
 +                }
@@ -24949,6 +25831,7 @@ index 0000000..ea3f802
 +                    item.description?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 +                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 +                        SkinDetailsButton(item, state, icon = Icons.Rounded.PlayArrow, fill = Color.White, ink = Color.Black)
++                        SkinSaveButton(item)
 +                        MoreButton(item, state)
 +                    }
 +                }
@@ -24994,12 +25877,14 @@ index 0000000..ea3f802
 +
 +/** A wide carousel that melts into the page, then rows of wide cards. */
 +@Composable
-+private fun WideHome(state: SkinHomeState, posture: SkinPosture, list: LazyListState) {
++private fun WideHome(everything: SkinHomeState, posture: SkinPosture, list: LazyListState) {
++    val (state, filters) = rememberKindFilter(everything)
 +    val titles = resumeTitles()
 +    val viewAll = stringResource(Res.string.home_view_all)
 +    val pager = rememberHeroPager(state)
 +    val base = MaterialTheme.colorScheme.background
 +    SkinFeed(
++        state,
 +        posture,
 +        list,
 +        gap = 16.dp,
@@ -25007,7 +25892,8 @@ index 0000000..ea3f802
 +        hero = if (state.heroes.isEmpty()) null else { room ->
 +            Column(room.modifier) {
 +                val start = if (room.wide) 28.dp else 16.dp
-+                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { state.heroes[it].stableKey() }) { page ->
++                Box(Modifier.weight(1f)) {
++                HorizontalPager(pager, Modifier.fillMaxSize(), key = { state.heroes[it].stableKey() }) { page ->
 +                    val item = state.heroes[page]
 +                    val (art, backup) = item.heroArt()
 +                    Box(Modifier.fillMaxSize().padding(top = LocalSkinTopBar.current).then(state.heroClick(item))) {
@@ -25022,10 +25908,13 @@ index 0000000..ea3f802
 +                            if (room.wide) item.description?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 +                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 +                                SkinDetailsButton(item, state, icon = Icons.Rounded.Info)
++                                SkinSaveButton(item)
 +                                MoreButton(item, state)
 +                            }
 +                        }
 +                    }
++                }
++                filters(Modifier.align(Alignment.TopStart).padding(start = start, top = skinTopInset() + 4.dp))
 +                }
 +                SkinDots(pager, Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp, bottom = 4.dp), on = Color.White)
 +            }
@@ -25055,14 +25944,14 @@ index 0000000..ea3f802
 +    Color(0xFF4A6A8E) to Color(0xFF1E2A55),
 +)
 +
-+/** A night sky of gradient and stars. It stands still, and is drawn once. */
++/** A deep sky of gradient and faint stars. It stands still, and is drawn once. */
 +private fun Modifier.nightSky(palette: SkinPalette): Modifier = drawWithCache {
 +    val random = Random(7)
 +    val stars = List(90) { Triple(Offset(random.nextFloat() * size.width, random.nextFloat() * size.height * 0.8f), random.nextFloat(), random.nextFloat()) }
 +    val sky = Brush.verticalGradient(listOf(palette.background, palette.background, palette.backgroundEnd))
 +    onDrawBehind {
 +        drawRect(sky)
-+        stars.forEach { (at, big, bright) -> drawCircle(Color.White, (0.5f + big * 1.1f).dp.toPx(), at, alpha = 0.15f + bright * 0.5f) }
++        stars.forEach { (at, big, bright) -> drawCircle(Color.White, (0.5f + big * 1.1f).dp.toPx(), at, alpha = 0.08f + bright * 0.3f) }
 +    }
 +}
 +
@@ -25076,6 +25965,7 @@ index 0000000..ea3f802
 +    val worlds = remember(state) { if (state.onShelf == null) emptyList() else state.shelves.filterIsInstance<SkinTitles>().take(6) }
 +    Box(Modifier.fillMaxSize().nightSky(palette)) {
 +        SkinFeed(
++            state,
 +            posture,
 +            list,
 +            gap = 18.dp,
@@ -25103,23 +25993,22 @@ index 0000000..ea3f802
 +            },
 +        ) { width ->
 +            val margin = skinMargin(width) + 4.dp
++            skinResume(state, margin, if (width < 600.dp) 220.dp else 260.dp, titles) { SkinHeading(it, Modifier.padding(horizontal = margin), 21) }
 +            if (worlds.size > 1) item("worlds", "worlds") {
 +                val columns = if (width >= 600.dp) 3 else 2
 +                Column(Modifier.padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 +                    worlds.chunked(columns).forEach { row ->
 +                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 +                            row.forEach { shelf -> WorldTile(shelf, WorldGlows[worlds.indexOf(shelf)], { state.onShelf?.invoke(shelf.section) }, Modifier.weight(1f)) }
-+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
 +                        }
 +                    }
 +                }
 +            }
-+            skinResume(state, margin, if (width < 600.dp) 220.dp else 260.dp, titles) { SkinHeading(it, Modifier.padding(horizontal = margin), 21) }
 +            state.shelves.forEach { shelf ->
 +                item(shelf.key, "shelf") {
 +                    Column {
 +                        SkinHeading(shelf.title, Modifier.padding(horizontal = margin), 21, viewAll, state.openAll(shelf))
-+                        SkinShelfRow(shelf, state, rememberSkinPosters(if (width < 600.dp) 124.dp else 142.dp), margin)
++                        SkinShelfRow(shelf, state, rememberSkinPosters(if (width < 600.dp) 138.dp else 158.dp), margin)
 +                    }
 +                }
 +            }
@@ -25144,7 +26033,10 @@ index 0000000..ea3f802
 +        ) {
 +            SkinTitleArt(item, MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp, lineHeight = 34.sp), center = !wide)
 +            item.factLine()?.let { Text(it, color = palette.ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-+            SkinDetailsButton(item, state, fill = palette.ink, ink = palette.background)
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                SkinDetailsButton(item, state, fill = palette.ink, ink = palette.background)
++                SkinSaveButton(item, fill = Color.White.copy(alpha = 0.22f))
++            }
 +        }
 +    }
 +}
@@ -25351,12 +26243,41 @@ index 0000000..639dfa0
 +
 +internal fun ContinueWatchingItem.skinProgress(): Float? =
 +    (resumeProgressFraction ?: progressFraction).coerceIn(0f, 1f).takeIf { !isNextUp && it > 0f }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt
+new file mode 100644
+index 0000000..5f83448
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt
+@@ -0,0 +1,23 @@
++package com.nuvio.app.features.themestore
++
++/**
++ * What the themes are called, all in one place. A theme is named after the service or console that inspired it; its look, icons
++ * and art are the app's own. Set [AfterServices] to false for names of our own, as a public release may need. Ids never change.
++ */
++internal object SkinNames {
++    const val AfterServices = true
++
++    private val names = mapOf(
++        "nuvio" to Pair("Nuvio", "Nuvio"),
++        "liquid-glass" to Pair("Liquid Glass", "Liquid Glass"),
++        "plaza" to Pair("Wii U", "Plaza"),
++        "handheld" to Pair("Switch", "Handheld"),
++        "binge-night" to Pair("Netflix", "Binge Night"),
++        "blue-hour" to Pair("Prime Video", "Blue Hour"),
++        "storybook" to Pair("Disney+", "Storybook"),
++        "channels" to Pair("Twitch", "Channels"),
++    )
++
++    fun of(id: String, afterServices: Boolean = AfterServices): String =
++        names.getValue(id).let { (service, own) -> if (afterServices) service else own }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
 new file mode 100644
-index 0000000..92acc1d
+index 0000000..79b0902
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
-@@ -0,0 +1,395 @@
+@@ -0,0 +1,448 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.animation.animateColorAsState
@@ -25430,7 +26351,7 @@ index 0000000..92acc1d
 +internal fun SkinNavigationKind.place(wide: Boolean): SkinNavigationPlace? = when (this) {
 +    SkinNavigationKind.Dock -> null
 +    SkinNavigationKind.SplitCapsule -> SkinNavigationPlace.FloatingBottom
-+    SkinNavigationKind.HeaderTabs, SkinNavigationKind.PillTabs -> if (wide) SkinNavigationPlace.Top else SkinNavigationPlace.Bottom
++    SkinNavigationKind.HeaderTabs, SkinNavigationKind.PillTabs, SkinNavigationKind.ChannelBar -> if (wide) SkinNavigationPlace.Top else SkinNavigationPlace.Bottom
 +    SkinNavigationKind.Rail -> if (wide) SkinNavigationPlace.Start else SkinNavigationPlace.Bottom
 +    SkinNavigationKind.GlossyButtons, SkinNavigationKind.RoundButtons -> SkinNavigationPlace.Bottom
 +}
@@ -25476,6 +26397,7 @@ index 0000000..92acc1d
 +    SkinNavigationKind.Rail -> if (wide) Rail(items, modifier) else IconBar(items, modifier)
 +    SkinNavigationKind.GlossyButtons -> GlossyButtons(items, wide, modifier)
 +    SkinNavigationKind.RoundButtons -> RoundButtons(items, wide, modifier)
++    SkinNavigationKind.ChannelBar -> if (wide) UnderlinedTabs(items, modifier) else ChannelBar(items, modifier)
 +}
 +
 +@Composable
@@ -25572,7 +26494,7 @@ index 0000000..92acc1d
 +    }
 +}
 +
-+/** Storybook's cover screen: icons alone, a glowing dot under the current one. */
++/** Storybook's cover screen: a glowing dot under the current one. */
 +@Composable
 +private fun IconBar(items: List<FloatingNavigationItem>, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
@@ -25584,9 +26506,11 @@ index 0000000..92acc1d
 +            Column(
 +                Modifier.weight(1f).fillMaxHeight().tab(item),
 +                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
++                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
 +            ) {
-+                TabIcon(item, tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant), 26.dp)
++                val ink = tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant)
++                TabIcon(item, ink)
++                if (item.content == null) TabLabel(item, ink)
 +                Box(Modifier.size(5.dp).background(if (item.selected) colors.primary else Color.Transparent, CircleShape))
 +            }
 +        }
@@ -25676,18 +26600,68 @@ index 0000000..92acc1d
 +    }
 +}
 +
++/** Channels on a phone: the current tab's icon in a pill of the accent. */
++@Composable
++private fun ChannelBar(items: List<FloatingNavigationItem>, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    Row(modifier.fillMaxWidth().background(colors.surface).bottomBarInsets().height(66.dp).selectableGroup()) {
++        items.forEach { item ->
++            Column(
++                Modifier.weight(1f).fillMaxHeight().tab(item),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
++            ) {
++                if (item.content != null) {
++                    TabIcon(item, colors.onSurfaceVariant)
++                } else {
++                    Box(Modifier.size(56.dp, 30.dp).background(tabInk(item.selected, colors.primary, Color.Transparent), CircleShape), Alignment.Center) {
++                        TabIcon(item, tabInk(item.selected, colors.onPrimary, colors.onSurfaceVariant), 22.dp)
++                    }
++                    TabLabel(item, tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant))
++                }
++            }
++        }
++    }
++}
++
++/** Channels unfolded: words on a solid bar, the current one underlined. */
++@Composable
++private fun UnderlinedTabs(items: List<FloatingNavigationItem>, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    Row(
++        modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(topBarInsets()).height(SkinTopBarHeight).padding(horizontal = 12.dp).selectableGroup(),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        items.forEach { item ->
++            if (item.content != null) Spacer(Modifier.weight(1f))
++            val line = tabInk(item.selected && item.content == null, colors.primary, Color.Transparent)
++            Box(
++                Modifier.fillMaxHeight().tab(item).padding(horizontal = 16.dp)
++                    .drawBehind { drawRect(line, Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx())) },
++                Alignment.Center,
++            ) {
++                if (item.content != null) TabIcon(item, colors.onBackground)
++                else Text(item.label, color = tabInk(item.selected, colors.secondary, colors.onBackground), fontSize = 18.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
++            }
++        }
++    }
++}
++
 +/** Plaza: big round buttons with a shine, on a shelf along the bottom. */
 +@Composable
 +private fun GlossyButtons(items: List<FloatingNavigationItem>, wide: Boolean, modifier: Modifier) {
 +    val palette = LocalSkin.current.palette ?: return
 +    ButtonRow(items, wide, modifier.background(palette.backgroundEnd)) { item ->
++        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
 +        val face = if (palette.light) listOf(Color.White, Color(0xFFDDE8EF)) else listOf(Color(0xFF3B5363), palette.surface)
 +        Box(
-+            Modifier.size(56.dp).shadow(if (item.selected) 2.dp else 5.dp, CircleShape).background(Brush.verticalGradient(face), CircleShape)
++            Modifier.size(52.dp).shadow(if (item.selected) 2.dp else 5.dp, CircleShape).background(Brush.verticalGradient(face), CircleShape)
 +                .border(if (item.selected) 3.dp else 1.dp, if (item.selected) palette.accent else palette.border, CircleShape)
 +                .shine(CircleShape, if (palette.light) 0.9f else 0.16f).clip(CircleShape).tab(item),
 +            Alignment.Center,
 +        ) { TabIcon(item, if (item.selected) palette.accent else palette.inkSoft, 26.dp) }
++        Text(item.label, color = if (item.selected) palette.accent else palette.inkSoft, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
++        }
 +    }
 +}
 +
@@ -26309,10 +27283,10 @@ index 0000000..ea44338
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinRepository.kt
 new file mode 100644
-index 0000000..08ae10a
+index 0000000..81d9406
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinRepository.kt
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,67 @@
 +package com.nuvio.app.features.themestore
 +
 +import com.nuvio.app.core.storage.ProfileScopedKey
@@ -26337,12 +27311,34 @@ index 0000000..08ae10a
 +    private val _choice = MutableStateFlow(Skins.decode(null))
 +    val choice: StateFlow<SkinChoice> = _choice.asStateFlow()
 +
++    private val _before = MutableStateFlow<SkinChoice?>(null)
++
++    /** The theme to go back to while others are tried on, null otherwise. Only [keep] stores what was tried. */
++    val before: StateFlow<SkinChoice?> = _before.asStateFlow()
++
++    fun startTrying() {
++        if (_before.value == null) _before.value = _choice.value
++    }
++
++    fun tryOn(choice: SkinChoice) {
++        if (_before.value != null) _choice.value = choice
++    }
++
++    fun keep() = apply(_choice.value)
++
++    fun goBack() {
++        _choice.value = _before.value ?: return
++        _before.value = null
++    }
++
 +    fun load(profileId: Int = ProfileRepository.activeProfileId) {
++        _before.value = null
 +        _choice.value = Skins.decode(FoldProfileStorage.load(ProfileScopedKey.of(BaseKey, profileId)))
 +        _asksFirst.value = _choice.value.skin == Skins.Nuvio && FoldProfileStorage.load(AskedKey) == null
 +    }
 +
 +    fun apply(choice: SkinChoice) {
++        _before.value = null
 +        _choice.value = choice
 +        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey), Skins.encode(choice).takeIf { choice.skin != Skins.Nuvio })
 +    }
@@ -26354,20 +27350,22 @@ index 0000000..08ae10a
 +    }
 +
 +    fun clearLocalState() {
++        _before.value = null
 +        _choice.value = Skins.decode(null)
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSample.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSample.kt
 new file mode 100644
-index 0000000..8b6d298
+index 0000000..07262b2
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSample.kt
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,71 @@
 +package com.nuvio.app.features.themestore
 +
 +import com.nuvio.app.features.catalog.CatalogTarget
 +import com.nuvio.app.features.home.HomeCatalogSection
 +import com.nuvio.app.features.home.MetaPreview
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 +import nuvio.composeapp.generated.resources.Res
 +
 +/**
@@ -26395,18 +27393,30 @@ index 0000000..8b6d298
 +    previewState(
 +        heroes = listOf(films[0], series[0], films[1], films[2], films[3]),
 +        shelves = listOf(shelf("films", "Popular - Movies", films), shelf("series", "Popular - Series", series), shelf("new", "New - Movies", films.reversed())),
++        resume = listOf(started(series[1], 0.35f, 44), started(films[4], 0.6f, 96), started(series[3], 0.2f, 50), started(films[5], 0.75f, 107), started(series[4], 0.5f, 46)),
 +    )
 +}
 +
 +/** Buttons are left out where nothing can be opened, and a preview must show them. */
-+internal fun previewState(heroes: List<MetaPreview>, shelves: List<SkinShelf>) = SkinHomeState(
++internal fun previewState(heroes: List<MetaPreview>, shelves: List<SkinShelf>, resume: List<ContinueWatchingItem> = emptyList()) = SkinHomeState(
 +    heroes = heroes,
++    resume = resume,
 +    shelves = shelves,
 +    onTitle = {},
 +    onTitleMenu = {},
++    onResume = {},
 +    onFolder = { _, _ -> },
 +    onShelf = {},
 +)
++
++private fun started(title: MetaPreview, share: Float, minutes: Int): ContinueWatchingItem {
++    val episode = if (title.type == "series") 1 else null
++    return ContinueWatchingItem(
++        parentMetaId = title.id, parentMetaType = title.type, videoId = title.id, title = title.name, subtitle = "", imageUrl = title.poster,
++        poster = title.poster, background = title.banner, seasonNumber = episode, episodeNumber = episode?.plus(2),
++        resumePositionMs = (minutes * 60_000L * share).toLong(), durationMs = minutes * 60_000L, progressFraction = share,
++    )
++}
 +
 +private fun shelf(key: String, title: String, items: List<MetaPreview>) =
 +    SkinTitles(key, HomeCatalogSection(key, title, "", "", CatalogTarget.Addon("", items.first().type, key), items), items, opensAll = false)
@@ -26421,9 +27431,166 @@ index 0000000..8b6d298
 +    imdbRating = rating,
 +    genres = listOf(genre),
 +)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSwitcher.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSwitcher.kt
+new file mode 100644
+index 0000000..3e847f0
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSwitcher.kt
+@@ -0,0 +1,151 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.slideInVertically
++import androidx.compose.animation.slideOutVertically
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.navigationBars
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.layout.windowInsetsPadding
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.LocalFold
++import com.nuvio.app.core.ui.PlatformBackHandler
++import com.nuvio.app.foldable.HingeStack
++import com.nuvio.app.foldable.motion.FoldMotion
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.skin_switcher_back
++import nuvio.composeapp.generated.resources.skin_switcher_hint
++import nuvio.composeapp.generated.resources.skin_switcher_keep
++import org.jetbrains.compose.resources.stringResource
++
++/** Themes to try on over the user's own Home, which changes behind the panel at each tap. Back puts the old one on again. */
++@Composable
++internal fun SkinSwitcher(active: Boolean, onShown: () -> Unit) {
++    val before by SkinRepository.before.collectAsStateWithLifecycle()
++    val shown = before != null && active
++    LaunchedEffect(shown) { if (shown) onShown() }
++    PlatformBackHandler(enabled = shown, onBack = SkinRepository::goBack)
++    AnimatedVisibility(
++        shown,
++        Modifier.fillMaxSize(),
++        enter = slideInVertically(FoldMotion.travel()) { it / 3 } + fadeIn(FoldMotion.fade()),
++        exit = slideOutVertically(FoldMotion.travel()) { it / 3 } + fadeOut(FoldMotion.fade()),
++    ) {
++        if (LocalFold.current != null) {
++            HingeStack(Modifier.fillMaxSize(), top = {}, bottom = { Box(Modifier.fillMaxSize(), Alignment.BottomCenter) { SwitcherPanel() } })
++        } else {
++            BoxWithConstraints(Modifier.fillMaxSize()) {
++                // On an open screen the panel keeps to one half, clear of the crease.
++                val wide = maxWidth >= 600.dp
++                Box(Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).then(if (wide) Modifier.fillMaxWidth(0.5f).padding(12.dp) else Modifier), Alignment.BottomCenter) {
++                    SwitcherPanel()
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun SwitcherPanel() {
++    val choice by SkinRepository.choice.collectAsStateWithLifecycle()
++    val colors = MaterialTheme.colorScheme
++    val shape = RoundedCornerShape(26.dp)
++    val list = rememberLazyListState(Skins.all.indexOf(choice.skin).coerceAtLeast(0))
++    Column(
++        Modifier.widthIn(max = 560.dp).fillMaxWidth().shadow(18.dp, shape).background(colors.surface, shape).border(1.dp, colors.outline, shape)
++            .pointerInput(Unit) { detectTapGestures { } }
++            .windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 18.dp),
++        verticalArrangement = Arrangement.spacedBy(14.dp),
++    ) {
++        Column(Modifier.padding(horizontal = 20.dp)) {
++            Text(choice.skin.name, Modifier.semantics { heading() }, color = colors.onSurface, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
++            Text(stringResource(Res.string.skin_switcher_hint), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
++        }
++        LazyRow(Modifier.fillMaxWidth().selectableGroup(), list, PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++            items(Skins.all, key = { it.id }) { skin ->
++                Swatch(skin, skin == choice.skin) { if (skin != choice.skin) SkinRepository.tryOn(SkinRepository.before.value?.takeIf { it.skin == skin } ?: Skins.decode(skin.id)) }
++            }
++        }
++        if (choice.skin.palettes.size > 1) SkinVersions(choice, Modifier.padding(horizontal = 20.dp)) { SkinRepository.tryOn(it) }
++        Row(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(10.dp)) {
++            SkinButton(stringResource(Res.string.skin_switcher_keep), SkinRepository::keep, Modifier.weight(1f))
++            SkinButton(stringResource(Res.string.skin_switcher_back), SkinRepository::goBack, Modifier.weight(1f), fill = colors.surfaceVariant, ink = colors.onSurface)
++        }
++    }
++}
++
++/** A theme's page and accent colours, with its letters on them. */
++@Composable
++private fun Swatch(skin: Skin, on: Boolean, onClick: () -> Unit) {
++    val colors = MaterialTheme.colorScheme
++    val palette = skin.palettes.firstOrNull()
++    val face = RoundedCornerShape(16.dp)
++    Column(
++        Modifier.clip(RoundedCornerShape(20.dp)).selectable(on, role = Role.RadioButton, onClick = onClick).padding(4.dp).widthIn(max = 84.dp),
++        horizontalAlignment = Alignment.CenterHorizontally,
++        verticalArrangement = Arrangement.spacedBy(6.dp),
++    ) {
++        Box(
++            Modifier.size(76.dp, 84.dp)
++                .border(if (on) 3.dp else 1.dp, if (on) colors.primary else colors.outline, face).padding(if (on) 5.dp else 0.dp).clip(RoundedCornerShape(if (on) 11.dp else 16.dp))
++                .background(Brush.verticalGradient(listOf(palette?.background ?: Color(0xFF14121C), palette?.backgroundEnd ?: Color(0xFF14121C)))),
++            Alignment.Center,
++        ) {
++            Text(
++                "Aa",
++                color = palette?.ink ?: Color.White,
++                style = MaterialTheme.typography.titleLarge.copy(fontFamily = skin.typeface.fontFamily() ?: MaterialTheme.typography.titleLarge.fontFamily, fontSize = 26.sp, fontWeight = FontWeight.Bold),
++            )
++            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(30.dp, 5.dp).background(palette?.accent ?: Color.White, RoundedCornerShape(3.dp)))
++        }
++        Text(
++            skin.name,
++            color = if (on) colors.onSurface else colors.onSurfaceVariant,
++            style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
++            textAlign = TextAlign.Center,
++            maxLines = 1,
++            overflow = TextOverflow.Ellipsis,
++        )
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt
 new file mode 100644
-index 0000000..6ead140
+index 0000000..d5712d2
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt
 @@ -0,0 +1,187 @@
@@ -26581,7 +27748,7 @@ index 0000000..6ead140
 +    return when (skin.home) {
 +        SkinHomeKind.Nuvio, SkinHomeKind.Panes -> null
 +        SkinHomeKind.Billboard, SkinHomeKind.Worlds -> SkinPlayButton(shape, colors.ink, colors.background)
-+        SkinHomeKind.Wide, SkinHomeKind.TileGrid, SkinHomeKind.TileRow -> SkinPlayButton(shape, colors.accent, colors.onAccent)
++        SkinHomeKind.Wide, SkinHomeKind.TileGrid, SkinHomeKind.TileRow, SkinHomeKind.Channels -> SkinPlayButton(shape, colors.accent, colors.onAccent)
 +    }
 +}
 +
@@ -26616,10 +27783,10 @@ index 0000000..6ead140
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTileHomes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTileHomes.kt
 new file mode 100644
-index 0000000..a30375b
+index 0000000..3a6463d
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTileHomes.kt
-@@ -0,0 +1,530 @@
+@@ -0,0 +1,544 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.animation.animateContentSize
@@ -26718,7 +27885,7 @@ index 0000000..a30375b
 +import kotlin.math.roundToInt
 +
 +@Composable
-+private fun rememberTileGroups(state: SkinHomeState): List<SkinTileGroup> {
++internal fun rememberTileGroups(state: SkinHomeState): List<SkinTileGroup> {
 +    val resume = stringResource(Res.string.compose_settings_page_continue_watching)
 +    val upcoming = stringResource(Res.string.upcoming_section_title)
 +    val all = stringResource(Res.string.home_view_all)
@@ -26727,7 +27894,7 @@ index 0000000..a30375b
 +
 +/** The art, marks and clicks of a tile; its frame is the skin's own. */
 +@Composable
-+private fun TileFace(tile: SkinTile, state: SkinHomeState, modifier: Modifier, corner: Dp) {
++internal fun TileFace(tile: SkinTile, state: SkinHomeState, modifier: Modifier, corner: Dp) {
 +    val colors = MaterialTheme.colorScheme
 +    Box(
 +        modifier.clip(RoundedCornerShape(corner)).background(colors.surfaceVariant)
@@ -26772,7 +27939,7 @@ index 0000000..a30375b
 +    val palette = LocalSkin.current.palette ?: return
 +    val groups = rememberTileGroups(state)
 +    val crowd = remember(state, groups) {
-+        (state.heroes.map(state::tile) + groups.flatMap { it.tiles }).filter { !it.opensAll && it.art != null }.distinctBy { it.title }.take(7)
++        (state.resume.take(1).map { groups.first().tiles.first() } + state.heroes.map(state::tile) + groups.flatMap { it.tiles }).filter { !it.opensAll && it.art != null }.distinctBy { it.title }.take(7)
 +    }
 +    BoxWithConstraints(
 +        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(palette.background, palette.background, palette.backgroundEnd))),
@@ -26832,7 +27999,7 @@ index 0000000..a30375b
 +                        val on = index == current
 +                        val size by animateDpAsState(if (on) 66.dp else 50.dp, spring(0.55f, 380f), label = "figure")
 +                        Box(
-+                            Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.RadioButton) { speaking = index }
++                            Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.RadioButton) { if (on) tile.open?.invoke() else speaking = index }
 +                                .semantics { contentDescription = tile.title }
 +                                .padding(bottom = CrowdSteps[index % CrowdSteps.size].dp + 4.dp),
 +                            Alignment.BottomCenter,
@@ -27129,15 +28296,29 @@ index 0000000..a30375b
 +        } else {
 +            Spacer(Modifier.height(2.dp))
 +        }
-+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
++        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
 +            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 +                tile.detail?.let { Text(it, color = palette.inkSoft, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 +                tile.about?.let { Text(it, color = palette.ink, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis) }
 +            }
-+            if (wide) OpenButton(tile)
++            if (wide) {
++                OpenButton(tile)
++                SaveButton(tile)
++            }
 +        }
-+        if (!wide) OpenButton(tile, Modifier.fillMaxWidth())
++        if (!wide) {
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                OpenButton(tile, Modifier.weight(1f))
++                SaveButton(tile)
++            }
++        }
 +    }
++}
++
++@Composable
++private fun SaveButton(tile: SkinTile) {
++    val palette = LocalSkin.current.palette ?: return
++    tile.meta?.let { SkinSaveButton(it, fill = palette.card, ink = palette.accent) }
 +}
 +
 +@Composable
@@ -27152,15 +28333,16 @@ index 0000000..a30375b
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/ThemeStorePage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/ThemeStorePage.kt
 new file mode 100644
-index 0000000..81e4c61
+index 0000000..34c290c
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/ThemeStorePage.kt
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,243 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.border
 +import androidx.compose.foundation.clickable
++import androidx.compose.foundation.horizontalScroll
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27181,6 +28363,7 @@ index 0000000..81e4c61
 +import androidx.compose.foundation.verticalScroll
 +import androidx.compose.material.icons.Icons
 +import androidx.compose.material.icons.rounded.Check
++import androidx.compose.material.icons.rounded.Palette
 +import androidx.compose.material3.ExperimentalMaterial3Api
 +import androidx.compose.material3.Icon
 +import androidx.compose.material3.MaterialTheme
@@ -27196,6 +28379,7 @@ index 0000000..81e4c61
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.clip
 +import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 +import androidx.compose.ui.platform.LocalHapticFeedback
 +import androidx.compose.ui.semantics.Role
@@ -27216,17 +28400,23 @@ index 0000000..81e4c61
 +import nuvio.composeapp.generated.resources.theme_store_apply
 +import nuvio.composeapp.generated.resources.theme_store_in_use
 +import nuvio.composeapp.generated.resources.theme_store_intro
++import nuvio.composeapp.generated.resources.theme_store_names
++import nuvio.composeapp.generated.resources.skin_follows_device
++import nuvio.composeapp.generated.resources.skin_switcher_open
 +import org.jetbrains.compose.resources.stringResource
 +
 +/** Settings → Look → Theme store: every skin with a live picture of the user's own Home in it. */
 +internal fun LazyListScope.themeStoreContent(isTablet: Boolean) {
 +    item("theme_store_intro") {
++        Column {
 +        Text(
 +            stringResource(Res.string.theme_store_intro),
 +            Modifier.fillMaxWidth().padding(horizontal = if (isTablet) 4.dp else 2.dp),
 +            color = MaterialTheme.colorScheme.onSurfaceVariant,
 +            style = MaterialTheme.typography.bodyLarge,
 +        )
++        SkinButton(stringResource(Res.string.skin_switcher_open), SkinRepository::startTrying, Modifier.padding(top = 14.dp), Icons.Rounded.Palette)
++        }
 +    }
 +    SkinGroup.entries.forEach { group ->
 +        item("theme_store_${group.name}") {
@@ -27240,6 +28430,14 @@ index 0000000..81e4c61
 +                SkinShelf(Skins.all.filter { it.group == group })
 +            }
 +        }
++    }
++    item("theme_store_names", contentType = "note") {
++        Text(
++            stringResource(Res.string.theme_store_names),
++            Modifier.padding(horizontal = if (isTablet) 4.dp else 2.dp),
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++            style = MaterialTheme.typography.bodyMedium,
++        )
 +    }
 +}
 +
@@ -27325,11 +28523,7 @@ index 0000000..81e4c61
 +                Text(stringResource(skin.description), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
 +            }
 +            if (skin.palettes.size > 1) {
-+                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-+                    skin.palettes.forEach { palette ->
-+                        PaletteChip(palette, palette == choice.palette) { choice = SkinChoice(skin, palette) }
-+                    }
-+                }
++                SkinVersions(choice) { choice = it }
 +            }
 +            val on = choice == inUse
 +            SkinButton(
@@ -27350,8 +28544,28 @@ index 0000000..81e4c61
 +    }
 +}
 +
++/** The versions of the chosen theme, and the one that is light or dark as the device is. */
 +@Composable
-+internal fun PaletteChip(palette: SkinPalette, on: Boolean, onClick: () -> Unit) {
++internal fun SkinVersions(choice: SkinChoice, modifier: Modifier = Modifier, onChoose: (SkinChoice) -> Unit) {
++    if (choice.skin.palettes.size < 2) return
++    Row(Modifier.horizontalScroll(rememberScrollState()).then(modifier).selectableGroup(), Arrangement.spacedBy(8.dp)) {
++        choice.skin.palettes.forEach { palette ->
++            PaletteChip(palette, palette == choice.palette && !choice.followsDevice) { onChoose(SkinChoice(choice.skin, palette)) }
++        }
++        if (choice.skin.hasDayAndNight) {
++            val (day, night) = choice.skin.palettes.partition { it.light }.let { it.first.first() to it.second.first() }
++            VersionChip(stringResource(Res.string.skin_follows_device), day.background, night.background, choice.followsDevice) {
++                onChoose(SkinChoice(choice.skin, choice.skin.palettes.first(), followsDevice = true))
++            }
++        }
++    }
++}
++
++@Composable
++private fun PaletteChip(palette: SkinPalette, on: Boolean, onClick: () -> Unit) = VersionChip(palette.name, palette.background, palette.accent, on, onClick)
++
++@Composable
++private fun VersionChip(name: String, first: Color, second: Color, on: Boolean, onClick: () -> Unit) {
 +    val colors = MaterialTheme.colorScheme
 +    Row(
 +        Modifier.clip(CircleShape).border(if (on) 2.dp else 1.dp, if (on) colors.primary else colors.outline, CircleShape)
@@ -27359,11 +28573,11 @@ index 0000000..81e4c61
 +        verticalAlignment = Alignment.CenterVertically,
 +    ) {
 +        Box(
-+            Modifier.size(24.dp).background(Brush.linearGradient(0.5f to palette.background, 0.5f to palette.accent), CircleShape)
++            Modifier.size(24.dp).background(Brush.linearGradient(0.5f to first, 0.5f to second), CircleShape)
 +                .border(1.dp, colors.outline, CircleShape),
 +        )
 +        Spacer(Modifier.width(10.dp))
-+        Text(palette.name, color = colors.onSurface, style = MaterialTheme.typography.labelLarge)
++        Text(name, color = colors.onSurface, style = MaterialTheme.typography.labelLarge)
 +    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/glass/FoldGlassEngine.kt
