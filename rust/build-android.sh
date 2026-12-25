@@ -15,7 +15,7 @@ build() {
   local variable="CARGO_TARGET_$(tr 'a-z-' 'A-Z_' <<<"$target")_LINKER"
   env "$variable=$toolchain/${target}${min_sdk}-clang" cargo build --locked --release --lib -p nuvio-android -p nuvio-bindings --target "$target"
   mkdir -p "build/jniLibs/$abi" "build/uniffi/jniLibs/$abi"
-  cp "target/$target/release/libnuvio_engine.so" "build/jniLibs/$abi/"
+  cp "target/$target/release/libnuvio_rust.so" "build/jniLibs/$abi/"
   cp "target/$target/release/libnuvio_bindings.so" "build/uniffi/jniLibs/$abi/"
 }
 build aarch64-linux-android arm64-v8a

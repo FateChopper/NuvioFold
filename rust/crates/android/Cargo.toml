@@ -8,7 +8,7 @@ description = "What the phone app calls."
 
 [lib]
 crate-type = ["cdylib"]
-name = "nuvio_engine"
+name = "nuvio_rust"
 
 [dependencies]
 jni = { version = "0.21", default-features = false }
