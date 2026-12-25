@@ -19,6 +19,7 @@ fi
 echo "$mpv_sum  $MPV_DLL" | sha256sum -c --quiet
 (cd "$here" && CARGO_PROFILE_RELEASE_STRIP=none cargo build --release --bin nuvio-max --target x86_64-pc-windows-gnu)
 exe="${CARGO_TARGET_DIR:-$here/../../target}/x86_64-pc-windows-gnu/release/nuvio-max.exe"
+python3 "$here/dev/check-exe.py" "$exe"
 x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
 # With function names, for finding out where the app stopped.
 [ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
