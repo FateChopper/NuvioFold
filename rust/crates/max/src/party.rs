@@ -1,37 +1,34 @@
 //! Watching together, with the phone app too: who is there, where the video should be, and the line to
-//! the account's server that carries both. The page and the player's panel are in `together.rs`.
+//! the account's server that carries both. The page and the player's panel are in `together.rs`, keeping up with the
+//! others is in `pace.rs`, and the line itself in `line.rs`.
 //!
 //! The party lives outside the app's state, because Android's player asks for it from its own thread.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::pin::pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
-use futures_util::{SinkExt, StreamExt};
 use rand::Rng;
 use rand::distr::Alphanumeric;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
-use tokio_tungstenite::WebSocketStream;
-use tokio_tungstenite::tungstenite::protocol::{Message, Role, WebSocketConfig};
 
 use crate::nuvio::{Nuvio, Problem};
+
+mod line;
+mod pace;
+
+use pace::Pace;
+pub use pace::{Orders, Shown};
 
 /// The letters of a code. Those that look alike are left out.
 pub const LETTERS: &str = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 pub const LENGTH: usize = 6;
 
-/// How far apart is close enough: nudged from `NUDGE` until `CLOSE`, and jumped over `JUMP`. In milliseconds.
-const NUDGE: i64 = 250;
-const CLOSE: i64 = 80;
-const JUMP: i64 = 1500;
-const JUMP_PAUSED: i64 = 500;
-const LONGEST_LEAD: i64 = 3000;
 const PICTURES: usize = 200;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -221,40 +218,6 @@ impl Clock {
             *self = Self { server: server + trip.as_millis() as i64 / 2, since: Instant::now(), trip };
         }
     }
-}
-
-/// What the player shows right now.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Shown {
-    pub position: f64,
-    pub duration: f64,
-    pub paused: bool,
-    pub waiting: bool,
-    pub started: bool,
-    pub ended: bool,
-    pub speed: f64,
-}
-
-/// What the player has to do to stay with the others.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Orders {
-    pub seek: Option<f64>,
-    pub paused: Option<bool>,
-    pub speed: Option<f64>,
-}
-
-/// How this player keeps up.
-#[derive(Debug, Default)]
-struct Pace {
-    seen: Option<(i64, Option<String>)>,
-    jumped: Option<Instant>,
-    checked: Option<Instant>,
-    apart: Option<Instant>,
-    buffering: Option<Instant>,
-    nudged: bool,
-    /// How long a jump takes here, so that the next one aims further.
-    lead: i64,
-    measure: bool,
 }
 
 struct Room {
@@ -646,134 +609,6 @@ impl Room {
             }
         }
     }
-
-    fn follow(&mut self, shown: Shown) -> Orders {
-        let mut orders = Orders::default();
-        if self.playing.is_none() {
-            return orders;
-        }
-        let (now, position, duration) =
-            (self.clock.now(), (shown.position * 1000.0) as i64, (shown.duration * 1000.0) as i64);
-        if !shown.waiting || shown.ended {
-            self.pace.buffering = None;
-        }
-        // Nobody waits for the last moments, and nobody is sent back to them.
-        let closing = duration > 0
-            && self
-                .playback
-                .as_ref()
-                .is_some_and(|playback| !playback.paused && playback.expected(now, duration) + JUMP >= duration);
-        let status = if !shown.started {
-            Status::Loading
-        } else if shown.waiting && !shown.ended && !closing {
-            let since = *self.pace.buffering.get_or_insert_with(Instant::now);
-            if since.elapsed() > Duration::from_secs(1) { Status::Buffering } else { Status::Ready }
-        } else {
-            Status::Ready
-        };
-        self.set_status(status);
-        if !self.in_step() {
-            if std::mem::take(&mut self.pace.nudged) {
-                orders.speed = Some(1.0);
-            }
-            return orders;
-        }
-        if !shown.started {
-            return orders;
-        }
-        let Some(playback) = self.playback.clone() else {
-            if self.is_host() {
-                self.publish(shown.paused, position, shown.speed, false);
-            }
-            return orders;
-        };
-        let expected = playback.expected(now, duration);
-        let aim = |lead: i64| Some((expected + if playback.paused { 0 } else { lead }) as f64 / 1000.0);
-        let pace = &mut self.pace;
-        let seen = (playback.seq, playback.member_id.clone());
-        if pace.seen.as_ref() != Some(&seen) {
-            let first = pace.seen.is_none();
-            pace.seen = Some(seen);
-            orders.paused = (first || shown.paused != playback.paused).then_some(playback.paused);
-            // Where this player itself went, it already is.
-            let own = playback.member_id.as_ref() == Some(&self.me) && !first;
-            if (!own || playback.paused) && (position - expected).abs() > JUMP_PAUSED {
-                orders.seek = aim(pace.lead);
-                pace.measure = !playback.paused;
-            }
-            pace.jumped = Some(Instant::now());
-            if !pace.nudged && (shown.speed - playback.rate).abs() > 0.01 {
-                orders.speed = Some(playback.rate);
-            }
-            pace.apart = None;
-            return orders;
-        }
-        if shown.waiting || shown.ended || closing {
-            pace.apart = None;
-            return orders;
-        }
-        if shown.paused != playback.paused {
-            // Something else paused or started it, such as the sleep timer or a phone call.
-            let since = *pace.apart.get_or_insert_with(Instant::now);
-            if since.elapsed() > Duration::from_millis(1200) {
-                pace.apart = None;
-                if self.in_control() {
-                    self.publish(shown.paused, position, playback.rate, false);
-                } else {
-                    orders.paused = Some(playback.paused);
-                }
-            }
-            return orders;
-        }
-        pace.apart = None;
-        let soon = |since: Option<Instant>, wait: u64| {
-            since.is_some_and(|since| since.elapsed() < Duration::from_millis(wait))
-        };
-        if soon(pace.jumped, 2500) || soon(pace.checked, 500) {
-            return orders;
-        }
-        pace.checked = Some(Instant::now());
-        let drift = position - expected;
-        if std::mem::take(&mut pace.measure) && !playback.paused && drift.abs() < LONGEST_LEAD {
-            pace.lead = (pace.lead - drift).clamp(0, LONGEST_LEAD);
-        }
-        let speed = match correction(drift, playback.paused, pace.nudged) {
-            Correction::Jump => {
-                orders.seek = aim(pace.lead);
-                pace.jumped = Some(Instant::now());
-                pace.measure = !playback.paused;
-                None
-            }
-            Correction::Nudge(share) => Some(playback.rate * share),
-            Correction::None => None,
-        };
-        if speed.is_some() || pace.nudged {
-            let wanted = speed.unwrap_or(playback.rate);
-            pace.nudged = speed.is_some();
-            orders.speed = ((wanted - shown.speed).abs() > 0.001).then_some(wanted);
-        }
-        orders
-    }
-}
-
-#[derive(Debug, PartialEq)]
-enum Correction {
-    None,
-    Jump,
-    /// Play a little faster or slower, which nobody hears.
-    Nudge(f64),
-}
-
-fn correction(drift: i64, paused: bool, nudged: bool) -> Correction {
-    let apart = drift.abs();
-    if paused {
-        return if apart > JUMP_PAUSED { Correction::Jump } else { Correction::None };
-    }
-    match apart {
-        JUMP.. => Correction::Jump,
-        _ if apart > if nudged { CLOSE } else { NUDGE } => Correction::Nudge(if drift > 0 { 0.95 } else { 1.05 }),
-        _ => Correction::None,
-    }
 }
 
 /// A stream that another device can open too.
@@ -1110,7 +945,7 @@ async fn enter(server: &Arc<Nuvio>, runtime: &Handle, name: &str, mut body: Valu
         runtime: runtime.clone(),
     });
     drop(slot);
-    runtime.spawn(keep_line(server.clone(), turn, waiting));
+    runtime.spawn(line::keep_line(server.clone(), turn, waiting));
     runtime.spawn(mind(server.clone(), turn));
     changed();
     Ok(())
@@ -1143,192 +978,6 @@ async fn mind(server: Arc<Nuvio>, turn: u64) {
     }
 }
 
-// The line
-
-type Line = WebSocketStream<reqwest::Upgraded>;
-
-/// Keeps the line open for as long as this device is in the party.
-async fn keep_line(server: Arc<Nuvio>, turn: u64, mut casts: mpsc::UnboundedReceiver<(&'static str, Value)>) {
-    let mut wait = 1;
-    while let Some(id) = during(turn, |room| room.id.clone()) {
-        if let Ok(line) = connect().await {
-            let topic = format!("realtime:watch-party:{id}");
-            if serve(line, &server, turn, &topic, &mut casts, &mut wait).await.is_ok() {
-                return;
-            }
-        }
-        let still = during(turn, |room| {
-            room.connected = false;
-            let me = room.me.clone();
-            room.presence.retain(|id, _| *id == me);
-        });
-        if still.is_none() {
-            return;
-        }
-        changed();
-        tokio::time::sleep(Duration::from_secs(wait)).await;
-        wait = (wait * 2).min(15);
-        // What was meant for the old line is outdated.
-        while casts.try_recv().is_ok() {}
-    }
-}
-
-/// Opens the line with the app's usual network client, so that certificates and proxies work the same.
-async fn connect() -> Result<Line> {
-    let client = reqwest::Client::builder()
-        .user_agent(concat!("NuvioMax/", env!("CARGO_PKG_VERSION")))
-        .http1_only()
-        .connect_timeout(Duration::from_secs(10))
-        .build()?;
-    let ask = client
-        .get(format!("{}/realtime/v1/websocket?apikey={}&vsn=1.0.0", crate::nuvio::SERVER, crate::nuvio::KEY))
-        .header("connection", "Upgrade")
-        .header("upgrade", "websocket")
-        .header("sec-websocket-version", "13")
-        .header("sec-websocket-key", tokio_tungstenite::tungstenite::handshake::client::generate_key())
-        .send();
-    let answer = tokio::time::timeout(Duration::from_secs(20), ask).await??;
-    ensure!(answer.status() == reqwest::StatusCode::SWITCHING_PROTOCOLS, "The server has no line for parties");
-    let limits = WebSocketConfig::default().max_message_size(Some(1 << 20)).max_frame_size(Some(1 << 20));
-    Ok(WebSocketStream::from_raw_socket(answer.upgrade().await?, Role::Client, Some(limits)).await)
-}
-
-/// Joins the party's channel and passes messages both ways. `Ok` once the party was left.
-async fn serve(
-    mut line: Line,
-    server: &Nuvio,
-    turn: u64,
-    topic: &str,
-    casts: &mut mpsc::UnboundedReceiver<(&'static str, Value)>,
-    wait: &mut u64,
-) -> Result<()> {
-    let mut token = server.access().await.map_err(|problem| anyhow::anyhow!("{problem}"))?;
-    let me = during(turn, |room| room.me.clone()).unwrap_or_default();
-    let mut count = 1;
-    let mut pack = |topic: &str, event: &str, payload: Value| {
-        count += 1;
-        let text = json!({
-            "topic": topic, "event": event, "payload": payload, "ref": count.to_string(), "join_ref": "1",
-        });
-        Message::text(text.to_string())
-    };
-    let hello = json!({
-        "topic": topic, "event": "phx_join", "ref": "1", "join_ref": "1",
-        "payload": {
-            "config": {
-                "broadcast": { "ack": false, "self": false },
-                "presence": { "key": me, "enabled": true },
-                "postgres_changes": [],
-                "private": true,
-            },
-            "access_token": token,
-        },
-    });
-    line.send(Message::text(hello.to_string())).await?;
-    let mut beat = pin!(tokio::time::sleep(Duration::from_secs(25)));
-    let mut heard = Instant::now();
-    loop {
-        tokio::select! {
-            message = line.next() => {
-                heard = Instant::now();
-                let text = match message.context("The line ended")?? {
-                    Message::Text(text) => text,
-                    Message::Close(_) => bail!("The server hung up"),
-                    _ => continue,
-                };
-                let Ok(mut message) = serde_json::from_str::<Value>(&text) else { continue };
-                if message["topic"].as_str() != Some(topic) {
-                    continue;
-                }
-                let payload = message["payload"].take();
-                match message["event"].as_str().unwrap_or_default() {
-                    "phx_reply" if message["ref"].as_str() == Some("1") => {
-                        ensure!(payload["status"] == "ok", "The server didn't let this device in");
-                        *wait = 1;
-                        let Some(own) = during(turn, |room| {
-                            room.connected = true;
-                            room.greet();
-                            room.own()
-                        }) else { return Ok(()) };
-                        let track = json!({ "type": "presence", "event": "track", "payload": own });
-                        line.send(pack(topic, "presence", track)).await?;
-                    }
-                    "phx_error" | "phx_close" => bail!("The server closed the channel"),
-                    "broadcast" => {
-                        let mut payload = payload;
-                        let (event, what) = (payload["event"].take(), payload["payload"].take());
-                        during(turn, |room| room.heard(event.as_str().unwrap_or_default(), what));
-                    }
-                    "presence_state" => drop(during(turn, |room| room.came(&payload))),
-                    "presence_diff" => drop(during(turn, |room| {
-                        room.went(&payload["leaves"], &payload["joins"]);
-                        room.came(&payload["joins"]);
-                    })),
-                    _ => continue,
-                }
-                changed();
-            }
-            cast = casts.recv() => {
-                // The party was left when nobody can cast any more.
-                let Some((event, what)) = cast else { return Ok(()) };
-                let what = json!({ "type": "broadcast", "event": event, "payload": what });
-                line.send(pack(topic, "broadcast", what)).await?;
-            }
-            () = &mut beat => {
-                ensure!(heard.elapsed() < Duration::from_secs(60), "The server went quiet");
-                beat.as_mut().reset(tokio::time::Instant::now() + Duration::from_secs(25));
-                line.send(pack("phoenix", "heartbeat", json!({}))).await?;
-                if let Ok(fresh) = server.access().await && fresh != token {
-                    line.send(pack(topic, "access_token", json!({ "access_token": fresh }))).await?;
-                    token = fresh;
-                }
-            }
-        }
-    }
-}
-
-impl Room {
-    /// Tells everyone about this device, and asks what it missed.
-    fn greet(&mut self) {
-        self.cast("status", json!(self.own()));
-        if let Some(playback) = &self.playback {
-            self.cast("state", json!(playback));
-        }
-        self.cast("state_request", json!({ "member_id": self.me }));
-        let last = self.said.iter().map(|said| said.id).max().filter(|id| *id > 0);
-        let more = last.map_or_else(|| json!({}), |last| json!({ "p_after": last }));
-        let (server, turn, body) = (self.server.clone(), self.turn, self.body(more));
-        self.runtime.spawn(async move {
-            let answer = server.call("watch_party_list_messages", body).await.unwrap_or_default();
-            let said = answer.get("messages").and_then(|said| serde_json::from_value(said.clone()).ok());
-            during(turn, |room| room.hear(said.unwrap_or_default(), last.is_some()));
-            changed();
-        });
-    }
-
-    fn came(&mut self, who: &Value) {
-        for (id, one) in who.as_object().into_iter().flatten() {
-            if self.presence.contains_key(id) {
-                continue;
-            }
-            let told = one["metas"].as_array().and_then(|metas| metas.last()).cloned().unwrap_or_default();
-            let told: Presence = serde_json::from_value(told).unwrap_or_default();
-            self.see(Presence { member_id: id.clone(), ..told });
-        }
-    }
-
-    fn went(&mut self, who: &Value, back: &Value) {
-        let gone = who.as_object().into_iter().flatten().map(|(id, _)| id);
-        let gone: Vec<_> = gone.filter(|id| **id != self.me && back.get(id).is_none()).cloned().collect();
-        for id in &gone {
-            self.presence.remove(id);
-        }
-        if !gone.is_empty() {
-            self.cast("state_request", json!({ "member_id": self.me }));
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1357,16 +1006,6 @@ mod tests {
         assert!(one(2, "a").newer_than(Some(&one(1, "b"))));
         assert!(one(1, "b").newer_than(Some(&one(1, "a"))));
         assert!(!one(1, "a").newer_than(Some(&one(1, "a"))));
-    }
-
-    #[test]
-    fn small_gaps_are_nudged_and_large_ones_jumped() {
-        assert_eq!(correction(200, false, false), Correction::None);
-        assert_eq!(correction(200, false, true), Correction::Nudge(0.95));
-        assert_eq!(correction(-900, false, false), Correction::Nudge(1.05));
-        assert_eq!(correction(-1600, false, false), Correction::Jump);
-        assert_eq!(correction(400, true, false), Correction::None);
-        assert_eq!(correction(600, true, false), Correction::Jump);
     }
 
     #[test]
