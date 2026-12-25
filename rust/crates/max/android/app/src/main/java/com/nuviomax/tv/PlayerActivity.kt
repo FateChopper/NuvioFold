@@ -89,6 +89,7 @@ class PlayerActivity : Activity(), Stage {
     /** The film is over and stands still for a moment, with the similar one on offer. */
     private var rests = false
     private var offered = false
+    private var drawn = 0
     private val restEnds = Runnable { leave(ENDED) }
 
     override fun onCreate(state: Bundle?) {
@@ -244,6 +245,14 @@ class PlayerActivity : Activity(), Stage {
         untouched = false
     }
 
+    /** Whether only the subtitles still go on. The player waits for them, and stops with an error in the end. */
+    private fun outlasted(): Boolean {
+        val pictures = player?.videoDecoderCounters?.renderedOutputBufferCount ?: 0
+        val still = pictures == drawn
+        drawn = pictures
+        return still && running && !live && duration > 0 && position > duration + 500
+    }
+
     /** Once a second. */
     private fun watch() {
         if (!live && choices.chapters.isEmpty()) {
@@ -256,6 +265,10 @@ class PlayerActivity : Activity(), Stage {
             }
         }
         offered = offered || creditsRun()
+        if (outlasted()) {
+            player?.pause()
+            return ended()
+        }
         val end = intro() ?: marked()?.end
         // Only once, so that going back to an intro still works.
         if (choices.flag("skip_intros") && !party.optBoolean("guest") && end != null && end != skipped) {
