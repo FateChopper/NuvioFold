@@ -6,7 +6,7 @@
 use std::io::Cursor;
 use std::sync::RwLock;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use image::imageops::{self, FilterType};
 use image::{ImageReader, Limits, Rgb, RgbImage, RgbaImage};
 use slint::{Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer};
@@ -42,11 +42,6 @@ pub fn set_style(style: Style) {
 
 fn style() -> Style {
     *STYLE.read().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// How round the theme's cards are, in design units.
-pub fn corner() -> f32 {
-    style().corner
 }
 
 impl Shape {
@@ -94,6 +89,23 @@ pub fn picture(bytes: &[u8], shape: Shape, width: u32) -> Result<Picture> {
         }
     };
     Ok(Picture::clone_from_slice(picture.as_raw(), picture.width(), picture.height()))
+}
+
+/// A collection's cover, drawn at the size it is shown.
+pub fn drawing(svg: &str, shape: Shape, width: u32) -> Result<Picture> {
+    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default())?;
+    let (units, high) = shape.size();
+    let height = (width as f32 * high / units).round() as u32;
+    let mut canvas = resvg::tiny_skia::Pixmap::new(width, height).context("The cover has no size")?;
+    let size = tree.size();
+    let scale = (width as f32 / size.width()).max(height as f32 / size.height());
+    let to_middle = |room: u32, drawn: f32| (room as f32 - drawn * scale) / 2.0;
+    let place = resvg::tiny_skia::Transform::from_scale(scale, scale)
+        .post_translate(to_middle(width, size.width()), to_middle(height, size.height()));
+    resvg::render(&tree, place, &mut canvas.as_mut());
+    let mut picture = RgbaImage::from_raw(width, height, canvas.take()).context("The cover has no size")?;
+    round(&mut picture, (width as f32 * style().corner / units).min(width.min(height) as f32 / 2.0));
+    Ok(Picture::clone_from_slice(picture.as_raw(), width, height))
 }
 
 /// The upper square of a portrait, where the face is.

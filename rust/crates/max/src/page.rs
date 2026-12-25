@@ -37,6 +37,7 @@ impl App {
     pub fn show_title(&mut self, title: Title) {
         self.title = title.clone();
         self.details = None;
+        self.play_when_known = false;
         self.sheet = None;
         (self.season, self.season_scroll) = (0, 0);
         self.episodes.clear();
@@ -59,6 +60,7 @@ impl App {
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);
         self.lay_out_page();
+        self.scroll_page();
         self.show_actions();
         self.ui(|ui| ui.set_screen(Screen::Details));
         self.show_focus();
@@ -129,6 +131,14 @@ impl App {
         self.lay_out_page();
         self.show_actions();
         self.show_focus();
+        if !self.tv {
+            for zone in [2, 3, 4] {
+                self.see_again(zone);
+            }
+        }
+        if std::mem::take(&mut self.play_when_known) && !self.actions.is_empty() {
+            self.play_title(false);
+        }
         self.look_further(asked.clone(), details);
     }
 
@@ -253,6 +263,9 @@ impl App {
             }
         });
         self.episode_cards.set_vec(cards.collect::<Vec<_>>());
+        if !self.tv {
+            self.see_again(2);
+        }
     }
 
     pub fn show_actions(&mut self) {

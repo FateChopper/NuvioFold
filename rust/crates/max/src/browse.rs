@@ -44,7 +44,6 @@ async fn part(client: &Client, sources: &[Source], key: &str, list: &List, at: u
         Part { titles, next, list: None }
     };
     match list {
-        List::Ready(titles) => Ok(Part { titles: titles.clone(), next: None, list: None }),
         List::Tmdb(list) => Ok(more(tmdb::list(client, key, list, at as usize + 1).await?)),
         List::Keyword(word, list) => {
             let mut list = list.clone();
@@ -73,6 +72,9 @@ pub async fn first(client: &Client, sources: &[Source], key: &str, list: &List) 
 
 impl App {
     pub fn columns(&self) -> usize {
+        if !self.tv {
+            return self.ui(|ui| ui.get_grid_columns()).unwrap_or(6).max(2) as usize;
+        }
         let left = self.theme().left() + if self.tv && self.screen == Screen::Search { 382.0 } else { 0.0 };
         let width = self.ui(|ui| ui.get_win_w() / ui.get_u().max(0.1)).unwrap_or(1440.0);
         (((width - left - 72.0 + 22.0) / 176.0) as usize).max(2)
@@ -90,6 +92,9 @@ impl App {
             ui.set_grid_scroll(0);
             ui.set_grid_note(note.into());
         });
+        if !self.tv {
+            self.see_again(1);
+        }
     }
 
     pub fn show_search(&mut self) {
@@ -312,6 +317,9 @@ impl App {
         debug_assert_eq!(self.grid_cards.row_count(), self.grid.len());
         self.ui(|ui| ui.set_grid_note(note.into()));
         self.show_focus();
+        if !self.tv && before == 0 {
+            self.see_again(1);
+        }
         if few {
             self.load_more();
         }

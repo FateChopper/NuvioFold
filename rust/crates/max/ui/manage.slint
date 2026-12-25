@@ -1,4 +1,5 @@
 import { Ui, Look } from "state.slint";
+import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap, Bead, CardRow, Heading2 } from "widgets.slint";
 
 component Heading inherits Label {
@@ -24,13 +25,14 @@ export component Addons inherits Rectangle {
     Rectangle {
         x: (Look.left - 24) * Ui.u;
         y: (Look.heading + 92) * Ui.u;
-        width: 660 * Ui.u;
+        width: panel.x - self.x - 14 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
+        list := Spring { target: Ui.addon-scroll * 96; }
         for addon[i] in Ui.addons: Rectangle {
             property <bool> here: root.active && Ui.zone == 0 && Ui.row == i;
             x: 10 * Ui.u;
-            y: (i - Ui.addon-scroll) * 96 * Ui.u + 6 * Ui.u;
+            y: (i * 96 - list.value + 6) * Ui.u;
             width: parent.width - 20 * Ui.u;
             height: 88 * Ui.u;
             border-radius: 26 * Ui.u;
@@ -66,11 +68,11 @@ export component Addons inherits Rectangle {
             }
         }
     }
-    Glass {
-        x: Ui.win-w - self.width - 56 * Ui.u;
+    panel := Glass {
+        x: Ui.win-w - self.width - 48 * Ui.u;
         y: (Look.heading + 4) * Ui.u;
-        width: 540 * Ui.u;
-        height: (Ui.tv ? (Look.heading > 60 ? 660 : 698) : 470) * Ui.u;
+        width: 500 * Ui.u;
+        height: (Ui.tv ? 608 : 470) * Ui.u;
         radius: max(20, Look.card-corner) * Ui.u;
         depth: 0.5;
         Label { x: 28 * Ui.u; y: 24 * Ui.u; text: "Add one"; font-size: 26 * Ui.u; font-weight: 700; }
@@ -126,24 +128,24 @@ export component Addons inherits Rectangle {
         Label { x: 28 * Ui.u; y: 234 * Ui.u; text: "Or use your phone"; font-size: 20 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 28 * Ui.u;
-            y: 276 * Ui.u;
-            width: 160 * Ui.u;
-            height: 160 * Ui.u;
+            y: 270 * Ui.u;
+            width: 150 * Ui.u;
+            height: 150 * Ui.u;
             border-radius: 16 * Ui.u;
             background: #ffffff;
-            Image { width: 140 * Ui.u; height: 140 * Ui.u; source: Ui.setup-qr; image-rendering: pixelated; }
+            Image { width: 132 * Ui.u; height: 132 * Ui.u; source: Ui.setup-qr; image-rendering: pixelated; }
         }
         VerticalLayout {
-            x: 212 * Ui.u;
-            y: 280 * Ui.u;
-            width: parent.width - 240 * Ui.u;
+            x: 200 * Ui.u;
+            y: 274 * Ui.u;
+            width: parent.width - 224 * Ui.u;
             spacing: 8 * Ui.u;
             alignment: start;
             Label { text: "On the same Wi-Fi, scan this and paste your add-on links there."; wrap: word-wrap; font-size: 16 * Ui.u; }
             Label { text: Ui.setup-address; font-size: 16 * Ui.u; font-weight: 600; }
             Label { text: Ui.setup-code; font-size: 16 * Ui.u; color: Ink.soft; }
         }
-        if Ui.tv: KeyGrid { x: 28 * Ui.u; y: 462 * Ui.u; zone: 2; columns: 12; active: root.active && Ui.zone == 2; transform-scale: 0.72; transform-origin: { x: 0px, y: 0px }; }
+        if Ui.tv: KeyGrid { x: 28 * Ui.u; y: 436 * Ui.u; zone: 2; columns: 12; active: root.active && Ui.zone == 2; transform-scale: 0.66; transform-origin: { x: 0px, y: 0px }; }
     }
 }
 
@@ -155,7 +157,7 @@ component Row inherits Rectangle {
     border-color: Ink.ring.with-alpha(0.7);
 }
 
-component Switch inherits Rectangle {
+export component Switch inherits Rectangle {
     in property <bool> on;
     width: 58 * Ui.u;
     height: 34 * Ui.u;
@@ -220,11 +222,11 @@ export component Settings inherits Rectangle {
             width: parent.width - 20 * Ui.u;
             height: parent.height - 20 * Ui.u;
             clip: true;
+            list := Spring { target: Ui.setting-scroll * 74; speed: 20; }
             for row[i] in Ui.settings: Row {
                 focused: root.active && Ui.zone == 1 && Ui.row == i;
-                y: (i - Ui.setting-scroll) * 74 * Ui.u;
+                y: (i * 74 - list.value) * Ui.u;
                 height: 70 * Ui.u;
-                animate y { duration: Ui.move / 2; easing: ease-out; }
                 VerticalLayout {
                     x: 22 * Ui.u;
                     width: parent.width - 290 * Ui.u;
@@ -293,7 +295,7 @@ export component Settings inherits Rectangle {
 }
 
 // A small drawing of a theme's Home, so the store shows the look before it is worn.
-component Preview inherits Rectangle {
+export component Preview inherits Rectangle {
     in property <color> back;
     in property <color> back-end;
     in property <color> surface;
@@ -343,14 +345,14 @@ export component Themes inherits Rectangle {
         y: 152 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
+        slide := Spring { target: Ui.theme-scroll * 100; }
         for theme[i] in Ui.themes: cell := Rectangle {
             property <int> r: floor(i / 4);
             property <bool> focused: Ui.row == self.r && Ui.col == mod(i, 4);
             x: 72 * Ui.u + mod(i, 4) * (root.w + 26 * Ui.u);
-            y: 14 * Ui.u + (self.r - Ui.theme-scroll) * root.step;
+            y: 14 * Ui.u + (self.r - slide.value / 100) * root.step;
             width: root.w;
             height: root.step;
-            animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
             if self.r >= Ui.theme-scroll - 1 && self.r <= Ui.theme-scroll + 4: Rectangle {
                 y: 0;
                 height: root.w * 9 / 16;

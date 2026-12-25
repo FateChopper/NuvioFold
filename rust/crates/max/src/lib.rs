@@ -7,6 +7,7 @@ mod art;
 mod boot;
 mod browse;
 mod collections;
+mod desktop;
 mod home;
 mod input;
 mod look;

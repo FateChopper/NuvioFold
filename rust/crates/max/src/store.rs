@@ -70,6 +70,12 @@ pub struct Settings {
     /// The lights behind the screens. On by default except on a TV, which has less power.
     pub moving: Option<bool>,
     pub clock: bool,
+    /// Glass that bends and reflects what lies behind it, traced ray by ray.
+    pub rays: bool,
+    /// Posters and lights colour what is around them.
+    pub bounce: bool,
+    /// How large the desktop shows everything, in percent.
+    pub zoom: u32,
     pub ratings: bool,
     /// Rows of Home that are switched off.
     pub hidden_rows: Vec<String>,
@@ -111,6 +117,9 @@ impl Default for Settings {
             theme: String::new(),
             moving: None,
             clock: true,
+            rays: true,
+            bounce: true,
+            zoom: 100,
             ratings: true,
             hidden_rows: Vec::new(),
             hide_poor: false,

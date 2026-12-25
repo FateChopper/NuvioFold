@@ -8,7 +8,6 @@ use nuvio_core::addons::AddonCatalog;
 
 use crate::sources::{CatalogRequest, Source};
 use crate::tmdb;
-use crate::titles::Title;
 
 /// Where a list of titles is read from.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,7 +16,6 @@ pub enum List {
     Tmdb(tmdb::List),
     /// Titles about a word, such as "christmas". TMDB is asked for its number first.
     Keyword(&'static str, tmdb::List),
-    Ready(Vec<Title>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -192,19 +190,11 @@ pub static ALL: &[Collection] = &[
     ]),
 ];
 
-pub fn folder_by_id(id: &str) -> Option<&'static Folder> {
-    ALL.iter().flat_map(|collection| collection.folders).find(|folder| folder.id == id)
-}
-
-/// The cover's drawing, with its corners rounded for a card `width` units wide.
-pub fn cover(id: &str, width: f32, corner: f32) -> Option<Vec<u8>> {
+/// The drawing of a folder's cover.
+pub fn cover(id: &str) -> Option<&'static str> {
     static COVERS: OnceLock<Vec<(&str, &str)>> = OnceLock::new();
     let covers = COVERS.get_or_init(|| include_str!("../ui/tiles.txt").lines().filter_map(|line| line.split_once('\t')).collect());
-    let (_, svg) = covers.iter().find(|(known, _)| *known == id)?;
-    let size: f32 = svg.split_once("width=\"")?.1.split('"').next()?.parse().ok()?;
-    let radius = (corner / width * size).min(size / 2.0);
-    let clip = format!("<clipPath id=\"card\"><rect width=\"100%\" height=\"100%\" rx=\"{radius}\"/></clipPath></defs><g clip-path=\"url(#card)\">");
-    Some(svg.replacen("</defs>", &clip, 1).replace("</svg>", "</g></svg>").into_bytes())
+    covers.iter().find(|(known, _)| *known == id).map(|(_, drawing)| *drawing)
 }
 
 impl Collection {
@@ -393,6 +383,10 @@ mod tests {
     use super::*;
     use nuvio_core::addons::AddonManifest;
 
+    fn folder_by_id(id: &str) -> Option<&'static Folder> {
+        ALL.iter().flat_map(|collection| collection.folders).find(|folder| folder.id == id)
+    }
+
     fn cinemeta() -> Vec<Source> {
         let manifest = r#"{"id":"c","name":"C","version":"1","resources":["catalog"],"types":["movie","series"],"catalogs":[
             {"type":"movie","id":"top","name":"Popular","extra":[{"name":"genre","options":["Action","Family","Comedy"]},{"name":"skip"}]},
@@ -424,7 +418,7 @@ mod tests {
     #[test]
     fn every_folder_has_a_cover() {
         for folder in ALL.iter().flat_map(|collection| collection.folders) {
-            assert!(cover(folder.id, 148.0, 14.0).is_some(), "{} has no cover", folder.id);
+            assert!(cover(folder.id).is_some(), "{} has no cover", folder.id);
         }
     }
 }

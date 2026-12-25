@@ -77,6 +77,9 @@ pub struct App {
     pub wheel: (f32, f32),
 
     pictures: Pictures,
+    /// Loaded pictures that wait to be shown.
+    arrived: VecDeque<(Key, Option<art::Picture>)>,
+    unpacker: Timer,
     /// Which cards wait for or show a picture.
     places: HashMap<Key, Vec<Place>>,
     scenes: VecDeque<(String, Image, Image, Lights)>,
@@ -92,8 +95,19 @@ pub struct App {
     pub shelf_cards: Vec<Rc<VecModel<Card>>>,
     pub shelf_model: Rc<VecModel<Shelf>>,
     pub touched: bool,
-    /// The covers of collections that were shown before.
-    covers: HashMap<&'static str, Image>,
+    // The desktop's own: see `desktop.rs`.
+    /// The titles that take turns at the top of Home.
+    pub picks: Vec<Title>,
+    pub pick: usize,
+    pub stage: Timer,
+    pub menu: Option<crate::desktop::Menu>,
+    pub menu_row: usize,
+    /// Start the title of the open page once its episodes are known.
+    pub play_when_known: bool,
+    /// Counts that put the cursor into the search field, and take it away.
+    pub nudges: (i32, i32),
+    /// Every card that was drawn, by zone, row and column.
+    pub in_view: HashSet<(usize, usize, usize)>,
 
     pub query: String,
     pub search_turn: u64,
@@ -227,6 +241,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         col: 0,
         wheel: (0.0, 0.0),
         pictures: Pictures::new(pictures_folder, if platform.tv { 160 } else { 500 }),
+        arrived: VecDeque::new(),
+        unpacker: Timer::default(),
         places: HashMap::new(),
         scenes: VecDeque::new(),
         scene_shown: String::new(),
@@ -236,11 +252,18 @@ pub fn start(window: &MainWindow, platform: Platform) {
         catalogs: Vec::new(),
         shelves: Vec::new(),
         home_row: 0,
-        covers: HashMap::new(),
         shelf_scroll: 0,
         shelf_cards: Vec::new(),
         shelf_model,
         touched: false,
+        picks: Vec::new(),
+        pick: 0,
+        stage: Timer::default(),
+        menu: None,
+        menu_row: 0,
+        play_when_known: false,
+        nudges: (0, 0),
+        in_view: HashSet::new(),
         query: String::new(),
         search_turn: 0,
         grid: Vec::new(),
@@ -291,9 +314,11 @@ pub fn start(window: &MainWindow, platform: Platform) {
     }
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     crate::input::connect(window);
+    crate::desktop::connect(window);
     crate::playback::connect(window);
     with(|app| {
         app.wear();
+        app.apply_zoom();
         app.live();
         app.scene_of(None, false);
         app.reload_sources();
@@ -354,6 +379,11 @@ impl App {
     /// Opens a screen from the navigation, where Back has nowhere else to go.
     pub fn open_root(&mut self, screen: Screen) {
         self.trail.clear();
+        if !self.tv && screen != Screen::Search {
+            self.leave_search_field();
+            self.query.clear();
+            self.ui(|ui| ui.set_query("".into()));
+        }
         self.open(screen);
     }
 
@@ -400,6 +430,7 @@ impl App {
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);
         self.confirm = false;
+        self.play_when_known = false;
         if screen != Screen::Addons {
             self.setup = None;
         }
@@ -460,8 +491,8 @@ impl App {
     /// Drops every picture, for a theme that wants them cut differently.
     pub fn forget_pictures(&mut self) {
         self.pictures = Pictures::new(self.pictures.folder.clone(), self.pictures.keep);
+        self.arrived.clear();
         self.places.clear();
-        self.covers.clear();
         self.scenes.clear();
         self.scene_shown.clear();
     }
@@ -470,10 +501,10 @@ impl App {
     pub fn show_focus(&mut self) {
         let typing = !self.tv
             && !self.dock_focused
-            && ((self.screen == Screen::Search && self.zone == 0)
-                || (self.screen == Screen::Addons && self.zone == 1 && self.col == 0)
-                || self.typing_key);
+            && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0) || self.typing_key);
+        let back = !self.trail.is_empty();
         self.ui(|ui| {
+            ui.set_can_go_back(back);
             ui.set_dock_focused(self.dock_focused);
             ui.set_dock_index(self.dock_index as i32);
             ui.set_zone(self.zone as i32);
@@ -710,7 +741,24 @@ impl App {
         }
     }
 
+    /// Pictures are shown a few at a time. Handing many to the graphics card at once would make a slide stutter.
     fn picture_arrived(&mut self, key: Key, picture: Option<art::Picture>) {
+        self.arrived.push_back((key, picture));
+        if !self.unpacker.running() {
+            self.unpacker.start(TimerMode::Repeated, Duration::from_millis(12), || with(App::unpack));
+        }
+    }
+
+    fn unpack(&mut self) {
+        for _ in 0..if self.tv { 1 } else { 3 } {
+            match self.arrived.pop_front() {
+                Some((key, picture)) => self.show_picture(key, picture),
+                None => return self.unpacker.stop(),
+            }
+        }
+    }
+
+    fn show_picture(&mut self, key: Key, picture: Option<art::Picture>) {
         for old in self.pictures.arrived(key.clone(), picture) {
             for place in self.places.remove(&old).unwrap_or_default() {
                 self.place(place, None);
@@ -762,11 +810,13 @@ impl App {
 
     /// Asks for the pictures in and just around the window.
     pub fn load_visible(&mut self) {
+        // The desktop's cards ask for their pictures themselves.
+        if !self.tv {
+            return;
+        }
         let mut wanted: Vec<(Key, Place)> = Vec::new();
-        let mut tiles: Vec<(&'static str, Shape, Place)> = Vec::new();
-        let mut want = |item: &Item, shape: Shape, place: Place| match item {
-            Item::Tile(folder) => tiles.push((folder.id, shape, place)),
-            item => wanted.extend(item.art(shape).map(|url| ((url, shape), place))),
+        let mut want = |item: &Item, shape: Shape, place: Place| {
+            wanted.extend(item.art(shape).map(|url| ((url, shape), place)));
         };
         let left = self.theme().left();
         match self.screen {
@@ -813,24 +863,6 @@ impl App {
                 self.picture(key, place, true);
             }
         }
-        for (id, shape, place) in tiles {
-            let key = (id.to_owned(), shape);
-            if !self.places.get(&key).is_some_and(|places| places.contains(&place)) {
-                self.places.entry(key).or_default().push(place);
-                let cover = self.cover(id, shape);
-                self.place(place, cover);
-            }
-        }
-    }
-
-    fn cover(&mut self, id: &'static str, shape: Shape) -> Option<Image> {
-        if let Some(image) = self.covers.get(id) {
-            return Some(image.clone());
-        }
-        let drawing = crate::collections::cover(id, shape.size().0, art::corner())?;
-        let image = Image::load_from_svg_data(&drawing).ok()?;
-        self.covers.insert(id, image.clone());
-        Some(image)
     }
 }
 

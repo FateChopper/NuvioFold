@@ -1,22 +1,22 @@
 import { Ui, Screen, Look } from "state.slint";
+import { Spring } from "motion.slint";
 import { Ink, Label, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
 
 component Grid inherits Rectangle {
     in property <int> zone;
     property <length> gap: 22 * Ui.u;
     property <length> card-w: (self.width - (Ui.grid-columns - 1) * self.gap) / Ui.grid-columns;
-    property <length> step-y: self.card-w * 3 / 2 + 68 * Ui.u;
+    property <length> step-y: self.card-w * 3 / 2 + (Ui.grid.length > 0 && Ui.grid[0].tile ? 22 : 68) * Ui.u;
     clip: false;
+    slide := Spring { target: Ui.grid-scroll * 100; }
     for card[i] in Ui.grid: Rectangle {
         property <int> r: floor(i / Ui.grid-columns);
         property <int> c: mod(i, Ui.grid-columns);
         x: self.c * (root.card-w + root.gap);
-        y: (self.r - Ui.grid-scroll) * root.step-y;
+        y: (self.r - slide.value / 100) * root.step-y;
         width: root.card-w;
         height: root.step-y;
-        opacity: self.r < Ui.grid-scroll ? 0 : 1;
-        animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
-        animate opacity { duration: Ui.move / 2; }
+        opacity: max(0, min(1, 1.2 + (self.r - slide.value / 100) * 2));
         if self.r >= Ui.grid-scroll - 1 && self.r <= Ui.grid-scroll + 3: Poster {
             y: 0;
             width: parent.width;
@@ -119,9 +119,9 @@ export component Library inherits Rectangle {
         width: Ui.win-w - self.x;
         height: 62 * Ui.u;
         clip: true;
+        tabs := Spring { target: Ui.grid-tab-scroll * 132; }
         HorizontalLayout {
-            x: 8 * Ui.u - Ui.grid-tab-scroll * 132 * Ui.u;
-            animate x { duration: Ui.move; easing: ease-out; }
+            x: 8 * Ui.u - tabs.value * Ui.u;
             spacing: 12 * Ui.u;
             alignment: start;
             for tab[i] in Ui.grid-tabs: VerticalLayout {

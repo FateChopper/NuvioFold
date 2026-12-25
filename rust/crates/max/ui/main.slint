@@ -20,6 +20,9 @@ import { Search, Library } from "browse.slint";
 import { Details, StreamSheet } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Player } from "player.slint";
+import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
+import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
+import { Menu } from "desktop/parts.slint";
 export * from "state.slint";
 
 component NavIcon inherits Image {
@@ -201,20 +204,25 @@ export component MainWindow inherits Window {
 
     changed width => { root.fit(); }
     changed height => { root.fit(); }
+    private property <float> scale: Ui.tv ? 0 : Ui.zoom;
+    changed scale => { root.fit(); }
     init => { root.fit(); keys.focus(); }
     function fit() {
         Ui.win-w = root.width;
         Ui.win-h = root.height;
-        Ui.u = max(0.35px, min(root.height / 810, root.width / 1440));
+        // A TV is read from the sofa, so it shows less and larger. A window shows more when it grows.
+        Ui.u = Ui.tv ? max(0.35px, min(root.height / 720, root.width / 1280)) : Ui.zoom * 1px;
         Ui.resized();
     }
 
     keys := FocusScope {
         capture-key-pressed(event) => {
-            if (Ui.key(event.text, event.repeat, event.modifiers.control || event.modifiers.meta || event.modifiers.alt)) { accept } else { reject }
+            if (Ui.key(event.text, event.repeat, event.modifiers.control || event.modifiers.meta, event.modifiers.alt)) { accept } else { reject }
         }
         property <bool> typing: Ui.typing;
         changed typing => { if (!self.typing) { self.focus(); } }
+        property <int> left: Ui.to-keys;
+        changed left => { self.focus(); }
 
         if Ui.screen != Screen.player: Rectangle {
             property <bool> plain: Look.top == Top.framed && Ui.screen == Screen.home;
@@ -231,19 +239,27 @@ export component MainWindow inherits Window {
             if Ui.alive && Ui.screen != Screen.splash: Living { }
             TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
         }
-        if Ui.screen == Screen.home: Home { }
-        if Ui.screen == Screen.search: Search { }
-        if Ui.screen == Screen.library: Library { }
-        if Ui.screen == Screen.addons: Addons { }
-        if Ui.screen == Screen.settings: Settings { }
-        if Ui.screen == Screen.folder: Library { }
-        if Ui.screen == Screen.themes: Themes { }
+        if Ui.tv && Ui.screen == Screen.home: Home { }
+        if Ui.tv && Ui.screen == Screen.search: Search { }
+        if Ui.tv && (Ui.screen == Screen.library || Ui.screen == Screen.folder): Library { }
+        if Ui.tv && Ui.screen == Screen.addons: Addons { }
+        if Ui.tv && Ui.screen == Screen.settings: Settings { }
+        if Ui.tv && Ui.screen == Screen.themes: Themes { }
+        if Ui.tv && Ui.screen == Screen.details: Details { }
+        if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
+        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.addons || Ui.screen == Screen.settings): Navigation { }
+        if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
+        if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
+        if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
+        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { }
+        if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
+        if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
+        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.addons || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.welcome: Welcome { }
-        if Ui.screen == Screen.details: Details { }
-        if Ui.screen == Screen.details: StreamSheet { }
         if Ui.screen == Screen.player: Player { }
-        if Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.addons || Ui.screen == Screen.settings: Navigation { }
+        if Ui.menu.length > 0: Menu { }
         if Ui.screen == Screen.splash: Rectangle {
             property <float> shown: max(0, min(1, (Ui.mark-time - 0.62) / 0.55));
             if Ui.mark-still: Image { source: @image-url("icons/logo.png"); y: Ui.mark-top; height: Ui.mark-size; image-fit: contain; }

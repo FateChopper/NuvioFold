@@ -1,4 +1,5 @@
 import { Ui, Look } from "state.slint";
+import { Spring } from "motion.slint";
 import { Ink, Label, Pill, Glass, Tap, CardRow, Heading2 } from "widgets.slint";
 import { HeroText } from "home.slint";
 
@@ -9,16 +10,15 @@ export component Details inherits Rectangle {
     private property <length> left: 72 * Ui.u;
     Rectangle {
         background: Look.background;
-        opacity: min(0.78, Ui.page-scroll / 260);
-        animate opacity { duration: Ui.move; }
+        opacity: min(0.78, page.value / 260);
     }
     TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+    page := Spring { target: Ui.page-scroll; }
     Rectangle {
         x: 0;
-        y: root.shift - Ui.page-scroll * Ui.u;
+        y: root.shift - page.value * Ui.u;
         width: 100%;
         height: 1px;
-        animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
         HeroText { x: root.left; y: -root.shift; bottom: Ui.hero-bottom * Ui.u + root.shift; overview-lines: 4; }
         HorizontalLayout {
             x: root.left;
@@ -42,10 +42,10 @@ export component Details inherits Rectangle {
         }
         if Ui.episode-note != "": Label { x: root.left; y: (Ui.hero-bottom + 110) * Ui.u; text: Ui.episode-note; color: Ink.soft; font-size: 17 * Ui.u; }
         if Ui.seasons.length > 1: Rectangle {
-            x: root.left - Ui.season-scroll * 124 * Ui.u;
+            x: root.left - seasons.value * Ui.u;
+            seasons := Spring { target: Ui.season-scroll * 124; }
             y: (Ui.hero-bottom + 100) * Ui.u;
             height: 44 * Ui.u;
-            animate x { duration: Ui.move; easing: ease-out; }
             for name[i] in Ui.seasons: Rectangle {
                 x: i * 124 * Ui.u;
                 width: 114 * Ui.u;
@@ -120,10 +120,10 @@ export component StreamSheet inherits Rectangle {
         width: 600 * Ui.u;
         height: Ui.win-h - 48 * Ui.u;
         y: 24 * Ui.u;
-        x: Ui.sheet-open ? Ui.win-w - self.width - 24 * Ui.u : Ui.win-w + 20 * Ui.u;
+        x: Ui.win-w - (slide.value * Ui.u);
+        slide := Spring { target: Ui.sheet-open ? 624 : -20; }
         radius: max(20, Look.card-corner) * Ui.u;
         depth: 0.62;
-        animate x { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
         TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
         Label {
             x: 30 * Ui.u;
@@ -167,13 +167,13 @@ export component StreamSheet inherits Rectangle {
             y: 134 * Ui.u;
             height: parent.height - self.y - 2 * Ui.u;
             clip: true;
+            list := Spring { target: Ui.stream-scroll * 90; speed: 20; }
             for stream[i] in Ui.streams: Rectangle {
                 property <bool> focused: Ui.sheet-open && Ui.zone == 11 && Ui.row == i;
                 x: 16 * Ui.u;
-                y: (i - Ui.stream-scroll) * 90 * Ui.u;
+                y: (i * 90 - list.value) * Ui.u;
                 width: parent.width - 32 * Ui.u;
                 height: 84 * Ui.u;
-                animate y { duration: Ui.move / 2; easing: ease-out; }
                 if i > Ui.stream-scroll - 2 && i < Ui.stream-scroll + 12: Rectangle {
                     border-radius: 24 * Ui.u;
                     background: parent.focused ? Ink.veil(0.2) : transparent;

@@ -39,7 +39,7 @@ pub enum Press {
 
 pub fn connect(window: &MainWindow) {
     let ui = window.global::<Ui>();
-    ui.on_key(|text, repeat, command| with(|app| app.key(&text, repeat, command)));
+    ui.on_key(|text, repeat, control, alt| with(|app| app.key(&text, repeat, control, alt)));
     ui.on_dock_click(|index| {
         with(|app| {
             if let Some(screen) = DOCK.get(index as usize) {
@@ -51,9 +51,12 @@ pub fn connect(window: &MainWindow) {
     ui.on_click(|zone, row, col| with(|app| app.click(zone as usize, row as usize, col as usize)));
     ui.on_wheel(|x, y| with(|app| app.wheel(x, y)));
     ui.on_back(|| with(|app| app.press(Press::Back, false)));
-    ui.on_edited(|text| with(|app| app.search(text.into())));
+    ui.on_edited(|text| with(|app| app.typed_in_bar(text.into())));
     ui.on_resized(|| {
         with(|app| {
+            if !app.tv {
+                return;
+            }
             if matches!(app.screen, Screen::Search | Screen::Library | Screen::Folder) {
                 let columns = app.columns() as i32;
                 app.ui(|ui| ui.set_grid_columns(columns));
@@ -79,16 +82,17 @@ pub fn follow(scroll: usize, focus: usize, shown: usize) -> usize {
 }
 
 impl App {
-    fn key(&mut self, text: &SharedString, repeat: bool, command: bool) -> bool {
+    fn key(&mut self, text: &SharedString, repeat: bool, control: bool, alt: bool) -> bool {
         let is = |key: Key| *text == SharedString::from(key);
         if is(Key::F11) {
             self.toggle_fullscreen();
             return true;
         }
         // Shortcuts such as Ctrl+V belong to the text field or the system.
-        if command {
-            return false;
+        if control || alt {
+            return !self.tv && self.desk_key(text, control, alt);
         }
+        let searching = !self.tv && self.ui(|ui| ui.get_searching()).unwrap_or(false);
         let typing = self.ui(|ui| ui.get_typing()).unwrap_or(false);
         let press = [
             (Key::UpArrow, Press::Up),
@@ -102,6 +106,27 @@ impl App {
         .into_iter()
         .find_map(|(key, press)| is(key).then_some(press));
         if let Some(press) = press {
+            if self.menu.is_some() {
+                self.menu_press(press);
+                return true;
+            }
+            if !self.tv {
+                self.by_keys(true);
+            }
+            if searching {
+                if matches!(press, Press::Left | Press::Right) {
+                    return false;
+                }
+                self.leave_search_field();
+                if press == Press::Back || self.screen != Screen::Search {
+                    return true;
+                }
+                if !self.grid.is_empty() {
+                    (self.zone, self.row, self.col) = (1, 0, 0);
+                }
+                self.show_focus();
+                return true;
+            }
             // The arrows move the text cursor until it reaches the start.
             let has_text = typing
                 && !self
@@ -127,7 +152,7 @@ impl App {
         if self.screen == Screen::Player {
             return self.player_key(text, repeat);
         }
-        if typing {
+        if typing || searching {
             return false;
         }
         if self.screen == Screen::Account && self.typing_key {
@@ -149,7 +174,11 @@ impl App {
             return true;
         }
         if text == "/" && self.sheet.is_none() && self.screen != Screen::Account {
-            self.open_root(Screen::Search);
+            if self.tv {
+                self.open_root(Screen::Search);
+            } else {
+                self.focus_search();
+            }
             return true;
         }
         false
@@ -269,6 +298,24 @@ impl App {
     }
 
     fn home_press(&mut self, press: Press) {
+        if self.zone == 5 {
+            match press {
+                Press::Left | Press::Right => {
+                    if !step(&mut self.col, press == Press::Right, 2) {
+                        self.to_dock(press);
+                    }
+                }
+                Press::Down if !self.shelves.is_empty() => (self.zone, self.row, self.col) = (0, 0, self.shelves[0].col),
+                Press::Up => self.to_dock(press),
+                Press::Ok => drop(self.desk_click(5, self.col)),
+                _ => {}
+            }
+            return;
+        }
+        if press == Press::Up && self.row == 0 && !self.tv && !self.picks.is_empty() {
+            (self.zone, self.col) = (5, 0);
+            return;
+        }
         let Some(count) = self.shelves.get(self.row).map(|shelf| shelf.items.len()) else {
             return self.to_dock(press);
         };
@@ -326,7 +373,9 @@ impl App {
         let above = |app: &mut Self| {
             if recent > 0 {
                 (app.zone, app.row, app.col) = (2, 0, 0);
-            } else if tabs > 1 || (app.screen == Screen::Search && !keyboard) {
+            } else if app.screen == Screen::Search && !keyboard {
+                app.focus_search();
+            } else if tabs > 1 {
                 let tab = if app.screen == Screen::Library { app.library_tab } else { app.folder.as_ref().map_or(0, |folder| folder.tab) };
                 (app.zone, app.row, app.col) = (0, 0, tab);
             } else {
@@ -384,7 +433,7 @@ impl App {
                 }
                 Press::Down => into_grid(self),
                 Press::Up if keyboard => self.to_dock(press),
-                Press::Up => (self.zone, self.col) = (0, 0),
+                Press::Up => self.focus_search(),
                 Press::Ok => {
                     if let Some(query) = self.store.data.recent.get(self.col).cloned() {
                         (self.zone, self.row, self.col) = (if keyboard { 1 } else { 0 }, 0, 0);
@@ -766,6 +815,10 @@ impl App {
     // Mouse
 
     fn hover(&mut self, zone: usize, row: usize, col: usize) {
+        // The desktop's cards light up by themselves, and the focus stays where the keys left it.
+        if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Welcome) {
+            return;
+        }
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;
         }
@@ -801,11 +854,19 @@ impl App {
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;
         }
+        if !self.tv {
+            self.by_keys(false);
+            if self.ui(|ui| ui.get_searching()).unwrap_or(false) {
+                self.leave_search_field();
+            }
+            if self.desk_click(zone, col) {
+                return;
+            }
+        }
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (zone, row, col);
         match (self.screen, zone) {
             // The text fields take the focus, and need no press.
-            (Screen::Search, 0) if !self.tv => self.show_focus(),
             (Screen::Addons, 1) if col == 0 && !self.tv => self.show_focus(),
             (Screen::Details, 1) => {
                 self.pick_season(col);
@@ -831,6 +892,9 @@ impl App {
         let (x, y) = (take(&mut self.wheel.0), take(&mut self.wheel.1));
         if self.screen == Screen::Player {
             return self.player_wheel(y);
+        }
+        if !self.tv {
+            return;
         }
         let shift = |scroll: usize, by: isize, count: usize, shown: usize| {
             scroll.saturating_add_signed(by).min(count.saturating_sub(shown))

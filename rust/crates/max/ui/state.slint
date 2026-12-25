@@ -63,6 +63,8 @@ export struct SettingRow {
     value: string,
     toggle: bool,
     on: bool,
+    // There is a list to choose from.
+    choices: bool,
 }
 
 export struct TrackRow {
@@ -130,6 +132,8 @@ export global Ui {
     in-out property <length> win-w: 1440px;
     in-out property <length> win-h: 810px;
     in property <bool> tv: false;
+    // How large a desktop shows everything. A TV always scales to its screen.
+    in property <float> zoom: 1;
     in property <bool> reduce-motion: false;
     out property <duration> move: reduce-motion ? 0ms : 320ms;
     out property <duration> fade: reduce-motion ? 0ms : 420ms;
@@ -170,7 +174,7 @@ export global Ui {
     in property <string> query-hint;
     in property <bool> typing;
     in property <[Card]> grid;
-    in property <int> grid-columns: 7;
+    in-out property <int> grid-columns: 7;
     in property <int> grid-scroll;
     in property <string> grid-note;
     in property <string> grid-title;
@@ -253,7 +257,27 @@ export global Ui {
     in property <int> track-scroll;
     in property <string> toast;
 
-    callback key(string, bool, bool) -> bool;
+    // Desktop only. The mouse has its own highlights, so the ring shows only while arrows are used.
+    in property <bool> by-keys;
+    in property <bool> can-go-back;
+    in property <int> featured;
+    in property <int> featured-count;
+    // Whether the text cursor is in the search field, and a nudge to put it there or take it away.
+    in-out property <bool> searching;
+    in property <int> to-search;
+    in property <int> to-keys;
+    in property <[TrackRow]> menu;
+    in property <int> menu-row;
+    in property <float> menu-x;
+    in property <float> menu-y;
+    callback context(int, int, int, float, float);
+    callback menu-pick(int);
+    callback quick(int, int, int, int);
+    callback seen(int, int, int);
+    callback near-end();
+    callback pointer();
+
+    callback key(string, bool, bool, bool) -> bool;
     callback hover(int, int, int);
     callback click(int, int, int);
     callback dock-click(int);

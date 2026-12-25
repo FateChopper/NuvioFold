@@ -27,6 +27,8 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("Ukrainian", "ukr,uk"),
 ];
 
+pub const ZOOMS: &[u32] = &[80, 90, 100, 110, 125, 150];
+
 pub const SUBTITLE_COLOURS: &[(&str, &str)] =
     &[("White", "#FFFFFF"), ("Yellow", "#FFE45C"), ("Cyan", "#7DF0FF"), ("Green", "#8CFF9B"), ("Grey", "#C8C8C8")];
 
@@ -40,6 +42,9 @@ pub enum Setting {
     Moving,
     ReduceMotion,
     Clock,
+    Rays,
+    Bounce,
+    Zoom,
     Fullscreen,
     Ratings,
     /// A row of Home, by its place in the list of rows.
@@ -98,7 +103,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
         "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, SignOut],
         "Account" => vec![Account],
-        "Look" => vec![Theme, Moving, ReduceMotion, Clock, Fullscreen],
+        "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Clock, Zoom, Fullscreen],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
         "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, Seek, WatchedAt, Upscaling],
         "Streams" => vec![MaxQuality, MaxSize, SortBySize, HidePoor, Torrents],
@@ -120,7 +125,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     };
     // A TV app always fills the screen, and Android's player has no chapters to find intros with.
     let fits = |setting: &Setting| match setting {
-        Fullscreen | SkipIntros | Loudest | Seek => !around.tv,
+        Fullscreen | Zoom | SkipIntros | Loudest | Seek => !around.tv,
+        // A desktop shows the time itself.
+        Clock => around.tv,
         TraktSignIn => crate::trakt::available(),
         _ => true,
     };
@@ -132,7 +139,8 @@ pub fn has_choices(setting: Setting) -> bool {
     use Setting::*;
     matches!(
         setting,
-        Seek | WatchedAt
+        Zoom | Seek
+            | WatchedAt
             | Upscaling
             | MaxQuality
             | MaxSize
@@ -152,6 +160,10 @@ pub fn moving(settings: &Settings, tv: bool) -> bool {
 }
 
 pub fn row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
+    SettingRow { choices: has_choices(setting), ..plain_row(setting, data, around) }
+}
+
+fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
     let settings = &data.settings;
     let toggle = |title: &str, detail: &str, on: bool| SettingRow {
         title: title.into(),
@@ -184,6 +196,11 @@ pub fn row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
         }
         Setting::Clock => toggle("Clock", "Shows the time beside the navigation", settings.clock),
+        Setting::Rays => toggle("Ray tracing", "Glass bends and reflects what is behind it, with real light on its edges", settings.rays),
+        Setting::Bounce => {
+            toggle("Global illumination", "Posters and lights colour everything around them", settings.bounce)
+        }
+        Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
         Setting::Ratings => toggle("Ratings on posters", "The IMDb score in the corner", settings.ratings),
         Setting::HomeRow(at) => {
@@ -286,6 +303,9 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
         Setting::Clock => flip(&mut settings.clock),
+        Setting::Rays => flip(&mut settings.rays),
+        Setting::Bounce => flip(&mut settings.bounce),
+        Setting::Zoom => settings.zoom = cycle(ZOOMS, settings.zoom, forward),
         Setting::Ratings => flip(&mut settings.ratings),
         Setting::SortBySize => flip(&mut settings.sort_by_size),
         Setting::HidePoor => flip(&mut settings.hide_poor),

@@ -1,0 +1,374 @@
+//! What only the desktop's own screens need: the mouse, menus, the picks at the top of Home, and typing in the bar.
+
+use std::time::Duration;
+
+use slint::platform::Key;
+use slint::{ComponentHandle, SharedString, TimerMode};
+
+use crate::app::{App, Place, model, with};
+use crate::art::Shape;
+use crate::home::Item;
+use crate::input::Press;
+use crate::settings;
+use crate::titles::Title;
+use crate::{Hero, MainWindow, Screen, TrackRow, Ui};
+
+/// How many titles take turns at the top of Home.
+const PICKS: usize = 6;
+const NEXT_PICK: Duration = Duration::from_secs(11);
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Pick {
+    Play,
+    Details,
+    Save,
+    Watched,
+    Forget,
+    /// How many steps forward the setting has to move.
+    Setting(usize),
+}
+
+pub struct Menu {
+    picks: Vec<Pick>,
+    title: Option<Title>,
+    /// The video in Continue Watching.
+    video: String,
+}
+
+pub fn connect(window: &MainWindow) {
+    let ui = window.global::<Ui>();
+    ui.on_pointer(|| with(|app| app.by_keys(false)));
+    ui.on_context(|zone, row, col, x, y| with(|app| app.open_menu(zone as usize, row as usize, col as usize, x, y)));
+    ui.on_menu_pick(|index| with(|app| app.menu_pick(usize::try_from(index).ok())));
+    ui.on_quick(|zone, row, col, _| {
+        with(|app| {
+            if let Some(title) = app.title_at(zone as usize, row as usize, col as usize) {
+                app.play_now(title);
+            }
+        });
+    });
+    ui.on_near_end(|| {
+        // A page tells this while it is being laid out, when the app may be in use.
+        slint::Timer::single_shot(Duration::ZERO, || {
+            with(|app| {
+                if !app.tv && app.screen == Screen::Folder {
+                    app.load_more();
+                }
+            });
+        });
+    });
+    ui.on_seen(|zone, row, col| {
+        let place = (zone as usize, row as usize, col as usize);
+        slint::Timer::single_shot(Duration::ZERO, move || with(|app| app.seen(place.0, place.1, place.2)));
+    });
+}
+
+impl App {
+    /// Whether the arrows are in use, which shows where the focus is.
+    pub fn by_keys(&self, on: bool) {
+        self.ui(|ui| {
+            if ui.get_by_keys() != on {
+                ui.set_by_keys(on);
+            }
+        });
+    }
+
+    fn item_at(&self, zone: usize, row: usize, col: usize) -> Option<Item> {
+        match (self.screen, zone) {
+            (Screen::Home, 0) => self.shelves.get(row)?.items.get(col).cloned(),
+            (Screen::Search | Screen::Library | Screen::Folder, 1) => self.grid.get(row * self.columns() + col).cloned(),
+            (Screen::Details, 4) => self.details.as_ref()?.similar.get(col).cloned().map(Item::Title),
+            _ => None,
+        }
+    }
+
+    fn title_at(&self, zone: usize, row: usize, col: usize) -> Option<Title> {
+        self.item_at(zone, row, col)?.title().cloned()
+    }
+
+    /// Loads the picture of a card that came into view.
+    pub fn seen(&mut self, zone: usize, row: usize, col: usize) {
+        self.in_view.insert((zone, row, col));
+        let (place, shape) = match (self.screen, zone) {
+            (Screen::Home, 0) => (Place::Shelf(row, col), self.shelves.get(row).map_or(Shape::Poster, |shelf| shelf.shape)),
+            (Screen::Search | Screen::Library | Screen::Folder, 1) => (Place::Grid(row * self.columns() + col), Shape::Poster),
+            (Screen::Details, 2) => (Place::Episode(col), Shape::Wide),
+            (Screen::Details, 3) => (Place::Cast(col), Shape::Face),
+            (Screen::Details, 4) => (Place::Similar(col), Shape::Poster),
+            _ => return,
+        };
+        let art = match place {
+            Place::Episode(at) => {
+                self.episodes.get(at).and_then(|episode| episode.still.clone()).or_else(|| self.title.backdrop.clone())
+            }
+            Place::Cast(at) => self.details.as_ref().and_then(|details| details.cast.get(at)?.photo.clone()),
+            _ => self.item_at(zone, row, col).and_then(|item| item.art(shape)),
+        };
+        if let Some(art) = art {
+            self.picture((art, shape), place, true);
+        }
+    }
+
+    /// Asks again for the pictures of the cards in view, after new ones took their places.
+    pub fn see_again(&mut self, zone: usize) {
+        for (zone, row, col) in self.in_view.iter().filter(|place| place.0 == zone).copied().collect::<Vec<_>>() {
+            self.seen(zone, row, col);
+        }
+    }
+
+    // The top of Home
+
+    pub fn show_picks(&mut self) {
+        let mut picks: Vec<Title> = Vec::new();
+        for (_, titles) in &self.catalogs {
+            // Some of each of the first catalogs, films and series.
+            picks.extend(titles.iter().flatten().filter(|title| title.backdrop.is_some()).take(2).cloned());
+        }
+        if picks.len() < 2 {
+            picks = self.catalogs.iter().flat_map(|(_, titles)| titles.iter().flatten().take(2).cloned()).collect();
+        }
+        picks.dedup_by(|a, b| a.id == b.id);
+        picks.truncate(PICKS);
+        if picks != self.picks {
+            self.pick = 0;
+            self.picks = picks;
+        }
+        let count = self.picks.len() as i32;
+        self.ui(|ui| ui.set_featured_count(count));
+        self.show_pick(self.pick);
+    }
+
+    pub fn show_pick(&mut self, at: usize) {
+        let Some(title) = self.picks.get(at).cloned() else {
+            self.leave_hero();
+            self.ui(|ui| ui.set_hero(Hero::default()));
+            return self.scene_of(None, false);
+        };
+        self.pick = at;
+        self.ui(|ui| ui.set_featured(at as i32));
+        self.hero(title, true);
+        self.stage.start(TimerMode::SingleShot, NEXT_PICK, || {
+            with(|app| {
+                // Only while someone looks at the top of Home, and nothing lies over it.
+                if app.screen == Screen::Home && app.menu.is_none() && app.picks.len() > 1 {
+                    app.show_pick((app.pick + 1) % app.picks.len());
+                }
+            });
+        });
+    }
+
+    /// Clicks on the parts that only the desktop has. False when the click is for the screen itself.
+    pub fn desk_click(&mut self, zone: usize, col: usize) -> bool {
+        match (self.screen, zone) {
+            (Screen::Home, 5) => {
+                if let Some(title) = self.picks.get(self.pick).cloned() {
+                    if col == 0 { self.play_now(title) } else { self.open_title(title) }
+                }
+            }
+            (Screen::Home, 6) => self.show_pick(col),
+            (_, 7) => {
+                self.leave_a_step();
+                self.open(Screen::Account);
+            }
+            (_, 8) => self.press(Press::Back, false),
+            (Screen::Details, 12) => self.close_sheet(),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Opens a title and starts it, as soon as its episodes are known.
+    fn play_now(&mut self, title: Title) {
+        let film = !title.is_series();
+        self.open_title(title);
+        if film {
+            self.play_title(false);
+        } else if self.details.is_some() {
+            self.play_title(false);
+        } else {
+            self.play_when_known = true;
+        }
+    }
+
+    // Menus
+
+    fn open_menu(&mut self, zone: usize, row: usize, col: usize, x: f32, y: f32) {
+        if self.screen == Screen::Settings {
+            (self.zone, self.row) = (zone, row);
+            return self.open_choices(x, y);
+        }
+        let Some(item) = self.item_at(zone, row, col) else { return };
+        let Some(title) = item.title().cloned() else { return };
+        let data = &self.store.data;
+        let mut rows = vec![(Pick::Play, "Play".to_owned(), false), (Pick::Details, "Details".to_owned(), false)];
+        rows.push((Pick::Save, if data.is_saved(&title) { "In your library" } else { "Save to library" }.into(), data.is_saved(&title)));
+        if !title.is_series() {
+            rows.push((Pick::Watched, "Watched".into(), data.is_watched(&title.id, None)));
+        }
+        let mut video = String::new();
+        if let Item::Resume(progress) = &item {
+            rows.push((Pick::Forget, "Remove from Continue watching".into(), false));
+            video.clone_from(&progress.video);
+        }
+        self.show_menu(rows, Some(title), video, x, y);
+    }
+
+    /// The choices of a setting, found by going through all of them once.
+    fn open_choices(&mut self, x: f32, y: f32) {
+        let Some(setting) = self.settings.get(self.row).copied() else { return };
+        let rows = self.around(|around| {
+            let mut data = self.store.data.clone();
+            let first = settings::row(setting, &data, around).value;
+            let mut rows = vec![(Pick::Setting(0), first.to_string(), true)];
+            for steps in 1..60 {
+                settings::step(setting, &mut data.settings, true, around);
+                let value = settings::row(setting, &data, around).value;
+                if value == first {
+                    break;
+                }
+                rows.push((Pick::Setting(steps), value.to_string(), false));
+            }
+            rows
+        });
+        self.show_menu(rows, None, String::new(), x, y);
+    }
+
+    fn show_menu(&mut self, rows: Vec<(Pick, String, bool)>, title: Option<Title>, video: String, x: f32, y: f32) {
+        let picks = rows.iter().map(|row| row.0).collect();
+        self.menu = Some(Menu { picks, title, video });
+        self.menu_row = rows.iter().position(|row| row.2 && matches!(row.0, Pick::Setting(_))).unwrap_or(0);
+        let row = self.menu_row as i32;
+        let rows = rows.into_iter().map(|(_, title, selected)| TrackRow { title: title.into(), selected }).collect();
+        self.ui(|ui| {
+            ui.set_menu_row(row);
+            ui.set_menu(model(rows));
+            ui.set_menu_x(x);
+            ui.set_menu_y(y);
+        });
+    }
+
+    pub fn menu_pick(&mut self, at: Option<usize>) {
+        let Some(menu) = self.menu.take() else { return };
+        self.ui(|ui| ui.set_menu(model(Vec::new())));
+        let Some(pick) = at.and_then(|at| menu.picks.get(at)) else { return };
+        match (pick, menu.title) {
+            (Pick::Play, Some(title)) => return self.play_now(title),
+            (Pick::Details, Some(title)) => return self.open_title(title),
+            (Pick::Save, Some(title)) => self.store.data.toggle_saved(&title),
+            (Pick::Watched, Some(title)) => {
+                let watched = self.store.data.is_watched(&title.id, None);
+                self.store.data.set_watched(&title.id, None, !watched);
+            }
+            (Pick::Forget, _) => self.store.data.progress.retain(|progress| progress.video != menu.video),
+            (Pick::Setting(steps), _) => {
+                for _ in 0..*steps {
+                    self.use_setting(true);
+                }
+                return self.show_setting_rows();
+            }
+            _ => return,
+        }
+        self.store.save();
+        match self.screen {
+            Screen::Home => self.show_home(),
+            Screen::Library => self.show_library(),
+            _ => {}
+        }
+        self.show_focus();
+    }
+
+    // Typing in the bar
+
+    /// Opens Search as soon as something is typed, from any screen.
+    pub fn typed_in_bar(&mut self, text: String) {
+        if self.screen != Screen::Search {
+            if text.trim().is_empty() {
+                self.query = text;
+                return;
+            }
+            self.query.clone_from(&text);
+            self.leave_a_step();
+            self.open(Screen::Search);
+            return;
+        }
+        self.search(text);
+    }
+
+    pub fn focus_search(&mut self) {
+        self.nudges.0 += 1;
+        let turn = self.nudges.0;
+        self.ui(|ui| ui.set_to_search(turn));
+    }
+
+    pub fn leave_search_field(&mut self) {
+        self.nudges.1 += 1;
+        let turn = self.nudges.1;
+        self.ui(|ui| ui.set_to_keys(turn));
+    }
+
+    pub fn zoom(&mut self, larger: bool) {
+        let now = self.store.data.settings.zoom;
+        let next = if larger {
+            settings::ZOOMS.iter().copied().find(|size| *size > now)
+        } else {
+            settings::ZOOMS.iter().copied().rfind(|size| *size < now)
+        };
+        if let Some(size) = next {
+            self.store.data.settings.zoom = size;
+            self.store.save();
+            self.apply_zoom();
+            self.toast(&format!("Size {size}%"));
+        }
+    }
+
+    pub fn apply_zoom(&self) {
+        let zoom = self.store.data.settings.zoom as f32 / 100.0;
+        self.ui(|ui| ui.set_zoom(zoom));
+    }
+
+    /// The keys that only a keyboard has. False when the key means something else.
+    pub fn desk_key(&mut self, text: &str, control: bool, alt: bool) -> bool {
+        let is = |key: Key| text == SharedString::from(key).as_str();
+        if alt && !control {
+            if is(Key::LeftArrow) && self.screen != Screen::Player {
+                self.press(Press::Back, false);
+                return true;
+            }
+            return false;
+        }
+        if !control || self.screen == Screen::Player {
+            return false;
+        }
+        match text {
+            "f" | "k" => self.focus_search(),
+            "+" | "=" => self.zoom(true),
+            "-" => self.zoom(false),
+            "0" => {
+                self.store.data.settings.zoom = 100;
+                self.store.save();
+                self.apply_zoom();
+            }
+            "1" | "2" | "3" | "4" | "5" => {
+                let screens = [Screen::Home, Screen::Search, Screen::Library, Screen::Addons, Screen::Settings];
+                self.open_root(screens[usize::from(text.as_bytes()[0] - b'1')]);
+            }
+            "," => self.open_root(Screen::Settings),
+            _ => return false,
+        }
+        true
+    }
+
+    /// The arrows while a menu is open.
+    pub fn menu_press(&mut self, press: Press) {
+        let count = self.menu.as_ref().map_or(0, |menu| menu.picks.len());
+        match press {
+            Press::Up => self.menu_row = self.menu_row.saturating_sub(1),
+            Press::Down => self.menu_row = (self.menu_row + 1).min(count.saturating_sub(1)),
+            Press::Ok => return self.menu_pick(Some(self.menu_row)),
+            Press::Back => return self.menu_pick(None),
+            _ => {}
+        }
+        let row = self.menu_row as i32;
+        self.ui(|ui| ui.set_menu_row(row));
+    }
+}

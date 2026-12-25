@@ -51,6 +51,9 @@ impl Item {
 
     /// The picture that suits a card of this shape best.
     pub fn art(&self, shape: Shape) -> Option<String> {
+        if let Self::Tile(folder) = self {
+            return Some(format!("{}{}", crate::pictures::COVER, folder.id));
+        }
         let still = match self {
             Self::Resume(progress) => progress.still.clone(),
             _ => None,
@@ -287,6 +290,14 @@ impl App {
         };
         self.ui(|ui| ui.set_notice(notice.into()));
         self.scroll_home();
+        if !self.tv {
+            self.see_again(0);
+            if self.screen == Screen::Home || self.screen == Screen::Splash {
+                (self.row, self.col) = (self.home_row, self.shelves.get(self.home_row).map_or(0, |shelf| shelf.col));
+                self.show_picks();
+            }
+            return;
+        }
         if self.screen == Screen::Home || self.screen == Screen::Splash {
             self.row = self.home_row;
             self.col = self.shelves.get(self.row).map_or(0, |shelf| shelf.col);
@@ -310,6 +321,10 @@ impl App {
     }
 
     pub fn hero_from_focus(&mut self) {
+        // A desktop shows its own picks at the top, whatever the mouse is over.
+        if !self.tv {
+            return;
+        }
         let item = self.shelves.get(self.row).and_then(|shelf| shelf.items.get(self.col)).cloned();
         let words = match &item {
             Some(Item::Tile(folder)) => (folder.title.to_owned(), "Open it to see every film and series inside.".to_owned()),

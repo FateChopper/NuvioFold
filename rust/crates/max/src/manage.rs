@@ -231,6 +231,7 @@ impl App {
                 self.ui(|ui| ui.set_reduce_motion(still));
                 self.live();
             }
+            Setting::Zoom => self.apply_zoom(),
             Setting::Fullscreen => self.set_fullscreen(self.store.data.settings.fullscreen),
             _ => {}
         }

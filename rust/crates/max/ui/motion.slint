@@ -1,0 +1,50 @@
+import { Ui } from "state.slint";
+
+// Follows a target like a weight on a spring that never overshoots. Unlike a fixed slide it keeps its speed when
+// the target moves again on the way, so holding an arrow or turning the wheel is one smooth motion.
+// It steps with the frames the screen really shows, and costs nothing at rest.
+export component Spring inherits Rectangle {
+    in property <float> target;
+    // How quickly it follows. It arrives after about 5 / speed seconds.
+    in property <float> speed: 15;
+    out property <float> value;
+    private property <float> velocity;
+    private property <bool> moving;
+    private property <duration> last;
+    private property <duration> now: root.moving ? animation-tick() : 0ms;
+    x: 0;
+    y: 0;
+    width: 0;
+    height: 0;
+    init => { root.value = root.target; }
+    changed target => {
+        if (Ui.reduce-motion) {
+            root.value = root.target;
+            root.velocity = 0;
+        } else if (!root.moving) {
+            root.last = animation-tick();
+            root.moving = true;
+        }
+    }
+    changed now => {
+        if (root.moving) { root.step(max(0, min(0.05, (root.now - root.last) / 1s))); }
+    }
+    // Jumps there, such as for a page that opens somewhere else.
+    public function jump(to: float) { root.value = to; root.velocity = 0; root.moving = false; }
+    function step(dt: float) {
+        root.last = root.now;
+        root.move(dt, root.value - root.target, exp(-root.speed * dt));
+    }
+    function move(dt: float, away: float, decay: float) {
+        root.settle((root.velocity + root.speed * away) * dt, away, decay);
+    }
+    function settle(push: float, away: float, decay: float) {
+        root.value = root.target + (away + push) * decay;
+        root.velocity = (root.velocity - root.speed * push) * decay;
+        if (abs(root.value - root.target) < 0.1 && abs(root.velocity) < 2) {
+            root.value = root.target;
+            root.velocity = 0;
+            root.moving = false;
+        }
+    }
+}

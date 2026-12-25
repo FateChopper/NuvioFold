@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use reqwest::Client;
 use slint::Image;
 use tokio::sync::Semaphore;
@@ -16,6 +16,9 @@ use crate::sources::fetch;
 
 const MAX_BYTES: usize = 20 * 1024 * 1024;
 const MAX_ON_DISK: u64 = 400 * 1024 * 1024;
+
+/// Marks the name of a collection's cover, which the app draws itself.
+pub const COVER: &str = "cover:";
 
 pub type Key = (String, Shape);
 
@@ -78,8 +81,12 @@ impl Pictures {
 
 pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
     let _turn = gate.acquire().await?;
-    let bytes = download(client, folder, &key.0).await?;
     let shape = key.1;
+    if let Some(id) = key.0.strip_prefix(COVER) {
+        let drawing = crate::collections::cover(id).context("There is no such cover")?;
+        return tokio::task::spawn_blocking(move || art::drawing(drawing, shape, width)).await?;
+    }
+    let bytes = download(client, folder, &key.0).await?;
     tokio::task::spawn_blocking(move || art::picture(&bytes, shape, width)).await?
 }
 

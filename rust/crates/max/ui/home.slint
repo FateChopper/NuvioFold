@@ -1,4 +1,5 @@
 import { Ui, Look, Top } from "state.slint";
+import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Poster, CardRow, Heading2 } from "widgets.slint";
 
 export component HeroText inherits Rectangle {
@@ -85,21 +86,20 @@ export component Home inherits Rectangle {
         title-size: Look.top == Top.compact ? 40 : Look.top == Top.framed ? 56 : 66;
         overview-lines: Look.top == Top.compact ? 2 : 3;
     }
+    slide := Spring { target: Ui.shelf-scroll; }
     Rectangle {
         y: root.top;
         height: Ui.win-h - self.y;
         for shelf[r] in Ui.shelves: Rectangle {
-            property <float> top: shelf.y - Ui.shelf-scroll;
+            property <float> top: shelf.y - slide.value;
             // Only what can be seen is built, so long homes stay light on a TV.
             property <bool> near: self.top > -360 && self.top * Ui.u < root.height - root.top + 40 * Ui.u;
-            property <bool> above: self.top < -1;
             x: 0;
             y: self.top * Ui.u;
             width: 100%;
             height: (shelf.art-h + 112) * Ui.u;
-            opacity: self.above ? 0 : 1;
-            animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
-            animate opacity { duration: Ui.move / 2; }
+            // Rows fade out as they slide up under the title.
+            opacity: max(0, min(1, 1 + self.top / 150));
             if self.near && Look.panes: Glass {
                 x: (Look.left - 28) * Ui.u;
                 y: -16 * Ui.u;

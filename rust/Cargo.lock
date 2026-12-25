@@ -4279,6 +4279,7 @@ dependencies = [
  "rand 0.9.5",
  "raw-window-handle",
  "reqwest",
+ "resvg",
  "rustls-platform-verifier",
  "serde",
  "serde_json",
