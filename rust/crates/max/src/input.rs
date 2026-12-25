@@ -416,12 +416,15 @@ impl App {
     }
 
     fn grid_press(&mut self, press: Press) {
+        if self.picking() && self.zone > 0 {
+            return self.picker_press(press);
+        }
         let columns = self.columns();
         let keyboard = self.screen == Screen::Search && self.tv;
         let recent =
             if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
         let tabs = match self.screen {
-            Screen::Library => 4,
+            Screen::Library => 5,
             Screen::Folder => self.folder.as_ref().map_or(0, |folder| folder.lists.len()),
             _ => 0,
         };
@@ -442,7 +445,9 @@ impl App {
             }
         };
         let into_grid = |app: &mut Self| {
-            if !app.grid.is_empty() {
+            if app.picking() {
+                (app.zone, app.row, app.col) = (1, 0, 0);
+            } else if !app.grid.is_empty() {
                 (app.zone, app.row, app.col) = (1, app.grid_scroll, 0);
             }
         };

@@ -18,6 +18,8 @@ pub type Backdrop = SharedPixelBuffer<Rgb8Pixel>;
 pub enum Shape {
     Poster,
     Wide,
+    /// Wide, for a single picture that has the page to itself.
+    Large,
     Square,
     Logo,
     /// A small logo in a list, in its own shape.
@@ -51,7 +53,7 @@ impl Shape {
     pub fn size(self) -> (f32, f32) {
         match self {
             Self::Poster => (148.0, 222.0),
-            Self::Wide => (268.0, 151.0),
+            Self::Wide | Self::Large => (268.0, 151.0),
             Self::Square => (178.0, 178.0),
             Self::Logo => (440.0, 220.0),
             Self::Mark => (150.0, 90.0),

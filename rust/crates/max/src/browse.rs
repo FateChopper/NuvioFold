@@ -205,14 +205,19 @@ impl App {
                 }
                 titles.into_iter().map(Item::Title).collect()
             }
+            crate::picker::TAB => Vec::new(),
             2 => self.coming().into_iter().map(Item::Coming).collect(),
             _ => self.history(),
         };
         if self.library_tab != 3 {
             self.hide_history();
         }
+        if !self.picking() {
+            self.hide_picker();
+        }
         let note = match (items.is_empty(), self.library_tab) {
             (false, _) => "",
+            (true, crate::picker::TAB) => "",
             (true, 0) => "Nothing saved yet. Open a title and choose Save to keep it here.",
             (true, 1) => "Titles you watch will show here.",
             (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
@@ -224,10 +229,13 @@ impl App {
         let tab = self.library_tab as i32;
         self.ui(|ui| {
             ui.set_grid_title("Library".into());
-            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar", "History"]));
+            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar", "History", "Pick for me"]));
             ui.set_grid_tab(tab);
             ui.set_grid_tab_scroll(0);
         });
+        if self.picking() {
+            self.open_picker();
+        }
     }
 
     // A collection or catalog
@@ -235,6 +243,7 @@ impl App {
     pub fn show_folder(&mut self, folder: Folder) {
         self.folder_turn += 1;
         self.hide_history();
+        self.hide_picker();
         self.leave_hero();
         self.scene_of(None, false);
         self.screen = Screen::Folder;

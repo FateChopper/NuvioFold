@@ -35,6 +35,7 @@ mod page;
 mod panels;
 mod party;
 mod people;
+mod picker;
 mod pictures;
 mod pieces;
 mod playback;

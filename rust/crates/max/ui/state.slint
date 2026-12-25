@@ -18,6 +18,21 @@ export struct Card {
     person: bool,
 }
 
+// What the library picked to watch.
+export struct Picked {
+    title: string,
+    facts: string,
+    overview: string,
+    note: string,
+    art: image,
+    has-art: bool,
+}
+
+export struct Chip {
+    name: string,
+    on: bool,
+}
+
 // An episode as "Where was I?" tells it.
 export struct Told {
     name: string,
@@ -290,6 +305,11 @@ export global Ui {
     in property <int> season-scroll;
     in property <[Card]> episodes;
     in property <int> episode-scroll;
+    in property <bool> picking;
+    in-out property <Picked> picked;
+    in property <[string]> pick-actions;
+    in property <[Chip]> pick-kinds;
+    in property <[Chip]> pick-genres;
     in property <string> episode-note;
     // "Where was I?", while it is open.
     in property <[Told]> recap;

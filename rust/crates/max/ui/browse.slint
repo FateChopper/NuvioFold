@@ -1,4 +1,4 @@
-import { Ui, Screen, Look } from "state.slint";
+import { Ui, Screen, Look, Chip } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
 
@@ -168,6 +168,80 @@ component Story inherits Glass {
     Months { x: 20 * Ui.u; y: 226 * Ui.u; width: root.width - 40 * Ui.u; height: root.height - self.y - 18 * Ui.u; }
 }
 
+// The picture of what was picked. It fades in, so a new pick doesn't jump.
+export component PickArt inherits Rectangle {
+    border-radius: Look.card-corner * Ui.u;
+    clip: true;
+    background: Ink.veil(0.08);
+    if Ui.picked.has-art: Image {
+        private property <float> shown: 0;
+        init => { self.shown = 1; }
+        animate shown { duration: Ui.fade; easing: ease-out; }
+        width: 100%;
+        height: 100%;
+        source: Ui.picked.art;
+        image-fit: cover;
+        opacity: self.shown;
+    }
+}
+
+component PickLine inherits Rectangle {
+    in property <[Chip]> chips;
+    in property <int> zone;
+    private property <length> over: max(0px, line.preferred-width - root.width);
+    private property <bool> active: Ui.zone == root.zone && !Ui.dock-focused;
+    height: 50 * Ui.u;
+    line := HorizontalLayout {
+        x: root.active && Ui.col * 2 >= root.chips.length ? -root.over : 0px;
+        animate x { duration: Ui.move; easing: ease-out; }
+        width: self.preferred-width;
+        spacing: 12 * Ui.u;
+        for chip[i] in root.chips: Pill {
+            height: 50 * Ui.u;
+            text: chip.name;
+            border-color: self.focused ? Ink.focus : chip.on ? Ink.accent : Ink.veil(0.16);
+            background: self.focused ? Ink.focus : chip.on ? Ink.accent.with-alpha(0.34) : Ink.veil(0.10);
+            focused: root.active && Ui.col == i;
+            zone: root.zone;
+            at-col: i;
+        }
+    }
+}
+
+// Picks something to watch. All of it is on the screen at once, so the remote needs few steps.
+component PickPage inherits Rectangle {
+    PickArt { x: 0; y: 0; width: 480 * Ui.u; height: 270 * Ui.u; }
+    VerticalLayout {
+        x: 512 * Ui.u;
+        y: 0;
+        width: root.width - self.x;
+        height: 206 * Ui.u;
+        spacing: 9 * Ui.u;
+        alignment: start;
+        Label { text: Ui.picked.title; font-size: 38 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+        if Ui.picked.facts != "": Label { text: Ui.picked.facts; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
+        Label { text: Ui.picked.overview; font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 70 * Ui.u; }
+        if Ui.picked.note != "": Label { text: Ui.picked.note; font-size: 15 * Ui.u; color: Ink.soft; }
+    }
+    HorizontalLayout {
+        x: 512 * Ui.u;
+        y: 216 * Ui.u;
+        width: self.preferred-width;
+        height: 54 * Ui.u;
+        spacing: 12 * Ui.u;
+        for action[i] in Ui.pick-actions: Pill {
+            text: action;
+            icon: action == "Play" ? @image-url("icons/play.svg") : action == "Something else" ? @image-url("icons/shuffle.svg") : @image-url("");
+            primary: i == 0;
+            focused: !Ui.dock-focused && Ui.zone == 1 && Ui.col == i;
+            zone: 1;
+            at-col: i;
+        }
+    }
+    PickLine { x: 0; y: 304 * Ui.u; width: root.width; chips: Ui.pick-kinds; zone: 2; }
+    PickLine { x: 0; y: 368 * Ui.u; width: root.width; chips: Ui.pick-genres; zone: 3; }
+}
+
 // The library, a collection, or everything in one catalog.
 export component Library inherits Rectangle {
     private property <length> left: Look.left * Ui.u;
@@ -204,6 +278,12 @@ export component Library inherits Rectangle {
         font-size: 19 * Ui.u;
         color: Ink.soft;
         wrap: word-wrap;
+    }
+    if Ui.picking: PickPage {
+        x: root.left;
+        y: (Look.heading + 164) * Ui.u;
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        height: Ui.win-h - self.y;
     }
     if Ui.months.length > 0: Story {
         x: root.left;

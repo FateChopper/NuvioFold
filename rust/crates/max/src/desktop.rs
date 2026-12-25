@@ -200,7 +200,7 @@ impl App {
     }
 
     /// Opens a title and starts it, as soon as its episodes are known.
-    fn play_now(&mut self, title: Title) {
+    pub fn play_now(&mut self, title: Title) {
         if title.kind == crate::channels::KIND {
             return self.watch_id(&title.id);
         }

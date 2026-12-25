@@ -115,6 +115,7 @@ pub struct App {
     pub grid_cards: Rc<VecModel<Card>>,
     pub grid_scroll: usize,
     pub library_tab: usize,
+    pub picker: crate::picker::Picker,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
     pub folder: Option<Folder>,
@@ -204,6 +205,8 @@ pub enum Place {
     Download(usize),
     Person(usize),
     Logo,
+    /// What the library picked.
+    Pick,
 }
 
 pub fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
@@ -297,6 +300,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         grid_cards,
         grid_scroll: 0,
         library_tab: 0,
+        picker: Default::default(),
         recap_open: false,
         folder: None,
         folder_turn: 0,
@@ -493,7 +497,11 @@ impl App {
         match screen {
             Screen::Home => self.show_home(),
             Screen::Search => self.show_search(),
-            Screen::Library => self.show_library(),
+            Screen::Library => {
+                // The arrows start at the page that is open.
+                self.col = self.library_tab;
+                self.show_library();
+            }
             Screen::Live => self.show_live(),
             Screen::Addons => self.show_addons(),
             Screen::Downloads => self.show_downloads(),
@@ -809,6 +817,7 @@ impl App {
             let width = match key.1 {
                 Shape::Poster => 185.0,
                 Shape::Wide => 285.0,
+                Shape::Large => 560.0,
                 Shape::Square => 192.0,
                 Shape::Face => 124.0,
                 Shape::Logo => 440.0,
@@ -893,6 +902,14 @@ impl App {
                     row.art = image.unwrap_or_default();
                     self.download_rows.set_row_data(index, row);
                 }
+            }
+            Place::Pick => {
+                self.ui(|ui| {
+                    let mut picked = ui.get_picked();
+                    picked.has_art = image.is_some();
+                    picked.art = image.unwrap_or_default();
+                    ui.set_picked(picked);
+                });
             }
             Place::Logo => {
                 self.ui(|ui| {

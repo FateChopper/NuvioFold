@@ -1,6 +1,6 @@
 import { Ui, Look, Top, Screen } from "../state.slint";
 import { Ink, Label, Glass, Heading2 } from "../widgets.slint";
-import { Months, TotalText } from "../browse.slint";
+import { Months, TotalText, PickArt } from "../browse.slint";
 import { HeroText } from "../home.slint";
 import { Desk, Page, Shelf2, DeskCard, Button, Click, Strip } from "parts.slint";
 
@@ -146,6 +146,55 @@ export component DeskGrid inherits Rectangle {
             names: root.search ? Ui.recent : Ui.grid-tabs;
             chosen: root.search ? -1 : Ui.grid-tab;
             zone: root.search ? 2 : 0;
+        }
+        // Something to watch, with the wishes under it.
+        if Ui.picking && !root.search: Rectangle {
+            property <length> art-w: min(root.wide * 0.5, 560 * Ui.u);
+            x: Desk.left;
+            y: root.head + 6 * Ui.u;
+            width: root.wide;
+            height: 520 * Ui.u;
+            PickArt { x: 0; y: 0; width: parent.art-w; height: parent.art-w * 9 / 16; }
+            VerticalLayout {
+                x: parent.art-w + 28 * Ui.u;
+                y: 0;
+                width: parent.width - self.x;
+                height: parent.art-w * 9 / 16;
+                spacing: 10 * Ui.u;
+                alignment: center;
+                Label { text: Ui.picked.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; wrap: word-wrap; max-height: 80 * Ui.u; }
+                if Ui.picked.facts != "": Label { text: Ui.picked.facts; font-size: 14 * Ui.u; font-weight: 600; color: Ink.soft; }
+                Label { text: Ui.picked.overview; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 82 * Ui.u; }
+                HorizontalLayout {
+                    padding-top: 6 * Ui.u;
+                    spacing: 10 * Ui.u;
+                    alignment: start;
+                    for action[i] in Ui.pick-actions: Button {
+                        text: action;
+                        icon: action == "Play" ? @image-url("../icons/play.svg") : action == "Something else" ? @image-url("../icons/shuffle.svg") : @image-url("");
+                        primary: i == 0;
+                        ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.col == i;
+                        zone: 1;
+                        at-col: i;
+                    }
+                }
+                if Ui.picked.note != "": Label { text: Ui.picked.note; font-size: 13 * Ui.u; color: Ink.soft; }
+            }
+            for line in 2: HorizontalLayout {
+                x: 0;
+                y: parent.art-w * 9 / 16 + (30 + line * 50) * Ui.u;
+                width: self.preferred-width;
+                height: 38 * Ui.u;
+                spacing: 8 * Ui.u;
+                for chip[i] in line == 0 ? Ui.pick-kinds : Ui.pick-genres: Button {
+                    height: 38 * Ui.u;
+                    text: chip.name;
+                    primary: chip.on;
+                    ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 2 + line && Ui.col == i;
+                    zone: 2 + line;
+                    at-col: i;
+                }
+            }
         }
         // The history's totals and its chart scroll away with the page.
         if root.story > 0: Glass {
