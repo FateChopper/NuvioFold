@@ -573,8 +573,26 @@ impl App {
 
     /// How many cards with this width fit beside each other, in design units.
     pub fn fit(&self, left: f32, step: f32) -> usize {
-        let width = self.ui(|ui| ui.get_win_w() / ui.get_u().max(0.1)).unwrap_or(1440.0);
-        (((width - left - 24.0) / step) as usize).max(1)
+        (((self.width() - left - 24.0) / step) as usize).max(1)
+    }
+
+    // The cards of a row on the TV's page of a title and the gap between them, as in `details.slint`.
+
+    pub fn episodes_fit(&self) -> usize {
+        self.fit(72.0, 268.0 + 20.0)
+    }
+
+    pub fn cast_fit(&self) -> usize {
+        self.fit(72.0, 116.0 + 26.0)
+    }
+
+    pub fn similar_fit(&self) -> usize {
+        self.fit(72.0, 148.0 + 20.0)
+    }
+
+    /// The window's width in design units.
+    pub fn width(&self) -> f32 {
+        self.ui(|ui| ui.get_win_w() / ui.get_u().max(0.1)).unwrap_or(1440.0)
     }
 
     pub fn height(&self) -> f32 {

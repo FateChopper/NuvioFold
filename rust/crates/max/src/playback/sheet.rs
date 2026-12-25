@@ -422,7 +422,7 @@ impl App {
             _ => (0, 0, 0),
         };
         if self.zone == 2 {
-            self.episode_scroll = follow(self.episode_scroll, self.col, self.fit(72.0, 288.0));
+            self.episode_scroll = follow(self.episode_scroll, self.col, self.episodes_fit());
             let scroll = self.episode_scroll as i32;
             self.ui(|ui| ui.set_episode_scroll(scroll));
         }

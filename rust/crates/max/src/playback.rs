@@ -18,7 +18,7 @@ use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, skip};
 use crate::settings::languages;
 use crate::sources;
 use crate::store::Progress;
-use crate::titles::{Episode, Title};
+use crate::titles::{Episode, Title, today};
 use crate::together::media_of;
 use crate::torrents;
 use crate::upscale::is_anime;
@@ -187,7 +187,7 @@ impl App {
             .map_or(0.0, |progress| progress.position - 4.0);
         let media = media_of(&self.title, episode.as_ref(), Some(&stream));
         let resume = party::position(&media).unwrap_or(resume);
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let today = today();
         let next = episode
             .as_ref()
             .and_then(|episode| self.details.as_ref()?.after(&episode.id))

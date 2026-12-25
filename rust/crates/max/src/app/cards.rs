@@ -196,19 +196,19 @@ impl App {
             }
             Screen::Details => {
                 let first = self.episode_scroll.saturating_sub(2);
-                for (index, episode) in self.episodes.iter().enumerate().skip(first).take(self.fit(72.0, 288.0) + 5) {
+                for (index, episode) in self.episodes.iter().enumerate().skip(first).take(self.episodes_fit() + 5) {
                     if let Some(art) = episode.still.clone().or_else(|| self.title.backdrop.clone()) {
                         wanted.push(((art, Shape::Wide), Place::Episode(index)));
                     }
                 }
                 if let Some(details) = &self.details {
                     let first = self.cast_scroll.saturating_sub(2);
-                    let near = details.cast.iter().enumerate().skip(first).take(self.fit(72.0, 142.0) + 5);
+                    let near = details.cast.iter().enumerate().skip(first).take(self.cast_fit() + 5);
                     wanted.extend(near.filter_map(|(index, person)| {
                         Some(((person.photo.clone()?, Shape::Face), Place::Cast(index)))
                     }));
                     let first = self.similar_scroll.saturating_sub(2);
-                    let near = details.similar.iter().enumerate().skip(first).take(self.fit(72.0, 168.0) + 5);
+                    let near = details.similar.iter().enumerate().skip(first).take(self.similar_fit() + 5);
                     wanted.extend(near.filter_map(|(index, title)| {
                         Some(((title.poster.clone()?, Shape::Poster), Place::Similar(index)))
                     }));

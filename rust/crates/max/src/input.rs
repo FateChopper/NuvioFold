@@ -648,7 +648,7 @@ impl App {
             (1, Press::Ok) => self.enter_episodes(),
             (2, Press::Left | Press::Right) => {
                 if step(&mut self.col, press == Press::Right, self.episodes.len()) {
-                    self.episode_scroll = follow(self.episode_scroll, self.col, self.fit(72.0, 288.0));
+                    self.episode_scroll = follow(self.episode_scroll, self.col, self.episodes_fit());
                     let scroll = self.episode_scroll as i32;
                     self.ui(|ui| ui.set_episode_scroll(scroll));
                 }
@@ -660,14 +660,14 @@ impl App {
             }
             (3, Press::Left | Press::Right) => {
                 step(&mut self.col, press == Press::Right, cast);
-                self.cast_scroll = follow(self.cast_scroll, self.col, self.fit(72.0, 142.0));
+                self.cast_scroll = follow(self.cast_scroll, self.col, self.cast_fit());
                 let scroll = self.cast_scroll as i32;
                 self.ui(|ui| ui.set_cast_scroll(scroll));
             }
             (3, Press::Ok) => self.open_person(),
             (4, Press::Left | Press::Right) => {
                 step(&mut self.col, press == Press::Right, similar);
-                self.similar_scroll = follow(self.similar_scroll, self.col, self.fit(72.0, 168.0));
+                self.similar_scroll = follow(self.similar_scroll, self.col, self.similar_fit());
                 let scroll = self.similar_scroll as i32;
                 self.ui(|ui| ui.set_similar_scroll(scroll));
             }
@@ -1071,11 +1071,9 @@ impl App {
                 let (cast, similar) =
                     self.details.as_ref().map_or((0, 0), |details| (details.cast.len(), details.similar.len()));
                 match self.zone {
-                    3 => self.cast_scroll = shift(self.cast_scroll, x, cast, self.fit(72.0, 142.0)),
-                    4 => self.similar_scroll = shift(self.similar_scroll, x, similar, self.fit(72.0, 168.0)),
-                    _ => {
-                        self.episode_scroll = shift(self.episode_scroll, x, self.episodes.len(), self.fit(72.0, 288.0))
-                    }
+                    3 => self.cast_scroll = shift(self.cast_scroll, x, cast, self.cast_fit()),
+                    4 => self.similar_scroll = shift(self.similar_scroll, x, similar, self.similar_fit()),
+                    _ => self.episode_scroll = shift(self.episode_scroll, x, self.episodes.len(), self.episodes_fit()),
                 }
                 let (episode, cast, similar) =
                     (self.episode_scroll as i32, self.cast_scroll as i32, self.similar_scroll as i32);

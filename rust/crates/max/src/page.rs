@@ -268,7 +268,7 @@ impl App {
             .resume_episode(details)
             .and_then(|resume| self.episodes.iter().position(|episode| episode.id == resume.id));
         self.episode_scroll = if to_resume { at.unwrap_or(0) } else { 0 };
-        let last = self.episodes.len().saturating_sub(self.fit(72.0, 288.0));
+        let last = self.episodes.len().saturating_sub(self.episodes_fit());
         self.episode_scroll = self.episode_scroll.min(last);
         self.fill_episodes();
         let (season, scroll) = (self.season as i32, self.episode_scroll as i32);

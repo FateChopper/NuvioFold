@@ -85,8 +85,7 @@ impl App {
             _ => 0.0,
         };
         let left = self.theme().left() + beside;
-        let width = self.ui(|ui| ui.get_win_w() / ui.get_u().max(0.1)).unwrap_or(1440.0);
-        (((width - left - 72.0 + 22.0) / 176.0) as usize).max(2)
+        (((self.width() - left - 72.0 + 22.0) / 176.0) as usize).max(2)
     }
 
     pub fn fill_grid(&mut self, items: Vec<Item>, note: &str) {

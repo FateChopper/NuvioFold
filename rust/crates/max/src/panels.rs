@@ -8,7 +8,7 @@ use crate::input::follow;
 use crate::playback::clock;
 use crate::player::Player;
 use crate::settings::SUBTITLE_COLOURS;
-use crate::titles::Episode;
+use crate::titles::{Episode, today};
 
 pub const SPEEDS: &[f64] = &[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const SLEEPS: &[u64] = &[15, 30, 45, 60, 90, 120];
@@ -142,7 +142,7 @@ impl App {
 
     /// The episodes that are out, for the list in the player.
     pub fn panel_episodes(&self) -> Vec<Episode> {
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let today = today();
         let all = self.details.iter().flat_map(|details| &details.episodes);
         all.filter(|episode| !episode.is_coming(&today)).cloned().collect()
     }
