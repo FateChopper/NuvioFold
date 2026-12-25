@@ -24472,7 +24472,7 @@ index 0000000..680f3b3
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
 new file mode 100644
-index 0000000..c7b08d6
+index 0000000..0a24be4
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
 @@ -0,0 +1,370 @@
@@ -24843,7 +24843,7 @@ index 0000000..c7b08d6
 +        return SkinChoice(skin, palette, followsDevice = version == DeviceVersion && skin.hasDayAndNight)
 +    }
 +
-+    fun encode(choice: SkinChoice): String = 
++    fun encode(choice: SkinChoice): String =
 +        listOfNotNull(choice.skin.id, if (choice.followsDevice) DeviceVersion else choice.palette?.name).joinToString("/")
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt
