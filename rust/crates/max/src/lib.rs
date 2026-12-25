@@ -41,6 +41,7 @@ mod playback;
 mod player;
 mod portal;
 mod ranking;
+mod recap;
 mod servers;
 mod settings;
 mod setup;

@@ -18,6 +18,12 @@ export struct Card {
     person: bool,
 }
 
+// An episode as "Where was I?" tells it.
+export struct Told {
+    name: string,
+    text: string,
+}
+
 // A month in the chart of the history.
 export struct Column {
     name: string,
@@ -285,6 +291,10 @@ export global Ui {
     in property <[Card]> episodes;
     in property <int> episode-scroll;
     in property <string> episode-note;
+    // "Where was I?", while it is open.
+    in property <[Told]> recap;
+    in property <string> recap-away;
+    callback recap-close();
     in property <[Card]> cast;
     in property <int> cast-scroll;
     in property <[Card]> similar;

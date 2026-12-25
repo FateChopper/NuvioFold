@@ -115,6 +115,8 @@ pub struct App {
     pub grid_cards: Rc<VecModel<Card>>,
     pub grid_scroll: usize,
     pub library_tab: usize,
+    /// "Where was I?" lies over the title's page.
+    pub recap_open: bool,
     pub folder: Option<Folder>,
     pub folder_turn: u64,
 
@@ -295,6 +297,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         grid_cards,
         grid_scroll: 0,
         library_tab: 0,
+        recap_open: false,
         folder: None,
         folder_turn: 0,
         known: HashMap::new(),
@@ -451,6 +454,7 @@ impl App {
 
     /// Returns to the screen before this one.
     pub fn step_back(&mut self) {
+        self.close_recap();
         let Some(step) = self.trail.pop() else { return self.open(Screen::Home) };
         self.hero_title = None;
         if let Some(title) = step.title {

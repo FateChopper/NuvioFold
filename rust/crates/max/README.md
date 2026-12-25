@@ -13,6 +13,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Watching together, with the phone app too | `src/party.rs` keeps the player in step, `src/together.rs` is the screen and the player's panel. `dev/party.py`, part of `dev/account.py`, pretends to be the service and a friend named Sam: open `/sam?do=pause` and the like there |
 | Friends, the same as in the phone app | `src/friends.rs` talks to the friends service and decides what may be shared, `src/people.rs` is the screen. `dev/friends.py` pretends to be the service; build with `NUVIO_MAX_FRIENDS=http://127.0.0.1:7021` to use it |
 | The watch history and its chart | `src/history.rs` works both out from the marks of what was watched. A TV shows them beside the posters, a computer above them |
+| "Where was I?" after a long break | `src/recap.rs` picks the last episodes that were seen and says where the next one was left |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |

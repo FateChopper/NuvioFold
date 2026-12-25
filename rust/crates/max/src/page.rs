@@ -17,6 +17,7 @@ pub enum Action {
     Save,
     Watched,
     Surprise,
+    Recap,
     Download,
     Party,
 }
@@ -41,6 +42,7 @@ impl App {
     }
 
     pub fn show_title(&mut self, title: Title) {
+        self.close_recap();
         self.title = title.clone();
         self.details = None;
         self.play_when_known = false;
@@ -323,6 +325,9 @@ impl App {
             if started.is_some() {
                 add(Action::StartOver, "Start over".into());
             }
+            if self.recap().is_some() {
+                add(Action::Recap, "Where was I?".into());
+            }
         }
         if self.details.as_ref().is_some_and(|details| details.trailer.is_some()) {
             add(Action::Trailer, "Trailer".into());
@@ -402,6 +407,7 @@ impl App {
             Some(Action::Download) => self.open_downloads_sheet(None),
             Some(Action::Party) => self.offer_party(),
             Some(Action::Surprise) => self.surprise(),
+            Some(Action::Recap) => self.open_recap(),
             None => {}
         }
     }

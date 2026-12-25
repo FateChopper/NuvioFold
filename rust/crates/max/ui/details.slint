@@ -31,6 +31,7 @@ export component Details inherits Rectangle {
                     : action == "Save" ? @image-url("icons/plus.svg")
                     : action == "Trailer" ? @image-url("icons/film.svg")
                     : action == "Mark watched" ? @image-url("icons/eye.svg")
+                    : action == "Where was I?" ? @image-url("icons/recap.svg")
                     : action == "Surprise me" ? @image-url("icons/shuffle.svg")
                     : action.starts-with("Download") ? @image-url("icons/download.svg")
                     : action == "Start over" ? @image-url("icons/replay.svg")
@@ -106,6 +107,41 @@ export component Details inherits Rectangle {
                 max-width: 270 * Ui.u;
                 Label { text: fact.name; font-size: 13 * Ui.u; color: Ink.soft; }
                 Label { text: fact.value; font-size: 16 * Ui.u; font-weight: 600; }
+            }
+        }
+    }
+}
+
+// "Where was I?": what happened before a long break. Any button closes it.
+export component Recap inherits Rectangle {
+    private property <float> shown: 0;
+    init => { self.shown = 1; }
+    animate shown { duration: Ui.move; easing: ease-out; }
+    background: Look.background.with-alpha(0.62 * root.shown);
+    TouchArea { clicked => { Ui.recap-close(); } scroll-event(e) => { accept } }
+    Glass {
+        width: min(820 * Ui.u, root.width - 96 * Ui.u);
+        height: min(told.preferred-height, root.height - 60 * Ui.u);
+        y: (root.height - self.height) / 2 + (1 - root.shown) * 26 * Ui.u;
+        opacity: root.shown;
+        depth: 0.72;
+        told := VerticalLayout {
+            y: 0;
+            padding: 36 * Ui.u;
+            spacing: 18 * Ui.u;
+            VerticalLayout {
+                spacing: 6 * Ui.u;
+                Label { text: "Where was I?"; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; }
+                Label { text: Ui.recap-away; font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+            }
+            for episode in Ui.recap: VerticalLayout {
+                spacing: 4 * Ui.u;
+                Label { text: episode.name; font-size: 18 * Ui.u; font-weight: 600; }
+                Label { text: episode.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 88 * Ui.u; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Pill { height: 50 * Ui.u; text: "Close"; primary: true; focused: Ui.tv; TouchArea { mouse-cursor: pointer; clicked => { Ui.recap-close(); } } }
             }
         }
     }

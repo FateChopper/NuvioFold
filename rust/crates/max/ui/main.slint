@@ -18,7 +18,7 @@ import { Ink, Label, Glass, Bead } from "widgets.slint";
 import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
 import { LiveTv } from "live.slint";
-import { Details, StreamSheet } from "details.slint";
+import { Details, StreamSheet, Recap } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Party } from "party.slint";
 import { Friends } from "friends.slint";
@@ -270,6 +270,7 @@ export component MainWindow inherits Window {
         if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
         if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
+        if Ui.screen == Screen.details && Ui.recap.length > 0: Recap { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.party: Party { }
         if Ui.screen == Screen.friends: Friends { }

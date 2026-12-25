@@ -50,6 +50,7 @@ pub fn connect(window: &MainWindow) {
     });
     ui.on_hover(|zone, row, col| with(|app| app.hover(zone as usize, row as usize, col as usize)));
     ui.on_click(|zone, row, col| with(|app| app.click(zone as usize, row as usize, col as usize)));
+    ui.on_recap_close(|| with(|app| app.recap_press(Press::Back)));
     ui.on_wheel(|x, y| with(|app| app.wheel(x, y)));
     ui.on_back(|| with(|app| app.press(Press::Back, false)));
     ui.on_edited(|text| with(|app| app.typed_in_bar(text.into())));
@@ -256,6 +257,7 @@ impl App {
         match self.screen {
             Screen::Splash => return self.leave_splash(),
             Screen::Player => return self.player_press(press, repeat),
+            Screen::Details if self.recap_open => return self.recap_press(press),
             Screen::Details if self.sheet.is_some() => return self.sheet_press(press),
             Screen::Details => self.details_press(press),
             _ if self.dock_focused => return self.dock_press(press),
