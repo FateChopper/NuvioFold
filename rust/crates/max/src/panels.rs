@@ -24,6 +24,7 @@ pub enum Panel {
     More,
     Chapters,
     Info,
+    Keys,
     Party,
     /// Whether someone still watches, before another episode starts by itself.
     Still,
@@ -45,6 +46,7 @@ pub enum More {
     Party,
     Chapters,
     Info,
+    Keys,
 }
 
 const MORE: &[More] = &[
@@ -62,6 +64,26 @@ const MORE: &[More] = &[
     More::Party,
     More::Chapters,
     More::Info,
+    More::Keys,
+];
+
+/// What the keyboard does while a video plays.
+const KEYS: &[(&str, &str)] = &[
+    ("Pause", "Space or K"),
+    ("Back and forward", "Left and Right"),
+    ("10 seconds back and forward", "J and L"),
+    ("Picture by picture", "Comma and full stop"),
+    ("Play a part again and again", "R"),
+    ("Volume", "+ and −"),
+    ("Sound off", "M"),
+    ("Full screen", "F"),
+    ("Small window", "P"),
+    ("Next episode", "N"),
+    ("Episodes or channels", "E"),
+    ("Audio", "A"),
+    ("Subtitles", "S"),
+    ("About this video", "I"),
+    ("These keys", "?"),
 ];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -147,6 +169,7 @@ impl App {
         let there = |row: &More| match row {
             More::Chapters => chapters,
             More::Party => !live,
+            More::Keys => !self.tv,
             More::SubtitleTop => words > 0,
             _ => true,
         };
@@ -213,6 +236,7 @@ impl App {
                 let facts = self.player.as_ref().map(Player::facts).unwrap_or_default();
                 ("About this video", facts.iter().map(|(name, value)| row(name, value, false)).collect())
             }
+            Panel::Keys => ("Keys", KEYS.iter().map(|(what, key)| row(what, key, false)).collect()),
             Panel::Party => {
                 let lines = crate::together::lines();
                 ("Watch together", lines.iter().map(|(name, value, _)| row(name, value, false)).collect())
@@ -248,6 +272,7 @@ impl App {
                     More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
                     More::Info => row("About this video", "", false),
+                    More::Keys => row("Keys", "", false),
                 });
                 ("Playback", rows.collect())
             }
@@ -276,10 +301,11 @@ impl App {
         let Some(panel) = self.playing.as_mut().and_then(|playing| playing.panel.take()) else { return };
         match panel {
             Panel::Still => return self.leave_player(),
-            Panel::Chapters | Panel::Info | Panel::Party => {
+            Panel::Chapters | Panel::Info | Panel::Keys | Panel::Party => {
                 self.open_panel(Panel::More);
                 let from = match panel {
                     Panel::Info => More::Info,
+                    Panel::Keys => More::Keys,
                     Panel::Party => More::Party,
                     _ => More::Chapters,
                 };
@@ -311,7 +337,7 @@ impl App {
         let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else {
             return false;
         };
-        if matches!(more, More::Chapters | More::Info | More::Party) {
+        if matches!(more, More::Chapters | More::Info | More::Keys | More::Party) {
             return false;
         }
         self.step_more(more, forward);
@@ -432,13 +458,14 @@ impl App {
                 match self.more_rows().get(self.row).copied() {
                     Some(More::Chapters) => self.open_panel(Panel::Chapters),
                     Some(More::Info) => self.open_panel(Panel::Info),
+                    Some(More::Keys) => self.open_panel(Panel::Keys),
                     Some(More::Party) => self.open_panel(Panel::Party),
                     Some(more) => self.step_more(more, true),
                     None => {}
                 }
                 return;
             }
-            Some(Panel::Info) => return,
+            Some(Panel::Info | Panel::Keys) => return,
             Some(Panel::Party) => return self.use_party_line(self.row),
             Some(Panel::Still) => {
                 if self.row == 0 {

@@ -418,6 +418,7 @@ impl Player {
         self.set("sid", if request.subtitle_language.is_empty() { "no" } else { "auto" });
         self.set("speed", "1");
         self.set("pause", "no");
+        self.forget_part();
         self.command(&["loadfile", &request.url, "replace"]);
     }
 
@@ -448,6 +449,36 @@ impl Player {
 
     pub fn seek(&self, position: f64) {
         self.command(&["seek", &format!("{position:.2}"), "absolute"]);
+    }
+
+    /// Stops at the next picture, or the one before.
+    pub fn step(&self, forward: bool) {
+        self.command(&[if forward { "frame-step" } else { "frame-back-step" }]);
+    }
+
+    /// Marks where a part begins, then where it ends to play it again and again, then goes on.
+    pub fn repeat_part(&self) -> &'static str {
+        let now = self.number("time-pos");
+        let set = |name| self.get(name).is_some_and(|at| at != "no");
+        match (set("ab-loop-a"), set("ab-loop-b")) {
+            (false, _) => {
+                self.set("ab-loop-a", &now.to_string());
+                "The part begins here. Press R where it ends"
+            }
+            (true, false) => {
+                self.set("ab-loop-b", &now.to_string());
+                "Playing this part again and again. Press R to go on"
+            }
+            (true, true) => {
+                self.forget_part();
+                "Playing on"
+            }
+        }
+    }
+
+    fn forget_part(&self) {
+        self.set("ab-loop-a", "no");
+        self.set("ab-loop-b", "no");
     }
 
     /// Changes the volume, up to `most` percent.

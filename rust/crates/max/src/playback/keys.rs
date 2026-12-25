@@ -229,6 +229,12 @@ impl App {
         } else if text == "m" && !repeat {
             let muted = self.player.as_ref().is_some_and(Player::toggle_mute);
             self.player_notice(if muted { "Sound off" } else { "Sound on" });
+        } else if text == "." || text == "," {
+            #[cfg(not(target_os = "android"))]
+            self.step_picture(text == ".");
+        } else if text == "r" && !repeat {
+            #[cfg(not(target_os = "android"))]
+            self.repeat_part();
         } else if text == "s" {
             self.open_panel(Panel::Subtitles);
         } else if text == "a" {
@@ -239,6 +245,8 @@ impl App {
             self.open_panel(Panel::Episodes);
         } else if text == "i" {
             self.open_panel(Panel::Info);
+        } else if text == "?" && !self.tv {
+            self.open_panel(Panel::Keys);
         } else if text == "n" && !repeat {
             self.play_next();
         } else if is(Key::PageUp) && self.is_live() {
@@ -253,6 +261,38 @@ impl App {
             return false;
         }
         true
+    }
+
+    /// Whether this is a video that no one else watches along, and that can go back.
+    #[cfg(not(target_os = "android"))]
+    fn own_video(&mut self) -> bool {
+        let shared = party::seen().is_some_and(|seen| seen.in_step);
+        if shared {
+            self.player_notice("Not while you watch together");
+        }
+        !shared && !self.is_live() && self.playing.as_ref().is_some_and(|playing| playing.started && !playing.finished)
+    }
+
+    /// Pauses and shows the next picture, or the one before.
+    #[cfg(not(target_os = "android"))]
+    fn step_picture(&mut self, forward: bool) {
+        if self.own_video()
+            && let (Some(player), Some(playing)) = (&self.player, &mut self.playing)
+        {
+            playing.state.paused = true;
+            player.step(forward);
+        }
+    }
+
+    /// Plays a part again and again, from one press to the next. The third ends it.
+    #[cfg(not(target_os = "android"))]
+    fn repeat_part(&mut self) {
+        if self.own_video()
+            && let Some(player) = &self.player
+        {
+            let notice = player.repeat_part();
+            self.player_notice(notice);
+        }
     }
 
     pub fn player_notice(&mut self, text: &str) {
