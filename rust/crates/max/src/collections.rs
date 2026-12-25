@@ -16,6 +16,8 @@ pub enum List {
     Tmdb(tmdb::List),
     /// Titles about a word, such as "christmas". TMDB is asked for its number first.
     Keyword(&'static str, tmdb::List),
+    /// Titles that are known already, such as the videos of a download.
+    Known(Vec<crate::titles::Title>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

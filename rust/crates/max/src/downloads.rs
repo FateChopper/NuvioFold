@@ -242,7 +242,7 @@ fn refusal(stream: &Stream, torrents: bool) -> Option<&'static str> {
     }
 }
 
-fn size(bytes: u64) -> String {
+pub fn size(bytes: u64) -> String {
     const GB: f64 = 1024.0 * 1024.0 * 1024.0;
     let bytes = bytes as f64;
     if bytes >= GB { format!("{:.1} GB", bytes / GB) } else { format!("{:.0} MB", bytes / GB * 1024.0) }

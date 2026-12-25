@@ -44,6 +44,7 @@ async fn part(client: &Client, sources: &[Source], key: &str, list: &List, at: u
         Part { titles, next, list: None }
     };
     match list {
+        List::Known(titles) => Ok(Part { titles: titles.clone(), next: None, list: None }),
         List::Tmdb(list) => Ok(more(tmdb::list(client, key, list, at as usize + 1).await?)),
         List::Keyword(word, list) => {
             let mut list = list.clone();
@@ -194,6 +195,7 @@ impl App {
 
     pub fn show_library(&mut self) {
         self.look_ahead();
+        self.library_tab = self.library_tab.min(self.library_pages().len() - 1);
         let items: Vec<Item> = match self.library_tab {
             0 => self.store.data.saved.iter().cloned().map(Item::Title).collect(),
             1 => {
@@ -206,6 +208,7 @@ impl App {
                 titles.into_iter().map(Item::Title).collect()
             }
             crate::picker::TAB => Vec::new(),
+            crate::cloud::TAB => self.cloud_items(),
             2 => self.coming().into_iter().map(Item::Coming).collect(),
             _ => self.history(),
         };
@@ -215,9 +218,11 @@ impl App {
         if !self.picking() {
             self.hide_picker();
         }
+        let cloud = self.cloud_note();
         let note = match (items.is_empty(), self.library_tab) {
             (false, _) => "",
             (true, crate::picker::TAB) => "",
+            (true, crate::cloud::TAB) => &cloud,
             (true, 0) => "Nothing saved yet. Open a title and choose Save to keep it here.",
             (true, 1) => "Titles you watch will show here.",
             (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
@@ -226,10 +231,10 @@ impl App {
         self.leave_hero();
         self.scene_of(items.first().and_then(|item| item.title()).cloned().as_ref(), true);
         self.fill_grid(items, note);
-        let tab = self.library_tab as i32;
+        let (tab, pages) = (self.library_tab as i32, texts(self.library_pages()));
         self.ui(|ui| {
             ui.set_grid_title("Library".into());
-            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar", "History", "Pick for me"]));
+            ui.set_grid_tabs(pages);
             ui.set_grid_tab(tab);
             ui.set_grid_tab_scroll(0);
         });

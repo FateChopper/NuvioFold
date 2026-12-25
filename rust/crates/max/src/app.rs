@@ -116,6 +116,7 @@ pub struct App {
     pub grid_scroll: usize,
     pub library_tab: usize,
     pub picker: crate::picker::Picker,
+    pub cloud: crate::cloud::Cloud,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
     pub folder: Option<Folder>,
@@ -310,6 +311,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         grid_cards,
         grid_scroll: 0,
         library_tab: 0,
+        cloud: Default::default(),
         picker: Default::default(),
         recap_open: false,
         folder: None,

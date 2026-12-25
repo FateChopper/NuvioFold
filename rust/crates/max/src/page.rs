@@ -37,6 +37,9 @@ impl App {
         if title.kind == crate::channels::KIND {
             return self.watch_id(&title.id);
         }
+        if title.kind == crate::cloud::KIND {
+            return self.open_cloud(title);
+        }
         self.leave_a_step();
         self.show_title(title);
     }

@@ -75,6 +75,8 @@ pub struct Sheet {
     /// Torrents a debrid service was asked about, and the ones it holds.
     checked: HashSet<String>,
     held: HashSet<String>,
+    /// Every service answered, so the others aren't held.
+    sure: bool,
     /// Keep the chosen stream on this device instead of playing it.
     keep: bool,
     /// Larger files may stop to load on this connection. 0 when that isn't known.
@@ -370,6 +372,7 @@ impl App {
             asked_torrent: false,
             checked: HashSet::new(),
             held: HashSet::new(),
+            sure: true,
             keep: false,
             most_bytes: 0,
         });
@@ -411,10 +414,11 @@ impl App {
                 sheet.pending += 1;
                 let client = self.client.clone();
                 self.runtime.spawn(async move {
-                    let held = debrid::ready(&client, &accounts, &new).await;
+                    let (held, sure) = debrid::ready(&client, &accounts, &new).await;
                     post(move |app| {
                         if let Some(sheet) = app.sheet.as_mut().filter(|_| app.sheet_turn == turn) {
                             sheet.held.extend(held);
+                            sheet.sure &= sure;
                             app.streams_arrived(turn, Vec::new());
                         }
                     });
@@ -532,6 +536,10 @@ impl App {
             None => self.title.name.clone(),
         };
         let title = if sheet.keep { format!("Download {title}") } else { title };
+        let settings = &self.store.data.settings;
+        let debrid = !debrid::accounts(settings).is_empty();
+        let known = debrid && sheet.sure && sheet.pending == 0 && !settings.torrents;
+        let can_be_saved = |stream: &Stream, facts: &Facts| known && stream.is_unresolved_torrent() && !facts.cached;
         let rows = sheet.shown.iter().map(|index| {
             let (stream, facts) = &sheet.found[*index];
             let lines = |text: &Option<String>| {
@@ -543,7 +551,9 @@ impl App {
                     .collect::<Vec<_>>()
             };
             let mut tags: Vec<String> = facts.tags.iter().map(|tag| (*tag).to_owned()).collect();
-            if stream.is_unresolved_torrent() && !facts.cached {
+            if can_be_saved(stream, facts) {
+                tags.push("Not ready. Save it to your cloud".into());
+            } else if stream.is_unresolved_torrent() && !facts.cached {
                 tags.push(
                     facts.seeds.map_or_else(|| "Torrent".to_owned(), |seeds| format!("Torrent, {seeds} sharing")),
                 );
@@ -656,8 +666,14 @@ impl App {
             (11, Press::Down) if self.row + 1 < sheet.shown.len() => self.row += 1,
             (11, Press::Left) => return self.close_sheet(),
             (11, Press::Ok) => {
-                let Some(stream) = sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()) else { return };
+                let Some((stream, facts)) = sheet.shown.get(self.row).map(|index| sheet.found[*index].clone()) else {
+                    return;
+                };
                 let debrid = !debrid::accounts(&self.store.data.settings).is_empty();
+                let absent = debrid && sheet.sure && sheet.pending == 0 && !facts.cached;
+                if absent && stream.is_unresolved_torrent() && !self.store.data.settings.torrents {
+                    return self.save_to_cloud(&stream);
+                }
                 if sheet.keep && debrid && stream.is_unresolved_torrent() {
                     return self.keep_from_debrid(stream);
                 }
@@ -781,7 +797,7 @@ impl App {
             source.manifest.behavior_hints.adult || crate::servers::is_server(&source.manifest.transport_url)
         };
         let mut from = self.sources.iter().filter(|source| source.manifest.id == stream.addon_id);
-        !self.is_live() && !stream.from_server && !from.any(hidden)
+        !self.is_live() && self.title.kind != crate::cloud::KIND && !stream.from_server && !from.any(hidden)
     }
 
     pub fn start_episode(&mut self, stream: Stream, episode: Option<Episode>, start_over: bool) {
@@ -1479,6 +1495,10 @@ impl App {
         if self.title.id.is_empty() {
             self.sheet = None;
             return self.open(Screen::Home);
+        }
+        if self.title.kind == crate::cloud::KIND {
+            self.sheet_turn += 1;
+            return self.step_back();
         }
         self.screen = Screen::Details;
         // The next episode is ready to press, instead of the list of streams for this one.

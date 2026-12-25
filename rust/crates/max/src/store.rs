@@ -232,7 +232,8 @@ impl Data {
         let enough = f64::from(self.settings.watched_at) / 100.0;
         progress.watched = progress.duration > 0.0 && progress.position / progress.duration >= enough;
         progress.updated = now();
-        if progress.watched {
+        // The history is of films and episodes, and goes to the account. A cloud is this user's own.
+        if progress.watched && progress.title.kind != crate::cloud::KIND {
             self.marks.insert(progress.mark(), progress.updated);
             self.know(&progress.title);
         }

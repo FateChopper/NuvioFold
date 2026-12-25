@@ -294,7 +294,7 @@ fn byte_range(header: Option<&str>, length: u64) -> Option<(u64, u64)> {
     (from < to).then_some((from, to))
 }
 
-fn is_video(name: &str) -> bool {
+pub fn is_video(name: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(_, extension)| VIDEO.contains(&extension.to_ascii_lowercase().as_str()))
 }
 

@@ -14,7 +14,7 @@ use crate::torrents::{Request, largest, magnet, named_file};
 
 /// Starts a key that the phone sends: the service's name follows, and the key after a colon.
 pub const KEY: &str = "service-key:";
-const LIMIT: usize = 8 * 1024 * 1024;
+const LIMIT: usize = 24 * 1024 * 1024;
 /// How many torrents of one list are looked up.
 const MOST_CHECKED: usize = 100;
 
@@ -28,8 +28,8 @@ pub enum Service {
 /// A service with the key of the user's account there.
 #[derive(Clone, PartialEq)]
 pub struct Account {
-    service: Service,
-    key: String,
+    pub service: Service,
+    pub key: String,
 }
 
 /// The accounts to ask, in this order.
@@ -84,7 +84,7 @@ impl Service {
 }
 
 /// What a request carries.
-enum Body {
+pub enum Body {
     None,
     Json(Value),
     Form(Vec<(&'static str, String)>),
@@ -93,7 +93,7 @@ enum Body {
 }
 
 impl Account {
-    async fn call(&self, client: &Client, method: Method, path: &str, body: Body) -> Result<Value> {
+    pub async fn call(&self, client: &Client, method: Method, path: &str, body: Body) -> Result<Value> {
         let name = self.service.name();
         let mut request = client
             .request(method, self.service.address(path))
@@ -185,6 +185,11 @@ impl Account {
             Service::Premiumize => self.premiumize_link(client, wanted).await?,
             Service::RealDebrid => self.real_debrid_link(client, wanted).await?,
         };
+        self.usable(link)
+    }
+
+    /// A link that is safe to hand to the player.
+    pub fn usable(&self, link: String) -> Result<String> {
         if !link.starts_with("https://") && !(link.starts_with("http://") && option_env!("NUVIO_MAX_DEBRID").is_some())
         {
             bail!("{} sent no link", self.service.name());
@@ -316,18 +321,26 @@ pub async fn check(client: &Client, service: Service, key: &str) -> Result<()> {
     Account { service, key: key.to_owned() }.check(client).await
 }
 
-/// Which of the torrents start at once, in lower case.
-pub async fn ready(client: &Client, accounts: &[Account], hashes: &[String]) -> HashSet<String> {
+/// Which of the torrents start at once, in lower case, and whether the others are known not to.
+pub async fn ready(client: &Client, accounts: &[Account], hashes: &[String]) -> (HashSet<String>, bool) {
+    let mut sure =
+        hashes.len() <= MOST_CHECKED && accounts.iter().all(|account| account.service != Service::RealDebrid);
     let hashes = &hashes[..hashes.len().min(MOST_CHECKED)];
     let mut held = HashSet::new();
     for account in accounts {
         match tokio::time::timeout(Duration::from_secs(8), account.holds(client, hashes)).await {
             Ok(Ok(found)) => held.extend(found),
-            Ok(Err(error)) => eprintln!("Not known which streams are ready: {error}"),
-            Err(_) => eprintln!("{} took too long", account.service.name()),
+            Ok(Err(error)) => {
+                sure = false;
+                eprintln!("Not known which streams are ready: {error}");
+            }
+            Err(_) => {
+                sure = false;
+                eprintln!("{} took too long", account.service.name());
+            }
         }
     }
-    held
+    (held, sure)
 }
 
 /// An ordinary link to the video of a torrent, from the first account that has it.
@@ -357,11 +370,11 @@ fn pick<T: Clone>(files: &[(String, u64, T)], wanted: &Request) -> Result<T> {
     Ok(files[place.context(what)?].2.clone())
 }
 
-fn number(value: &Value) -> Option<u64> {
+pub fn number(value: &Value) -> Option<u64> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok())
 }
 
-fn form(fields: &[(&'static str, String)]) -> String {
+pub fn form(fields: &[(&'static str, String)]) -> String {
     let mut url = reqwest::Url::parse("http://form/").expect("a fixed address");
     url.query_pairs_mut().extend_pairs(fields.iter().map(|(name, value)| (*name, value)));
     url.query().unwrap_or_default().to_owned()

@@ -23,7 +23,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
 | Ratings of several sites | `src/mdblist.rs` |
-| Debrid services for torrents | `src/debrid.rs`. `dev/debrid.py` pretends to be them |
+| Debrid services for torrents, and what their clouds hold | `src/debrid.rs`, `src/cloud.rs`. `dev/debrid.py` pretends to be them |
 | Jellyfin, Emby and Plex, as add-ons | `src/servers.rs`. `dev/servers.py` pretends to be them |
 | The TV guide and reminders | `src/guide.rs`, `ui/guide.slint` |
 | Downloads | `src/downloads.rs`, `src/pieces.rs` for streams made of many small files, `src/torrents.rs` for torrents |

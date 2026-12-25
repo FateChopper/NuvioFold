@@ -234,7 +234,7 @@ fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut 
     data.progress.truncate(MAX_HISTORY);
     for row in &data.progress {
         // An episode that waits its turn was never watched. Short clips stand in for missing videos.
-        if row.updated == 0 || row.duration < 121.0 || row.position < 1.0 {
+        if row.updated == 0 || row.duration < 121.0 || row.position < 1.0 || row.title.kind == crate::cloud::KIND {
             continue;
         }
         if theirs.get(&row.mark()).is_none_or(|theirs| row.updated > *theirs) {
@@ -353,7 +353,9 @@ pub fn agreed(data: &Data, common: &Common, remote: &Remote) -> Common {
         next.library_cursor = remote.library_cursor;
     }
     if shared(remote.progress.as_ref().map(Vec::len), common.progress.len()) {
-        let real = data.progress.iter().filter(|row| row.updated > 0 && row.duration >= 121.0 && row.position >= 1.0);
+        let real = data.progress.iter().filter(|row| {
+            row.updated > 0 && row.duration >= 121.0 && row.position >= 1.0 && row.title.kind != crate::cloud::KIND
+        });
         next.progress = real.map(|row| (row.mark(), row.updated)).collect();
         next.progress_cursor = remote.progress_cursor;
     }

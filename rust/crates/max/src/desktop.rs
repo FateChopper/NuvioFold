@@ -204,6 +204,9 @@ impl App {
         if title.kind == crate::channels::KIND {
             return self.watch_id(&title.id);
         }
+        if title.kind == crate::cloud::KIND {
+            return self.open_cloud(title);
+        }
         let film = !title.is_series();
         self.open_title(title);
         if film || self.details.is_some() {
@@ -231,6 +234,15 @@ impl App {
         let Some(title) = item.title().cloned() else { return };
         if title.kind == crate::channels::KIND {
             return self.show_menu(vec![(Pick::Play, "Watch".to_owned(), false)], Some(title), String::new(), x, y);
+        }
+        if title.kind == crate::cloud::KIND {
+            let mut rows = vec![(Pick::Play, "Open".to_owned(), false)];
+            let mut video = String::new();
+            if let Item::Resume(progress) = &item {
+                rows.push((Pick::Forget, "Remove from Continue watching".into(), false));
+                video.clone_from(&progress.video);
+            }
+            return self.show_menu(rows, Some(title), video, x, y);
         }
         let data = &self.store.data;
         let mut rows = vec![(Pick::Play, "Play".to_owned(), false), (Pick::Details, "Details".to_owned(), false)];
