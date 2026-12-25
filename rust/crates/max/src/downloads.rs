@@ -323,7 +323,8 @@ impl App {
                 };
                 let mut download = download;
                 let mut result = Ok(());
-                for attempt in 0..TRIES {
+                let mut attempt = 0;
+                while attempt < TRIES {
                     if attempt > 0 {
                         tokio::time::sleep(Duration::from_secs(2 << attempt)).await;
                     }
@@ -335,8 +336,8 @@ impl App {
                         Ok(()) => break,
                         Err(error) if error.is::<Final>() || error.is::<InPieces>() => break,
                         // Whatever arrived counts as a new start.
-                        Err(_) if now > before + (32 << 20) => {}
-                        Err(_) => {}
+                        Err(_) if now > before + (32 << 20) => attempt = 1,
+                        Err(_) => attempt += 1,
                     }
                 }
                 if result.as_ref().is_err_and(|error| error.is::<InPieces>()) {
