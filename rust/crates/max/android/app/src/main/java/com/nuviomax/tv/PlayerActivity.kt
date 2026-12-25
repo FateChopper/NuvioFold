@@ -402,6 +402,9 @@ class PlayerActivity : Activity(), Stage {
             // A busy TV would otherwise stand still for seconds while the upscaler goes on or off.
             .setDetachSurfaceTimeoutMs(700)
             .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(room()).build())
+            // It saves a TV nothing, and until Media3 1.12 the position is up to 200 ms old with it
+            // (androidx/media#3286), which others who watch along would follow.
+            .experimentalSetDynamicSchedulingEnabled(false)
             .build()
         exo.trackSelectionParameters = tracks ?: exo.trackSelectionParameters.buildUpon().apply {
             languages("audioLanguage")?.let { setPreferredAudioLanguages(*it) }
