@@ -19,5 +19,6 @@ required-features = ["bindgen"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
+jni = { version = "0.21", default-features = false }
 nuvio-core = { path = "../core" }
 uniffi = "0.33"

@@ -6,8 +6,11 @@
 use nuvio_core::addons::{self, AddonManifest};
 use nuvio_core::autoplay::{self, AutoPlayChoice, AutoPlayRequest, GroupKey};
 use nuvio_core::catalog::{self, CatalogPage, Pagination};
+use nuvio_core::live_guide::{Guide, GuideRequest};
 use nuvio_core::streams::{self, Stream};
 use nuvio_core::{clear_keys, json, playback_url};
+
+mod sync;
 
 uniffi::setup_scaffolding!();
 
@@ -103,4 +106,11 @@ fn mpv_clear_key_options(clear_keys: &str) -> String {
 #[uniffi::export]
 fn has_expiring_credentials(url: &str) -> bool {
     playback_url::has_expiring_credentials(url)
+}
+
+/// Reads the TV guide file at `source` and writes the part that `request` needs to `destination`,
+/// after the line `header`. Returns whether that worked.
+#[uniffi::export]
+fn save_guide(source: &str, destination: &str, header: &str, request: GuideRequest) -> bool {
+    Guide::read_file(source.as_ref(), &request).and_then(|guide| guide.write_file(destination.as_ref(), header)).is_ok()
 }

@@ -1,7 +1,7 @@
 //! String helpers that treat whitespace the way Kotlin does.
 
 /// Kotlin's `Char.isWhitespace`: also the ASCII separators, but not U+0085.
-fn is_space(c: char) -> bool {
+pub(crate) fn is_space(c: char) -> bool {
     matches!(c, '\u{1c}'..='\u{1f}') || (c.is_whitespace() && c != '\u{85}')
 }
 
