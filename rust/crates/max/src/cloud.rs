@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use nuvio_core::streams::Stream;
 use reqwest::{Client, Method};
 use serde_json::Value;
@@ -261,26 +261,16 @@ impl Account {
                     "webdl" => "web_id",
                     _ => bail!("This video is gone"),
                 };
-                let query = form(&[
-                    ("token", self.key.clone()),
-                    (name, item.to_owned()),
-                    ("file_id", file.to_owned()),
-                    ("zip_link", "false".to_owned()),
-                    ("redirect", "false".to_owned()),
-                ]);
-                let path = format!("{kind}/requestdl?{query}");
-                self.call(client, Method::GET, &path, Body::None).await?["data"].take()
+                self.torbox_file(client, kind, (name, item.to_owned()), file.to_owned()).await?
             }
             Service::Premiumize => {
                 let path = format!("item/details?{}", form(&[("id", place.to_owned())]));
-                self.call(client, Method::GET, &path, Body::None).await?["link"].take()
+                let answer = self.call(client, Method::GET, &path, Body::None).await?;
+                answer["link"].as_str().unwrap_or_default().to_owned()
             }
-            Service::RealDebrid => {
-                let fields = Body::Form(vec![("link", format!("{LINKS}{place}"))]);
-                self.call(client, Method::POST, "unrestrict/link", fields).await?["download"].take()
-            }
+            Service::RealDebrid => self.unrestrict(client, format!("{LINKS}{place}")).await?,
         };
-        self.usable(link.as_str().unwrap_or_default().to_owned())
+        self.usable(link)
     }
 
     /// Has the service download a torrent that it doesn't hold yet.
@@ -299,14 +289,11 @@ impl Account {
                 if held.is_saved(&wanted.hash) {
                     return Ok(());
                 }
-                let fields = Body::Form(vec![("magnet", magnet(wanted))]);
-                let made = self.call(client, Method::POST, "torrents/addMagnet", fields).await?;
-                let id = made["id"].as_str().filter(|id| id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
-                let id = id.context("Real-Debrid didn't take this torrent")?.to_owned();
+                let id = self.add_to_real_debrid(client, wanted).await?;
                 let chosen = self.choose_videos(client, &id).await;
                 if chosen.is_err() && !held.has(&id) {
                     // One without chosen files would only wait in the account.
-                    let _ = self.call(client, Method::DELETE, &format!("torrents/delete/{id}"), Body::None).await;
+                    self.delete_from_real_debrid(client, &id).await;
                 }
                 chosen?;
             }

@@ -238,14 +238,26 @@ impl Account {
             })
             .collect();
         let file = pick(&files, wanted)?;
+        self.torbox_file(client, "torrents", ("torrent_id", torrent.to_string()), file.to_string()).await
+    }
+
+    /// TorBox's link to a file of a download. `kind` is the list the download is in, and `item` how that list
+    /// calls its number, and the number.
+    pub async fn torbox_file(
+        &self,
+        client: &Client,
+        kind: &str,
+        item: (&'static str, String),
+        file: String,
+    ) -> Result<String> {
         let query = form(&[
             ("token", self.key.clone()),
-            ("torrent_id", torrent.to_string()),
-            ("file_id", file.to_string()),
+            item,
+            ("file_id", file),
             ("zip_link", "false".to_owned()),
             ("redirect", "false".to_owned()),
         ]);
-        let answer = self.call(client, Method::GET, &format!("torrents/requestdl?{query}"), Body::None).await?;
+        let answer = self.call(client, Method::GET, &format!("{kind}/requestdl?{query}"), Body::None).await?;
         Ok(answer["data"].as_str().unwrap_or_default().to_owned())
     }
 
@@ -278,16 +290,31 @@ impl Account {
         if held.is_running(&wanted.hash) {
             return Err(self.not_ready());
         }
-        let fields = Body::Form(vec![("magnet", magnet(wanted))]);
-        let made = self.call(client, Method::POST, "torrents/addMagnet", fields).await?;
-        let id = made["id"].as_str().filter(|id| id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
-        let id = id.context("Real-Debrid didn't take this torrent")?.to_owned();
+        let id = self.add_to_real_debrid(client, wanted).await?;
         let link = self.real_debrid_file(client, &id, wanted).await;
         if link.is_err() && !held.has(&id) {
             // It would otherwise stay in the account, downloading.
-            let _ = self.call(client, Method::DELETE, &format!("torrents/delete/{id}"), Body::None).await;
+            self.delete_from_real_debrid(client, &id).await;
         }
         link
+    }
+
+    /// Adds a torrent and says which id it got. Nothing is downloaded until its files are chosen.
+    pub async fn add_to_real_debrid(&self, client: &Client, wanted: &Request) -> Result<String> {
+        let fields = Body::Form(vec![("magnet", magnet(wanted))]);
+        let made = self.call(client, Method::POST, "torrents/addMagnet", fields).await?;
+        let id = made["id"].as_str().filter(|id| id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
+        Ok(id.context("Real-Debrid didn't take this torrent")?.to_owned())
+    }
+
+    pub async fn delete_from_real_debrid(&self, client: &Client, id: &str) {
+        let _ = self.call(client, Method::DELETE, &format!("torrents/delete/{id}"), Body::None).await;
+    }
+
+    /// The ordinary link behind one of Real-Debrid's own.
+    pub async fn unrestrict(&self, client: &Client, link: String) -> Result<String> {
+        let answer = self.call(client, Method::POST, "unrestrict/link", Body::Form(vec![("link", link)])).await?;
+        Ok(answer["download"].as_str().unwrap_or_default().to_owned())
     }
 
     async fn real_debrid_file(&self, client: &Client, id: &str, wanted: &Request) -> Result<String> {
@@ -332,8 +359,7 @@ impl Account {
         let place = chosen.map(|known| number(&known["id"])).position(|known| known == Some(file));
         let place = place.with_context(|| self.not_ready().to_string())?;
         let link = found["links"][place].as_str().context("Real-Debrid sent no link")?.to_owned();
-        let answer = self.call(client, Method::POST, "unrestrict/link", Body::Form(vec![("link", link)])).await?;
-        Ok(answer["download"].as_str().unwrap_or_default().to_owned())
+        self.unrestrict(client, link).await
     }
 }
 
