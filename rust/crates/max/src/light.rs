@@ -504,7 +504,9 @@ impl Tracer {
                 one(c"uFrame", (self.frame % 4096) as f32);
                 one(c"uShown", shown);
                 one(c"uPlain", f32::from(u8::from(look.get_top() == Top::Framed && screen == Screen::Home)));
-                one(c"uVeil", ui.get_veil());
+                // Only these two darken their picture. The others leave what the last one set.
+                let veiled = !ui.get_tv() && matches!(screen, Screen::Home | Screen::Details);
+                one(c"uVeil", if veiled { ui.get_veil() } else { 0.0 });
                 one(c"uLight", f32::from(u8::from(look.get_light())));
                 one(c"uLiving", living);
                 one(c"uDrift", ui.get_drift());

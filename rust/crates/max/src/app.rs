@@ -233,6 +233,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     ui.set_grid(grid_cards.clone().into());
     ui.set_episodes(episode_cards.clone().into());
     ui.set_downloads(download_rows.clone().into());
+    ui.set_addons(addon_rows.clone().into());
     ui.set_version(format!("Version {} (test)", env!("CARGO_PKG_VERSION")).into());
     ui.set_cast(cast_cards.clone().into());
     ui.set_similar(similar_cards.clone().into());

@@ -521,7 +521,7 @@ impl App {
         let here = Here {
             profile,
             addons_of: if primary { 1 } else { profile },
-            addons: data.addons.clone(),
+            addons: data.addons.iter().filter(|addon| !crate::servers::is_server(&addon.url)).cloned().collect(),
             progress: data.progress.iter().map(Progress::mark).collect(),
             titles: data
                 .progress
@@ -563,6 +563,15 @@ impl App {
             .iter()
             .map(|addon| (addon.url.clone(), addon.enabled, addon.manifest.len()))
             .collect();
+        // Media servers stay on this device, so they stand aside while the lists are compared.
+        let all = std::mem::take(&mut self.store.data.addons);
+        let mut servers = Vec::new();
+        for (at, addon) in all.into_iter().enumerate() {
+            match crate::servers::is_server(&addon.url) {
+                true => servers.push((at, addon)),
+                false => self.store.data.addons.push(addon),
+            }
+        }
         if primary && let Some(addons) = &remote.addons {
             // They belong to the first profile, so this one only reads them.
             self.store.data.addons.retain(|addon| addons.iter().any(|there| there.url == addon.url));
@@ -578,6 +587,10 @@ impl App {
             send.addons = None;
         }
         let next = sync::agreed(&self.store.data, &common, &remote);
+        for (at, addon) in servers {
+            let at = at.min(self.store.data.addons.len());
+            self.store.data.addons.insert(at, addon);
+        }
         self.store.save();
         self.account.saves = self.store.saves.get();
         let after: Vec<_> = self

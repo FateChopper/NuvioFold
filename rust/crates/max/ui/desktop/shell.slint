@@ -398,11 +398,11 @@ export component DeskAddons inherits Rectangle {
                 spacing: 6 * Ui.u;
                 alignment: start;
                 Label { text: "Add them from your phone"; font-size: 17 * Ui.u; font-weight: 700; }
-                Label { text: "Scan this on the same Wi-Fi and paste your links there."; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+                Label { text: "Scan this on the same Wi-Fi to paste links, or to sign in to Jellyfin, Emby, Plex or a TV provider."; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
                 Label { text: Ui.setup-address; font-size: 14 * Ui.u; font-weight: 600; }
                 Label { text: Ui.setup-code; font-size: 14 * Ui.u; color: Ink.soft; }
             }
-            Button { x: root.narrow ? 220 * Ui.u : 24 * Ui.u; y: parent.height - 60 * Ui.u; height: 40 * Ui.u; text: "Sign in to a TV provider"; focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.col == 2; zone: 1; at-col: 2; }
+            Button { x: root.narrow ? 220 * Ui.u : 24 * Ui.u; y: parent.height - 60 * Ui.u; height: 40 * Ui.u; text: "Sign in to a server"; focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.col == 2; zone: 1; at-col: 2; }
         }
     }
 }

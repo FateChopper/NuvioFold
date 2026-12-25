@@ -54,7 +54,7 @@ vec2 cover(vec2 at) {
 
 vec3 blob(vec3 under, vec2 at, vec2 middle, float size, vec3 tint, float strength) {
     float far = length(at - middle) / (size * uWindow.y * 0.5);
-    float glow = far < 1.0 ? 0.5 + 0.5 * cos(PI * pow(far, 0.92)) : 0.0;
+    float glow = far < 1.0 ? 0.5 + 0.5 * cos(PI * pow(far, 0.92 - 0.14 * far)) : 0.0;
     return mix(under, tint, glow * strength);
 }
 
@@ -114,7 +114,12 @@ void main() {
     float top = max(c.r, max(c.g, c.b));
     float low = min(c.r, min(c.g, c.b));
     float vivid = (top - low) / max(top, 0.05);
-    float there = uLight > 0.5 ? smoothstep(0.12 + uCalm, 0.34 + uCalm, vivid) : smoothstep(0.05 + uCalm, 0.20 + uCalm, max(more.r, max(more.g, more.b)));
+    // Where much light lies already, a small mistake in that sum would feed on itself until the whole page glows.
+    float sure = uCalm + glow.a * 0.28;
+    float other = uLight > 0.5 ? max(abs(more.r), max(abs(more.g), abs(more.b))) : max(more.r, max(more.g, more.b));
+    float there = smoothstep(0.05 + sure, 0.20 + sure, other);
+    // On white, only what has a colour shines.
+    if (uLight > 0.5) there *= smoothstep(0.12, 0.34, vivid);
     there *= 1.0 - inside_any(at);
     // White letters would wash everything out. Colour is what should travel.
     vec3 shine = c * c * (0.30 + 0.95 * vivid);

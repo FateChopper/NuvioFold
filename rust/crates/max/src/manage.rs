@@ -8,6 +8,7 @@ use crate::app::{App, Place, model, post, qr, texts};
 use crate::art::Shape;
 use crate::live::{self, Playlist};
 use crate::portal;
+use crate::servers::{self, Server};
 use crate::settings::{self, Around, Setting};
 use crate::setup::Setup;
 use crate::sources;
@@ -27,6 +28,12 @@ impl App {
         let client = self.client.clone();
         if live::looks_like_playlist(&typed) || portal::is_login(&typed) || Path::new(typed.trim()).is_file() {
             return self.add_playlist(typed, reply);
+        }
+        if servers::is_sign_in(&typed) {
+            return self.add_server(typed, reply);
+        }
+        if typed.starts_with(servers::PLEX_SIGN_IN) {
+            return self.add_plex(reply);
         }
         self.spawn(async move {
             let result = sources::install(&client, &typed).await;
@@ -59,6 +66,75 @@ impl App {
                 }
             });
         });
+    }
+
+    /// Signs in to a Jellyfin or Emby server.
+    fn add_server(&mut self, link: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        let client = self.client.clone();
+        self.spawn(async move {
+            let result = servers::sign_in(&client, &link).await;
+            post(move |app| {
+                let text = app.servers_added(result.map(|server| vec![server]));
+                if let Some(reply) = reply {
+                    let _ = reply.send(text);
+                }
+            });
+        });
+    }
+
+    /// Shows a code for plex.tv/link, and adds the account's servers once it was typed there.
+    fn add_plex(&mut self, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        let client = self.client.clone();
+        self.spawn(async move {
+            let code = servers::plex_code(&client).await;
+            let text = match &code {
+                Ok(code) => {
+                    format!("Open plex.tv/link, sign in and type {}. Your servers then come by themselves.", code.code)
+                }
+                Err(error) => format!("Not added. {error}"),
+            };
+            let note = text.clone();
+            post(move |app| app.ui(|ui| ui.set_addon_note(note.as_str().into())).unwrap_or_default());
+            if let Some(reply) = reply {
+                let _ = reply.send(text);
+            }
+            if let Ok(code) = code {
+                let result = servers::plex_servers(&client, &code).await;
+                post(move |app| {
+                    let text = app.servers_added(result);
+                    app.toast(&text);
+                });
+            }
+        });
+    }
+
+    fn servers_added(&mut self, result: anyhow::Result<Vec<Server>>) -> String {
+        let text = match result {
+            Ok(new) => {
+                let names: Vec<&str> = new.iter().map(|server| server.name.as_str()).collect();
+                let text = format!("Added {}", names.join(" and "));
+                let data = &mut self.store.data;
+                for server in new {
+                    // Signing in again replaces what was there.
+                    let old =
+                        data.servers.iter().position(|old| old.kind == server.kind && old.address == server.address);
+                    if let Some(old) = old.map(|at| data.servers.remove(at)) {
+                        data.addons.retain(|addon| addon.url != old.url());
+                    }
+                    data.addons.push(server.addon());
+                    data.servers.push(server);
+                }
+                self.store.save();
+                self.reload_sources();
+                if self.screen == Screen::Addons {
+                    self.show_addon_rows();
+                }
+                text
+            }
+            Err(error) => format!("Not added. {error}"),
+        };
+        self.ui(|ui| ui.set_addon_note(text.as_str().into()));
+        text
     }
 
     /// Adds a TV playlist once it was read, so a wrong link is noticed here.
@@ -181,8 +257,11 @@ impl App {
                     .filter(|(name, _)| manifest.resources.iter().any(|resource| resource.name == *name))
                     .map(|(_, text)| text)
                     .collect();
-            let detail =
-                if gives.is_empty() { manifest.description.clone() } else { format!("Brings {}", gives.join(", ")) };
+            let detail = if gives.is_empty() || servers::is_server(&addon.url) {
+                manifest.description.clone()
+            } else {
+                format!("Brings {}", gives.join(", "))
+            };
             if let Some(logo) = manifest.logo_url.filter(|url| url.starts_with("http")) {
                 logos.push((index, logo));
             }

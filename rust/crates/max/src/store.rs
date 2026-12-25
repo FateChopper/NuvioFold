@@ -26,6 +26,8 @@ pub struct Data {
     pub recent: Vec<String>,
     /// The TV playlists, and the viewer's own channels in them.
     pub playlists: Vec<crate::live::Playlist>,
+    /// The media servers. Each also has an entry in `addons`.
+    pub servers: Vec<crate::servers::Server>,
     pub favourite_channels: Vec<String>,
     pub recent_channels: Vec<String>,
     pub settings: Settings,

@@ -33,6 +33,7 @@ mod playback;
 mod player;
 mod portal;
 mod ranking;
+mod servers;
 mod settings;
 mod setup;
 mod sources;

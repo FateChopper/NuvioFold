@@ -21,15 +21,18 @@
   <h1>Add to NUVIO MAX</h1>
   <nav>
     <button type="button" data-kind="" aria-pressed="true">Link</button>
+    <button type="button" data-kind="media" aria-pressed="false">Jellyfin or Emby</button>
+    <button type="button" data-kind="plex" aria-pressed="false">Plex</button>
     <button type="button" data-kind="xtream" aria-pressed="false">TV login</button>
     <button type="button" data-kind="stalker" aria-pressed="false">TV box portal</button>
   </nav>
   <input type="hidden" name="kind" value="">
   <label data-for=" ">Add-on or TV playlist link <input name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
-  <label data-for="xtream stalker" hidden>Server <input name="server" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="http://…"></label>
+  <label data-for="media xtream stalker" hidden>Server <input name="server" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:8096"></label>
   <label data-for="stalker" hidden>MAC address <input name="mac" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="00:1A:79:…"></label>
-  <label data-for="xtream stalker" hidden><span>User name <small data-for="stalker">only if your provider gave you one</small></span> <input name="user" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-  <label data-for="xtream stalker" hidden>Password <input name="password" type="password" autocomplete="off"></label>
+  <label data-for="media xtream stalker" hidden><span>User name <small data-for="stalker">only if your provider gave you one</small></span> <input name="user" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+  <label data-for="media xtream stalker" hidden>Password <input name="password" type="password" autocomplete="off"></label>
+  <p data-for="plex" hidden>Press Add, and a code for plex.tv/link appears here.</p>
   <label>Code on the screen <input name="k" inputmode="numeric" autocomplete="off" value="{code}" required></label>
   <button>Add</button>
   <p role="status">{message}</p>

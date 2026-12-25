@@ -34,6 +34,11 @@ impl CatalogRequest {
     pub fn key(&self) -> String {
         format!("{}|{}|{}", self.addon, self.kind, self.id)
     }
+
+    /// What stands behind the name: what the list holds, or the media server it is on.
+    pub fn of(&self) -> String {
+        crate::servers::name_of(&self.addon).unwrap_or_else(|| crate::home::kind_name(&self.kind).to_owned())
+    }
 }
 
 pub fn client() -> Client {
@@ -62,6 +67,9 @@ pub async fn fetch(client: &Client, url: &str, limit: usize) -> Result<Vec<u8>> 
 }
 
 async fn fetch_text(client: &Client, url: &str) -> Result<String> {
+    if crate::servers::is_server(url) {
+        return Ok(crate::servers::answer(client, url).await?.to_string());
+    }
     Ok(String::from_utf8_lossy(&fetch(client, url, MAX_RESPONSE).await?).into_owned())
 }
 

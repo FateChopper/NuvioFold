@@ -4437,6 +4437,7 @@ dependencies = [
  "librqbit",
  "ndk",
  "nuvio-core",
+ "percent-encoding",
  "qrcode",
  "quick-xml",
  "rand 0.9.5",

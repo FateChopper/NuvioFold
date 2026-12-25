@@ -124,6 +124,9 @@ pub fn kind_name(kind: &str) -> &str {
 
 impl App {
     pub fn reload_sources(&mut self) {
+        let data = &mut self.store.data;
+        data.servers.retain(|server| data.addons.iter().any(|addon| addon.url == server.url()));
+        crate::servers::know(&data.servers);
         self.sources = sources::enabled(&self.store.data.addons);
         self.forget_details();
         let file = self.data_folder.join("home.json");
@@ -171,7 +174,7 @@ impl App {
         let file = self.data_folder.join("home.json");
         self.runtime.spawn_blocking(move || {
             let next = file.with_extension("json.new");
-            let _ = std::fs::write(&next, bytes).and_then(|()| std::fs::rename(&next, &file));
+            let _ = crate::store::write_private(&next, &bytes).and_then(|()| std::fs::rename(&next, &file));
         });
     }
 
@@ -201,7 +204,7 @@ impl App {
             if titles.len() >= 20 {
                 items.push(Item::All(request.clone()));
             }
-            shelf(request.key(), &request.name, kind_name(&request.kind), items, theme.cards, true)
+            shelf(request.key(), &request.name, &request.of(), items, theme.cards, true)
         });
         let (tmdb, today) = (!self.store.data.settings.tmdb_key.is_empty(), crate::titles::today());
         let mut collections = collections::ALL.iter().filter(|collection| collection.is_on(&today)).map(|collection| {
@@ -354,10 +357,9 @@ impl App {
             Some(Item::Tile(folder)) => {
                 (folder.title.to_owned(), "Open it to see every film and series inside.".to_owned())
             }
-            Some(Item::All(request)) => (
-                format!("{} {}", request.name, kind_name(&request.kind)),
-                "Everything in this list, and its genres.".into(),
-            ),
+            Some(Item::All(request)) => {
+                (format!("{} {}", request.name, request.of()), "Everything in this list, and its genres.".into())
+            }
             Some(item) => {
                 if let Some(title) = item.title().cloned() {
                     self.hero(title, self.hero_title.is_none());
@@ -387,7 +389,7 @@ impl App {
                 self.show_focus();
             }
             Item::All(request) => {
-                let name = format!("{} {}", request.name, kind_name(&request.kind));
+                let name = format!("{} {}", request.name, request.of());
                 let catalog = self
                     .sources
                     .iter()

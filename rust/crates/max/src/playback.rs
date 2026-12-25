@@ -1106,6 +1106,7 @@ impl App {
         playing.finished = true;
         let line = episode_line(&next);
         let group = playing.group.clone();
+        self.tell_server();
         self.keep_position();
         if let Some(player) = &self.player {
             player.set_paused(true);
@@ -1132,9 +1133,20 @@ impl App {
         self.store.save();
     }
 
+    /// Lets the media server that a video came from know where it was left.
+    fn tell_server(&self) {
+        let Some(playing) = self.playing.as_ref().filter(|playing| playing.state.duration > 0.0) else { return };
+        let (url, client) = (playing.request.url.clone(), self.client.clone());
+        let (position, duration) = (playing.state.position, playing.state.duration);
+        self.spawn(async move {
+            let _ = crate::servers::left_at(&client, &url, position, duration).await;
+        });
+    }
+
     pub fn leave_player(&mut self) {
         self.learn_speed();
         self.keep_position();
+        self.tell_server();
         self.ticker.stop();
         if let Some(player) = &mut self.player {
             player.stop();

@@ -17,7 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-use crate::portal;
+use crate::{portal, servers};
 
 const MAX_WRONG_CODES: u32 = 12;
 
@@ -99,6 +99,8 @@ async fn add(State(shared): State<Arc<Shared>>, Form(page): Form<Page>) -> (Stat
     let link = match page.kind.as_str() {
         "xtream" => portal::xtream(&page.server, &page.user, &page.password),
         "stalker" => portal::stalker(&page.server, &page.mac, &page.user, &page.password),
+        "media" => servers::sign_in_link(&page.server, &page.user, &page.password),
+        "plex" => Ok(servers::PLEX_SIGN_IN.to_owned()),
         _ => Ok(page.link),
     };
     let link = match link {
@@ -139,6 +141,14 @@ mod tests {
         };
         let good = post(setup.code.clone()).await.unwrap();
         assert!(good.text().await.unwrap().contains("Added &lt;a.test&gt;"));
+        let login = post(format!("{}&kind=media&server=attic&user=me&password=p%26w", setup.code)).await.unwrap();
+        assert!(
+            login
+                .text()
+                .await
+                .unwrap()
+                .contains("Added &lt;server-sign-in:[&quot;attic&quot;,&quot;me&quot;,&quot;p&amp;w&quot;]")
+        );
         for _ in 0..MAX_WRONG_CODES {
             assert_eq!(post("wrong".into()).await.unwrap().status(), 403);
         }
