@@ -15,6 +15,7 @@ use anyhow::{Context, Result, bail};
 use libloading::Library;
 use serde_json::Value;
 
+use crate::boot::gl;
 use crate::panels::{Picture as Fitting, Tuning};
 use crate::store::Settings;
 
@@ -108,52 +109,20 @@ api! {
     mpv_render_context_free: fn(Render);
 }
 
-/// The OpenGL calls that undo what drawing the controls leaves behind. mpv expects a fresh context.
-struct Gl {
-    get_string: unsafe extern "system" fn(u32) -> *const c_char,
-    disable: unsafe extern "system" fn(u32),
-    pixel_store: unsafe extern "system" fn(u32, c_int),
-    bind_buffer: unsafe extern "system" fn(u32, u32),
-    bind_vertex_array: unsafe extern "system" fn(u32),
-    bind_sampler: unsafe extern "system" fn(u32, u32),
-    active_texture: unsafe extern "system" fn(u32),
-    color_mask: unsafe extern "system" fn(u8, u8, u8, u8),
-    finish: unsafe extern "system" fn(),
+// The OpenGL calls that undo what drawing the controls leaves behind. mpv expects a fresh context.
+gl! {
+    get_string = c"glGetString"(u32) -> *const c_char;
+    disable = c"glDisable"(u32);
+    pixel_store = c"glPixelStorei"(u32, c_int);
+    bind_buffer = c"glBindBuffer"(u32, u32);
+    bind_vertex_array = c"glBindVertexArray"(u32);
+    bind_sampler = c"glBindSampler"(u32, u32);
+    active_texture = c"glActiveTexture"(u32);
+    color_mask = c"glColorMask"(u8, u8, u8, u8);
+    finish = c"glFinish"();
 }
 
 impl Gl {
-    fn read(loader: &dyn Fn(&CStr) -> *const c_void) -> Option<Self> {
-        let find = |name: &CStr| Some(loader(name)).filter(|address| !address.is_null());
-        // SAFETY: these are the signatures OpenGL 3 and OpenGL ES 3 give these functions.
-        unsafe {
-            Some(Self {
-                get_string: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32) -> *const c_char>(
-                    find(c"glGetString")?,
-                ),
-                disable: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(c"glDisable")?),
-                pixel_store: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, c_int)>(find(
-                    c"glPixelStorei",
-                )?),
-                bind_buffer: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, u32)>(find(
-                    c"glBindBuffer",
-                )?),
-                bind_vertex_array: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(
-                    c"glBindVertexArray",
-                )?),
-                bind_sampler: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32, u32)>(find(
-                    c"glBindSampler",
-                )?),
-                active_texture: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u32)>(find(
-                    c"glActiveTexture",
-                )?),
-                color_mask: std::mem::transmute::<*const c_void, unsafe extern "system" fn(u8, u8, u8, u8)>(find(
-                    c"glColorMask",
-                )?),
-                finish: std::mem::transmute::<*const c_void, unsafe extern "system" fn()>(find(c"glFinish")?),
-            })
-        }
-    }
-
     /// Whether the processor draws, because the computer has no working graphics driver.
     fn is_software(&self) -> bool {
         const RENDERER: u32 = 0x1F01;
