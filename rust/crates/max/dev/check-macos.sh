@@ -8,6 +8,7 @@ mkdir -p /tmp/nuvio-home "$2"
 python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.dylib"
 python3 "$(dirname "$0")/serve.py" >/dev/null 2>&1 &
 server=$!
+curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:7010/sample.mp4
 NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$2/mac-player.log" \
   "$app/Contents/MacOS/nuvio-max" http://127.0.0.1:7010/sample.mp4 >"$2/mac-log.txt" 2>&1 &
 process=$!
