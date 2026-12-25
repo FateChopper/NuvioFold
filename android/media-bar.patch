@@ -1,0 +1,1222 @@
+From e18396545bcec045d0d46809351cee30d17d34b7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 06:22:47 +0000
+Subject: [PATCH] Let people choose and order the bar's buttons
+
+Settings > Layout > Bar buttons. Music, YouTube, live streams and audiobooks can each have a button of their own, and what
+is left off goes in a More menu. Home and the profile always stay. A bar holds six buttons, in every theme.
+---
+ .../foldable/screens/FoldBarButtonsTest.kt    | 159 ++++++++++
+ .../core/ui/FloatingNavigationBar.android.kt  |   3 +-
+ .../composeResources/values/strings_bar.xml   |  15 +
+ .../com/nuvio/app/AppShellComponents.kt       |   2 +
+ .../kotlin/com/nuvio/app/MainAppContent.kt    |   6 +-
+ .../com/nuvio/app/MainTabsDestination.kt      | 163 +++++------
+ .../kotlin/com/nuvio/app/RootTabHost.kt       |   4 +-
+ .../core/storage/AccountDefaultsWipeKeys.kt   |   1 +
+ .../core/storage/LocalAccountDataCleaner.kt   |   2 +
+ .../app/core/ui/FloatingNavigationBar.kt      |   2 +
+ .../features/profiles/ProfileRepository.kt    |   4 +
+ .../features/settings/LayoutSettingsPage.kt   |  14 +
+ .../app/features/settings/SettingsSearch.kt   |   7 +
+ .../app/features/themestore/SkinNavigation.kt |  16 +-
+ .../app/features/themestore/SkinPreview.kt    |   2 +-
+ .../com/nuvio/app/foldable/bar/BarButton.kt   |  63 ++++
+ .../app/foldable/bar/BarButtonsRepository.kt  |  42 +++
+ .../com/nuvio/app/foldable/bar/BarSheets.kt   | 272 ++++++++++++++++++
+ .../com/nuvio/app/foldable/BarButtonTest.kt   |  70 +++++
+ 19 files changed, 737 insertions(+), 110 deletions(-)
+ create mode 100644 composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
+ create mode 100644 composeApp/src/commonMain/composeResources/values/strings_bar.xml
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButtonsRepository.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
+ create mode 100644 composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
+new file mode 100644
+index 0000000..2cbaf24
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
+@@ -0,0 +1,159 @@
++package com.nuvio.app.foldable.screens
++
++import android.app.Application
++import androidx.compose.ui.test.assertIsSelected
++import androidx.compose.ui.test.hasContentDescription
++import androidx.compose.ui.test.isSelectable
++import androidx.compose.ui.test.getUnclippedBoundsInRoot
++import androidx.compose.ui.test.junit4.createEmptyComposeRule
++import androidx.compose.ui.test.onAllNodesWithContentDescription
++import androidx.compose.ui.test.onNodeWithContentDescription
++import androidx.compose.ui.test.performClick
++import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import com.nuvio.app.features.media.MediaRepository
++import com.nuvio.app.features.media.MediaSection
++import com.nuvio.app.features.profiles.ProfileRepository
++import com.nuvio.app.features.settings.NavBarStyle
++import com.nuvio.app.features.settings.ThemeSettingsRepository
++import com.nuvio.app.features.themestore.SkinRepository
++import com.nuvio.app.features.themestore.Skins
++import com.nuvio.app.foldable.FoldProfileStorage
++import com.nuvio.app.foldable.bar.BarButton
++import com.nuvio.app.foldable.bar.BarButtonsRepository
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Assume.assumeTrue
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++
++/** The buttons somebody chose, as many as a bar holds, in the bar of every theme. */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [32], application = Application::class)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++class FoldBarButtonsTest(private val skin: String, private val device: FoldDevice) {
++    @get:Rule
++    val publisher = WindowLayoutInfoPublisherRule()
++
++    @get:Rule
++    val compose = createEmptyComposeRule()
++
++    private val profile get() = ProfileRepository.activeProfileId
++    private val name = skin.substringBefore('/').lowercase()
++
++    @Before
++    fun start() {
++        FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
++        BarButtonsRepository.activate(profile)
++        MediaRepository.activate(profile)
++    }
++
++    @After
++    fun stop() {
++        BarButtonsRepository.forgetProfile(profile)
++        MediaRepository.forgetProfile(profile)
++        SkinRepository.apply(Skins.decode(null))
++        ThemeSettingsRepository.setNavBarStyle(NavBarStyle.ADAPTIVE)
++    }
++
++    private fun onDevice(test: FoldWindow.() -> Unit) = FoldWindow(compose, publisher, device).use {
++        it.warmUpGraphics()
++        SkinRepository.apply(Skins.decode(skin.takeIf { skin != "nuvio" }))
++        it.test()
++    }
++
++    private fun FoldWindow.press(button: String) {
++        compose.onAllNodes(hasContentDescription(button) and isSelectable())[0].performClick()
++        advance(1_500)
++    }
++
++    private fun assertOn(button: String) = compose.onAllNodesWithContentDescription(button)[0].assertIsSelected()
++
++    @Test
++    fun chosenButtons() = onDevice {
++        BarButtonsRepository.choose(listOf(BarButton.Home, BarButton.YouTube, BarButton.Music, BarButton.Audiobooks, BarButton.Settings))
++        showApp()
++        val places = listOf("Home", "YouTube", "Music", "Books", "More", "Profile")
++            .map { it to compose.onAllNodesWithContentDescription(it)[0].getUnclippedBoundsInRoot() }
++        places.forEach { (label, at) ->
++            assertTrue("$label is in the window: $at", at.left.value >= 0f && at.right.value <= device.widthDp && at.bottom.value <= device.heightDp)
++            assertTrue("$label is large enough for a finger: $at", at.right.value - at.left.value >= 40f || (label == "Profile" && at.right.value - at.left.value >= 24f))
++        }
++        places.zipWithNext { (a, first), (b, second) ->
++            assertTrue("$a comes before $b: $first, $second", first.left < second.left || first.top < second.top)
++        }
++        press("YouTube")
++        assertEquals(MediaSection.YouTube, MediaRepository.library.value.section)
++        assertOn("YouTube")
++        press("Music")
++        assertEquals(MediaSection.Music, MediaRepository.library.value.section)
++        assertOn("Music")
++        capture("bar-$name")
++        press("More")
++        capture("bar-menu-$name")
++        compose.onNodeWithTextInMenu("Library").performClick()
++        advance(1_500)
++        assertOn("More")
++        press("Home")
++        assertOn("Home")
++    }
++
++    @Test
++    fun classicBar() {
++        assumeTrue(skin == "nuvio" && device == FoldDevice.FoldCover)
++        onDevice {
++            BarButtonsRepository.choose(listOf(BarButton.Home, BarButton.YouTube, BarButton.Music, BarButton.Audiobooks, BarButton.Settings))
++            showApp(navBarStyle = NavBarStyle.CLASSIC)
++            // showApp puts the usual style back.
++            ThemeSettingsRepository.setNavBarStyle(NavBarStyle.CLASSIC)
++            advance(500)
++            capture("bar-classic")
++            press("More")
++            compose.onNodeWithTextInMenu("Live streams").performClick()
++            advance(1_500)
++            assertEquals(MediaSection.Streams, MediaRepository.library.value.section)
++        }
++    }
++
++    @Test
++    fun choosing() {
++        assumeTrue(skin == "nuvio")
++        onDevice {
++            showApp(tab = "Profile")
++            tapSettingsPage("Look", "Layout")
++            tapText("Bar buttons")
++            capture("bar-choose")
++            compose.onNodeWithContentDescription("Take Library off the bar").performClick()
++            advance(500)
++            compose.onNodeWithContentDescription("Put Audiobooks on the bar").performClick()
++            advance(500)
++            capture("bar-chosen")
++            assertEquals(
++                listOf(BarButton.Home, BarButton.Search, BarButton.Media, BarButton.Audiobooks, BarButton.Settings),
++                BarButtonsRepository.chosen.value,
++            )
++            // What was chosen comes back with the profile.
++            val chosen = BarButtonsRepository.chosen.value
++            BarButtonsRepository.clearLocalState()
++            BarButtonsRepository.activate(profile)
++            assertEquals(chosen, BarButtonsRepository.chosen.value)
++        }
++    }
++
++    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithTextInMenu(text: String) =
++        onNode(androidx.compose.ui.test.hasText(text) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))
++
++    companion object {
++        @JvmStatic
++        @Parameters(name = "{0} {1}")
++        fun cases(): List<Array<Any>> = (listOf("nuvio") + Skins.all.filter { it != Skins.Nuvio }.map { Skins.encode(com.nuvio.app.features.themestore.SkinChoice(it, it.palettes.first())) })
++            .flatMap { skin -> listOf(FoldDevice.FoldCover, FoldDevice.FoldInnerFlat).map { arrayOf(skin, it) } }
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
+index 2e9b914..f6e971a 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
+@@ -112,7 +112,8 @@ internal actual fun FloatingNavigationBar(
+         48.dp + (if (compactSize) 8.dp else 16.dp) * labelFraction,
+         iconSize + labelHeight * labelFraction + 16.dp,
+     )
+-    val horizontalPadding = 58.dp - 30.dp * labelFraction
++    // A sixth button takes its room from the sides, or a finger would find too little of each.
++    val horizontalPadding = (if (items.size > 5) 40.dp else 58.dp) - 30.dp * labelFraction
+ 
+     LaunchedEffect(motion, density, items.size) {
+         if (measured[0] > 0) motion.resize(measured[0] / density.density, measured[1] / density.density, items.size)
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_bar.xml b/composeApp/src/commonMain/composeResources/values/strings_bar.xml
+new file mode 100644
+index 0000000..bca8282
+--- /dev/null
++++ b/composeApp/src/commonMain/composeResources/values/strings_bar.xml
+@@ -0,0 +1,15 @@
++<resources>
++    <string name="bar_more">More</string>
++    <string name="bar_books">Books</string>
++    <string name="bar_streams">Streams</string>
++    <string name="bar_buttons">Bar buttons</string>
++    <string name="bar_choose">Choose bar buttons</string>
++    <string name="bar_hint">Drag to change the order. Home and your profile always stay.</string>
++    <string name="bar_full">The bar is full. Take a button off to make room for another.</string>
++    <string name="bar_in_menu">In the More menu</string>
++    <string name="bar_not_shown">Inside Media. Put one on the bar to open it directly.</string>
++    <string name="bar_put_on">Put %1$s on the bar</string>
++    <string name="bar_take_off">Take %1$s off the bar</string>
++    <string name="bar_earlier">Move earlier</string>
++    <string name="bar_later">Move later</string>
++</resources>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
+index 131b571..c84f884 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/AppShellComponents.kt
+@@ -120,6 +120,7 @@ internal fun AppTabHost(
+     actions: AppTabActions,
+     modifier: Modifier = Modifier,
+     backSwipe: BackSwipe? = null,
++    position: Int = selectedTab.ordinal,
+ ) {
+     RootTabHost(
+         selectedTab = selectedTab,
+@@ -127,6 +128,7 @@ internal fun AppTabHost(
+         active = state.rootActionsEnabled,
+         profileId = state.profileId,
+         backSwipe = backSwipe,
++        position = position,
+     ) { tab ->
+         when (tab) {
+             AppScreenTab.Home -> {
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index 6fc3c02..c98c1cf 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -10,6 +10,7 @@ import com.nuvio.app.features.livetv.LiveTvPlaylistsScreen
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.media.AudioCollectionScreen
+ import com.nuvio.app.features.media.MediaRepository
++import com.nuvio.app.foldable.bar.BarButtonsRepository
+ import com.nuvio.app.features.media.NowPlayingHost
+ import com.nuvio.app.features.media.SiteScreen
+ import com.nuvio.app.foldable.upNextHideActions
+@@ -756,7 +757,10 @@ internal fun MainAppContent(
+         // Without a playlist the bar has no Live TV tab, so nothing may be left standing on it.
+         LiveTvRepository.state.collect { if (selectedTab == AppScreenTab.LiveTv && it.playlists.isEmpty()) activateTab(AppScreenTab.Home) }
+     }
+-    LaunchedEffect(activePlaybackProfileId) { MediaRepository.activate(activePlaybackProfileId) }
++    LaunchedEffect(activePlaybackProfileId) {
++        MediaRepository.activate(activePlaybackProfileId)
++        BarButtonsRepository.activate(activePlaybackProfileId)
++    }
+     LaunchedEffect(activePlaybackProfileId) {
+         FriendsRepository.activate(activePlaybackProfileId)
+         if (ownsAppRuntime) FriendsRepository.follow()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+index de21505..8c44596 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.asPaddingValues
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.statusBars
+-import androidx.compose.material.icons.rounded.LiveTv
+-import androidx.compose.material.icons.rounded.MusicNote
+ import com.nuvio.app.core.ui.floatingNavigationBarPadding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.Home
++import androidx.compose.material.icons.rounded.MoreHoriz
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -51,9 +49,7 @@ import com.nuvio.app.core.ui.FloatingNavigationBar
+ import com.nuvio.app.core.ui.FloatingNavigationItem
+ import com.nuvio.app.core.ui.rememberNuvioNavBarScrollState
+ import com.nuvio.app.core.ui.collectMappedAsState
+-import com.nuvio.app.features.livetv.LiveTvFiles
+-import com.nuvio.app.features.livetv.LiveTvRepository
+-import com.nuvio.app.features.media.AudioEngine
++import com.nuvio.app.features.media.MediaRepository
+ import com.nuvio.app.features.profiles.NuvioProfile
+ import com.nuvio.app.features.profiles.ProfileSwitcherTab
+ import com.nuvio.app.features.settings.NavBarStyle
+@@ -70,6 +66,13 @@ import com.nuvio.app.features.themestore.skinRailWidth
+ import com.nuvio.app.foldable.FoldWidthClass
+ import com.nuvio.app.foldable.ReportFoldBottomBarHeight
+ import com.nuvio.app.foldable.ReportFoldDockInset
++import com.nuvio.app.foldable.bar.BarButton
++import com.nuvio.app.foldable.bar.BarButtonsSheet
++import com.nuvio.app.foldable.bar.BarMenuSheet
++import com.nuvio.app.foldable.bar.drawable
++import com.nuvio.app.foldable.bar.icon
++import com.nuvio.app.foldable.bar.rememberBarLayout
++import com.nuvio.app.foldable.bar.shortLabel
+ import com.nuvio.app.foldable.dock.FoldDock
+ import com.nuvio.app.foldable.dock.FoldDockSide
+ import com.nuvio.app.foldable.dock.FoldHandPrompt
+@@ -85,14 +88,7 @@ import com.nuvio.app.foldable.of
+ import dev.chrisbanes.haze.hazeSource
+ import dev.chrisbanes.haze.rememberHazeState
+ import nuvio.composeapp.generated.resources.Res
+-import nuvio.composeapp.generated.resources.compose_nav_home
+-import nuvio.composeapp.generated.resources.compose_nav_library
+-import nuvio.composeapp.generated.resources.compose_nav_profile
+-import nuvio.composeapp.generated.resources.compose_nav_search
+-import nuvio.composeapp.generated.resources.live_tv_title
+-import nuvio.composeapp.generated.resources.media_title
+-import nuvio.composeapp.generated.resources.sidebar_library
+-import nuvio.composeapp.generated.resources.sidebar_search
++import nuvio.composeapp.generated.resources.bar_more
+ import org.jetbrains.compose.resources.stringResource
+ 
+ @Composable
+@@ -149,56 +145,62 @@ internal fun MainTabsDestination(
+         if (!solidDock && rootRouteActive && navigationState.isAtLeast(Lifecycle.State.RESUMED)) FoldGlassBackdropHost(navBarHazeState)
+         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
+         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+-        val hasPlaylists by LiveTvRepository.state.collectMappedAsState { it.playlists.isNotEmpty() }
+-        val showLiveTv = LiveTvFiles.supported && hasPlaylists
+-        val floatingNavigationItems = listOfNotNull(
+-            FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.Home,
+-                onClick = { onTabSelected(AppScreenTab.Home) },
+-                icon = Icons.Filled.Home,
+-                label = stringResource(Res.string.compose_nav_home),
+-            ),
+-            FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.Search,
+-                onClick = { onTabSelected(AppScreenTab.Search) },
+-                drawable = Res.drawable.sidebar_search,
+-                label = stringResource(Res.string.compose_nav_search),
+-            ),
+-            FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.Library,
+-                onClick = { onTabSelected(AppScreenTab.Library) },
+-                drawable = Res.drawable.sidebar_library,
+-                label = stringResource(Res.string.compose_nav_library),
+-            ),
+-            if (AudioEngine.supported) FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.Media,
+-                onClick = { onTabSelected(AppScreenTab.Media) },
+-                icon = Icons.Rounded.MusicNote,
+-                label = stringResource(Res.string.media_title),
+-            ) else null,
+-            if (showLiveTv) FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.LiveTv,
+-                onClick = { onTabSelected(AppScreenTab.LiveTv) },
+-                icon = Icons.Rounded.LiveTv,
+-                label = stringResource(Res.string.live_tv_title),
+-            ) else null,
++        val barLayout = rememberBarLayout()
++        val mediaSection by MediaRepository.library.collectMappedAsState { it.section }
++        val currentButton = barLayout.current(selectedTab, mediaSection)
++        var barMenuOpen by remember { mutableStateOf(false) }
++        var choosingBarButtons by remember { mutableStateOf(false) }
++        fun open(button: BarButton) {
++            val here = selectedTab == button.tab && (button.section == null || button.section == mediaSection)
++            button.section?.let(MediaRepository::show)
++            // A tap on the open page's own button goes to its top; one on another section of the same tab only turns to it.
++            if (here || selectedTab != button.tab) onTabSelected(button.tab)
++        }
++        val classicBar = skinPlace == null && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC
++        val buttonItems = barLayout.bar.map { button ->
+             FloatingNavigationItem(
+-                selected = selectedTab == AppScreenTab.Settings,
+-                onClick = { onTabSelected(AppScreenTab.Settings) },
+-                label = stringResource(Res.string.compose_nav_profile),
+-                content = { onClick ->
++                selected = button == currentButton && !barMenuOpen,
++                onClick = { open(button) },
++                icon = button.icon,
++                drawable = button.drawable,
++                label = stringResource(button.shortLabel),
++                isSearch = button == BarButton.Search,
++                content = if (button != BarButton.Settings) null else { onClick ->
+                     ProfileSwitcherTab(
+                         selected = selectedTab == AppScreenTab.Settings,
+                         onClick = onClick,
+                         onProfileSelected = onProfileSelected,
+                         onAddProfileRequested = onAddProfileRequested,
+-                        hazeState = navBarHazeState,
++                        hazeState = navBarHazeState.takeUnless { classicBar },
+                         popupBelowAnchor = if (skinPlace != null) skinPlace == SkinNavigationPlace.Top else isTabletLayout && !bottomDock,
+                         popupBesideAnchor = showSideDock || skinPlace == SkinNavigationPlace.Start,
+                     )
+                 },
+-            ),
+-        )
++            )
++        }
++        val floatingNavigationItems = if (barLayout.menu.isEmpty()) buttonItems else {
++            val more = FloatingNavigationItem(
++                // Lit while its menu is open, so that a finger that slid onto it leaves the mark right.
++                selected = currentButton == null || barMenuOpen,
++                onClick = { barMenuOpen = true },
++                icon = Icons.Rounded.MoreHoriz,
++                label = stringResource(Res.string.bar_more),
++            )
++            // The profile closes the bar where it did before.
++            val place = if (barLayout.bar.last() == BarButton.Settings) buttonItems.lastIndex else buttonItems.size
++            buttonItems.take(place) + more + buttonItems.drop(place)
++        }
++        if (barMenuOpen) {
++            BarMenuSheet(
++                buttons = barLayout.menu,
++                current = barLayout.menu.firstOrNull { it.tab == selectedTab && it.section == mediaSection.takeIf { _ -> selectedTab == AppScreenTab.Media } }
++                    .takeIf { currentButton == null },
++                onOpen = ::open,
++                onChoose = { choosingBarButtons = true },
++                onDismiss = { barMenuOpen = false },
++            )
++        }
++        if (choosingBarButtons) BarButtonsSheet(onDismiss = { choosingBarButtons = false })
+ 
+         Scaffold(
+             modifier = Modifier
+@@ -207,52 +209,14 @@ internal fun MainTabsDestination(
+             containerColor = Color.Transparent,
+             contentWindowInsets = WindowInsets(0),
+             bottomBar = {
+-                if (skinPlace == null && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
++                if (classicBar) {
+                     NuvioClassicNavigationBar {
+-                        NavItem(
+-                            selected = selectedTab == AppScreenTab.Home,
+-                            onClick = { onTabSelected(AppScreenTab.Home) },
+-                            icon = Icons.Filled.Home,
+-                            contentDescription = stringResource(Res.string.compose_nav_home),
+-                        )
+-                        NavItem(
+-                            selected = selectedTab == AppScreenTab.Search,
+-                            onClick = { onTabSelected(AppScreenTab.Search) },
+-                            icon = Res.drawable.sidebar_search,
+-                            contentDescription = stringResource(Res.string.compose_nav_search),
+-                        )
+-                        NavItem(
+-                            selected = selectedTab == AppScreenTab.Library,
+-                            onClick = { onTabSelected(AppScreenTab.Library) },
+-                            icon = Res.drawable.sidebar_library,
+-                            contentDescription = stringResource(Res.string.compose_nav_library),
+-                        )
+-                        if (AudioEngine.supported) {
+-                            NavItem(
+-                                selected = selectedTab == AppScreenTab.Media,
+-                                onClick = { onTabSelected(AppScreenTab.Media) },
+-                                icon = Icons.Rounded.MusicNote,
+-                                contentDescription = stringResource(Res.string.media_title),
+-                            )
+-                        }
+-                        if (showLiveTv) {
+-                            NavItem(
+-                                selected = selectedTab == AppScreenTab.LiveTv,
+-                                onClick = { onTabSelected(AppScreenTab.LiveTv) },
+-                                icon = Icons.Rounded.LiveTv,
+-                                contentDescription = stringResource(Res.string.live_tv_title),
+-                            )
+-                        }
+-                        NavItem(
+-                            selected = selectedTab == AppScreenTab.Settings,
+-                            onClick = { onTabSelected(AppScreenTab.Settings) },
+-                        ) {
+-                            ProfileSwitcherTab(
+-                                selected = selectedTab == AppScreenTab.Settings,
+-                                onClick = { onTabSelected(AppScreenTab.Settings) },
+-                                onProfileSelected = onProfileSelected,
+-                                onAddProfileRequested = onAddProfileRequested,
+-                            )
++                        floatingNavigationItems.forEach { item ->
++                            when {
++                                item.content != null -> NavItem(selected = item.selected, onClick = item.onClick) { item.content.invoke(item.onClick) }
++                                item.icon != null -> NavItem(item.selected, item.onClick, item.icon, contentDescription = item.label)
++                                item.drawable != null -> NavItem(item.selected, item.onClick, item.drawable, contentDescription = item.label)
++                            }
+                         }
+                     }
+                 }
+@@ -295,6 +259,7 @@ internal fun MainTabsDestination(
+                         actions = tabActions,
+                         // Back from Home asks whether to leave; the page stays.
+                         backSwipe = backSwipe.takeIf { selectedTab != AppScreenTab.Home },
++                        position = floatingNavigationItems.indexOfFirst { it.selected },
+                         modifier = Modifier
+                             .fillMaxSize()
+                             .then(if (solidDock) Modifier else Modifier.hazeSource(state = navBarHazeState))
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/RootTabHost.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/RootTabHost.kt
+index 227ed92..c5cce39 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/RootTabHost.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/RootTabHost.kt
+@@ -33,6 +33,8 @@ internal fun RootTabHost(
+     active: Boolean = true,
+     profileId: Int? = null,
+     backSwipe: BackSwipe? = null,
++    /** The selected tab's place on the bar: the page arrives from that side. */
++    position: Int = selectedTab.ordinal,
+     content: @Composable (AppScreenTab) -> Unit,
+ ) {
+     val parentLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+@@ -46,7 +48,7 @@ internal fun RootTabHost(
+         val tabStateHolder = rememberSaveableStateHolder()
+         val visitedTabs = remember { mutableSetOf<AppScreenTab>() }
+         val displayedTabs = remember(selectedTab) { (visitedTabs + selectedTab).toList() }
+-        val pageStep = rememberPageStep(selectedTab, selectedTab.ordinal, backSwipe, FoldOptions.animateTabs && hostActive)
++        val pageStep = rememberPageStep(selectedTab, position, backSwipe, FoldOptions.animateTabs && hostActive)
+         SideEffect { visitedTabs += selectedTab }
+ 
+         Layout(
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+index 7fabb6b..75959b9 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+@@ -81,6 +81,7 @@ internal object AccountDefaultsWipeKeys {
+         "fold_live_tv",
+         "fold_media",
+         "fold_media_sites",
++        "fold_bar_buttons",
+         "fold_friends_token",
+         "fold_discord_webhook",
+         "fold_skin",
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+index 38ff8a9..245dfc7 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+@@ -46,6 +46,7 @@ import com.nuvio.app.features.watched.WatchedRepository
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.media.MediaRepository
+ import com.nuvio.app.features.media.SiteData
++import com.nuvio.app.foldable.bar.BarButtonsRepository
+ import com.nuvio.app.foldable.AddonHealth
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+@@ -91,6 +92,7 @@ internal object LocalAccountDataCleaner {
+         LiveTvRepository.clearLocalState()
+         MediaRepository.clearLocalState()
+         SiteData.clearLocalState()
++        BarButtonsRepository.clearLocalState()
+         FriendsRepository.clearLocalState()
+         ThemeSettingsRepository.clearLocalState()
+         PosterCardStyleRepository.clearLocalState()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.kt
+index 5ebafde..d7e2114 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.kt
+@@ -16,6 +16,8 @@ internal class FloatingNavigationItem(
+     val icon: ImageVector? = null,
+     val drawable: DrawableResource? = null,
+     val content: (@Composable (onClick: () -> Unit) -> Unit)? = null,
++    /** A bar may set search apart from the rest. */
++    val isSearch: Boolean = false,
+ )
+ 
+ internal expect val floatingNavigationGlowSupported: Boolean
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+index a0d781a..a90807a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+@@ -3,6 +3,7 @@ package com.nuvio.app.features.profiles
+ import com.nuvio.app.features.friends.FriendsRepository
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.media.MediaRepository
++import com.nuvio.app.foldable.bar.BarButtonsRepository
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+ import com.nuvio.app.foldable.UpNextHideRepository
+@@ -375,6 +376,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
+             MediaRepository.forgetProfile(profileIndex)
++            BarButtonsRepository.forgetProfile(profileIndex)
+             FriendsRepository.forgetProfile(profileIndex)
+             _state.value = _state.value.copy(
+                 profiles = remaining,
+@@ -400,6 +402,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
+             MediaRepository.forgetProfile(profileIndex)
++            BarButtonsRepository.forgetProfile(profileIndex)
+             FriendsRepository.forgetProfile(profileIndex)
+             pullProfiles()
+         } catch (e: Throwable) {
+@@ -626,6 +629,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(removed)
+             LiveTvRepository.forgetProfile(removed)
+             MediaRepository.forgetProfile(removed)
++            BarButtonsRepository.forgetProfile(removed)
+             FriendsRepository.forgetProfile(removed)
+         }
+     }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LayoutSettingsPage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LayoutSettingsPage.kt
+index e3cb098..ec5e499 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LayoutSettingsPage.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/LayoutSettingsPage.kt
+@@ -6,10 +6,14 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.foldable.bar.BarButtonsSheet
++import com.nuvio.app.foldable.bar.label
++import com.nuvio.app.foldable.bar.rememberBarLayout
+ import com.nuvio.app.core.ui.floatingNavigationGlowSupported
+ import com.nuvio.app.core.ui.labelRes
+ import com.nuvio.app.isIos
+ import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.bar_buttons
+ import nuvio.composeapp.generated.resources.compose_settings_page_continue_watching
+ import nuvio.composeapp.generated.resources.compose_settings_page_homescreen
+ import nuvio.composeapp.generated.resources.compose_settings_page_meta_screen
+@@ -102,6 +106,7 @@ internal fun LazyListScope.layoutSettingsContent(
+     if (!isIos || liquidGlassNativeTabBarSupported) {
+         item {
+             var showNavBarStyleSheet by remember { mutableStateOf(false) }
++            var showBarButtonsSheet by remember { mutableStateOf(false) }
+             val selectedNavBarStyle by ThemeSettingsRepository.navBarStyle.collectAsStateWithLifecycle()
+             val glowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+             val liquidGlassNativeTabBarEnabled by ThemeSettingsRepository.liquidGlassNativeTabBarEnabled.collectAsStateWithLifecycle()
+@@ -137,9 +142,18 @@ internal fun LazyListScope.layoutSettingsContent(
+                             isTablet = isTablet,
+                             onClick = { showNavBarStyleSheet = true },
+                         )
++                        SettingsGroupDivider(isTablet = isTablet)
++                        val barButtons = rememberBarLayout().bar.map { stringResource(it.label) }
++                        SettingsNavigationRow(
++                            title = stringResource(Res.string.bar_buttons),
++                            description = barButtons.joinToString(", "),
++                            isTablet = isTablet,
++                            onClick = { showBarButtonsSheet = true },
++                        )
+                     }
+                 }
+             }
++            if (showBarButtonsSheet) BarButtonsSheet(onDismiss = { showBarButtonsSheet = false })
+             if (navBarStyleAvailable && showNavBarStyleSheet) {
+                 NavigationBarSettingsSheet(
+                     isTablet = isTablet,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
+index 05b5242..5708751 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsSearch.kt
+@@ -418,6 +418,13 @@ internal fun settingsSearchEntries(
+             pageLabel = layoutPage,
+             section = stringResource(Res.string.settings_appearance_nav_bar_style),
+         )
++        addRow(
++            page = SettingsPage.Layout,
++            key = "bar-buttons",
++            title = stringResource(Res.string.bar_buttons),
++            pageLabel = layoutPage,
++            section = stringResource(Res.string.settings_appearance_nav_bar_style),
++        )
+     }
+     addRow(
+         page = SettingsPage.Appearance,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
+index 931c78b..525c210 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
+@@ -206,7 +206,7 @@ private fun DrawScope.pill(cell: Rect, color: Color, width: Dp, height: Dp, corn
+ /** Liquid Glass: a floating capsule, with search in a bubble of its own. */
+ @Composable
+ private fun SplitCapsule(items: List<FloatingNavigationItem>, scrollState: NuvioNavBarScrollState?, hazeState: HazeState?, modifier: Modifier) {
+-    val search = items.getOrNull(1)
++    val search = items.firstOrNull { it.isSearch }
+     val bar = items.filter { it !== search }.let { Bar(it, rememberSkinBarMotion(it, scrollState)) }
+     val height = { bar.motion.height(64.dp, 52.dp) }
+     val shown = tabInk(bar.items.any { it.selected }, Color.White.copy(alpha = 0.24f), Color.Transparent)
+@@ -412,7 +412,7 @@ private fun CapsuleColumn(bar: Bar, modifier: Modifier) {
+ @Composable
+ private fun Toolbar(items: List<FloatingNavigationItem>, wide: Boolean, scrollState: NuvioNavBarScrollState?, modifier: Modifier) {
+     val colors = MaterialTheme.colorScheme
+-    val search = items.getOrNull(1)
++    val search = items.firstOrNull { it.isSearch }
+     val bar = items.filter { it !== search }.let { Bar(it, rememberSkinBarMotion(it, scrollState)) }
+     val pill = tabInk(bar.items.any { it.selected && it.content == null }, colors.primary, Color.Transparent)
+     val button: @Composable (Modifier) -> Unit = { side ->
+@@ -455,9 +455,9 @@ private fun Toolbar(items: List<FloatingNavigationItem>, wide: Boolean, scrollSt
+             Alignment.CenterVertically,
+         ) {
+             Row(
+-                Modifier.heightOf(height).shadow(6.dp, CircleShape).background(colors.surfaceVariant, CircleShape).padding(7.dp).selectableGroup()
++                Modifier.weight(1f, fill = false).heightOf(height).shadow(6.dp, CircleShape).background(colors.surfaceVariant, CircleShape).padding(7.dp).selectableGroup()
+                     .skinBar(bar.motion, bar.items) { drawRoundRect(pill, it.topLeft, it.size, CornerRadius(it.height / 2)) },
+-            ) { tabs(Modifier.width(74.dp).fillMaxHeight()) }
++            ) { tabs(Modifier.weight(1f, fill = false).width(74.dp).fillMaxHeight()) }
+             button(Modifier.squareOf(height))
+         }
+     }
+@@ -716,7 +716,8 @@ private fun Tickets(bar: Bar, wide: Boolean, modifier: Modifier) {
+             val inset = 6.dp.toPx()
+             if (bar.items.getOrNull(bar.motion.current)?.content == null) ticket(Rect(cell.left + inset, cell.top, cell.right - inset, cell.bottom), bar.motion.height(40.dp, 32.dp), colors.primary, TicketCounter)
+         }) { index, item ->
+-            if (item.content != null) TabIcon(item, colors.onBackground) else TabWord(item, tabInk(bar.on(index), colors.onPrimary, colors.onBackground))
++            if (item.content != null) TabIcon(item, colors.onBackground)
++            else TabWord(item, tabInk(bar.on(index), colors.onPrimary, colors.onBackground), if (bar.items.size > 5) 14 else 18)
+         }
+     }
+ }
+@@ -838,11 +839,12 @@ private fun ButtonRow(
+ ) = Box(modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.bottomBarInsets().heightOf { bar.motion.height(height, small) }, Alignment.Center) {
+     Row(
+         Modifier.selectableGroup().skinBar(bar.motion, bar.items) { cell -> mark(Offset(cell.center.x, cell.top + side().toPx() / 2)) },
+-        horizontalArrangement = Arrangement.spacedBy(if (wide) 26.dp else 10.dp),
++        // Closer together when many share a phone's width, but always round.
++        horizontalArrangement = Arrangement.spacedBy(if (wide) 26.dp else if (bar.items.size > 5) 0.dp else 10.dp),
+     ) {
+         bar.items.forEachIndexed { index, item ->
+             Column(
+-                with(bar) { Modifier.widthIn(min = 56.dp).cell(index) },
++                with(bar) { Modifier.weight(1f, fill = false).widthIn(min = 56.dp).cell(index) },
+                 remember(bar.motion) { FoldingGap(bar.motion, 5.dp, Alignment.Top) },
+                 Alignment.CenterHorizontally,
+             ) { button(index, item) }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinPreview.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinPreview.kt
+index ea44338..c95afb4 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinPreview.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinPreview.kt
+@@ -110,7 +110,7 @@ internal fun SkinPreview(choice: SkinChoice, screen: DpSize, state: SkinHomeStat
+ private fun PreviewScreen(skin: Skin, wide: Boolean, state: SkinHomeState) {
+     val items = remember {
+         listOf(Icons.Filled.Home to "Home", Icons.Rounded.Search to "Search", Icons.Rounded.VideoLibrary to "Library", Icons.Rounded.Person to "Profile")
+-            .mapIndexed { index, (icon, label) -> FloatingNavigationItem(label, index == 0, {}, icon) }
++            .mapIndexed { index, (icon, label) -> FloatingNavigationItem(label, index == 0, {}, icon, isSearch = index == 1) }
+     }
+     val place = skin.navigation.place(wide)
+     val list = rememberLazyListState()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
+new file mode 100644
+index 0000000..d0ec4d2
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
+@@ -0,0 +1,63 @@
++package com.nuvio.app.foldable.bar
++
++import com.nuvio.app.AppScreenTab
++import com.nuvio.app.features.media.MediaSection
++
++/** What can stand on the navigation bar: a tab, or a [section] of the Media tab. Names are saved. */
++internal enum class BarButton(val tab: AppScreenTab, val section: MediaSection? = null) {
++    Home(AppScreenTab.Home),
++    Search(AppScreenTab.Search),
++    Library(AppScreenTab.Library),
++    Media(AppScreenTab.Media),
++    Music(AppScreenTab.Media, MediaSection.Music),
++    YouTube(AppScreenTab.Media, MediaSection.YouTube),
++    Streams(AppScreenTab.Media, MediaSection.Streams),
++    Audiobooks(AppScreenTab.Media, MediaSection.Audiobooks),
++    LiveTv(AppScreenTab.LiveTv),
++    Settings(AppScreenTab.Settings),
++    ;
++
++    /** Moves, but never leaves the bar: Home is where back goes, and the profile holds the settings that bring the rest back. */
++    val stays: Boolean get() = this == Home || this == Settings
++
++    companion object {
++        val Default = listOf(Home, Search, Library, Media, LiveTv, Settings)
++    }
++}
++
++/** The bar's buttons in order, and those left [off] it. */
++internal data class BarLayout(val bar: List<BarButton>, val off: List<BarButton>) {
++    /** What the More button opens; empty without one. The Media button already leads to its sections, so they alone need no menu. */
++    val menu: List<BarButton> = off.takeIf { rest -> rest.any { it.section == null || BarButton.Media !in bar } }.orEmpty()
++
++    /** With the More button's. */
++    val places: Int get() = bar.size + (if (menu.isEmpty()) 0 else 1)
++
++    /** The button that stands for the open page; null when only the menu leads there. */
++    fun current(tab: AppScreenTab, section: MediaSection): BarButton? =
++        bar.firstOrNull { it.tab == tab && it.section == section } ?: bar.firstOrNull { it.tab == tab && it.section == null }
++}
++
++/** As many as a cover screen shows without squeezing them. */
++internal const val MaxBarButtons = 6
++
++/**
++ * [chosen] as it fits: without what is not [available], never without the buttons that stay, and the last ones off when there is
++ * no room.
++ */
++internal fun barLayout(chosen: List<BarButton>, available: Set<BarButton>): BarLayout {
++    val bar = chosen.filter { it in available }.distinct().toMutableList()
++    if (BarButton.Home !in bar) bar.add(0, BarButton.Home)
++    if (BarButton.Settings !in bar) bar.add(BarButton.Settings)
++    while (true) {
++        val layout = BarLayout(bar.toList(), BarButton.entries.filter { it in available && it !in bar })
++        if (layout.places <= MaxBarButtons) return layout
++        bar.removeAt(bar.indexOfLast { !it.stays })
++    }
++}
++
++internal fun List<BarButton>.moved(from: Int, to: Int): List<BarButton> = toMutableList().apply { add(to, removeAt(from)) }
++
++/** A new button goes before the profile while that closes the bar, else last. */
++internal fun List<BarButton>.withNew(button: BarButton): List<BarButton> =
++    if (lastOrNull() == BarButton.Settings) dropLast(1) + button + BarButton.Settings else this + button
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButtonsRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButtonsRepository.kt
+new file mode 100644
+index 0000000..60a1425
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButtonsRepository.kt
+@@ -0,0 +1,42 @@
++package com.nuvio.app.foldable.bar
++
++import com.nuvio.app.core.storage.ProfileScopedKey
++import com.nuvio.app.foldable.FoldProfileStorage
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++
++/** The buttons the active profile chose for its navigation bar, in order: on this device only, and gone at sign-out. */
++internal object BarButtonsRepository {
++    private const val BaseKey = "fold_bar_buttons"
++    private val mutableChosen = MutableStateFlow(BarButton.Default)
++    private var profileId: Int? = null
++
++    val chosen: StateFlow<List<BarButton>> = mutableChosen.asStateFlow()
++
++    fun activate(profileId: Int) {
++        if (this.profileId == profileId) return
++        this.profileId = profileId
++        mutableChosen.value = FoldProfileStorage.load(ProfileScopedKey.of(BaseKey, profileId))
++            ?.split(',')
++            ?.mapNotNull { name -> BarButton.entries.firstOrNull { it.name == name } }
++            ?.takeIf { it.isNotEmpty() }
++            ?: BarButton.Default
++    }
++
++    fun choose(buttons: List<BarButton>) {
++        val profileId = profileId ?: return
++        mutableChosen.value = buttons
++        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profileId), buttons.joinToString(",") { it.name }.takeIf { buttons != BarButton.Default })
++    }
++
++    fun forgetProfile(profileIndex: Int) {
++        if (profileIndex == profileId) clearLocalState()
++        FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profileIndex), null)
++    }
++
++    fun clearLocalState() {
++        profileId = null
++        mutableChosen.value = BarButton.Default
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
+new file mode 100644
+index 0000000..129543b
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
+@@ -0,0 +1,272 @@
++package com.nuvio.app.foldable.bar
++
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material.icons.rounded.Album
++import androidx.compose.material.icons.rounded.DragHandle
++import androidx.compose.material.icons.rounded.Headphones
++import androidx.compose.material.icons.filled.Home
++import androidx.compose.material.icons.rounded.LiveTv
++import androidx.compose.material.icons.rounded.MusicNote
++import androidx.compose.material.icons.rounded.Person
++import androidx.compose.material.icons.rounded.Remove
++import androidx.compose.material.icons.rounded.Sensors
++import androidx.compose.material.icons.rounded.SmartDisplay
++import androidx.compose.material.icons.rounded.Tune
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.painter.Painter
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.graphics.vector.rememberVectorPainter
++import androidx.compose.ui.hapticfeedback.HapticFeedbackType
++import androidx.compose.ui.platform.LocalHapticFeedback
++import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
++import com.nuvio.app.core.ui.NuvioBottomSheetDivider
++import com.nuvio.app.core.ui.NuvioModalBottomSheet
++import com.nuvio.app.core.ui.NuvioPrimaryButton
++import com.nuvio.app.core.ui.collectMappedAsState
++import com.nuvio.app.core.ui.dismissNuvioBottomSheet
++import com.nuvio.app.features.livetv.LiveTvFiles
++import com.nuvio.app.features.livetv.LiveTvRepository
++import com.nuvio.app.features.media.AudioEngine
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.DrawableResource
++import org.jetbrains.compose.resources.StringResource
++import org.jetbrains.compose.resources.painterResource
++import org.jetbrains.compose.resources.stringResource
++import org.jetbrains.compose.resources.vectorResource
++import sh.calvin.reorderable.ReorderableItem
++import sh.calvin.reorderable.rememberReorderableLazyListState
++
++internal val BarButton.label: StringResource
++    get() = when (this) {
++        BarButton.Home -> Res.string.compose_nav_home
++        BarButton.Search -> Res.string.compose_nav_search
++        BarButton.Library -> Res.string.compose_nav_library
++        BarButton.Media -> Res.string.media_title
++        BarButton.Music -> Res.string.media_music
++        BarButton.YouTube -> Res.string.media_youtube
++        BarButton.Streams -> Res.string.media_streams
++        BarButton.Audiobooks -> Res.string.media_audiobooks
++        BarButton.LiveTv -> Res.string.live_tv_title
++        BarButton.Settings -> Res.string.compose_nav_profile
++    }
++
++/** The name under the button, where there is room for one short word. */
++internal val BarButton.shortLabel: StringResource
++    get() = when (this) {
++        BarButton.Streams -> Res.string.bar_streams
++        BarButton.Audiobooks -> Res.string.bar_books
++        else -> label
++    }
++
++/** Null where [drawable] has the picture. */
++internal val BarButton.icon: ImageVector?
++    get() = when (this) {
++        BarButton.Home -> Icons.Filled.Home
++        BarButton.Search, BarButton.Library -> null
++        BarButton.Media -> Icons.Rounded.MusicNote
++        BarButton.Music -> Icons.Rounded.Album
++        BarButton.YouTube -> Icons.Rounded.SmartDisplay
++        BarButton.Streams -> Icons.Rounded.Sensors
++        BarButton.Audiobooks -> Icons.Rounded.Headphones
++        BarButton.LiveTv -> Icons.Rounded.LiveTv
++        BarButton.Settings -> Icons.Rounded.Person
++    }
++
++internal val BarButton.drawable: DrawableResource?
++    get() = when (this) {
++        BarButton.Search -> Res.drawable.sidebar_search
++        BarButton.Library -> Res.drawable.sidebar_library
++        else -> null
++    }
++
++@Composable
++private fun BarButton.painter(): Painter = icon?.let { rememberVectorPainter(it) } ?: painterResource(drawable!!)
++
++/** The active profile's bar with what this phone and its playlists offer. */
++@Composable
++internal fun rememberBarLayout(): BarLayout {
++    val chosen by BarButtonsRepository.chosen.collectAsStateWithLifecycle()
++    val hasPlaylists by LiveTvRepository.state.collectMappedAsState { it.playlists.isNotEmpty() }
++    return remember(chosen, hasPlaylists) {
++        barLayout(
++            chosen,
++            BarButton.entries.filterTo(mutableSetOf()) {
++                when (it) {
++                    BarButton.LiveTv -> LiveTvFiles.supported && hasPlaylists
++                    BarButton.Media, BarButton.Music, BarButton.YouTube, BarButton.Streams, BarButton.Audiobooks -> AudioEngine.supported
++                    else -> true
++                }
++            },
++        )
++    }
++}
++
++/** What did not fit on the bar. */
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++internal fun BarMenuSheet(buttons: List<BarButton>, current: BarButton?, onOpen: (BarButton) -> Unit, onChoose: () -> Unit, onDismiss: () -> Unit) {
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    val scope = rememberCoroutineScope()
++    fun leave(then: () -> Unit = {}) {
++        scope.launch {
++            dismissNuvioBottomSheet(sheetState, onDismiss)
++            then()
++        }
++    }
++    NuvioModalBottomSheet(onDismissRequest = { leave() }, sheetState = sheetState) {
++        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
++            items(buttons, key = { it.name }) { button ->
++                MenuRow(button, selected = button == current) { leave { onOpen(button) } }
++            }
++            item {
++                NuvioBottomSheetDivider()
++                NuvioBottomSheetActionRow(stringResource(Res.string.bar_choose), onClick = { leave(onChoose) }, icon = Icons.Rounded.Tune)
++            }
++        }
++    }
++}
++
++@Composable
++private fun MenuRow(button: BarButton, selected: Boolean, onClick: () -> Unit) {
++    val icon = button.icon ?: vectorResource(button.drawable!!)
++    NuvioBottomSheetActionRow(stringResource(button.label), onClick, icon = icon, selected = selected)
++}
++
++/** Which buttons the bar has, and in which order. Every change shows on the bar at once. */
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++internal fun BarButtonsSheet(onDismiss: () -> Unit) {
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    val scope = rememberCoroutineScope()
++    val dismiss: () -> Unit = { scope.launch { dismissNuvioBottomSheet(sheetState, onDismiss) } }
++    NuvioModalBottomSheet(onDismissRequest = dismiss, sheetState = sheetState) { BarButtonsList(dismiss) }
++}
++
++@Composable
++internal fun BarButtonsList(onDone: () -> Unit) {
++    val layout = rememberBarLayout()
++    val haptics = LocalHapticFeedback.current
++    val listState = rememberLazyListState()
++    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
++        val target = BarButton.entries.firstOrNull { it.name == to.key }?.let(layout.bar::indexOf) ?: -1
++        val source = BarButton.entries.firstOrNull { it.name == from.key }?.let(layout.bar::indexOf) ?: -1
++        if (source >= 0 && target >= 0) {
++            BarButtonsRepository.choose(layout.bar.moved(source, target))
++            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++        }
++    }
++    LazyColumn(Modifier.fillMaxWidth(), listState) {
++        item(key = "title") {
++            Text(
++                stringResource(Res.string.bar_buttons),
++                Modifier.padding(horizontal = 20.dp, vertical = 12.dp).semantics { heading() },
++                style = MaterialTheme.typography.titleLarge,
++                fontWeight = FontWeight.SemiBold,
++            )
++            Hint(stringResource(if (layout.places >= MaxBarButtons) Res.string.bar_full else Res.string.bar_hint))
++        }
++        items(layout.bar, key = { it.name }) { button ->
++            ReorderableItem(reorderState, key = button.name) {
++                val index = layout.bar.indexOf(button)
++                val up = stringResource(Res.string.bar_earlier)
++                val down = stringResource(Res.string.bar_later)
++                ButtonRow(
++                    button,
++                    Modifier.semantics {
++                        customActions = listOfNotNull(
++                            if (index > 0) CustomAccessibilityAction(up) { BarButtonsRepository.choose(layout.bar.moved(index, index - 1)); true } else null,
++                            if (index < layout.bar.lastIndex) CustomAccessibilityAction(down) { BarButtonsRepository.choose(layout.bar.moved(index, index + 1)); true } else null,
++                        )
++                    },
++                    handle = {
++                        IconButton(
++                            onClick = {},
++                            Modifier.draggableHandle(onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }),
++                        ) { Icon(Icons.Rounded.DragHandle, stringResource(Res.string.action_reorder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
++                    },
++                ) {
++                    if (!button.stays) {
++                        IconButton(onClick = { BarButtonsRepository.choose(layout.bar - button) }) {
++                            Icon(Icons.Rounded.Remove, stringResource(Res.string.bar_take_off, stringResource(button.label)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
++                        }
++                    }
++                }
++            }
++        }
++        if (layout.off.isNotEmpty()) {
++            item(key = "off") {
++                NuvioBottomSheetDivider()
++                Hint(stringResource(if (layout.menu.isEmpty()) Res.string.bar_not_shown else Res.string.bar_in_menu))
++            }
++            items(layout.off, key = { it.name }) { button ->
++                // Only what really goes on: with a full bar, another button would have to drop out unasked.
++                val next = barLayout(layout.bar.withNew(button), (layout.bar + layout.off).toSet())
++                val fits = next.bar.containsAll(layout.bar + button)
++                ButtonRow(button) {
++                    IconButton(onClick = { BarButtonsRepository.choose(next.bar) }, enabled = fits) {
++                        Icon(
++                            Icons.Rounded.Add,
++                            stringResource(Res.string.bar_put_on, stringResource(button.label)),
++                            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (fits) 1f else 0.3f),
++                        )
++                    }
++                }
++            }
++        }
++        item(key = "done") {
++            NuvioPrimaryButton(stringResource(Res.string.action_done), Modifier.padding(horizontal = 20.dp, vertical = 16.dp), onClick = onDone)
++        }
++    }
++}
++
++@Composable
++private fun Hint(text: String) = Text(
++    text,
++    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
++    style = MaterialTheme.typography.bodyMedium,
++    color = MaterialTheme.colorScheme.onSurfaceVariant,
++)
++
++@Composable
++private fun ButtonRow(button: BarButton, modifier: Modifier = Modifier, handle: @Composable () -> Unit = {}, action: @Composable () -> Unit) {
++    Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
++        Icon(button.painter(), null, Modifier.padding(vertical = 12.dp).size(24.dp), MaterialTheme.colorScheme.onSurface)
++        Text(
++            stringResource(button.label),
++            Modifier.weight(1f).padding(horizontal = 14.dp),
++            style = MaterialTheme.typography.bodyLarge,
++            maxLines = 1,
++            overflow = TextOverflow.Ellipsis,
++        )
++        action()
++        handle()
++    }
++}
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
+new file mode 100644
+index 0000000..11929d0
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
+@@ -0,0 +1,70 @@
++package com.nuvio.app.foldable
++
++import com.nuvio.app.AppScreenTab
++import com.nuvio.app.features.media.MediaSection
++import com.nuvio.app.foldable.bar.BarButton
++import com.nuvio.app.foldable.bar.BarButton.Audiobooks
++import com.nuvio.app.foldable.bar.BarButton.Home
++import com.nuvio.app.foldable.bar.BarButton.Library
++import com.nuvio.app.foldable.bar.BarButton.LiveTv
++import com.nuvio.app.foldable.bar.BarButton.Media
++import com.nuvio.app.foldable.bar.BarButton.Music
++import com.nuvio.app.foldable.bar.BarButton.Search
++import com.nuvio.app.foldable.bar.BarButton.Settings
++import com.nuvio.app.foldable.bar.BarButton.Streams
++import com.nuvio.app.foldable.bar.BarButton.YouTube
++import com.nuvio.app.foldable.bar.MaxBarButtons
++import com.nuvio.app.foldable.bar.barLayout
++import com.nuvio.app.foldable.bar.moved
++import com.nuvio.app.foldable.bar.withNew
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++class BarButtonTest {
++    private val everything = BarButton.entries.toSet()
++
++    @Test
++    fun theUsualBarNeedsNoMenu() {
++        assertEquals(BarButton.Default, barLayout(BarButton.Default, everything).bar)
++        assertEquals(emptyList(), barLayout(BarButton.Default, everything).menu)
++        assertEquals(listOf(Home, Search, Library, Media, Settings), barLayout(BarButton.Default, everything - LiveTv).bar)
++    }
++
++    @Test
++    fun whatIsLeftOffGoesInTheMenu() {
++        val layout = barLayout(listOf(Home, Music, YouTube, Settings), everything)
++        assertEquals(listOf(Search, Library, Media, Streams, Audiobooks, LiveTv), layout.menu)
++    }
++
++    @Test
++    fun homeAndTheProfileAlwaysStay() {
++        assertEquals(listOf(Home, Settings), barLayout(emptyList(), setOf(Home, Settings)).bar)
++        assertEquals(listOf(Settings, Music, Home), barLayout(listOf(Settings, Music, Home), everything).bar)
++    }
++
++    @Test
++    fun aBarNeverHoldsMoreThanFits() {
++        val layout = barLayout(BarButton.entries, everything)
++        assertEquals(MaxBarButtons, layout.places)
++        assertTrue(layout.menu.isNotEmpty() && Home in layout.bar && Settings in layout.bar)
++        assertEquals(everything, (layout.bar + layout.off).toSet())
++    }
++
++    @Test
++    fun theOpenPageLightsItsOwnButtonFirst() {
++        val both = barLayout(listOf(Home, Media, Music, Settings), everything)
++        assertEquals(Music, both.current(AppScreenTab.Media, MediaSection.Music))
++        assertEquals(Media, both.current(AppScreenTab.Media, MediaSection.YouTube))
++        assertNull(both.current(AppScreenTab.LiveTv, MediaSection.Music))
++        assertNull(barLayout(listOf(Home, Music, Settings), everything).current(AppScreenTab.Media, MediaSection.YouTube))
++    }
++
++    @Test
++    fun aNewButtonGoesBeforeTheProfile() {
++        assertEquals(listOf(Home, Music, Settings), listOf(Home, Settings).withNew(Music))
++        assertEquals(listOf(Settings, Home, Music), listOf(Settings, Home).withNew(Music))
++        assertEquals(listOf(Search, Home, Settings), listOf(Home, Search, Settings).moved(0, 1))
++    }
++}
+-- 
+2.43.0
+

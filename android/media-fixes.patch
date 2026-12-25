@@ -1,0 +1,582 @@
+From 7ceef93c17b7032b06dfa449ecd6d29369ee4062 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 07:03:45 +0000
+Subject: [PATCH] Media: fix what the review for beta.3 found
+
+- The Play Store version, which may not play in the background, has no Media tab.
+- Signing out closes the player from any thread, and forgets the sites' cookies; so does changing profile.
+- A cloud song gets a new link once the old one may have expired.
+- A song that is gone is skipped, five in a row at most.
+- Back leaves the error panel, a rebuilt screen keeps its page, and a missing WebView shows as a failure.
+- Turning down the permission question no longer opens the system's settings.
+---
+ .../app/features/media/AudioPlayerTest.kt     | 29 +++++++++
+ .../nuvio/app/features/media/SiteDataTest.kt  | 63 +++++++++++++++++++
+ .../app/features/media/AudioEngine.android.kt | 19 +++++-
+ .../app/features/media/PhoneAudio.android.kt  | 13 +++-
+ .../app/features/media/SiteBrowser.android.kt | 21 ++++++-
+ .../app/features/media/SiteData.android.kt    | 33 ++++++++++
+ .../core/storage/AccountDefaultsWipeKeys.kt   |  1 +
+ .../core/storage/LocalAccountDataCleaner.kt   |  2 +
+ .../nuvio/app/features/media/AudioEngine.kt   |  3 +-
+ .../nuvio/app/features/media/AudioPlayer.kt   | 21 ++++++-
+ .../nuvio/app/features/media/CloudAudio.kt    |  4 +-
+ .../app/features/media/MediaRepository.kt     |  4 +-
+ .../com/nuvio/app/features/media/SiteData.kt  | 28 +++++++++
+ .../nuvio/app/features/media/SiteScreen.kt    | 19 +++++-
+ .../features/profiles/ProfileRepository.kt    |  1 +
+ .../com/nuvio/app/features/media/Media.ios.kt |  4 ++
+ 16 files changed, 249 insertions(+), 16 deletions(-)
+ create mode 100644 composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
+ create mode 100644 composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
+index 57eb833..e282f46 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
+@@ -23,6 +23,7 @@ import java.io.File
+ import java.nio.ByteBuffer
+ import java.nio.ByteOrder
+ import java.time.Duration
++import kotlin.concurrent.thread
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+@@ -107,6 +108,34 @@ class AudioPlayerTest {
+         assertEquals(false to true, state?.failed to state?.playing)
+     }
+ 
++    @Test
++    fun aSongThatIsGoneIsSkipped() {
++        val songs = tracks(2)
++        val gone = AudioTrack("gone", "Gone", url = File(folder.root, "gone.wav").toURI().toString())
++        AudioPlayer.play(AudioQueue(listOf(gone, songs[0])))
++        waitFor("the next song") { state?.index == 1 && (state?.durationMs ?: 0) > 0 }
++        assertEquals(false to true, state?.failed to state?.playing)
++        AudioPlayer.play(AudioQueue(listOf(songs[1], gone)), index = 1)
++        waitFor("the failure of the last song") { state?.failed == true }
++        AudioPlayer.play(AudioQueue(listOf(gone, songs[0]), book))
++        waitFor("the failure of a chapter, which is not skipped") { state?.failed == true }
++        assertEquals(0, state?.index)
++    }
++
++    /** The account's data is wiped in the background, where the player must not be touched. */
++    @Test
++    fun aWipeInTheBackgroundGoesOn() {
++        AudioPlayer.play(AudioQueue(tracks(1), book), positionMs = 5_000)
++        waitForSound()
++        var failure: Throwable? = null
++        thread { failure = runCatching { MediaRepository.forgetProfile(1) }.exceptionOrNull() }.join()
++        assertNull(failure)
++        assertNull(state)
++        shadowOf(Looper.getMainLooper()).idle()
++        assertEquals(0, AudioPlayer.positionMs)
++        assertNull(FoldProfileStorage.load(ProfileScopedKey.of("fold_media", 1)))
++    }
++
+     @Test
+     fun signingOutStopsItAndLeavesNothingBehind() {
+         AudioPlayer.play(AudioQueue(tracks(1), book), positionMs = 5_000)
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
+new file mode 100644
+index 0000000..f039cc4
+--- /dev/null
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
+@@ -0,0 +1,63 @@
++package com.nuvio.app.features.media
++
++import android.app.Application
++import android.os.Looper
++import android.webkit.CookieManager
++import com.nuvio.app.foldable.FoldProfileStorage
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [32], application = Application::class)
++class SiteDataTest {
++    private val cookies get() = CookieManager.getInstance()
++
++    @Before
++    fun start() {
++        FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
++        SiteData.clearLocalState()
++        idle()
++    }
++
++    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
++
++    private fun claim(profile: Int) {
++        var done = false
++        CoroutineScope(Dispatchers.Unconfined).launch {
++            SiteData.claim(profile)
++            done = true
++        }
++        idle()
++        assertTrue(done)
++    }
++
++    @Test
++    fun signInsStayWithTheirProfile() {
++        claim(1)
++        cookies.setCookie("https://www.twitch.tv", "login=one")
++        claim(1)
++        assertEquals("login=one", cookies.getCookie("https://www.twitch.tv"))
++        claim(2)
++        assertFalse(cookies.hasCookies())
++    }
++
++    @Test
++    fun signingOutForgetsThem() {
++        claim(1)
++        cookies.setCookie("https://kick.com", "login=one")
++        SiteData.clearLocalState()
++        idle()
++        assertFalse(cookies.hasCookies())
++    }
++}
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
+index 424d2a1..8b7cb79 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
+@@ -16,6 +16,7 @@ import androidx.media3.common.PlaybackException
+ import androidx.media3.common.Player
+ import androidx.media3.session.MediaController
+ import androidx.media3.session.SessionToken
++import com.nuvio.app.core.build.AppFeaturePolicy
+ import com.google.common.util.concurrent.ListenableFuture
+ 
+ private const val Tag = "NuvioAudio"
+@@ -23,7 +24,8 @@ private const val Tag = "NuvioAudio"
+ /** Talks to [AudioPlaybackService], which owns the player and lives on while music plays in the background. */
+ @SuppressLint("StaticFieldLeak") // The application context.
+ internal actual object AudioEngine {
+-    actual val supported: Boolean = true
++    /** Not in the Play Store version, which may not keep a service in the foreground for playback. */
++    actual val supported: Boolean = AppFeaturePolicy.mediaPlaybackForegroundServiceEnabled
+ 
+     private var context: Context? = null
+     private val main = Handler(Looper.getMainLooper())
+@@ -100,7 +102,7 @@ internal actual object AudioEngine {
+             Log.w(Tag, "Unable to reach the audio service", error)
+             connecting = null
+             onReady = null
+-            listener?.onError()
++            listener?.onError(trackOnly = false)
+             return
+         }
+         controller = player
+@@ -152,9 +154,20 @@ internal actual object AudioEngine {
+ 
+         override fun onPlayerError(error: PlaybackException) {
+             Log.w(Tag, "Playback failed: ${error.errorCodeName}")
+-            listener?.onError()
++            listener?.onError(trackOnly = error.errorCode in TrackErrors)
+         }
+     }
++
++    /** What the next track may well not have: this one is gone, or is nothing this phone can play. */
++    private val TrackErrors = setOf(
++        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
++        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
++        PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
++        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
++        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
++        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
++        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
++    )
+ }
+ 
+ private fun AudioTrack.toMediaItem(source: AudioCollection?): MediaItem = MediaItem.Builder()
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
+index e78bd17..05212f1 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
+@@ -8,6 +8,7 @@ import android.content.Intent
+ import android.content.pm.PackageManager
+ import android.net.Uri
+ import android.os.Build
++import android.os.SystemClock
+ import android.provider.MediaStore
+ import android.provider.Settings
+ import androidx.activity.compose.LocalActivity
+@@ -15,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
+ import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableLongStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+@@ -38,18 +40,23 @@ internal actual fun rememberPhoneAudio(): PhoneAudio {
+         allowed = context.canReadAudio()
+         onPauseOrDispose {}
+     }
++    var askedAt by remember { mutableLongStateOf(0) }
+     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+         allowed = granted
+-        // Refused for good: the system answers without asking, and only its settings can change that.
+-        if (!granted && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, AudioPermission)) {
++        // Refused for good: the system answers at once, without asking, and only its settings can change that. Somebody who
++        // was asked and turned the question away has just answered, and is left alone.
++        val answeredItself = SystemClock.elapsedRealtime() - askedAt < NobodyReadsThatFastMs
++        if (!granted && answeredItself && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, AudioPermission)) {
+             activity.openAppSettings()
+         }
+     }
+     return remember(context, launcher, allowed) {
+-        PhoneAudio(allowed, ask = { launcher.launch(AudioPermission) }, load = { context.phoneTracks() })
++        PhoneAudio(allowed, ask = { askedAt = SystemClock.elapsedRealtime(); launcher.launch(AudioPermission) }, load = { context.phoneTracks() })
+     }
+ }
+ 
++private const val NobodyReadsThatFastMs = 400L
++
+ private fun Context.canReadAudio() = ContextCompat.checkSelfPermission(this, AudioPermission) == PackageManager.PERMISSION_GRANTED
+ 
+ private fun Activity.openAppSettings() {
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
+index 97d9628..1b6002f 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
+@@ -18,6 +18,7 @@ import android.widget.FrameLayout
+ import androidx.activity.compose.LocalActivity
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableIntStateOf
+@@ -48,7 +49,8 @@ private fun SitePage(state: SiteBrowserState, modifier: Modifier, onGone: () ->
+     val activity = LocalActivity.current
+     val fullscreen = remember(activity) { VideoFullscreen(activity, state) }
+     val page = remember {
+-        WebView(context).apply {
++        // Android's WebView is an app of its own, which can be missing, or away for a moment while it is updated.
++        runCatching { WebView(context) }.getOrNull()?.apply {
+             setUp()
+             webChromeClient = PageChrome(state, fullscreen)
+             webViewClient = PageLinks(state, onGone)
+@@ -56,8 +58,23 @@ private fun SitePage(state: SiteBrowserState, modifier: Modifier, onGone: () ->
+             loadUrl(state.url)
+         }
+     }
++    if (page == null) {
++        LaunchedEffect(Unit) {
++            state.loading = false
++            state.failed = true
++            state.onReload = {
++                state.failed = false
++                state.loading = true
++                onGone()
++            }
++        }
++        return
++    }
+     DisposableEffect(page) {
+-        state.onBack = { page.goBack() }
++        state.onBack = {
++            state.failed = false
++            page.goBack()
++        }
+         state.onReload = {
+             state.failed = false
+             page.reload()
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
+new file mode 100644
+index 0000000..94fdb2f
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
+@@ -0,0 +1,33 @@
++package com.nuvio.app.features.media
++
++import android.os.Handler
++import android.os.Looper
++import android.webkit.CookieManager
++import android.webkit.WebStorage
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.withTimeoutOrNull
++
++internal actual suspend fun clearSites() {
++    val done = CompletableDeferred<Unit>()
++    clear { done.complete(Unit) }
++    withTimeoutOrNull(MostWaitMs) { done.await() }
++}
++
++internal actual fun startClearingSites() = clear {}
++
++private fun clear(onDone: () -> Unit) {
++    Handler(Looper.getMainLooper()).post {
++        // Without a WebView on this phone there is nothing to clear either.
++        runCatching {
++            WebStorage.getInstance().deleteAllData()
++            CookieManager.getInstance().run {
++                removeAllCookies {
++                    flush()
++                    onDone()
++                }
++            }
++        }.onFailure { onDone() }
++    }
++}
++
++private const val MostWaitMs = 3_000L
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+index fd4b820..7fabb6b 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
+@@ -80,6 +80,7 @@ internal object AccountDefaultsWipeKeys {
+         "fold_addon_timeouts",
+         "fold_live_tv",
+         "fold_media",
++        "fold_media_sites",
+         "fold_friends_token",
+         "fold_discord_webhook",
+         "fold_skin",
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+index 13af6dc..38ff8a9 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/LocalAccountDataCleaner.kt
+@@ -45,6 +45,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
+ import com.nuvio.app.features.watched.WatchedRepository
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.media.MediaRepository
++import com.nuvio.app.features.media.SiteData
+ import com.nuvio.app.foldable.AddonHealth
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+@@ -89,6 +90,7 @@ internal object LocalAccountDataCleaner {
+         AddonHealth.clearLocalState()
+         LiveTvRepository.clearLocalState()
+         MediaRepository.clearLocalState()
++        SiteData.clearLocalState()
+         FriendsRepository.clearLocalState()
+         ThemeSettingsRepository.clearLocalState()
+         PosterCardStyleRepository.clearLocalState()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioEngine.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioEngine.kt
+index 9c224a3..c35124a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioEngine.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioEngine.kt
+@@ -13,7 +13,8 @@ internal interface AudioEngineListener {
+     /** The last track has ended. */
+     fun onEnd()
+ 
+-    fun onError()
++    /** [trackOnly] when the fault lies with this track, not with the connection or the player. */
++    fun onError(trackOnly: Boolean)
+ 
+     /** The system closed the player. */
+     fun onClosed()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+index 3f613ed..817c867 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+@@ -40,6 +40,9 @@ internal object AudioPlayer : AudioEngineListener {
+     private var saving: Job? = null
+     private var sleeping: Job? = null
+ 
++    /** Songs in a row that could not be played. */
++    private var skipped = 0
++
+     /** Null while nothing is open. */
+     val state: StateFlow<AudioState?> = mutableState.asStateFlow()
+ 
+@@ -124,8 +127,15 @@ internal object AudioPlayer : AudioEngineListener {
+         onClosed()
+     }
+ 
++    /** [stop] for when the profile is gone: its place in a book is not kept. Can be called on any thread. */
++    fun close() {
++        AudioEngine.stop()
++        onClosed()
++    }
++
+     override fun onPlayback(playing: Boolean, loading: Boolean, durationMs: Long) {
+         val before = mutableState.value ?: return
++        if (playing && !loading) skipped = 0
+         mutableState.value = before.copy(
+             playing = playing,
+             loading = loading,
+@@ -151,8 +161,16 @@ internal object AudioPlayer : AudioEngineListener {
+         onClosed()
+     }
+ 
+-    override fun onError() {
++    override fun onError(trackOnly: Boolean) {
+         keepPlace()
++        // One song that is gone should not end the music. Many in a row mean that something else is wrong.
++        val state = mutableState.value
++        if (trackOnly && state != null && !state.isBook && state.hasNext && state.sleep != SleepTimer.EndOfTrack && skipped < MostSkipped) {
++            skipped++
++            play(state.queue, state.index + 1)
++            return
++        }
++        skipped = 0
+         mutableState.update { it?.copy(playing = false, loading = false, failed = true) }
+     }
+ 
+@@ -177,5 +195,6 @@ internal object AudioPlayer : AudioEngineListener {
+     }
+ 
+     private const val SaveEveryMs = 10_000L
++    private const val MostSkipped = 5
+     private const val RestartAfterMs = 4_000L
+ }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
+index 6fd364b..7952e9d 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
+@@ -57,8 +57,8 @@ internal object CloudAudio {
+         val file = known?.files?.firstOrNull { it.stableKey == fileId } ?: CloudLibraryFile(id = fileId, name = "")
+         return CloudLibraryRepository.resolvePlayback(
+             known ?: CloudLibraryItem(provider, provider, itemId, type, name = ""),
+-            // To the cloud library, only films are playable.
+-            file.copy(playable = true),
++            // To the cloud library, only films are playable. A link it already has may be as old as the list.
++            file.copy(playable = true, playbackUrl = null),
+         )
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+index f6f0b4e..d398c25 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+@@ -58,10 +58,10 @@ internal object MediaRepository {
+         FoldProfileStorage.save(ProfileScopedKey.of(BaseKey, profileIndex), null)
+     }
+ 
++    /** Runs on any thread, as part of a wipe that has to go on. */
+     fun clearLocalState() {
+-        // Without a profile first: stopping keeps the place in a book, which would bring back what was just wiped.
+         profileId = null
+-        AudioPlayer.stop()
++        AudioPlayer.close()
+         mutableLibrary.value = MediaLibrary()
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
+new file mode 100644
+index 0000000..9b4641b
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
+@@ -0,0 +1,28 @@
++package com.nuvio.app.features.media
++
++import com.nuvio.app.foldable.FoldProfileStorage
++
++/** The sign-ins and history the sites keep on this phone. All profiles share one browser, so it is emptied between them. */
++internal object SiteData {
++    private const val OwnerKey = "fold_media_sites"
++
++    /** To be done before [profileId] opens a site: it must not find the accounts of another profile there. */
++    suspend fun claim(profileId: Int) {
++        val owner = profileId.toString()
++        if (FoldProfileStorage.load(OwnerKey) == owner) return
++        clearSites()
++        FoldProfileStorage.save(OwnerKey, owner)
++    }
++
++    /** At sign-out. Nothing waits for it, but the next [claim] empties the browser once more. */
++    fun clearLocalState() {
++        FoldProfileStorage.save(OwnerKey, null)
++        startClearingSites()
++    }
++}
++
++/** Forgets cookies, storage and cache of all sites, and returns when the cookies are gone. */
++internal expect suspend fun clearSites()
++
++/** [clearSites] from any thread, without waiting. */
++internal expect fun startClearingSites()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+index 50d47eb..82e4fea 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+@@ -31,8 +31,14 @@ import androidx.compose.material3.LinearProgressIndicator
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -43,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import com.nuvio.app.core.ui.Chip
+ import com.nuvio.app.core.ui.nuvio
+ import com.nuvio.app.features.livetv.TwoColumns
++import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.features.settings.SettingsSwitchRow
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.media_find_on_youtube
+@@ -174,7 +181,15 @@ private fun AdSwitch(library: MediaLibrary, about: String) {
+ @Composable
+ internal fun SiteScreen(startUrl: String, onClose: () -> Unit) {
+     val library by MediaRepository.library.collectAsStateWithLifecycle()
+-    val state = remember(startUrl) { SiteBrowserState(VideoSite.of(startUrl) ?: VideoSite.YouTube, startUrl, library.blockAds) }
++    // Turning the text larger, or a while in the background, builds this screen anew: on the page it was on.
++    var address by rememberSaveable(startUrl) { mutableStateOf(startUrl) }
++    val state = remember(startUrl) { SiteBrowserState(VideoSite.of(startUrl) ?: VideoSite.YouTube, address, library.blockAds) }
++    LaunchedEffect(state) { snapshotFlow { state.url }.collect { address = it } }
++    val profile = ProfileRepository.activeProfileId
++    val ready by produceState(false, profile) {
++        SiteData.claim(profile)
++        value = true
++    }
+     val uriHandler = LocalUriHandler.current
+     val tokens = MaterialTheme.nuvio
+     Column(Modifier.fillMaxSize().background(tokens.colors.background).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+@@ -207,7 +222,7 @@ internal fun SiteScreen(startUrl: String, onClose: () -> Unit) {
+             if (state.loading) LinearProgressIndicator(Modifier.fillMaxSize(), color = tokens.colors.accent, trackColor = tokens.colors.background)
+         }
+         Box(Modifier.weight(1f).fillMaxWidth()) {
+-            SiteBrowser(state, Modifier.fillMaxSize())
++            if (ready) SiteBrowser(state, Modifier.fillMaxSize())
+             if (state.failed) {
+                 Box(Modifier.fillMaxSize().background(tokens.colors.background).padding(24.dp), Alignment.Center) { MediaFailed(state::reload) }
+             }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+index 87b0651..a0d781a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+@@ -625,6 +625,7 @@ object ProfileRepository {
+             UpNextHideRepository.forgetProfile(removed)
+             AddonTimeouts.forgetProfile(removed)
+             LiveTvRepository.forgetProfile(removed)
++            MediaRepository.forgetProfile(removed)
+             FriendsRepository.forgetProfile(removed)
+         }
+     }
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+index 3f9ea0e..4fb1c70 100644
+--- a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+@@ -19,3 +19,7 @@ internal actual fun rememberPhoneAudio(): PhoneAudio = PhoneAudio(allowed = fals
+ 
+ @Composable
+ internal actual fun SiteBrowser(state: SiteBrowserState, modifier: Modifier) = Unit
++
++internal actual suspend fun clearSites() = Unit
++
++internal actual fun startClearingSites() = Unit
+-- 
+2.43.0
+
