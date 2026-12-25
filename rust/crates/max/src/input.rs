@@ -167,6 +167,19 @@ impl App {
         if self.screen == Screen::Account && self.typing_key {
             return self.type_pin(if is(Key::Backspace) { "Del" } else { text });
         }
+        // Typing over the list of streams searches it.
+        if self.screen == Screen::Details && self.sheet.is_some() {
+            let mut letters = text.chars();
+            let one = letters.next().filter(|_| letters.next().is_none());
+            if is(Key::Backspace) {
+                if self.sheet_type(|query| query.truncate(query.char_indices().next_back().map_or(0, |(at, _)| at))) {
+                    return true;
+                }
+            } else if let Some(one) = one.filter(|one| !one.is_control() && (*one as u32) < 0xF700) {
+                self.sheet_type(|query| query.push(one));
+                return true;
+            }
+        }
         // A keyboard connected to the TV types straight into the field.
         if self.tv && !self.dock_focused {
             let mut characters = text.chars();

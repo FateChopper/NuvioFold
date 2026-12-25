@@ -108,6 +108,62 @@ pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32, most_bytes: u64) 
     });
 }
 
+/// How the list is ordered once the viewer chose to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Order {
+    #[default]
+    Best,
+    Largest,
+    Smallest,
+    Shared,
+}
+
+impl Order {
+    /// The next one a press leads to. How many share a file only says something when there are torrents.
+    pub fn next(self, torrents: bool) -> Self {
+        match self {
+            Self::Best => Self::Largest,
+            Self::Largest => Self::Smallest,
+            Self::Smallest if torrents => Self::Shared,
+            Self::Smallest | Self::Shared => Self::Best,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Best => "Best first",
+            Self::Largest => "Largest first",
+            Self::Smallest => "Smallest first",
+            Self::Shared => "Most shared first",
+        }
+    }
+
+    /// Early copies stay last in every order, and so do streams that don't say what is asked for.
+    pub fn apply(self, shown: &mut [usize], found: &[(Stream, Facts)]) {
+        let last = |facts: &Facts, unknown: bool| (facts.poor, unknown);
+        shown.sort_by_key(|index| {
+            let facts = &found[*index].1;
+            match self {
+                Self::Best => (last(facts, false), 0),
+                Self::Largest => (last(facts, facts.bytes == 0), u64::MAX - facts.bytes),
+                Self::Smallest => (last(facts, facts.bytes == 0), facts.bytes),
+                Self::Shared => (last(facts, facts.seeds.is_none()), u64::MAX - u64::from(facts.seeds.unwrap_or(0))),
+            }
+        });
+    }
+}
+
+/// Whether everything in `wanted` appears in what the add-on says about a stream.
+pub fn mentions(stream: &Stream, facts: &Facts, wanted: &str) -> bool {
+    if wanted.trim().is_empty() {
+        return true;
+    }
+    let told = [&stream.name, &stream.title, &stream.description, &stream.behavior_hints.filename];
+    let told = told.into_iter().flatten().map(String::as_str).chain([stream.addon_name.as_str(), facts.quality()]);
+    let told = told.chain(facts.tags.iter().copied()).collect::<Vec<_>>().join("\n").to_lowercase();
+    wanted.to_lowercase().split_whitespace().all(|word| told.contains(word))
+}
+
 /// The largest file of this length that plays without waiting on a line this fast, in bytes each second.
 /// 0 when the length or the line isn't known.
 pub fn fitting(speed: f64, runtime: &str) -> u64 {
@@ -212,5 +268,33 @@ mod tests {
         assert_eq!(names(&streams), ["web 4K", "web 720p", "torrent 1080p", "dead 4K", "cam 1080p"]);
         sort(&mut streams, 1080, 0);
         assert_eq!(names(&streams)[0], "web 720p");
+    }
+
+    #[test]
+    fn the_viewer_orders_and_searches_the_list() {
+        let stream = |name: &str| {
+            let stream = Stream { name: Some(name.into()), addon_name: "Shelf".into(), ..Stream::default() };
+            let facts = Facts::read(&stream);
+            (stream, facts)
+        };
+        let found = [
+            stream("1080p 2 GB 👤 9"),
+            stream("4K HDR 20 GB 👤 3"),
+            stream("720p"),
+            stream("CAM 1 GB"),
+            stream("720p 900 MB"),
+        ];
+        let ordered = |order: Order| {
+            let mut shown: Vec<usize> = (0..found.len()).collect();
+            order.apply(&mut shown, &found);
+            shown
+        };
+        assert_eq!(ordered(Order::Best), [0, 1, 2, 4, 3]);
+        assert_eq!(ordered(Order::Largest), [1, 0, 4, 2, 3]);
+        assert_eq!(ordered(Order::Smallest), [4, 0, 1, 2, 3]);
+        assert_eq!(ordered(Order::Shared), [0, 1, 2, 4, 3]);
+        assert_eq!(Order::Smallest.next(false), Order::Best);
+        let fits = |wanted: &str| found.iter().filter(|(stream, facts)| mentions(stream, facts, wanted)).count();
+        assert_eq!((fits(""), fits("hdr 4k"), fits("shelf"), fits("720p mb"), fits("flac")), (5, 1, 5, 1, 0));
     }
 }

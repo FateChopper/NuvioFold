@@ -378,18 +378,39 @@ export component DeskStreams inherits Rectangle {
         TouchArea { scroll-event(e) => { accept } }
         Label { x: 26 * Ui.u; y: 22 * Ui.u; width: parent.width - 100 * Ui.u; text: Ui.sheet-title; font-size: 21 * Ui.u; font-weight: 700; }
         close := Button { x: parent.width - self.width - 18 * Ui.u; y: 16 * Ui.u; quiet: true; icon: @image-url("../icons/close.svg"); zone: 12; }
+        // Letters go here from anywhere in the list, so it needs no click.
+        Rectangle {
+            x: 24 * Ui.u;
+            y: 62 * Ui.u;
+            width: parent.width - 48 * Ui.u;
+            height: 38 * Ui.u;
+            border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+            background: Look.light ? #ffffff80 : #00000048;
+            border-width: Ui.sheet-query == "" ? 0px : 1.5 * Ui.u;
+            border-color: Ink.ring;
+            Image { x: 14 * Ui.u; width: 16 * Ui.u; height: 16 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
+            typed := Label {
+                x: 40 * Ui.u;
+                width: min(self.preferred-width, parent.width - 90 * Ui.u);
+                text: Ui.sheet-query == "" ? "Type to search " + Ui.sheet-count + (Ui.sheet-count == 1 ? " stream" : " streams") : Ui.sheet-query;
+                font-size: 14 * Ui.u;
+                color: Ui.sheet-query == "" ? Ink.soft : Ink.text;
+            }
+            if Ui.sheet-query != "": Rectangle { x: typed.x + typed.width + 2 * Ui.u; width: 1.6 * Ui.u; height: 18 * Ui.u; background: Ink.ring; }
+            if Ui.sheet-query != "": Label { x: parent.width - self.width - 16 * Ui.u; text: Ui.streams.length + " of " + Ui.sheet-count; font-size: 12.5 * Ui.u; color: Ink.soft; }
+        }
         Strip {
             x: 24 * Ui.u;
-            y: 66 * Ui.u;
+            y: 110 * Ui.u;
             width: parent.width - 48 * Ui.u;
             names: Ui.sheet-filters;
             chosen: Ui.sheet-filter;
             zone: 10;
         }
-        if Ui.sheet-note != "": Label { x: 26 * Ui.u; y: 122 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.sheet-note; font-size: 15 * Ui.u; wrap: word-wrap; color: Ink.soft; }
+        if Ui.sheet-note != "": Label { x: 26 * Ui.u; y: 168 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.sheet-note; font-size: 15 * Ui.u; wrap: word-wrap; color: Ink.soft; }
         list := Page {
             tells: false;
-            y: 114 * Ui.u;
+            y: 156 * Ui.u;
             height: parent.height - self.y - 4 * Ui.u;
             margin-top: 8 * Ui.u;
             margin-bottom: 8 * Ui.u;

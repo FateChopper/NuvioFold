@@ -16,7 +16,7 @@ use crate::intros::{Span, in_credits};
 use crate::panels::{Panel, ROWS, Sleep, Tuning, is_credits};
 use crate::party;
 use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, skip};
-use crate::ranking::{self, Facts};
+use crate::ranking::{self, Facts, Order};
 use crate::settings::languages;
 use crate::sources;
 use crate::store::Progress;
@@ -45,6 +45,11 @@ pub struct Sheet {
     pending: usize,
     filter: Option<String>,
     filters: Vec<String>,
+    order: Order,
+    /// Only this many lines, or 0 for all.
+    lines: u32,
+    /// Typed over the list.
+    query: String,
     /// What the list shows, as indexes into `found`.
     shown: Vec<usize>,
     scroll: usize,
@@ -59,6 +64,62 @@ pub struct Sheet {
     keep: bool,
     /// Larger files may stop to load on this connection. 0 when that isn't known.
     most_bytes: u64,
+}
+
+/// The buttons over the list of streams.
+#[derive(Debug, Clone, PartialEq)]
+enum Chip {
+    Order,
+    Quality,
+    All,
+    From(String),
+    Keep,
+}
+
+impl Sheet {
+    fn chips(&self) -> Vec<Chip> {
+        let mut chips = Vec::new();
+        if self.found.len() > 1 {
+            chips.push(Chip::Order);
+        }
+        if self.lines > 0 || self.qualities().len() > 1 {
+            chips.push(Chip::Quality);
+        }
+        if self.filters.len() > 1 {
+            chips.push(Chip::All);
+            chips.extend(self.filters.iter().cloned().map(Chip::From));
+        }
+        chips.push(Chip::Keep);
+        chips
+    }
+
+    /// What there is, the sharpest first.
+    fn qualities(&self) -> Vec<u32> {
+        let mut lines: Vec<u32> = self.found.iter().map(|(_, facts)| facts.lines).filter(|lines| *lines > 0).collect();
+        lines.sort_unstable_by(|a, b| b.cmp(a));
+        lines.dedup();
+        lines
+    }
+
+    fn next_quality(&self) -> u32 {
+        let all = self.qualities();
+        match all.iter().position(|lines| *lines == self.lines) {
+            Some(at) => all.get(at + 1).copied().unwrap_or(0),
+            None => all.first().copied().unwrap_or(0),
+        }
+    }
+
+    fn filter(&mut self) {
+        let wanted = |(stream, facts): &(Stream, Facts)| {
+            self.filter.as_ref().is_none_or(|name| *name == stream.addon_name)
+                && (self.lines == 0 || self.lines == facts.lines)
+                && ranking::mentions(stream, facts, &self.query)
+        };
+        self.shown = (0..self.found.len()).filter(|index| wanted(&self.found[*index])).collect();
+        if self.order != Order::Best {
+            self.order.apply(&mut self.shown, &self.found);
+        }
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -267,6 +328,9 @@ impl App {
             pending: asked.len(),
             filter: None,
             filters: Vec::new(),
+            order: if self.store.data.settings.sort_by_size { Order::Largest } else { Order::Best },
+            lines: 0,
+            query: String::new(),
             shown: Vec::new(),
             scroll: 0,
             pick: pick.clone(),
@@ -356,9 +420,24 @@ impl App {
 
     fn filter_sheet(&mut self) {
         if let Some(sheet) = &mut self.sheet {
-            let wanted = |stream: &Stream| sheet.filter.as_ref().is_none_or(|name| *name == stream.addon_name);
-            sheet.shown = (0..sheet.found.len()).filter(|index| wanted(&sheet.found[*index].0)).collect();
+            sheet.filter();
         }
+    }
+
+    /// Changes what is typed over the list. False when there is no list to search.
+    pub fn sheet_type(&mut self, edit: impl FnOnce(&mut String)) -> bool {
+        let Some(sheet) = self.sheet.as_mut().filter(|sheet| sheet.pick.is_none()) else { return false };
+        let before = sheet.query.clone();
+        edit(&mut sheet.query);
+        if sheet.query == before {
+            return false;
+        }
+        sheet.scroll = 0;
+        sheet.filter();
+        (self.zone, self.row, self.col) = (11, 0, 0);
+        self.show_sheet();
+        self.show_focus();
+        true
     }
 
     /// Starts the best stream by itself, once every add-on answered or the wait is over.
@@ -420,7 +499,7 @@ impl App {
             None => self.title.name.clone(),
         };
         let title = if sheet.keep { format!("Download {title}") } else { title };
-        let rows = sheet.shown.iter().enumerate().map(|(place, index)| {
+        let rows = sheet.shown.iter().map(|index| {
             let (stream, facts) = &sheet.found[*index];
             let lines = |text: &Option<String>| {
                 text.iter()
@@ -450,13 +529,15 @@ impl App {
                 detail: (if detail.is_empty() { stream.addon_name.clone() } else { detail }).into(),
                 tags: tags.join(" · ").into(),
                 size: facts.size().into(),
-                best: place == 0 && sheet.filter.is_none() && !facts.poor,
+                best: *index == 0 && sheet.order == Order::Best && !facts.poor,
             }
         });
         let note = if !sheet.shown.is_empty() {
             ""
         } else if sheet.pending > 0 {
             "Asking your add-ons…"
+        } else if !sheet.found.is_empty() {
+            "No stream fits. Choose another quality, or clear the search."
         } else if self
             .sources
             .iter()
@@ -466,24 +547,33 @@ impl App {
         } else {
             "None of your add-ons bring streams. Add one that does in Add-ons."
         };
-        let filters = std::iter::once("All").chain(sheet.filters.iter().map(String::as_str)).chain([if sheet.keep {
-            "Play instead"
-        } else {
-            "Download instead"
-        }]);
-        let keep = sheet.keep;
-        let at = sheet
-            .filter
-            .as_ref()
-            .and_then(|name| sheet.filters.iter().position(|known| known == name))
-            .map_or(0, |index| index + 1);
-        let (rows, filters, scroll) = (model(rows.collect()), texts(filters), sheet.scroll as i32);
+        let chips = sheet.chips();
+        let filters = chips.iter().map(|chip| match chip {
+            Chip::Order => sheet.order.name().to_owned(),
+            Chip::Quality if sheet.lines == 0 => "Any quality".to_owned(),
+            Chip::Quality => format!("{} only", Facts { lines: sheet.lines, ..Facts::default() }.quality()),
+            Chip::All => "All add-ons".to_owned(),
+            Chip::From(name) => name.clone(),
+            Chip::Keep if sheet.keep => "Play instead".to_owned(),
+            Chip::Keep => "Download instead".to_owned(),
+        });
+        let filters: Vec<String> = filters.collect();
+        let at = chips.iter().position(|chip| match (chip, &sheet.filter) {
+            (Chip::All, None) => true,
+            (Chip::From(name), Some(filter)) => name == filter,
+            _ => false,
+        });
+        let (keep, query, count) = (sheet.keep, sheet.query.clone(), sheet.found.len() as i32);
+        let filters = texts(filters.iter().map(String::as_str));
+        let (rows, scroll) = (model(rows.collect()), sheet.scroll as i32);
         self.ui(|ui| {
             ui.set_opening(false);
             ui.set_sheet_title(title.into());
             ui.set_streams(rows);
             ui.set_sheet_filters(filters);
-            ui.set_sheet_filter(at as i32);
+            ui.set_sheet_filter(at.map_or(-1, |at| at as i32));
+            ui.set_sheet_query(query.into());
+            ui.set_sheet_count(count);
             ui.set_sheet_keep(keep);
             ui.set_sheet_note(note.into());
             ui.set_stream_scroll(scroll);
@@ -523,6 +613,10 @@ impl App {
         }
         let mut asked = false;
         match (self.zone, press) {
+            (_, Press::Back) if !sheet.query.is_empty() => {
+                self.sheet_type(String::clear);
+                return;
+            }
             (_, Press::Back) => return self.close_sheet(),
             (11, Press::Up) if self.row == 0 => (self.zone, self.col) = (10, 0),
             (11, Press::Up) => self.row -= 1,
@@ -556,12 +650,23 @@ impl App {
                 return self.start(stream);
             }
             (10, Press::Left) if self.col > 0 => self.col -= 1,
-            (10, Press::Right) if self.col <= sheet.filters.len() => self.col += 1,
+            (10, Press::Right) if self.col + 1 < sheet.chips().len() => self.col += 1,
             (10, Press::Down) => (self.zone, self.row) = (11, 0),
-            (10, Press::Ok) if self.col > sheet.filters.len() => sheet.keep = !sheet.keep,
             (10, Press::Ok) => {
-                sheet.filter = self.col.checked_sub(1).and_then(|index| sheet.filters.get(index).cloned());
-                self.filter_sheet();
+                let chip = sheet.chips().get(self.col).cloned();
+                match chip.clone() {
+                    Some(Chip::Order) => {
+                        let torrents = sheet.found.iter().any(|(_, facts)| facts.seeds.is_some());
+                        sheet.order = sheet.order.next(torrents);
+                    }
+                    Some(Chip::Quality) => sheet.lines = sheet.next_quality(),
+                    Some(Chip::All) => sheet.filter = None,
+                    Some(Chip::From(name)) => sheet.filter = Some(name),
+                    Some(Chip::Keep) => sheet.keep = !sheet.keep,
+                    None => {}
+                }
+                sheet.scroll = 0;
+                sheet.filter();
             }
             _ => asked = sheet.asked_torrent,
         }
