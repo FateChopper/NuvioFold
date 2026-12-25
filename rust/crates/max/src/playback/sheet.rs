@@ -395,7 +395,7 @@ impl App {
             (Chip::From(name), Some(filter)) => name == filter,
             _ => false,
         });
-        let (keep, query, count) = (sheet.keep, sheet.query.clone(), sheet.found.len() as i32);
+        let (query, count) = (sheet.query.clone(), sheet.found.len() as i32);
         let filters = texts(filters.iter().map(String::as_str));
         let (rows, scroll) = (model(rows.collect()), sheet.scroll as i32);
         self.ui(|ui| {
@@ -406,7 +406,6 @@ impl App {
             ui.set_sheet_filter(at.map_or(-1, |at| at as i32));
             ui.set_sheet_query(query.into());
             ui.set_sheet_count(count);
-            ui.set_sheet_keep(keep);
             ui.set_sheet_note(note.into());
             ui.set_stream_scroll(scroll);
             ui.set_sheet_open(true);

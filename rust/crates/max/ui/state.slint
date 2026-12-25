@@ -200,7 +200,6 @@ export global Look {
     in property <color> background: #0a0911;
     in property <color> background-end: #0a0911;
     in property <color> surface: #14121b;
-    in property <color> card: #ffffff1a;
     in property <color> ink: #ffffff;
     in property <color> ink-soft: #ffffffd6;
     in property <color> accent: #46e0f5;
@@ -279,7 +278,6 @@ export global Ui {
     in property <[Shelf]> shelves;
     in property <float> shelf-scroll;
     in property <string> notice;
-    in property <bool> loading;
 
     in-out property <string> query;
     in property <string> query-hint;
@@ -292,7 +290,6 @@ export global Ui {
     in property <[Total]> totals;
     in property <[Column]> months;
     in property <string> grid-title;
-    in property <string> grid-subtitle;
     in property <[string]> grid-tabs;
     in property <int> grid-tab;
     in property <int> grid-tab-scroll;
@@ -332,8 +329,6 @@ export global Ui {
     in property <int> sheet-filter;
     in property <string> sheet-query;
     in property <int> sheet-count;
-    // The stream that is chosen is kept instead of played.
-    in property <bool> sheet-keep;
     in property <[StreamRow]> streams;
     in property <int> stream-scroll;
     in property <string> sheet-note;
@@ -368,12 +363,11 @@ export global Ui {
     in property <[GuideBlock]> guide-blocks;
     // The name of each half hour.
     in property <[string]> guide-hours;
-    // All in minutes: the left edge, the present, and the part with the focus.
+    // All in minutes: the left edge, the present, and the start of the part with the focus.
     in property <float> guide-from;
     in property <float> guide-now;
     in property <int> guide-row;
     in property <int> guide-at;
-    in property <float> guide-length;
     in property <string> guide-title;
     in property <[string]> guide-meta;
     in property <string> guide-about;
@@ -401,8 +395,6 @@ export global Ui {
     in property <image> account-qr;
     in property <[string]> account-actions;
     in property <[Card]> profiles;
-    in property <int> profile-now: -1;
-    in property <string> version;
 
     // Watching together. `party-state`: 0 needs an account, 1 is in no party, 2 is in one.
     in property <int> party-state;
@@ -496,6 +488,5 @@ export global Ui {
     callback seek(float);
     callback pointer-moved();
     callback edited(string);
-    callback submitted();
     callback resized();
 }

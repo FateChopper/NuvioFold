@@ -243,7 +243,7 @@ impl App {
             self.make_blocks();
         }
         let focused = self.focused_block();
-        let (start, end, programme) = focused.unwrap_or((0, 0, None));
+        let (start, _, programme) = focused.unwrap_or((0, 0, None));
         let list = self.live.rows.list.borrow().get(self.live.focus).copied();
         let row = list.and_then(|at| self.live.rows.row(at)).unwrap_or_default();
         let time = now() as i64;
@@ -267,7 +267,6 @@ impl App {
             ui.set_guide_from(from as f32);
             ui.set_guide_row(focus);
             ui.set_guide_at(start as i32);
-            ui.set_guide_length((end - start) as f32);
             ui.set_guide_now(((time - base) as f32 / 60.0).max(minute as f32));
             ui.set_guide_title(title.into());
             ui.set_guide_meta(meta);
