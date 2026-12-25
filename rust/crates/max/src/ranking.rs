@@ -90,9 +90,10 @@ impl Facts {
 
 /// Orders streams for playing: ones that start at once, then the best quality up to `max_quality`,
 /// then the ones more people share. The add-on's own order settles the rest.
-pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32) {
+/// Files over `most_bytes` come after the others, unless that is 0.
+pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32, most_bytes: u64) {
     streams.sort_by_key(|(stream, facts)| {
-        let over = max_quality > 0 && facts.lines > max_quality;
+        let over = (max_quality > 0 && facts.lines > max_quality) || (most_bytes > 0 && facts.bytes > most_bytes);
         let instant = facts.cached || !stream.is_unresolved_torrent();
         let healthy = facts.seeds.is_none_or(|seeds| seeds >= 5);
         (
@@ -105,6 +106,32 @@ pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32) {
             Reverse(facts.seeds.unwrap_or(0).min(200) / 20),
         )
     });
+}
+
+/// The largest file of this length that plays without waiting on a line this fast, in bytes each second.
+/// 0 when the length or the line isn't known.
+pub fn fitting(speed: f64, runtime: &str) -> u64 {
+    // Scenes differ, so the line has to be faster than the average.
+    const SPARE: f64 = 1.4;
+    (speed / SPARE * f64::from(seconds(runtime))) as u64
+}
+
+/// The length in texts such as "1h 41m", "101 min" or "52m".
+fn seconds(runtime: &str) -> u32 {
+    let (mut minutes, mut number) = (0, String::new());
+    let lower = runtime.to_lowercase();
+    for letter in lower.chars() {
+        match letter {
+            '0'..='9' => number.push(letter),
+            ' ' => {}
+            _ => {
+                let count: u32 = std::mem::take(&mut number).parse().unwrap_or(0);
+                minutes += if letter == 'h' { count * 60 } else { count };
+            }
+        }
+    }
+    minutes += number.parse().unwrap_or(0);
+    if minutes < 24 * 60 { minutes * 60 } else { 0 }
 }
 
 fn leading_number(text: &str) -> Option<u32> {
@@ -158,6 +185,18 @@ mod tests {
     }
 
     #[test]
+    fn puts_files_the_line_cannot_carry_last() {
+        assert_eq!([seconds("1h 41m"), seconds("101 min"), seconds("52m"), seconds("90")], [6060, 6060, 3120, 5400]);
+        assert_eq!(seconds(""), 0);
+        let mut streams =
+            vec![stream("4K", "14.2 GB", false), stream("1080p", "2.1 GB", false), stream("720p", "900 MB", false)];
+        sort(&mut streams, 0, fitting(1e6, "1h 41m"));
+        let names: Vec<_> = streams.iter().map(|(stream, _)| stream.name.clone().unwrap()).collect();
+        assert_eq!(names, ["1080p", "720p", "4K"]);
+        assert_eq!(fitting(0.0, "1h"), 0);
+    }
+
+    #[test]
     fn best_match_starts_at_once_and_respects_the_limit() {
         let names = |streams: &[(Stream, Facts)]| -> Vec<String> {
             streams.iter().map(|(stream, _)| stream.name.clone().unwrap()).collect()
@@ -169,9 +208,9 @@ mod tests {
             stream("web 4K", "", false),
             stream("cam 1080p", "CAM", false),
         ];
-        sort(&mut streams, 0);
+        sort(&mut streams, 0, 0);
         assert_eq!(names(&streams), ["web 4K", "web 720p", "torrent 1080p", "dead 4K", "cam 1080p"]);
-        sort(&mut streams, 1080);
+        sort(&mut streams, 1080, 0);
         assert_eq!(names(&streams)[0], "web 720p");
     }
 }

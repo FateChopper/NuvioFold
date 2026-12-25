@@ -25,8 +25,8 @@ const CODE_COLUMNS: usize = 13;
 const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];
 const SEARCH_COLUMNS: usize = 6;
 const LINK_COLUMNS: usize = 12;
-pub const DOCK: [Screen; 6] =
-    [Screen::Home, Screen::Search, Screen::Live, Screen::Library, Screen::Addons, Screen::Settings];
+pub const DOCK: [Screen; 7] =
+    [Screen::Home, Screen::Search, Screen::Live, Screen::Library, Screen::Downloads, Screen::Addons, Screen::Settings];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Press {
@@ -238,6 +238,7 @@ impl App {
             Screen::Search | Screen::Library | Screen::Folder => self.grid_press(press),
             Screen::Live => self.live_press(press),
             Screen::Addons => self.addons_press(press),
+            Screen::Downloads => self.downloads_press(press),
             Screen::Settings => self.settings_press(press),
             Screen::Themes => self.themes_press(press),
             Screen::Welcome => match press {
@@ -1006,6 +1007,11 @@ impl App {
                 self.addon_scroll = shift(self.addon_scroll, y, self.addon_rows.row_count(), 6);
                 let scroll = self.addon_scroll as i32;
                 self.ui(|ui| ui.set_addon_scroll(scroll));
+            }
+            Screen::Downloads => {
+                self.downloads.scroll = shift(self.downloads.scroll, y, self.downloads.list.len(), 4);
+                let scroll = self.downloads.scroll as i32;
+                self.ui(|ui| ui.set_download_scroll(scroll));
             }
             Screen::Settings => {
                 self.setting_scroll = shift(self.setting_scroll, y, self.settings.len(), 7);

@@ -24,6 +24,8 @@ import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
 import { DeskLive } from "desktop/live.slint";
+import { Downloads } from "downloads.slint";
+import { DeskDownloads } from "desktop/downloads.slint";
 import { Menu } from "desktop/parts.slint";
 export * from "state.slint";
 
@@ -36,7 +38,8 @@ component NavIcon inherits Image {
         : root.index == 1 ? @image-url("icons/search.svg")
         : root.index == 2 ? (root.on ? @image-url("icons/live-fill.svg") : @image-url("icons/live.svg"))
         : root.index == 3 ? (root.on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
-        : root.index == 4 ? (root.on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
+        : root.index == 4 ? (root.on ? @image-url("icons/download-fill.svg") : @image-url("icons/download.svg"))
+        : root.index == 5 ? (root.on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
         : @image-url("icons/settings.svg");
 }
 
@@ -52,14 +55,14 @@ component NavTap inherits TouchArea {
 
 // The navigation, in the shape the theme wants: a floating dock, a rail, tabs on top or a capsule.
 component Navigation inherits Rectangle {
-    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Add-ons", "Settings"];
+    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Downloads", "Add-ons", "Settings"];
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     private property <length> slot: 64 * Ui.u;
     if Look.nav == Nav.dock: Rectangle {
         x: 24 * Ui.u;
         y: (Ui.win-h - self.height) / 2;
         width: 76 * Ui.u;
-        height: 6 * root.slot + 34 * Ui.u;
+        height: 7 * root.slot + 34 * Ui.u;
         Glass { radius: 38 * Ui.u; }
         Bead {
             x: 7 * Ui.u;
@@ -78,7 +81,7 @@ component Navigation inherits Rectangle {
             height: (self.on ? 84 : 64) * Ui.u;
             animate y { duration: Ui.move; easing: ease-out; }
             NavIcon { y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px); index: i; on: parent.on; colorize: parent.ink; }
-            if self.on: Label { y: parent.height - 32 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: 600; color: parent.ink; }
+            if self.on: Label { y: parent.height - 32 * Ui.u; text: name; font-size: (name == "Downloads" ? 10.5 : 12) * Ui.u; font-weight: 600; color: parent.ink; }
             NavTap { index: i; name: name; }
         }
     }
@@ -91,7 +94,7 @@ component Navigation inherits Rectangle {
         for name[i] in root.names: Rectangle {
             property <bool> on: root.marked == i;
             property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
-            y: (Ui.win-h - 6 * 88 * Ui.u) / 2 + i * 88 * Ui.u;
+            y: (Ui.win-h - 7 * 84 * Ui.u) / 2 + i * 84 * Ui.u;
             width: 80 * Ui.u;
             height: 76 * Ui.u;
             border-radius: min(22, Look.button-corner) * Ui.u;
@@ -128,7 +131,7 @@ component Navigation inherits Rectangle {
     }
     if Look.nav == Nav.capsule: Rectangle {
         y: 22 * Ui.u;
-        width: 6 * 112 * Ui.u + 16 * Ui.u;
+        width: 7 * 112 * Ui.u + 16 * Ui.u;
         height: 62 * Ui.u;
         Glass { radius: self.height / 2; depth: 0.42; }
         Bead {
@@ -199,8 +202,9 @@ export component MainWindow inherits Window {
     icon: @image-url("../pack/icons/icon-256.png");
     preferred-width: 1440px;
     preferred-height: 810px;
-    min-width: 900px;
-    min-height: 520px;
+    min-width: Ui.mini ? 240px : 900px;
+    min-height: Ui.mini ? 135px : 520px;
+    always-on-top: Ui.mini;
     default-font-family: "JetBrains Sans";
     background: Ui.screen == Screen.player ? transparent : Look.background;
     in-out property <bool> full <=> root.full-screen;
@@ -248,19 +252,21 @@ export component MainWindow inherits Window {
         if Ui.tv && (Ui.screen == Screen.library || Ui.screen == Screen.folder): Library { }
         if Ui.tv && Ui.screen == Screen.live: LiveTv { }
         if Ui.tv && Ui.screen == Screen.addons: Addons { }
+        if Ui.tv && Ui.screen == Screen.downloads: Downloads { }
         if Ui.tv && Ui.screen == Screen.settings: Settings { }
         if Ui.tv && Ui.screen == Screen.themes: Themes { }
         if Ui.tv && Ui.screen == Screen.details: Details { }
         if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
-        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.settings): Navigation { }
+        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings): Navigation { }
         if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
         if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
         if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
         if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { }
         if !Ui.tv && Ui.screen == Screen.live: DeskLive { }
         if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
+        if !Ui.tv && Ui.screen == Screen.downloads: DeskDownloads { }
         if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
-        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.welcome: Welcome { }

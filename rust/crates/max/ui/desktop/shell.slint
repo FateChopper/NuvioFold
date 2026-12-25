@@ -13,7 +13,8 @@ component NavIcon inherits Image {
         : root.index == 1 ? @image-url("../icons/search.svg")
         : root.index == 2 ? (root.on ? @image-url("../icons/live-fill.svg") : @image-url("../icons/live.svg"))
         : root.index == 3 ? (root.on ? @image-url("../icons/library-fill.svg") : @image-url("../icons/library.svg"))
-        : root.index == 4 ? (root.on ? @image-url("../icons/addons-fill.svg") : @image-url("../icons/addons.svg"))
+        : root.index == 4 ? (root.on ? @image-url("../icons/download-fill.svg") : @image-url("../icons/download.svg"))
+        : root.index == 5 ? (root.on ? @image-url("../icons/addons-fill.svg") : @image-url("../icons/addons.svg"))
         : @image-url("../icons/settings.svg");
 }
 
@@ -67,7 +68,7 @@ component SearchField inherits Rectangle {
 }
 
 export component DeskShell inherits Rectangle {
-    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Add-ons", "Settings"];
+    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Downloads", "Add-ons", "Settings"];
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     // What scrolls under the bar fades into the background there.
     Rectangle {

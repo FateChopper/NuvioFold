@@ -25,6 +25,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.ui.PlayerView
 import com.nuviomax.tv.upscale.UpscaleMode
 import com.nuviomax.tv.upscale.UpscaleSpeedTest
@@ -62,6 +63,10 @@ class PlayerActivity : Activity(), Stage {
     /** What the viewer chose, kept when the player is built again. */
     private var tracks: TrackSelectionParameters? = null
     private var upscaler: Upscaler? = null
+    private val meter by lazy { DefaultBandwidthMeter.Builder(this).build() }
+
+    /** What Media3 supposes for this country before it has measured anything. */
+    private val guess by lazy { meter.bitrateEstimate }
     private val clock = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -281,6 +286,7 @@ class PlayerActivity : Activity(), Stage {
             .setDefaultRequestProperties(headers.keys().asSequence().associateWith { headers.getString(it) })
         headers.keys().asSequence().firstOrNull { it.equals("User-Agent", ignoreCase = true) }?.let { http.setUserAgent(headers.getString(it)) }
         val exo = ExoPlayer.Builder(this, delays)
+            .setBandwidthMeter(meter.also { guess })
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
             // A busy TV would otherwise stand still for seconds while the upscaler goes on or off.
             .setDetachSurfaceTimeoutMs(700)
@@ -395,6 +401,7 @@ class PlayerActivity : Activity(), Stage {
 
     private fun leave(how: Int, error: String = "") {
         if (isFinishing) return
+        if (meter.bitrateEstimate != guess) change("speed", (meter.bitrateEstimate / 8).toString())
         report(how, error)
         close()
         finish()

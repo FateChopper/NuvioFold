@@ -20,6 +20,7 @@ anyhow = "1"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
+fs4 = "0.13"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
 quick-xml = "0.41"
@@ -29,6 +30,7 @@ resvg = { version = "0.49", default-features = false }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "brotli", "http2", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
 tokio-util = { version = "0.7", features = ["io"] }
@@ -37,6 +39,16 @@ tokio-util = { version = "0.7", features = ["io"] }
 keepawake = "0.6"
 libloading = "0.8"
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+raw-window-handle = "0.6"
+souvlaki = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["raw-window-handle-06"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = { version = "0.6", features = ["native-activity"] }

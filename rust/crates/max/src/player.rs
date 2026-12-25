@@ -100,9 +100,7 @@ fn intro_end(chapters: &[Chapter], position: f64) -> Option<f64> {
 
 /// What to offer to skip: what the video's own chapters say, or else what other viewers marked.
 pub fn skip(chapters: &[Chapter], spans: &[Span], position: f64) -> Option<Skip> {
-    intro_end(chapters, position)
-        .map(|to| Skip { label: "Skip intro", to })
-        .or_else(|| skip_at(spans, position))
+    intro_end(chapters, position).map(|to| Skip { label: "Skip intro", to }).or_else(|| skip_at(spans, position))
 }
 
 #[cfg(test)]

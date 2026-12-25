@@ -20,7 +20,8 @@ pub struct Title {
     pub genres: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Episode {
     pub id: String,
     pub season: i64,

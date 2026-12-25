@@ -274,8 +274,9 @@ impl App {
         let mut y = 0.0;
         let room = self.theme().room(self.tv);
         let ratings = self.store.data.settings.ratings;
-        let ranked =
-            self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue" && shelf.key != "coming");
+        let ranked = self.shelves.iter().position(|shelf| {
+            self.theme().ranks && shelf.captioned && shelf.key != "continue" && shelf.key != "coming"
+        });
         for (row, shelf) in self.shelves.iter().enumerate() {
             let card = |(at, item): (usize, &Item)| {
                 let mut card = item.card(ratings);

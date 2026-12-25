@@ -32,6 +32,7 @@ export component Details inherits Rectangle {
                     : action == "Trailer" ? @image-url("icons/film.svg")
                     : action == "Mark watched" ? @image-url("icons/eye.svg")
                     : action == "Surprise me" ? @image-url("icons/shuffle.svg")
+                    : action.starts-with("Download") ? @image-url("icons/download.svg")
                     : action == "Start over" ? @image-url("icons/replay.svg")
                     : @image-url("icons/play.svg");
                 primary: i == 0;

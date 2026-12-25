@@ -2,9 +2,14 @@ package com.nuviomax.tv
 
 import android.app.NativeActivity
 import android.content.ActivityNotFoundException
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Build
 import android.view.KeyEvent
+import java.io.File
+import java.io.IOException
 
 /** Starts the Rust app, and does for it what only an Activity can. */
 class MainActivity : NativeActivity() {
@@ -18,6 +23,29 @@ class MainActivity : NativeActivity() {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         true
     } catch (_: ActivityNotFoundException) {
+        false
+    }
+
+    /** Called from Rust with a checked app file. Android then asks whether to install it. */
+    fun install(path: String): Boolean = try {
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(packageName)
+        installer.openSession(installer.createSession(params)).use { session ->
+            val file = File(path)
+            session.openWrite("app", 0, file.length()).use { out ->
+                file.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            val answer = Intent(this, InstallAnswer::class.java)
+            val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutable
+            session.commit(PendingIntent.getBroadcast(this, 0, answer, flags).intentSender)
+        }
+        true
+    } catch (_: IOException) {
+        false
+    } catch (_: SecurityException) {
         false
     }
 

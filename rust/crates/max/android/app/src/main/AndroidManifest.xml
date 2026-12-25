@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- For new versions of this app, which Android asks about each time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -35,5 +37,6 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" />
+        <receiver android:name=".InstallAnswer" android:exported="false" />
     </application>
 </manifest>

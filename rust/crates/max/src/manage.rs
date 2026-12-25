@@ -223,6 +223,7 @@ impl App {
             sync_note: &self.sync_note(),
             home_rows: &rows,
             trakt: self.trakt_name().as_deref(),
+            updates: self.updates.row(),
         })
     }
 
@@ -298,6 +299,7 @@ impl App {
                 self.runtime.spawn_blocking(move || crate::pictures::clear(&folder));
                 self.toast("The saved pictures are gone");
             }
+            Setting::Updates => return self.use_updates(),
             Setting::Source => crate::playback::open_outside("https://github.com/FateChopper/NuvioFold"),
             _ => {
                 let mut changed = self.store.data.settings.clone();

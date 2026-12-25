@@ -13,6 +13,7 @@ mod chapters;
 mod collections;
 mod coming;
 mod desktop;
+mod downloads;
 mod home;
 mod input;
 mod intros;
@@ -21,6 +22,8 @@ mod live;
 mod loading;
 mod look;
 mod manage;
+#[cfg(not(target_os = "android"))]
+mod media_keys;
 mod nuvio;
 mod page;
 mod panels;
@@ -38,6 +41,7 @@ mod titles;
 mod tmdb;
 mod torrents;
 mod trakt;
+mod updates;
 mod upscale;
 
 #[cfg(target_os = "android")]

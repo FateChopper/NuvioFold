@@ -127,9 +127,9 @@ fn from_aniskip(answer: &Value) -> Vec<Span> {
 
 /// What can be skipped at this moment. The last seconds aren't worth a button.
 pub fn skip_at(spans: &[Span], position: f64) -> Option<Skip> {
-    let span = spans.iter().find(|span| {
-        span.kind != Kind::Credits && span.start <= position + 0.2 && span.end - position > 3.0
-    })?;
+    let span = spans
+        .iter()
+        .find(|span| span.kind != Kind::Credits && span.start <= position + 0.2 && span.end - position > 3.0)?;
     Some(Skip { label: if span.kind == Kind::Recap { "Skip recap" } else { "Skip intro" }, to: span.end })
 }
 

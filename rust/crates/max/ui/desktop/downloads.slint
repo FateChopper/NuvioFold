@@ -1,0 +1,58 @@
+import { Ui, Look } from "../state.slint";
+import { Ink, Label } from "../widgets.slint";
+import { Meter, Still } from "../downloads.slint";
+import { Desk, Page, Button } from "parts.slint";
+
+export component DeskDownloads inherits Rectangle {
+    private property <length> wide: min(1080 * Ui.u, root.width - Desk.left - Desk.right);
+    Page {
+        content-height: Desk.top + (120 + max(1, Ui.downloads.length) * 98) * Ui.u;
+        property <int> line-at: Ui.by-keys && !Ui.dock-focused ? Ui.row : -1;
+        changed line-at => { if (self.line-at >= 0) { self.reveal(Desk.top + (90 + self.line-at * 98) * Ui.u, Desk.top + (196 + self.line-at * 98) * Ui.u); } }
+        Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Downloads"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+        Label { x: Desk.left; y: Desk.top + 58 * Ui.u; width: root.wide; text: Ui.download-folder; font-size: 14 * Ui.u; color: Ink.soft; }
+        if Ui.downloads.length == 0: Label {
+            x: Desk.left;
+            y: Desk.top + 104 * Ui.u;
+            width: min(560 * Ui.u, root.wide);
+            text: "Nothing here yet. Open a film or a series and choose Download, and it stays on this computer to watch without a connection.";
+            font-size: 16 * Ui.u;
+            color: Ink.soft;
+            wrap: word-wrap;
+        }
+        for row[i] in Ui.downloads: Rectangle {
+            property <bool> here: Ui.by-keys && !Ui.dock-focused && Ui.zone == 0 && Ui.row == i;
+            x: Desk.left;
+            y: Desk.top + (96 + i * 98) * Ui.u;
+            width: root.wide;
+            height: 90 * Ui.u;
+            border-radius: max(8, min(20, Look.card-corner)) * Ui.u;
+            background: Ink.veil(area.has-hover || self.here ? 0.13 : 0.07);
+            animate background { duration: 120ms; }
+            area := TouchArea {
+                // Like a file: two clicks open it.
+                double-clicked => { if (row.done) { Ui.click(0, i, 0); } }
+            }
+            Still { x: 12 * Ui.u; width: 117 * Ui.u; height: 66 * Ui.u; entry: row; }
+            VerticalLayout {
+                x: 146 * Ui.u;
+                width: parent.width - 146 * Ui.u - 250 * Ui.u;
+                alignment: center;
+                spacing: 5 * Ui.u;
+                Label { text: row.title; font-size: 16 * Ui.u; font-weight: 600; }
+                Label { text: row.detail; font-size: 13 * Ui.u; color: Ink.soft; }
+                if !row.done: Meter { share: row.share; failed: row.failed; }
+            }
+            HorizontalLayout {
+                x: parent.width - self.preferred-width - 14 * Ui.u;
+                width: self.preferred-width;
+                height: 40 * Ui.u;
+                spacing: 6 * Ui.u;
+                Button { text: row.action; primary: row.done; focused: parent.on(0); zone: 0; at-row: i; at-col: 0; }
+                Button { icon: @image-url("../icons/info.svg"); quiet: true; focused: parent.on(1); zone: 0; at-row: i; at-col: 1; }
+                Button { icon: @image-url("../icons/trash.svg"); quiet: true; focused: parent.on(2); zone: 0; at-row: i; at-col: 2; }
+                pure function on(c: int) -> bool { Ui.by-keys && !Ui.dock-focused && Ui.zone == 0 && Ui.row == i && Ui.col == c }
+            }
+        }
+    }
+}

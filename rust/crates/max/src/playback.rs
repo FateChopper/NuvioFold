@@ -25,7 +25,7 @@ use crate::{MainWindow, Screen, StreamRow, Ui};
 const HIDE_AFTER: Duration = Duration::from_secs(4);
 /// How long choosing by itself waits for slow add-ons.
 const PICK_AFTER: Duration = Duration::from_secs(7);
-const TOOLS: usize = 11;
+const TOOLS: usize = 12;
 /// How many episodes start by themselves before it asks whether someone still watches.
 const UNATTENDED: u32 = 3;
 /// How long before the end the next episode is offered, in seconds.
@@ -48,6 +48,18 @@ pub struct Sheet {
     pick: Option<Option<String>>,
     /// Pressed once on a torrent while torrents are off.
     asked_torrent: bool,
+    /// Keep the chosen stream on this device instead of playing it.
+    keep: bool,
+    /// Larger files may stop to load on this connection. 0 when that isn't known.
+    most_bytes: u64,
+}
+
+#[cfg(not(target_os = "android"))]
+impl Playing {
+    /// The episode, or the programme of a channel.
+    pub fn subtitle(&self) -> &str {
+        &self.request.subtitle
+    }
 }
 
 pub struct Playing {
@@ -77,6 +89,8 @@ pub struct Playing {
     volume: Option<(String, Instant)>,
     finished: bool,
     pub tuning: Tuning,
+    /// The most bytes that arrived in a second.
+    pub fastest: f64,
     /// When the upscaler last looked at the picture.
     #[cfg(not(target_os = "android"))]
     upscaled: Instant,
@@ -187,8 +201,25 @@ impl App {
     }
 
     pub fn open_sheet(&mut self, episode: Option<Episode>, start_over: bool) {
+        let video = episode.as_ref().map_or(&self.title.id, |episode| &episode.id).clone();
+        if self.play_kept(&video, start_over) {
+            return;
+        }
         let pick = self.store.data.settings.auto_pick.then_some(None);
         self.show_streams(episode, start_over, pick);
+    }
+
+    /// Shows the streams to keep one of them on this device.
+    pub fn open_downloads_sheet(&mut self, episode: Option<Episode>) {
+        self.show_streams(episode, false, None);
+        self.keep_instead();
+    }
+
+    fn keep_instead(&mut self) {
+        if let Some(sheet) = &mut self.sheet {
+            sheet.keep = !sheet.keep;
+            self.show_sheet();
+        }
     }
 
     fn show_streams(&mut self, episode: Option<Episode>, start_over: bool, pick: Option<Option<String>>) {
@@ -220,6 +251,8 @@ impl App {
             scroll: 0,
             pick: pick.clone(),
             asked_torrent: false,
+            keep: false,
+            most_bytes: 0,
         });
         for source in asked {
             let (client, kind, video) = (self.client.clone(), kind.clone(), video.clone());
@@ -253,7 +286,9 @@ impl App {
         }));
         let most = u64::from(settings.max_size) << 30;
         sheet.found.retain(|(_, facts)| !(settings.hide_poor && facts.poor) && (most == 0 || facts.bytes <= most));
-        ranking::sort(&mut sheet.found, settings.max_quality);
+        let speed = if settings.fit_speed { self.store.data.speed } else { 0.0 };
+        sheet.most_bytes = ranking::fitting(speed, &self.title.runtime);
+        ranking::sort(&mut sheet.found, settings.max_quality, sheet.most_bytes);
         if settings.sort_by_size {
             sheet
                 .found
@@ -337,6 +372,7 @@ impl App {
             Some(episode) => episode_line(episode),
             None => self.title.name.clone(),
         };
+        let title = if sheet.keep { format!("Download {title}") } else { title };
         let rows = sheet.shown.iter().enumerate().map(|(place, index)| {
             let (stream, facts) = &sheet.found[*index];
             let lines = |text: &Option<String>| {
@@ -356,6 +392,9 @@ impl App {
                 tags.push("Ready".into());
             } else if stream.opens_externally() {
                 tags.push("Opens in your browser".into());
+            }
+            if sheet.most_bytes > 0 && facts.bytes > sheet.most_bytes {
+                tags.push("May stop to load".into());
             }
             let detail = lines(&stream.description).join(" · ");
             StreamRow {
@@ -380,7 +419,12 @@ impl App {
         } else {
             "None of your add-ons bring streams. Add one that does in Add-ons."
         };
-        let filters = std::iter::once("All").chain(sheet.filters.iter().map(String::as_str));
+        let filters = std::iter::once("All").chain(sheet.filters.iter().map(String::as_str)).chain([if sheet.keep {
+            "Play instead"
+        } else {
+            "Download instead"
+        }]);
+        let keep = sheet.keep;
         let at = sheet
             .filter
             .as_ref()
@@ -393,6 +437,7 @@ impl App {
             ui.set_streams(rows);
             ui.set_sheet_filters(filters);
             ui.set_sheet_filter(at as i32);
+            ui.set_sheet_keep(keep);
             ui.set_sheet_note(note.into());
             ui.set_stream_scroll(scroll);
             ui.set_sheet_open(true);
@@ -438,6 +483,15 @@ impl App {
             (11, Press::Left) => return self.close_sheet(),
             (11, Press::Ok) => {
                 let Some(stream) = sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()) else { return };
+                if sheet.keep {
+                    let episode = sheet.episode.clone();
+                    if self.download(self.title.clone(), episode, &stream) {
+                        self.close_sheet();
+                        self.show_actions();
+                        self.toast("Added to your downloads");
+                    }
+                    return;
+                }
                 if stream.is_unresolved_torrent() && !self.store.data.settings.torrents {
                     if !sheet.asked_torrent {
                         sheet.asked_torrent = true;
@@ -451,8 +505,9 @@ impl App {
                 return self.start(stream);
             }
             (10, Press::Left) if self.col > 0 => self.col -= 1,
-            (10, Press::Right) if self.col < sheet.filters.len() => self.col += 1,
+            (10, Press::Right) if self.col <= sheet.filters.len() => self.col += 1,
             (10, Press::Down) => (self.zone, self.row) = (11, 0),
+            (10, Press::Ok) if self.col > sheet.filters.len() => sheet.keep = !sheet.keep,
             (10, Press::Ok) => {
                 sheet.filter = self.col.checked_sub(1).and_then(|index| sheet.filters.get(index).cloned());
                 self.filter_sheet();
@@ -499,6 +554,10 @@ impl App {
         }
         let (episode, start_over) =
             self.sheet.as_ref().map(|sheet| (sheet.episode.clone(), sheet.start_over)).unwrap_or_default();
+        self.start_episode(stream, episode, start_over);
+    }
+
+    pub fn start_episode(&mut self, stream: Stream, episode: Option<Episode>, start_over: bool) {
         self.sheet_turn += 1;
         let turn = self.sheet_turn;
         let video = episode.as_ref().map_or(&self.title.id, |episode| &episode.id);
@@ -513,7 +572,9 @@ impl App {
             .as_ref()
             .and_then(|episode| self.details.as_ref()?.after(&episode.id))
             .filter(|next| !next.is_coming(&today))
-            .cloned();
+            .cloned()
+            // Without a connection the next one is among the downloads.
+            .or_else(|| self.downloads.after(&self.title, episode.as_ref()?));
         #[cfg(target_os = "android")]
         if let Some(player) = &mut self.player {
             player.stop();
@@ -568,6 +629,7 @@ impl App {
             volume: None,
             finished: false,
             tuning: Tuning::default(),
+            fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
             episode: episode.clone(),
@@ -666,7 +728,13 @@ impl App {
             ui.set_screen(Screen::Player);
         });
         self.show_focus();
-        self.ticker.start(TimerMode::Repeated, Duration::from_millis(250), || with(App::tick));
+        self.ticker.start(TimerMode::Repeated, Duration::from_millis(250), || {
+            with(|app| {
+                app.tick();
+                #[cfg(not(target_os = "android"))]
+                app.tell_desktop();
+            });
+        });
     }
 
     fn play(&mut self, request: PlayRequest) {
@@ -675,6 +743,10 @@ impl App {
         let mut known = vec!["http", "https", "rtmp", "rtmps", "rtsp"];
         if self.is_live() {
             known.extend(["udp", "rtp"]);
+        }
+        // The files of downloads are named by the app itself.
+        if self.downloads.list.iter().any(|download| download.link().as_deref() == Some(request.url.as_str())) {
+            known.push("file");
         }
         if !known.contains(&scheme.as_str()) {
             return self.play_failed("The add-on sent an address that can't be played");
@@ -737,6 +809,10 @@ impl App {
             return self.show_player();
         }
         playing.state = player.state();
+        #[cfg(not(target_os = "android"))]
+        {
+            playing.fastest = playing.fastest.max(player.line_speed());
+        }
         if let Some(error) = playing.state.error.clone() {
             return self.play_failed(&error);
         }
@@ -886,14 +962,13 @@ impl App {
             .map(|(text, _)| text.clone())
             .unwrap_or_default();
         let loading = !playing.started || playing.finished;
-        let intro =
-            skip(&playing.chapters, &playing.spans, state.position).filter(|_| playing.panel.is_none() && !self.is_live());
+        let intro = skip(&playing.chapters, &playing.spans, state.position)
+            .filter(|_| playing.panel.is_none() && !self.is_live());
         let (panel, rows) = self.panel_rows();
         let offer = playing.next.as_ref().filter(|_| intro.is_none() && playing.panel.is_none()).filter(|_| {
             let last = playing.chapters.iter().rfind(|chapter| chapter.start <= state.position);
             let near = state.duration > 300.0 && state.duration - state.position < OFFER_NEXT;
-            near
-                || in_credits(&playing.spans, state.position)
+            near || in_credits(&playing.spans, state.position)
                 || last.is_some_and(|chapter| is_credits(&chapter.title) && state.position > state.duration * 0.7)
         });
         let button = match (intro, offer) {
@@ -1037,16 +1112,41 @@ impl App {
         }
         self.show_loading(line);
         self.show_player();
+        if self.play_kept(&next.id, false) {
+            return;
+        }
         self.find_streams(Some(next), false, Some(group));
     }
 
+    /// Remembers how fast this connection is, from a stream that came over it.
+    fn learn_speed(&mut self) {
+        let Some(playing) = &self.playing else { return };
+        let url = &playing.request.url;
+        // Torrents and downloads come from this device itself.
+        let near = !url.starts_with("http") || (url.contains("//127.0.0.1") && !cfg!(debug_assertions));
+        if near || self.is_live() || playing.fastest < 100_000.0 {
+            return;
+        }
+        let known = self.store.data.speed;
+        self.store.data.speed = if known > 0.0 { (known + playing.fastest) / 2.0 } else { playing.fastest };
+        self.store.save();
+    }
+
     pub fn leave_player(&mut self) {
+        self.learn_speed();
         self.keep_position();
         self.ticker.stop();
         if let Some(player) = &mut self.player {
             player.stop();
         }
         let last = self.playing.take().and_then(|playing| playing.episode);
+        #[cfg(not(target_os = "android"))]
+        {
+            self.desktop = None;
+            if self.large.is_some() {
+                self.toggle_mini();
+            }
+        }
         let torrents = self.torrents.clone();
         self.spawn(async move { torrents.stop().await });
         self.ui(|ui| {
@@ -1082,7 +1182,14 @@ impl App {
 
     // Keys and mouse while playing
 
-    fn seek_by(&mut self, seconds: f64) {
+    #[cfg(not(target_os = "android"))]
+    pub fn seek_to(&mut self, to: f64) {
+        if let Some(playing) = &self.playing {
+            self.seek_by(to - playing.state.position);
+        }
+    }
+
+    pub fn seek_by(&mut self, seconds: f64) {
         let live = self.is_live();
         if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0 && !live) {
             let from = playing.seek.map_or(playing.state.position, |(target, _)| target);
@@ -1102,7 +1209,7 @@ impl App {
         }
     }
 
-    fn toggle_pause(&mut self) {
+    pub fn toggle_pause(&mut self) {
         if let (Some(player), Some(playing)) = (&self.player, &mut self.playing) {
             playing.state.paused = !playing.state.paused;
             player.set_paused(playing.state.paused);
@@ -1124,6 +1231,8 @@ impl App {
             8 => self.change_stream(),
             9 => self.open_panel(Panel::More),
             10 => self.toggle_fullscreen(),
+            #[cfg(not(target_os = "android"))]
+            11 => self.toggle_mini(),
             _ => {}
         }
     }
@@ -1212,7 +1321,7 @@ impl App {
         let usable = |col: usize, tv: bool| {
             (col != 3 || has_next)
                 && (col != 7 || has_episodes)
-                && (col != 10 || !tv)
+                && (col < 10 || !tv)
                 && !(live && matches!(col, 0 | 2 | 6 | 8))
         };
         match (self.zone, press) {
@@ -1281,6 +1390,9 @@ impl App {
             self.seek_by(-10.0);
         } else if text == "l" {
             self.seek_by(10.0);
+        } else if text == "p" && !repeat {
+            #[cfg(not(target_os = "android"))]
+            self.toggle_mini();
         } else if text == "f" && !repeat {
             self.toggle_fullscreen();
         } else if text == "m" && !repeat {
@@ -1290,7 +1402,9 @@ impl App {
             self.open_panel(Panel::Subtitles);
         } else if text == "a" {
             self.open_panel(Panel::Audio);
-        } else if text == "e" && (self.is_live() || self.playing.as_ref().is_some_and(|playing| playing.episode.is_some())) {
+        } else if text == "e"
+            && (self.is_live() || self.playing.as_ref().is_some_and(|playing| playing.episode.is_some()))
+        {
             self.open_panel(Panel::Episodes);
         } else if text == "i" {
             self.open_panel(Panel::Info);
@@ -1349,6 +1463,8 @@ impl App {
                 self.player_press(Press::Ok, false);
             }
             // A double click on the picture. Its two clicks already paused and continued.
+            #[cfg(not(target_os = "android"))]
+            _ if row == 1 && self.large.is_some() => self.toggle_mini(),
             _ if row == 1 => self.toggle_fullscreen(),
             _ if self.playing.as_ref().is_some_and(|playing| playing.panel.is_some()) => self.close_panel(),
             _ => self.toggle_pause(),

@@ -1,0 +1,90 @@
+import { Ui, Look, DownloadRow } from "state.slint";
+import { Spring } from "motion.slint";
+import { Ink, Label, Pill } from "widgets.slint";
+
+// How far a download is. The last stretch glides, so it never jumps.
+export component Meter inherits Rectangle {
+    in property <float> share;
+    in property <bool> failed;
+    height: 5 * Ui.u;
+    border-radius: self.height / 2;
+    background: Ink.veil(0.18);
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * max(0, min(1, root.share));
+        border-radius: self.height / 2;
+        background: root.failed ? Ink.soft : Ink.accent;
+        animate width { duration: Ui.reduce-motion ? 0ms : 700ms; easing: ease-out; }
+    }
+}
+
+// The picture at the start of a line.
+export component Still inherits Rectangle {
+    in property <DownloadRow> entry;
+    border-radius: min(16, Look.card-corner) * Ui.u;
+    background: Ink.veil(0.14);
+    clip: true;
+    if root.entry.has-art: Image { width: 100%; height: 100%; source: root.entry.art; image-fit: cover; }
+    if !root.entry.has-art: Image { width: 30 * Ui.u; height: 30 * Ui.u; source: @image-url("icons/film.svg"); colorize: Ink.soft; }
+}
+
+export component Downloads inherits Rectangle {
+    private property <bool> active: !Ui.dock-focused;
+    Label {
+        x: Look.left * Ui.u;
+        y: Look.heading * Ui.u;
+        text: "Downloads";
+        font-size: 56 * Ui.u;
+        font-weight: 700;
+        letter-spacing: -1.5 * Ui.u;
+    }
+    if Ui.downloads.length == 0: Label {
+        x: Look.left * Ui.u;
+        y: (Look.heading + 108) * Ui.u;
+        width: 620 * Ui.u;
+        text: "Nothing here yet. Open a film or a series and choose Download, and it stays on this device to watch without a connection.";
+        font-size: 19 * Ui.u;
+        color: Ink.soft;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: (Look.left - 20) * Ui.u;
+        y: (Look.heading + 88) * Ui.u;
+        width: Ui.win-w - self.x - 40 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        list := Spring { target: Ui.download-scroll * 116; }
+        for row[i] in Ui.downloads: Rectangle {
+            property <bool> here: root.active && Ui.zone == 0 && Ui.row == i;
+            y: (i * 116 - list.value + 6) * Ui.u;
+            width: parent.width;
+            height: 108 * Ui.u;
+            border-radius: max(16, Look.card-corner) * Ui.u;
+            background: self.here ? Ink.veil(0.13) : transparent;
+            animate background { duration: 140ms; }
+            Still { x: 14 * Ui.u; width: 142 * Ui.u; height: 80 * Ui.u; entry: row; }
+            VerticalLayout {
+                x: 178 * Ui.u;
+                width: parent.width - 178 * Ui.u - 330 * Ui.u;
+                alignment: center;
+                spacing: 6 * Ui.u;
+                Label { text: row.title; font-size: 21 * Ui.u; font-weight: 600; }
+                Label { text: row.detail; font-size: 15 * Ui.u; color: Ink.soft; }
+                if !row.done: Meter { share: row.share; failed: row.failed; }
+            }
+            HorizontalLayout {
+                x: parent.width - self.width - 16 * Ui.u;
+                y: 30 * Ui.u;
+                width: 300 * Ui.u;
+                height: 48 * Ui.u;
+                spacing: 10 * Ui.u;
+                alignment: end;
+                Pill { height: 48 * Ui.u; text: row.action; primary: row.done; focused: parent.on(0); zone: 0; at-row: i; at-col: 0; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/info.svg"); focused: parent.on(1); zone: 0; at-row: i; at-col: 1; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/trash.svg"); focused: parent.on(2); zone: 0; at-row: i; at-col: 2; }
+                pure function on(c: int) -> bool { root.active && Ui.zone == 0 && Ui.row == i && Ui.col == c }
+            }
+        }
+    }
+}

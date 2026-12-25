@@ -191,9 +191,7 @@ impl App {
             .list
             .iter()
             .filter(|coming| coming.day >= from && followed.contains(&coming.title.id))
-            .filter(|coming| {
-                coming.day > today || !self.store.data.is_watched(&coming.title.id, Some(coming.place))
-            })
+            .filter(|coming| coming.day > today || !self.store.data.is_watched(&coming.title.id, Some(coming.place)))
             .cloned()
             .collect()
     }

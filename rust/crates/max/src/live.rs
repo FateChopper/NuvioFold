@@ -73,7 +73,9 @@ pub struct Guide {
 
 /// What stays the same for a link between runs, without giving away what it says.
 pub fn fingerprint(text: &str) -> String {
-    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3));
+    let hash = text
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3));
     format!("{hash:016x}")
 }
 
@@ -322,9 +324,7 @@ impl Guide {
 
     pub fn of(&self, channel: &Channel) -> &[Programme] {
         let by_id = self.programmes.get(&channel.guide).filter(|_| !channel.guide.is_empty());
-        by_id
-            .or_else(|| self.programmes.get(self.names.get(&plain_name(&channel.name))?))
-            .map_or(&[], Vec::as_slice)
+        by_id.or_else(|| self.programmes.get(self.names.get(&plain_name(&channel.name))?)).map_or(&[], Vec::as_slice)
     }
 
     /// What is on, and what follows.
@@ -480,10 +480,7 @@ fn plain(text: &str) -> String {
 /// A channel's name without case, spaces, signs or its quality, so "BBC One HD" finds "BBC One".
 fn plain_name(name: &str) -> String {
     const MARKS: &[&str] = &["sd", "hd", "fhd", "uhd", "4k", "hevc", "h265", "1080p", "720p"];
-    name.to_lowercase()
-        .split(|letter: char| !letter.is_alphanumeric())
-        .filter(|word| !MARKS.contains(word))
-        .collect()
+    name.to_lowercase().split(|letter: char| !letter.is_alphanumeric()).filter(|word| !MARKS.contains(word)).collect()
 }
 
 /// An XMLTV time such as `20261224203000 +0100`, in UTC when it names no zone.
@@ -537,7 +534,10 @@ file:///etc/passwd
         assert_eq!((one.guide.as_str(), one.group.as_str()), ("one.uk", "News, UK"));
         assert_eq!(one.logo.as_deref(), Some("http://logo.test/1.png"));
         let pair = |name: &str, value: &str| (name.to_owned(), value.to_owned());
-        assert_eq!(one.headers, [pair("User-Agent", "Special/1"), pair("Referer", "http://ref.test/"), pair("X-Key", "a")]);
+        assert_eq!(
+            one.headers,
+            [pair("User-Agent", "Special/1"), pair("Referer", "http://ref.test/"), pair("X-Key", "a")]
+        );
         assert_eq!(list.channels[1].group, "Sport");
         assert_eq!(list.channels[2].headers[1], pair("Cookie", "a=b, c"));
     }
@@ -568,7 +568,10 @@ file:///etc/passwd
         let channel = |id: &str, name: &str| Channel { guide: id.into(), name: name.into(), ..Channel::default() };
         let one = channel("one.uk", "One");
         let (on, next) = guide.now(&one, now);
-        assert_eq!(on.map(|on| (on.title.as_str(), on.about.as_str(), on.share(now))), Some(("News & more", "All <of> it", 0.5)));
+        assert_eq!(
+            on.map(|on| (on.title.as_str(), on.about.as_str(), on.share(now))),
+            Some(("News & more", "All <of> it", 0.5))
+        );
         assert_eq!(next.map(|next| next.title.as_str()), Some("Weather"));
         assert_eq!(guide.of(&one).len(), 2);
         assert_eq!(guide.of(&channel("", "Two HD"))[0].title, "Second");

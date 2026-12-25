@@ -439,6 +439,11 @@ impl App {
         for (name, value) in self.player.as_ref().map(Player::take_changes).unwrap_or_default() {
             match name.as_str() {
                 "touched" => self.unattended = 0,
+                "speed" => {
+                    if let Some(playing) = &mut self.playing {
+                        playing.fastest = value.parse().unwrap_or(0.0);
+                    }
+                }
                 "sleep" => {
                     self.sleep = match value.parse::<i64>().unwrap_or(0) {
                         0 => None,

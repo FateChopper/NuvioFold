@@ -582,6 +582,11 @@ impl Player {
         (times.len() == TIMED_FRAMES).then(|| times[TIMED_FRAMES / 2])
     }
 
+    /// Bytes that arrive each second.
+    pub fn line_speed(&self) -> f64 {
+        self.number("cache-speed")
+    }
+
     pub fn state(&mut self) -> State {
         self.read_events();
         let position = self.number("time-pos");

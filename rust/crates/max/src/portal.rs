@@ -167,8 +167,13 @@ async fn xtream_list(client: &Client, link: &str, login: &Url) -> Result<List> {
         bail!("The provider doesn't know this user name or password");
     }
     // A server answers a format the account may not use with an error or nothing at all.
-    let formats: Vec<&str> =
-        account.get("allowed_output_formats").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    let formats: Vec<&str> = account
+        .get("allowed_output_formats")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
     let ending = if formats.contains(&"ts") || !formats.contains(&"m3u8") { "ts" } else { "m3u8" };
     let groups = names(&ask(Some("get_live_categories")).await?, "category_id", "category_name");
     let streams = ask(Some("get_live_streams")).await?;
@@ -244,7 +249,10 @@ fn endpoints(login: &Url) -> Vec<String> {
     }
     let base = base.trim_end_matches('/');
     let base = base.strip_suffix("/c").unwrap_or(base);
-    ["portal.php", "server/load.php", "stalker_portal/server/load.php"].iter().map(|end| format!("{base}/{end}")).collect()
+    ["portal.php", "server/load.php", "stalker_portal/server/load.php"]
+        .iter()
+        .map(|end| format!("{base}/{end}"))
+        .collect()
 }
 
 async fn open_session(client: &Client, link: &str, afresh: bool) -> Result<Session> {
@@ -320,7 +328,8 @@ async fn stalker_list(client: &Client, link: &str) -> Result<List> {
 
 /// The web address in a portal's play command, such as `ffmpeg http://tv.test/1`.
 fn web_part(command: &str) -> Option<String> {
-    command.split_whitespace().find_map(|word| web_url(Some(word.to_owned())))
+    let words = command.split_whitespace().filter(|word| word.starts_with("http"));
+    words.map(str::to_owned).find_map(|word| web_url(Some(word)))
 }
 
 #[cfg(test)]

@@ -35,6 +35,46 @@ component Tool inherits Rectangle {
     Tap { zone: 1; at-col: root.index; }
 }
 
+component SmallTool inherits Rectangle {
+    in property <image> icon;
+    in property <int> index;
+    in property <length> size: 34px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: over.has-hover ? #ffffff40 : #0c0a1299;
+    Image { width: root.size * 0.52; height: self.width; source: root.icon; }
+    over := TouchArea { mouse-cursor: pointer; changed mouse-x => { Ui.pointer-moved(); } clicked => { Ui.click(1, 0, root.index); } }
+}
+
+// All that fits into the small player.
+component Small inherits Rectangle {
+    in property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: 180ms; }
+    if root.shown: Rectangle {
+        Rectangle { y: parent.height - self.height; height: 70px; background: @linear-gradient(0deg, #000000c8, #00000000); }
+        SmallTool { index: 1; size: 52px; icon: Ui.player-paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg"); }
+        SmallTool { index: 11; x: parent.width - self.width - 10px; y: 10px; icon: @image-url("icons/full.svg"); }
+        Label { x: 14px; y: parent.height - 38px; width: parent.width - 28px; text: Ui.player-title; font-size: 13px; font-weight: 600; }
+        Rectangle {
+            x: 14px;
+            y: parent.height - 14px;
+            width: parent.width - 28px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ffffff40;
+            Rectangle { x: 0; width: parent.width * min(1, Ui.player-position); border-radius: 2px; background: Ink.cyan; }
+        }
+        if !Ui.player-live: TouchArea {
+            y: parent.height - 24px;
+            height: 24px;
+            mouse-cursor: pointer;
+            clicked => { Ui.seek(max(0, min(1, (self.mouse-x - 14px) / (self.width - 28px)))); }
+        }
+    }
+}
+
 export component Player inherits Rectangle {
     private property <bool> shown: Ui.player-controls;
     TouchArea {
@@ -53,7 +93,8 @@ export component Player inherits Rectangle {
         background: #0c0a12cc;
         status := Label { text: Ui.player-status; font-size: 18 * Ui.u; font-weight: 600; }
     }
-    if Ui.player-skip != "": Rectangle {
+    if Ui.mini: Small { shown: root.shown; }
+    if Ui.player-skip != "" && !Ui.mini: Rectangle {
         x: Ui.win-w - self.width - 56 * Ui.u;
         y: Ui.win-h - 236 * Ui.u;
         width: skip.preferred-width + 52 * Ui.u;
@@ -68,7 +109,7 @@ export component Player inherits Rectangle {
     Rectangle {
         opacity: root.shown ? 1 : 0;
         animate opacity { duration: 180ms; }
-        if root.shown: Rectangle {
+        if root.shown && !Ui.mini: Rectangle {
             Rectangle { y: 0; height: 180 * Ui.u; background: @linear-gradient(180deg, #000000b8, #00000000); }
             Rectangle { y: parent.height - self.height; height: 320 * Ui.u; background: @linear-gradient(0deg, #000000d6, #00000000); }
             Rectangle {
@@ -152,12 +193,13 @@ export component Player inherits Rectangle {
                     if Ui.player-has-episodes: Tool { index: 7; icon: @image-url("icons/episodes.svg"); }
                     if !Ui.player-live: Tool { index: 8; icon: @image-url("icons/streams.svg"); }
                     Tool { index: 9; icon: @image-url("icons/settings.svg"); }
+                    if !Ui.tv: Tool { index: 11; icon: @image-url("icons/mini.svg"); }
                     if !Ui.tv: Tool { index: 10; icon: @image-url("icons/full.svg"); }
                 }
             }
         }
     }
-    if Ui.player-panel-title != "": Rectangle {
+    if Ui.player-panel-title != "" && !Ui.mini: Rectangle {
         x: Ui.win-w - self.width - 48 * Ui.u;
         y: Ui.win-h - self.height - 188 * Ui.u;
         width: 480 * Ui.u;

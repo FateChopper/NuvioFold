@@ -366,6 +366,41 @@ impl App {
         }
     }
 
+    /// Makes the window a small one that stays on top while a video plays, or large again.
+    pub fn toggle_mini(&mut self) {
+        if self.tv || (self.large.is_none() && self.screen != Screen::Player) {
+            return;
+        }
+        let Some(window) = self.window.upgrade() else { return };
+        let (large, scale) = (self.large.take(), window.window().scale_factor());
+        let size = match large {
+            Some(size) => size,
+            None => {
+                if window.get_full() {
+                    self.set_fullscreen(false);
+                }
+                self.large = Some(window.window().size());
+                slint::PhysicalSize::new((480.0 * scale) as u32, (270.0 * scale) as u32)
+            }
+        };
+        let mini = self.large.is_some();
+        let weak = self.window.clone();
+        // Later, because changing the window can call back into the app at once.
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(window) = weak.upgrade() {
+                window.global::<Ui>().set_mini(mini);
+                window.window().set_size(size);
+            }
+        });
+    }
+
+    /// Shows the window above the others.
+    pub fn raise(&mut self) {
+        if let Some(window) = self.window.upgrade() {
+            window.window().set_minimized(false);
+        }
+    }
+
     pub fn apply_zoom(&self) {
         let zoom = self.store.data.settings.zoom as f32 / 100.0;
         self.ui(|ui| ui.set_zoom(zoom));
@@ -393,7 +428,7 @@ impl App {
                 self.store.save();
                 self.apply_zoom();
             }
-            "1" | "2" | "3" | "4" | "5" | "6" => {
+            "1" | "2" | "3" | "4" | "5" | "6" | "7" => {
                 self.open_root(crate::input::DOCK[usize::from(text.as_bytes()[0] - b'1')]);
             }
             "," => self.open_root(Screen::Settings),

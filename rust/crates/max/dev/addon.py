@@ -4,6 +4,7 @@
     python3 addon.py ART_FOLDER VIDEO [PORT]
 
 ADDON_WAIT=5 makes streams and the video that many seconds late, to see what the app shows meanwhile.
+ADDON_RATE=8 sends that many megabytes each second at most, to watch a download.
 ART_FOLDER holds PNG pictures named after the titles below. VIDEO is any file the player can open.
 """
 import datetime
@@ -16,6 +17,7 @@ from urllib.parse import parse_qs, unquote
 
 ART, VIDEO = map(os.path.abspath, sys.argv[1:3])
 PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 7000
+RATE = float(os.environ.get("ADDON_RATE", 0))
 HOST = f"http://{os.environ.get('ADDON_HOST', '127.0.0.1')}:{PORT}"
 
 TITLES = [
@@ -160,6 +162,8 @@ class Handler(SimpleHTTPRequestHandler):
             while left > 0 and (chunk := file.read(min(left, 1 << 18))):
                 self.wfile.write(chunk)
                 left -= len(chunk)
+                if RATE:
+                    time.sleep(len(chunk) / RATE / 1e6)
 
     def log_message(self, *_):
         pass

@@ -29,6 +29,8 @@ pub struct Data {
     pub favourite_channels: Vec<String>,
     pub recent_channels: Vec<String>,
     pub settings: Settings,
+    /// How fast streams came in lately, in bytes each second.
+    pub speed: f64,
     /// What was the same in the Nuvio account last time.
     pub synced: Option<crate::sync::Common>,
 }
@@ -70,6 +72,7 @@ pub struct Settings {
     pub skip_intros: bool,
     /// Look up where intros are when the video doesn't say.
     pub find_intros: bool,
+    pub tell_updates: bool,
     pub upscaling: Mode,
     pub reduce_motion: bool,
     pub fullscreen: bool,
@@ -93,6 +96,8 @@ pub struct Settings {
     /// The largest stream to offer, in GB. 0 means any size.
     pub max_size: u32,
     pub sort_by_size: bool,
+    /// Prefer streams that this connection can carry.
+    pub fit_speed: bool,
     /// How far the arrows jump, in seconds.
     pub seek: u32,
     /// The share of a video, in percent, after which it counts as watched.
@@ -122,6 +127,8 @@ impl Default for Settings {
             subtitle_size: 100,
             skip_intros: false,
             find_intros: true,
+            tell_updates: true,
+            fit_speed: true,
             upscaling: Mode::Off,
             reduce_motion: false,
             fullscreen: false,
@@ -297,13 +304,23 @@ impl Store {
                 fs::create_dir_all(folder)?;
             }
             let next = self.file.with_extension("json.new");
-            fs::write(&next, serde_json::to_vec(&self.data)?)?;
+            write_private(&next, &serde_json::to_vec(&self.data)?)?;
             fs::rename(&next, &self.file)
         };
         if let Err(error) = write() {
             eprintln!("Could not save: {error}");
         }
     }
+}
+
+/// Writes a file that only this user can read, because links and accounts can hold a login.
+pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)?.write_all(bytes)
 }
 
 #[cfg(test)]

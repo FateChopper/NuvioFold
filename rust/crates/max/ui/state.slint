@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, account, themes, player }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, themes, player }
 
 export struct Card {
     id: string,
@@ -56,6 +56,18 @@ export struct AddonRow {
     logo: image,
     has-logo: bool,
     playlist: bool,
+}
+
+export struct DownloadRow {
+    title: string,
+    detail: string,
+    // What the main button does.
+    action: string,
+    share: float,
+    done: bool,
+    failed: bool,
+    art: image,
+    has-art: bool,
 }
 
 export struct ChannelRow {
@@ -238,6 +250,8 @@ export global Ui {
     in property <string> sheet-title;
     in property <[string]> sheet-filters;
     in property <int> sheet-filter;
+    // The stream that is chosen is kept instead of played.
+    in property <bool> sheet-keep;
     in property <[StreamRow]> streams;
     in property <int> stream-scroll;
     in property <string> sheet-note;
@@ -249,6 +263,10 @@ export global Ui {
     in property <image> setup-qr;
     in property <string> setup-address;
     in property <string> setup-code;
+
+    in property <[DownloadRow]> downloads;
+    in property <int> download-scroll;
+    in property <string> download-folder;
 
     // Live TV. The channels are a list that makes only the rows someone looks at.
     in property <[ChannelRow]> channels;
@@ -320,6 +338,8 @@ export global Ui {
     in property <string> toast;
 
     // Desktop only. The mouse has its own highlights, so the ring shows only while arrows are used.
+    // The small player that stays on top.
+    in property <bool> mini;
     in property <bool> by-keys;
     in property <bool> can-go-back;
     in property <int> featured;

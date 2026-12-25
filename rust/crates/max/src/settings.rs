@@ -64,6 +64,7 @@ pub enum Setting {
     MaxQuality,
     MaxSize,
     SortBySize,
+    FitSpeed,
     HidePoor,
     Torrents,
     AudioLanguage,
@@ -83,6 +84,8 @@ pub enum Setting {
     ClearSearches,
     ClearPictures,
     Version,
+    Updates,
+    TellUpdates,
     Source,
     Licences,
 }
@@ -100,6 +103,8 @@ pub struct Around<'a> {
     /// The key and name of every row Home could show.
     pub home_rows: &'a [(String, String)],
     pub trakt: Option<&'a str>,
+    /// What is known about a new version, and what pressing does.
+    pub updates: (String, String),
 }
 
 /// The rows of a section.
@@ -111,7 +116,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
         "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling],
-        "Streams" => vec![MaxQuality, MaxSize, SortBySize, HidePoor, Torrents],
+        "Streams" => vec![MaxQuality, MaxSize, FitSpeed, SortBySize, HidePoor, Torrents],
         "Sound and subtitles" => vec![
             AudioLanguage,
             AudioLanguage2,
@@ -126,7 +131,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         ],
         "Services" => vec![TmdbKey, TraktSignIn],
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
-        _ => vec![Version, Source, Licences],
+        _ => vec![Version, Updates, TellUpdates, Source, Licences],
     };
     // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
@@ -270,6 +275,13 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::SortBySize => {
             toggle("Biggest first", "Sort by file size instead of by the best match", settings.sort_by_size)
         }
+        Setting::FitSpeed => {
+            let speed = match data.speed {
+                speed if speed > 0.0 => format!("Your streams came in at {:.0} Mbit/s lately", speed * 8.0 / 1e6),
+                _ => "Prefers ones that play without waiting, once it has seen how fast yours come in".to_owned(),
+            };
+            toggle("Fit streams to your connection", &speed, settings.fit_speed)
+        }
         Setting::HidePoor => {
             toggle("Hide cinema recordings", "Leaves out CAM, TS and similar early copies", settings.hide_poor)
         }
@@ -324,6 +336,10 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Version => {
             value("NUVIO MAX", "For Android TV, Linux, Windows and Mac", concat!("Version ", env!("CARGO_PKG_VERSION")))
         }
+        Setting::Updates => value("Updates", &around.updates.0, &around.updates.1),
+        Setting::TellUpdates => {
+            toggle("Tell me about new versions", "Asks the NUVIO MAX website after the start", settings.tell_updates)
+        }
         Setting::Source => value("Source code", "Free software under the GPL 3.0, built on Nuvio", "Open page"),
         Setting::Licences => {
             value("Made with", "Slint, mpv, Media3, librqbit, Anime4K and fonts under the Open Font License", "")
@@ -341,6 +357,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Torrents => flip(&mut settings.torrents),
         Setting::SkipIntros => flip(&mut settings.skip_intros),
         Setting::FindIntros => flip(&mut settings.find_intros),
+        Setting::TellUpdates => flip(&mut settings.tell_updates),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
         Setting::Clock => flip(&mut settings.clock),
@@ -350,6 +367,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Zoom => settings.zoom = cycle(ZOOMS, settings.zoom, forward),
         Setting::Ratings => flip(&mut settings.ratings),
         Setting::SortBySize => flip(&mut settings.sort_by_size),
+        Setting::FitSpeed => flip(&mut settings.fit_speed),
         Setting::HidePoor => flip(&mut settings.hide_poor),
         Setting::NightMode => flip(&mut settings.night_mode),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
@@ -411,7 +429,15 @@ mod tests {
     #[test]
     fn languages_go_round_both_ways() {
         let mut settings = Settings::default();
-        let around = Around { tv: false, account: None, profile: "", sync_note: "", home_rows: &[], trakt: None };
+        let around = Around {
+            tv: false,
+            account: None,
+            profile: "",
+            sync_note: "",
+            home_rows: &[],
+            trakt: None,
+            updates: Default::default(),
+        };
         let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);
         step(Setting::SubtitleLanguage, &mut settings, false);
         assert_eq!(settings.subtitle_language, "ukr,uk");

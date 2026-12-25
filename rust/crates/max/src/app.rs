@@ -149,6 +149,14 @@ pub struct App {
     pub links: mpsc::Sender<crate::setup::Incoming>,
     pub addon_scroll: usize,
     pub addon_rows: Rc<VecModel<AddonRow>>,
+    pub updates: crate::updates::Updates,
+    #[cfg(not(target_os = "android"))]
+    pub desktop: Option<crate::media_keys::Desktop>,
+    /// The size of the window before it became the small player.
+    #[cfg(not(target_os = "android"))]
+    pub large: Option<slint::PhysicalSize>,
+    pub downloads: crate::downloads::Downloads,
+    pub download_rows: Rc<VecModel<crate::DownloadRow>>,
     pub section: usize,
     pub settings: Vec<Setting>,
     pub setting_scroll: usize,
@@ -186,6 +194,7 @@ pub enum Place {
     Similar(usize),
     Profile(usize),
     Channel(usize),
+    Download(usize),
     Logo,
 }
 
@@ -215,6 +224,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     let grid_cards = Rc::new(VecModel::default());
     let episode_cards = Rc::new(VecModel::default());
     let addon_rows = Rc::new(VecModel::default());
+    let download_rows = Rc::new(VecModel::default());
     let cast_cards = Rc::new(VecModel::default());
     let similar_cards = Rc::new(VecModel::default());
     let ui = window.global::<Ui>();
@@ -222,7 +232,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     ui.set_shelves(shelf_model.clone().into());
     ui.set_grid(grid_cards.clone().into());
     ui.set_episodes(episode_cards.clone().into());
-    ui.set_addons(addon_rows.clone().into());
+    ui.set_downloads(download_rows.clone().into());
     ui.set_version(format!("Version {} (test)", env!("CARGO_PKG_VERSION")).into());
     ui.set_cast(cast_cards.clone().into());
     ui.set_similar(similar_cards.clone().into());
@@ -307,6 +317,13 @@ pub fn start(window: &MainWindow, platform: Platform) {
         links,
         addon_scroll: 0,
         addon_rows,
+        updates: crate::updates::Updates::default(),
+        #[cfg(not(target_os = "android"))]
+        desktop: None,
+        #[cfg(not(target_os = "android"))]
+        large: None,
+        downloads: crate::downloads::Downloads::open(&platform.data),
+        download_rows,
         section: 1,
         settings: Vec::new(),
         setting_scroll: 0,
@@ -338,6 +355,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.scene_of(None, false);
         app.reload_sources();
         app.open_account();
+        app.run_downloads();
+        app.look_for_updates_soon();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
@@ -450,16 +469,7 @@ impl App {
         if screen != Screen::Addons {
             self.setup = None;
         }
-        let dock = match screen {
-            Screen::Home => Some(0),
-            Screen::Search => Some(1),
-            Screen::Live => Some(2),
-            Screen::Library => Some(3),
-            Screen::Addons => Some(4),
-            Screen::Settings => Some(5),
-            _ => None,
-        };
-        if let Some(index) = dock {
+        if let Some(index) = crate::input::DOCK.iter().position(|known| *known == screen) {
             self.dock_index = index;
             self.ui(|ui| ui.set_dock_screen(index as i32));
         }
@@ -469,6 +479,7 @@ impl App {
             Screen::Library => self.show_library(),
             Screen::Live => self.show_live(),
             Screen::Addons => self.show_addons(),
+            Screen::Downloads => self.show_downloads(),
             Screen::Settings => self.show_settings(),
             Screen::Themes => self.show_themes(),
             Screen::Account => self.show_account(),
@@ -828,6 +839,13 @@ impl App {
                     self.addon_rows.set_row_data(index, row);
                 }
             }
+            Place::Download(index) => {
+                if let Some(mut row) = self.download_rows.row_data(index) {
+                    row.has_art = image.is_some();
+                    row.art = image.unwrap_or_default();
+                    self.download_rows.set_row_data(index, row);
+                }
+            }
             Place::Logo => {
                 self.ui(|ui| {
                     let mut hero = ui.get_hero();
@@ -899,7 +917,7 @@ impl App {
 
 /// Screens whose focus is worth restoring, besides the ones with a grid.
 fn screen_keeps_row(screen: Screen) -> bool {
-    matches!(screen, Screen::Settings | Screen::Addons)
+    matches!(screen, Screen::Settings | Screen::Addons | Screen::Downloads)
 }
 
 pub fn qr(link: &str) -> Image {

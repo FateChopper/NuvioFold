@@ -128,7 +128,8 @@ pub fn clock(at: i64) -> String {
 
 fn count(number: usize) -> String {
     let digits = number.to_string();
-    let parts: Vec<_> = digits.as_bytes().rchunks(3).rev().map(|part| String::from_utf8_lossy(part).into_owned()).collect();
+    let parts: Vec<_> =
+        digits.as_bytes().rchunks(3).rev().map(|part| String::from_utf8_lossy(part).into_owned()).collect();
     parts.join(",")
 }
 
@@ -154,7 +155,8 @@ fn write(folder: &Path, saved: &Saved) {
 
 /// The groups: everything, the viewer's own, and those of the playlists in their order.
 fn groups(channels: &[Channel], favourites: &[String], recent: &[String]) -> Vec<Group> {
-    let places: HashMap<&str, usize> = channels.iter().enumerate().map(|(at, channel)| (channel.id.as_str(), at)).collect();
+    let places: HashMap<&str, usize> =
+        channels.iter().enumerate().map(|(at, channel)| (channel.id.as_str(), at)).collect();
     let own = |ids: &[String]| ids.iter().filter_map(|id| places.get(id.as_str()).copied()).collect::<Vec<_>>();
     let mut all = vec![Group { name: "All channels".into(), members: (0..channels.len()).collect() }];
     for (name, ids) in [("Favourites", favourites), ("Recent", recent)] {
@@ -302,7 +304,8 @@ impl App {
     /// The playlists themselves changed: one was added, removed, moved or switched.
     pub fn playlists_changed(&mut self) {
         self.store.save();
-        let known: Vec<_> = self.store.data.playlists.iter().map(|playlist| live::fingerprint(&playlist.link)).collect();
+        let known: Vec<_> =
+            self.store.data.playlists.iter().map(|playlist| live::fingerprint(&playlist.link)).collect();
         self.live.saved.lists.retain(|key, _| known.contains(key));
         self.live.saved.guide_read = 0;
         self.channels_changed();
@@ -363,12 +366,12 @@ impl App {
                 }
             });
         });
-        self.to_channels();
+        self.focus_channels();
         self.show_live_note();
     }
 
     /// Puts the focus on the channel that played last, or the first one.
-    fn to_channels(&mut self) {
+    fn focus_channels(&mut self) {
         let list = self.live.rows.list.borrow();
         let at = self.live.rows.on.get().and_then(|on| list.iter().position(|at| *at == on)).unwrap_or(0);
         let none = list.is_empty();
@@ -628,7 +631,13 @@ impl App {
             .map(|at| {
                 let on = guide.now(&channels[at], now() as i64).0;
                 let year = on.map_or_else(|| "Live TV".to_owned(), |on| on.title.clone());
-                Title { id: channels[at].id.clone(), kind: KIND.into(), name: channels[at].name.clone(), year, ..Title::default() }
+                Title {
+                    id: channels[at].id.clone(),
+                    kind: KIND.into(),
+                    name: channels[at].name.clone(),
+                    year,
+                    ..Title::default()
+                }
             })
             .collect()
     }

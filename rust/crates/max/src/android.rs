@@ -22,6 +22,9 @@ fn android_main(android: AndroidApp) {
         Ok(())
     });
     trusted.expect("Android's certificate check starts");
+    // Android has no folder for temporary files that an app may write to.
+    let _ = std::fs::create_dir_all(data.join("cache"));
+    let _ = tempfile::env::override_temp_dir(&data.join("cache"));
     crate::tv_window::init(android).expect("the window opens");
     let cache = data.join("cache");
     if let Err(error) = crate::run(Platform { tv: true, data, cache }) {
@@ -50,6 +53,18 @@ pub fn play(request: &str) -> Result<()> {
         env.call_method(activity, jni_str!("play"), jni_sig!((java.lang.String) -> void), &[JValue::Object(&request)])?;
         Ok(())
     })
+}
+
+/// Hands an app file to Android, which asks the user before it installs anything.
+pub fn install(file: &str) -> Result<()> {
+    let started = with_activity(|env, activity| {
+        let file = env.new_string(file)?;
+        Ok(env
+            .call_method(activity, jni_str!("install"), jni_sig!((java.lang.String) -> bool), &[JValue::Object(&file)])?
+            .z()?)
+    })?;
+    anyhow::ensure!(started, "Android didn't take the new version");
+    Ok(())
 }
 
 pub fn open_page(url: &str) {

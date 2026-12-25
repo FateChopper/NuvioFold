@@ -4,6 +4,7 @@ use slint::ModelRc;
 
 use crate::app::{App, Place, texts};
 use crate::collections;
+use crate::downloads::State;
 use crate::store::Progress;
 use crate::titles::{Details, Episode, Title, today};
 use crate::{Card, Fact, Screen, tmdb};
@@ -16,6 +17,7 @@ pub enum Action {
     Save,
     Watched,
     Surprise,
+    Download,
 }
 
 fn place(episode: &Episode) -> Option<(i64, i64)> {
@@ -310,6 +312,16 @@ impl App {
         if self.details.as_ref().is_some_and(|details| details.trailer.is_some()) {
             add(Action::Trailer, "Trailer".into());
         }
+        let kept = self.downloads.list.iter().find(|download| download.video() == video).map(|download| download.state);
+        if !self.title.is_series() || !self.episodes.is_empty() {
+            let text = match kept {
+                _ if self.title.is_series() => "Download season",
+                None | Some(State::Failed) => "Download",
+                Some(State::Done) => "Downloaded",
+                Some(_) => "Downloading",
+            };
+            add(Action::Download, text.into());
+        }
         add(Action::Save, if data.is_saved(&self.title) { "Saved".into() } else { "Save".into() });
         add(Action::Watched, if self.is_all_watched() { "Watched".into() } else { "Mark watched".into() });
         if self.catalogs.iter().any(|(_, titles)| titles.as_ref().is_some_and(|titles| titles.len() > 5)) {
@@ -365,6 +377,12 @@ impl App {
                     self.toast("The trailer opens in YouTube");
                 }
             }
+            Some(Action::Download) if self.title.is_series() => self.download_season(),
+            Some(Action::Download) if self.downloads.has(&self.title.id) => {
+                self.leave_a_step();
+                self.open(Screen::Downloads);
+            }
+            Some(Action::Download) => self.open_downloads_sheet(None),
             Some(Action::Surprise) => self.surprise(),
             None => {}
         }
