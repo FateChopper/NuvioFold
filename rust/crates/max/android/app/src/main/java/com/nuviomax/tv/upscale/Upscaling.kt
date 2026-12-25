@@ -13,28 +13,12 @@ enum class UpscaleMode(internal val frameShare: Float) {
     }
 }
 
-/** A neural network that doubles the picture. [bytesPerPixel] is its GPU memory per video pixel. */
-enum class UpscaleModel(
-    internal val fileName: String,
-    val label: String,
-    internal val bytesPerPixel: Int,
-) {
-    ArtCnn("ArtCNN_C4F16.glsl", "ArtCNN", 144),
-    FsrcnnxHigh("FSRCNNX_x2_16-0-4-1.glsl", "FSRCNNX 16", 208),
-    Fsrcnnx("FSRCNNX_x2_8-0-4-1.glsl", "FSRCNNX 8", 128),
-    Anime4kMedium("Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K M", 120),
-    Anime4kSmall("Anime4K_Upscale_CNN_x2_S.glsl", "Anime4K S", 72),
-}
-
-/** Best first. The lightest model is also better than plain scaling on film. */
-private val AnimeModels = listOf(UpscaleModel.ArtCnn, UpscaleModel.Anime4kMedium, UpscaleModel.Anime4kSmall)
-private val FilmModels = listOf(UpscaleModel.FsrcnnxHigh, UpscaleModel.Fsrcnnx, UpscaleModel.Anime4kSmall)
-
 /** What this device can do, measured once by running every model on its GPU. */
 data class UpscaleDevice(
     /** Milliseconds per million video pixels. A model this GPU cannot run is missing. */
     val speeds: Map<UpscaleModel, Float>,
     val memoryBytes: Long,
+    val models: UpscaleModels,
 )
 
 data class UpscaleVideo(
@@ -72,7 +56,7 @@ data class UpscaleRequest(
         if (scale <= MIN_SCALE) return UpscaleChoice.SharpEnough
         val pixels = video.width.toLong() * video.height
         val frameMs = 1000f / (video.frameRate.takeIf { it > 0f } ?: DEFAULT_FRAME_RATE)
-        val model = (if (anime) AnimeModels else FilmModels).firstOrNull { model ->
+        val model = (if (anime) device.models.anime else device.models.film).firstOrNull { model ->
             val speed = device.speeds[model]
             speed != null && model !in tooSlow &&
                 speed * pixels / 1_000_000f <= frameMs * mode.frameShare &&

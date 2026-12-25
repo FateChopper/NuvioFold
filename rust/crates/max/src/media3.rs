@@ -66,6 +66,7 @@ impl Player {
             "lists": { "sizes": SUBTITLE_SIZES, "lifts": SUBTITLE_LIFTS, "colours": colours },
             "upscaling": request.settings.upscaling,
             "anime": request.anime,
+            "models": request.models,
             "loading": request.loading.describe(),
         });
         if let Some(wanted) = wanted.as_object_mut() {

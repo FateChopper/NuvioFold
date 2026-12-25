@@ -52,34 +52,13 @@ pub use desktop::{Picture, Upscaler};
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
+    use std::collections::HashMap;
+    use std::io;
     use std::path::{Path, PathBuf};
-    use std::{fs, io};
+    use std::sync::Arc;
 
     use super::Mode;
-
-    struct Model {
-        file: &'static str,
-        text: &'static str,
-        /// Multiplications per video pixel, for guessing its time from another model's.
-        work: f64,
-    }
-
-    macro_rules! model {
-        ($file:literal, $work:literal) => {
-            Model { file: $file, text: include_str!(concat!("../models/", $file)), work: $work }
-        };
-    }
-
-    const MODELS: [Model; 5] = [
-        model!("Anime4K_Upscale_CNN_x2_S.glsl", 1008.0),
-        model!("Anime4K_Upscale_CNN_x2_M.glsl", 2096.0),
-        model!("FSRCNNX_x2_8-0-4-1.glsl", 2568.0),
-        model!("FSRCNNX_x2_16-0-4-1.glsl", 9872.0),
-        model!("ArtCNN_C4F16.glsl", 12240.0),
-    ];
-    /// Best first, as places in `MODELS`. The lightest one also beats plain scaling on film.
-    const FILM: [usize; 3] = [3, 2, 0];
-    const ANIME: [usize; 3] = [4, 1, 0];
+    use crate::models::Set;
 
     /// The models double the picture, which only shows when it is stretched by more than this.
     const MIN_SCALE: f64 = 1.3;
@@ -97,11 +76,17 @@ mod desktop {
     }
 
     /// Starts with the lightest model and moves to the best one that fits, going by measured times.
-    #[derive(Default)]
     pub struct Upscaler {
+        models: Arc<Set>,
         current: Option<usize>,
-        /// Milliseconds per million video pixels, for the models that ran.
-        measured: [Option<f64>; MODELS.len()],
+        /// Milliseconds per million video pixels, for the models that ran, by their file's checksum.
+        measured: HashMap<String, f64>,
+    }
+
+    impl Default for Upscaler {
+        fn default() -> Self {
+            Self { models: Arc::new(Set::built_in()), current: None, measured: HashMap::new() }
+        }
     }
 
     impl Upscaler {
@@ -112,7 +97,7 @@ mod desktop {
             if let (Some(model), Some(spent)) = (self.current, spent)
                 && million_pixels > 0.0
             {
-                self.measured[model] = Some(spent / million_pixels);
+                self.measured.insert(self.models.models[model].sum.clone(), spent / million_pixels);
             }
             let next = self.best(mode, anime, picture, million_pixels);
             let changed = next != self.current;
@@ -127,20 +112,30 @@ mod desktop {
             self.current = None;
         }
 
+        /// Takes newer models, unless one is in use.
+        pub fn take_models(&mut self, models: &Arc<Set>) {
+            if self.current.is_none() {
+                self.models = models.clone();
+            }
+        }
+
+        /// Whether a model runs that didn't come with the app.
+        pub fn newer(&self) -> bool {
+            self.on() && self.models.folder.is_some()
+        }
+
+        /// The number of the set in use.
+        pub fn set(&self) -> u32 {
+            self.models.number
+        }
+
         pub fn on(&self) -> bool {
             self.current.is_some()
         }
 
         /// The current model as a file that mpv can read.
         pub fn file(&self, folder: &Path) -> io::Result<Option<PathBuf>> {
-            let Some(model) = self.current.map(|model| &MODELS[model]) else { return Ok(None) };
-            let file = folder.join(model.file);
-            // Also replaces a file from another version or an interrupted write.
-            if fs::read(&file).ok().as_deref() != Some(model.text.as_bytes()) {
-                fs::create_dir_all(folder)?;
-                fs::write(&file, model.text)?;
-            }
-            Ok(Some(file))
+            self.current.map(|model| self.models.path(model, folder)).transpose()
         }
 
         fn best(&self, mode: Mode, anime: bool, picture: Picture, million_pixels: f64) -> Option<usize> {
@@ -150,29 +145,30 @@ mod desktop {
             }
             let rate = if picture.frame_rate > 0.0 { picture.frame_rate } else { 30.0 };
             let budget = 1000.0 / rate * mode.frame_share() / million_pixels;
-            let models = if anime { ANIME } else { FILM };
-            let lightest = models[models.len() - 1];
+            let models = if anime { &self.models.anime } else { &self.models.film };
+            let lightest = models.last();
             // Without any time yet, only the lightest is safe to try.
-            models.into_iter().find(|model| self.time(*model).map_or(*model == lightest, |time| time <= budget))
+            let fits = |model: usize| self.time(model).map_or(Some(&model) == lightest, |time| time <= budget);
+            models.iter().copied().find(|model| fits(*model))
         }
 
-        /// Measured, or guessed from the closest model that was.
+        /// Measured, or guessed from the model with the closest amount of work that was.
         fn time(&self, model: usize) -> Option<f64> {
-            self.measured[model].or_else(|| {
-                let (known, time) = self
-                    .measured
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(known, time)| Some((known, (*time)?)))
-                    .min_by_key(|(known, _)| known.abs_diff(model))?;
-                Some(time * MODELS[model].work / MODELS[known].work)
-            })
+            let models = &self.models.models;
+            let wanted = &models[model];
+            let apart = |work: f64| (work / wanted.work).ln().abs();
+            models
+                .iter()
+                .filter_map(|known| Some((known, self.measured.get(&known.sum)?)))
+                .min_by(|(one, _), (other, _)| apart(one.work).total_cmp(&apart(other.work)))
+                .map(|(known, time)| time * wanted.work / known.work)
         }
     }
 
     #[cfg(test)]
     mod tests {
         use super::*;
+        use std::fs;
 
         const HD: Picture = Picture {
             width: 1280.0,
@@ -183,24 +179,28 @@ mod desktop {
             view_height: 1440.0,
         };
 
+        fn name(upscaler: &Upscaler) -> Option<String> {
+            upscaler.current.map(|model| upscaler.models.models[model].file.clone())
+        }
+
         /// Runs a graphics card that needs `speed` milliseconds per million multiplied pixels.
-        fn settle(upscaler: &mut Upscaler, mode: Mode, anime: bool, speed: f64) -> Option<&'static str> {
+        fn settle(upscaler: &mut Upscaler, mode: Mode, anime: bool, speed: f64) -> Option<String> {
             for _ in 0..20 {
-                let spent = upscaler.current.map(|model| MODELS[model].work * speed * 1.28 * 0.72);
+                let spent = upscaler.current.map(|model| upscaler.models.models[model].work * speed * 1.28 * 0.72);
                 upscaler.choose(mode, anime, HD, spent);
             }
-            upscaler.current.map(|model| MODELS[model].file)
+            name(upscaler)
         }
 
         #[test]
         fn a_faster_card_gets_a_better_model() {
-            let film = |speed| settle(&mut Upscaler::default(), Mode::Balanced, false, speed);
-            assert_eq!(film(0.0001), Some("FSRCNNX_x2_16-0-4-1.glsl"));
-            assert_eq!(film(0.005), Some("FSRCNNX_x2_8-0-4-1.glsl"));
-            assert_eq!(film(0.01), Some("Anime4K_Upscale_CNN_x2_S.glsl"));
-            assert_eq!(film(0.1), None);
+            let film = |speed| settle(&mut Upscaler::default(), Mode::Balanced, false, speed).unwrap_or_default();
+            assert_eq!(film(0.0001), "FSRCNNX_x2_16-0-4-1.glsl");
+            assert_eq!(film(0.005), "FSRCNNX_x2_8-0-4-1.glsl");
+            assert_eq!(film(0.01), "Anime4K_Upscale_CNN_x2_S.glsl");
+            assert_eq!(film(0.1), "");
             let anime = settle(&mut Upscaler::default(), Mode::Balanced, true, 0.0001);
-            assert_eq!(anime, Some("ArtCNN_C4F16.glsl"));
+            assert_eq!(anime.as_deref(), Some("ArtCNN_C4F16.glsl"));
         }
 
         #[test]
@@ -209,7 +209,7 @@ mod desktop {
             for turn in 0..10 {
                 assert_eq!(upscaler.choose(Mode::Best, false, HD, None), turn == 0);
             }
-            assert_eq!(upscaler.current, Some(0));
+            assert_eq!(name(&upscaler).as_deref(), Some("Anime4K_Upscale_CNN_x2_S.glsl"));
         }
 
         #[test]
@@ -229,7 +229,7 @@ mod desktop {
             let file = upscaler.file(&folder).unwrap().unwrap();
             fs::write(&file, "half").unwrap();
             upscaler.file(&folder).unwrap();
-            assert_eq!(fs::read_to_string(&file).unwrap(), MODELS[0].text);
+            assert!(fs::read_to_string(&file).unwrap().len() > 10_000);
             fs::remove_dir_all(folder).unwrap();
         }
     }

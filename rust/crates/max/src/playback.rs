@@ -255,6 +255,8 @@ impl App {
             settings: settings.clone(),
             anime: is_anime(&self.title),
             #[cfg(target_os = "android")]
+            models: self.models.folder.as_ref().map(|folder| folder.to_string_lossy().into_owned()),
+            #[cfg(target_os = "android")]
             loading: Default::default(),
             #[cfg(target_os = "android")]
             extra: Default::default(),
@@ -306,6 +308,8 @@ impl App {
             party::playing(Some(&media));
             self.together.follow = party::seen().is_some_and(|seen| seen.in_step);
         }
+        #[cfg(not(target_os = "android"))]
+        self.upscaler.take_models(&self.models);
         self.enter_player();
 
         // Subtitles and torrents both take a moment, so they are looked up side by side.
@@ -636,11 +640,19 @@ impl App {
     #[cfg(not(target_os = "android"))]
     fn upscale(&mut self) {
         let screen = self.screen_rate();
-        let (Some(player), Some(playing)) = (&self.player, &mut self.playing) else { return };
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
         if !playing.opened || playing.state.paused || playing.upscaled.elapsed() < UPSCALE_EVERY {
             return;
         }
         playing.upscaled = Instant::now();
+        // Newer models that this graphics card can't read make way for the ones in the app.
+        if player.shaders_failed() && self.upscaler.newer() && shader_files(&self.data_folder).is_empty() {
+            let set = self.upscaler.set();
+            self.stop_upscaling();
+            self.reject_models(set);
+            self.upscaler.take_models(&self.models);
+            return;
+        }
         let Some(picture) = player.picture() else { return };
         let settings = &self.store.data.settings;
         // With smooth motion every picture of the screen is drawn, not only every frame of the film.

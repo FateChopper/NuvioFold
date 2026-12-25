@@ -25,7 +25,7 @@ ArtCNN is published as compute shaders. mpv did not run those on OpenGL ES or de
 1. **HDR and Dolby Vision** are never upscaled. The models learned from SDR.
 2. **Protected video** (Widevine on a TV) can't be upscaled: the app is not allowed to read its frames. Tunneled playback and external players bypass the app's GPU step as well.
 3. **Upscale only when it shows.** The picture must be stretched by more than 1.3×. A 1080p film on a 2160-pixel-wide fold screen is left alone; the same film on a 4K TV is upscaled.
-4. **Choose by measured speed.** Every model is timed once on the device. The best one that fits the setting's share of a frame's time is used: Battery saver 15%, Balanced 35%, Best picture 60%.
+4. **Choose by measured speed.** Every model is timed once on the device, and new ones when they arrive. The best one that fits the setting's share of a frame's time is used: Battery saver 15%, Balanced 35%, Best picture 60%.
 5. **Memory.** A model may use at most 1/24 of the device's RAM.
 6. **Step down.** Two spells of 12 or more dropped frames within five seconds bring a lighter model, then none.
 7. **Rest.** Upscaling stops for the rest of the video when battery saver is on or Android reports severe heat.
@@ -39,6 +39,16 @@ The Rust apps in `rust/crates/max` use the same five files and the setting under
 
 - **Android TV** follows all the rules above. When it upscales, it also gives the video a surface of the TV's real size, because Android often draws apps at 1080p on a 4K TV.
 - **macOS, Linux and Windows** start with the lightest model, time a frame about twice a second, and move to the best model that fits the same share of a frame. The limits on memory and heat (rules 5 and 7) don't apply there, and dropped frames are replaced by the measured time (rule 6). Those apps have no Stream info.
+
+## New models without a new app
+
+The apps look for newer models by themselves, at most once a day and only while AI upscaling or, on the phone, Smooth motion is on. They use them from the next video. Nothing about the device or the user is sent; the app only reads files from the project's website.
+
+- `site/models.json` on the website lists the newest set: which models there are, which is best for film and for anime, and each file's size and SHA-256. The list is signed with the project's own key for models (ECDSA P-256), and the apps have the public half. Only files that changed are loaded; a full set is about 600 kB.
+- An app ignores a list that isn't signed, isn't newer, or is made for a later `format`. It keeps its old models when a file doesn't match the list. On Android every new model is timed once before it is used, and one that doesn't run is skipped. A computer whose graphics card refuses a shader goes back to the models in the app and doesn't try that set again.
+- **Smooth motion** has no AI model. On the phone it is a motion search in shaders, `motion.glsl`, which is part of the set and updates with it. The TV matches its refresh rate to the film and the computer apps blend frames in mpv, so there is nothing to update there.
+
+To publish a set: copy the phone app's `assets/upscale`, change the files and `catalogue.json`, raise its `number`, and run `tools/publish_models.py SET --key … --site …`. It runs every model in mpv on OpenGL and OpenGL ES and refuses one that doesn't compile, does nothing, or changes the picture too much. It can't judge quality or speed, so compare a new model with the table below first. A published set can't be called back; publish the older files under a higher number instead. The next version of the app should come with the newest set.
 
 ## What was measured
 

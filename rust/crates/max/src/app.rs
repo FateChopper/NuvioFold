@@ -66,6 +66,8 @@ pub struct App {
     pub store: Store,
     #[cfg_attr(target_os = "android", allow(dead_code))]
     pub data_folder: std::path::PathBuf,
+    /// For upscaling, from the next video on.
+    pub models: Arc<crate::models::Set>,
     pub sources: Vec<Source>,
     pub tv: bool,
     pub torrents: Arc<Torrents>,
@@ -259,6 +261,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         runtime: Arc::new(runtime),
         store: Store::open(&platform.data),
         data_folder: platform.data.clone(),
+        models: Arc::new(crate::models::Set::built_in()),
         sources: Vec::new(),
         tv: platform.tv,
         torrents: Arc::new(Torrents::new(platform.cache.join("torrents"))),
@@ -378,6 +381,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.open_account();
         app.run_downloads();
         app.look_for_updates_soon();
+        app.look_for_models_soon();
         app.watch_reminders();
         app.watch_friends();
         app.watch_for_rest();

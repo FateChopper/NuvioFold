@@ -1,6 +1,5 @@
 package com.nuviomax.tv.upscale
 
-import android.content.Context
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -66,7 +65,7 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
         val slow = (choice as? UpscaleChoice.Use)?.model ?: return false
         if (!droppedFrames.onDropped(count, SystemClock.elapsedRealtime())) return false
         val lighter = request.copy(tooSlow = request.tooSlow + slow)
-        val hasLighter = UpscaleModel.entries.any { it !in lighter.tooSlow && it.bytesPerPixel < slow.bytesPerPixel }
+        val hasLighter = request.device.speeds.keys.any { it !in lighter.tooSlow && it.bytesPerPixel < slow.bytesPerPixel }
         gaveUp = !hasLighter
         this.request = lighter.takeIf { hasLighter }
         return true
@@ -87,7 +86,3 @@ private fun Format.isHdr(): Boolean =
     sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
         DolbyVisionCodecs.any { it in codecs.orEmpty().lowercase() } ||
         colorInfo?.colorTransfer in listOf(C.COLOR_TRANSFER_ST2084, C.COLOR_TRANSFER_HLG)
-
-/** One of the app's assets, as GLSL ES steps for frames of [frameSize]. */
-internal fun UpscaleModel.steps(context: Context, frameSize: TextureSize): UpscaleSteps =
-    buildUpscaleSteps(parseShaderHooks(context.assets.open(fileName).bufferedReader().use { it.readText() }), frameSize)

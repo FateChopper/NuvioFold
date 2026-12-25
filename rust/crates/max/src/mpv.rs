@@ -67,6 +67,7 @@ const PARAM_FLIP: c_int = 4;
 const PARAM_BLOCK: c_int = 12;
 const UPDATE_FRAME: u64 = 1;
 const EVENT_NONE: c_int = 0;
+const EVENT_LOG: c_int = 2;
 const EVENT_END_FILE: c_int = 7;
 const END_ERROR: c_int = 4;
 
@@ -101,6 +102,7 @@ api! {
     mpv_get_property_string: fn(Handle, *const c_char) -> *mut c_char;
     mpv_command_async: fn(Handle, u64, *const *const c_char) -> c_int;
     mpv_wait_event: fn(Handle, f64) -> *mut Event;
+    mpv_request_log_messages: fn(Handle, *const c_char) -> c_int;
     mpv_free: fn(*mut c_void);
     mpv_error_string: fn(c_int) -> *const c_char;
     mpv_render_context_create: fn(*mut Render, Handle, *mut Param) -> c_int;
@@ -176,6 +178,7 @@ pub struct Player {
     gl: Option<Gl>,
     redraw: Box<Box<dyn Fn() + Send + Sync>>,
     failed: Option<String>,
+    shaders_failed: bool,
     started: bool,
     /// Waits for the window's OpenGL context. mpv gives up on the picture if it opens a video without one.
     pending: Option<PlayRequest>,
@@ -217,6 +220,13 @@ fn libraries() -> Vec<PathBuf> {
 
 fn c(text: &str) -> CString {
     CString::new(text.replace('\0', "")).expect("the zeros are removed")
+}
+
+#[repr(C)]
+struct LogLine {
+    prefix: *const c_char,
+    level: *const c_char,
+    text: *const c_char,
 }
 
 extern "C" fn on_update(context: *mut c_void) {
@@ -262,6 +272,7 @@ impl Player {
             gl: None,
             redraw: Box::new(Box::new(redraw)),
             failed: None,
+            shaders_failed: false,
             started: false,
             pending: None,
             frame_times: RefCell::default(),
@@ -305,6 +316,8 @@ impl Player {
         if unsafe { (player.api.mpv_initialize)(player.handle) } < 0 {
             bail!("The video player can't start");
         }
+        // SAFETY: as above. Errors alone are few, and tell when a shader doesn't work here.
+        unsafe { (player.api.mpv_request_log_messages)(player.handle, c"error".as_ptr()) };
         Ok(player)
     }
 
@@ -620,6 +633,11 @@ impl Player {
         }
     }
 
+    /// Whether the graphics card refused a shader since this was last asked.
+    pub fn shaders_failed(&mut self) -> bool {
+        std::mem::take(&mut self.shaders_failed)
+    }
+
     /// Picture shaders need frames they can read. Some systems decode straight to finished RGB.
     pub fn copy_frames(&self, copy: bool) {
         self.set("hwdec", if copy { "auto-copy-safe" } else { "auto-safe" });
@@ -725,17 +743,23 @@ impl Player {
     fn read_events(&mut self) {
         loop {
             // SAFETY: the event stays valid until the next call.
-            let (id, end) = unsafe {
+            let (id, end, shader) = unsafe {
                 let event = &*(self.api.mpv_wait_event)(self.handle, 0.0);
                 let end = (event.id == EVENT_END_FILE && !event.data.is_null()).then(|| {
                     let end = &*event.data.cast::<EndFile>();
                     (end.reason, end.error)
                 });
-                (event.id, end)
+                let shader = event.id == EVENT_LOG && !event.data.is_null() && {
+                    let line = &*event.data.cast::<LogLine>();
+                    CStr::from_ptr(line.prefix).to_bytes() == b"libmpv_render"
+                        && CStr::from_ptr(line.text).to_string_lossy().contains("shader")
+                };
+                (event.id, end, shader)
             };
             if id == EVENT_NONE {
                 return;
             }
+            self.shaders_failed |= shader && self.has_shaders.get();
             if let Some((END_ERROR, error)) = end {
                 self.failed = Some(self.error_text(error));
             }

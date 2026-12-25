@@ -21,7 +21,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Picking something to watch | `src/picker.rs` holds what can be offered, the wishes and the chance. Its page is the last one of the library |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
-| AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
+| AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
 | Ratings of several sites | `src/mdblist.rs` |
 | Debrid services for torrents, and what their clouds hold | `src/debrid.rs`, `src/cloud.rs`. `dev/debrid.py` pretends to be them |

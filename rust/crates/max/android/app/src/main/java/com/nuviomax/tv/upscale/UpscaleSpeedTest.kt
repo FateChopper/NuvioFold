@@ -17,40 +17,58 @@ private const val TAG = "UpscaleSpeedTest"
 private const val PREFERENCES = "video_upscaling"
 private const val KEY_SPEEDS = "speeds"
 
-/** Raise this when the models or the steps change, so that devices measure again. */
-private const val TEST_VERSION = 1
+/** Raise this when the steps around the models change, so that devices measure again. */
+private const val TEST_VERSION = 2
 private val TestFrame = TextureSize(640, 360)
 private const val WARM_UP_FRAMES = 2
 private const val TIMED_FRAMES = 5
 
-/** Measures this device's GPU once and remembers the result until the app's models or Android change. */
+/** Measures every model on this device's GPU once and remembers the result until Android changes. */
 internal object UpscaleSpeedTest {
     private var device: UpscaleDevice? = null
+    private var measuredFolder: String? = null
 
+    /** With the models in [folder], or those that came with the app when there is none or this device can run none of them. */
     @Synchronized
-    fun device(context: Context): UpscaleDevice = device ?: run {
+    fun device(context: Context, folder: String?): UpscaleDevice = device?.takeIf { folder == measuredFolder } ?: run {
+        val newer = folder?.let { runCatching { measured(context, it) }.onFailure { Log.w(TAG, "No newer models", it) }.getOrNull() }
+        newer?.takeIf { it.speeds.isNotEmpty() } ?: measured(context, folder = null)
+    }.also {
+        device = it
+        measuredFolder = folder
+    }
+
+    private fun measured(context: Context, folder: String?): UpscaleDevice {
+        val models = UpscaleModels.read(context, folder)
+        return UpscaleDevice(speeds(context, models), upscaleMemoryBytes(context), models)
+    }
+
+    private fun speeds(context: Context, models: UpscaleModels): Map<UpscaleModel, Float> {
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         val key = "$TEST_VERSION ${Build.FINGERPRINT}"
-        val speeds = preferences.getString(KEY_SPEEDS, null)?.let { decodeSpeeds(it, key) }
-            ?: measureSpeeds(context).also { measured ->
-                Log.i(TAG, "Milliseconds per megapixel: $measured")
-                preferences.edit().putString(KEY_SPEEDS, encodeSpeeds(measured, key)).apply()
-            }
-        UpscaleDevice(speeds, upscaleMemoryBytes(context))
-    }.also { device = it }
+        val known = preferences.getString(KEY_SPEEDS, null)?.let { decodeSpeeds(it, key) }.orEmpty()
+        val missing = models.all.filter { it.sum !in known }
+        val measured = if (missing.isEmpty()) emptyMap() else measureSpeeds(context, missing)
+        if (missing.isNotEmpty()) Log.i(TAG, "Milliseconds per megapixel: ${measured.mapKeys { it.key.label }}")
+        val sums = models.all.associate { it.sum to (known[it.sum] ?: measured[it] ?: DOES_NOT_RUN) }
+        if (missing.isNotEmpty()) preferences.edit().putString(KEY_SPEEDS, encodeSpeeds(known + sums, key)).apply()
+        return models.all.associateWith { sums.getValue(it.sum) }.filterValues { it != DOES_NOT_RUN }
+    }
 }
 
-internal fun encodeSpeeds(speeds: Map<UpscaleModel, Float>, key: String): String =
-    (listOf(key) + speeds.map { (model, speed) -> "${model.name}=$speed" }).joinToString("\n")
+/** Stands for the speed of a model this GPU rejects. */
+internal const val DOES_NOT_RUN = -1f
+
+/** [speeds] by the checksum of the model's file. */
+internal fun encodeSpeeds(speeds: Map<String, Float>, key: String): String =
+    (listOf(key) + speeds.map { (sum, speed) -> "$sum=$speed" }).joinToString("\n")
 
 /** Null when the saved text was measured under another [key]. */
-internal fun decodeSpeeds(saved: String, key: String): Map<UpscaleModel, Float>? {
+internal fun decodeSpeeds(saved: String, key: String): Map<String, Float>? {
     val lines = saved.lines()
     if (lines.first() != key) return null
     return lines.drop(1).mapNotNull { line ->
-        val model = UpscaleModel.entries.firstOrNull { it.name == line.substringBefore('=') }
-        val speed = line.substringAfter('=').toFloatOrNull()
-        if (model != null && speed != null) model to speed else null
+        line.substringAfter('=').toFloatOrNull()?.let { line.substringBefore('=') to it }
     }.toMap()
 }
 
@@ -61,10 +79,10 @@ private fun upscaleMemoryBytes(context: Context): Long {
     return memory.totalMem / 24
 }
 
-private fun measureSpeeds(context: Context): Map<UpscaleModel, Float> =
+private fun measureSpeeds(context: Context, models: List<UpscaleModel>): Map<UpscaleModel, Float> =
     runCatching {
         withOffscreenGl {
-            UpscaleModel.entries.mapNotNull { model ->
+            models.mapNotNull { model ->
                 runCatching { model to measure(context, model) }
                     .onFailure { Log.w(TAG, "${model.label} does not run on this GPU", it) }
                     .getOrNull()

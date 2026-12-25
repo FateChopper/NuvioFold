@@ -119,6 +119,7 @@ impl App {
         }
         self.store.save();
         match setting {
+            Setting::Upscaling => self.look_for_models(),
             Setting::ReduceMotion | Setting::Moving | Setting::Clock => {
                 let still = self.store.data.settings.reduce_motion;
                 self.ui(|ui| ui.set_reduce_motion(still));

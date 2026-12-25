@@ -337,8 +337,9 @@ class PlayerActivity : Activity(), Stage {
         if (mode == UpscaleMode.Off) return
         val next = Upscaler(mode, request.optBoolean("anime"), applicationContext::needsRestFromUpscaling)
         upscaler = next
+        val newerModels = request.opt("models") as? String
         thread(name = "UpscaleSpeedTest") {
-            val device = UpscaleSpeedTest.device(applicationContext)
+            val device = UpscaleSpeedTest.device(applicationContext, newerModels)
             clock.post {
                 next.device = device
                 if (upscaler === next) player?.let { upscaleIfUseful(it.currentTracks) }
