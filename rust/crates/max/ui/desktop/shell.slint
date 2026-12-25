@@ -1,32 +1,10 @@
 import { Ui, Look, Nav, Screen } from "../state.slint";
 import { Ink, Label, Glass, Bead } from "../widgets.slint";
+import { NavIcon, NavTap } from "../navigation.slint";
+import { Icons } from "../icons.slint";
 import { Preview, Switch } from "../manage.slint";
 import { Spring } from "../motion.slint";
 import { Desk, Page, Button, Click } from "parts.slint";
-
-component NavIcon inherits Image {
-    in property <int> index;
-    in property <bool> on;
-    width: 22 * Ui.u;
-    height: 22 * Ui.u;
-    source: root.index == 0 ? (root.on ? @image-url("../icons/home-fill.svg") : @image-url("../icons/home.svg"))
-        : root.index == 1 ? @image-url("../icons/search.svg")
-        : root.index == 2 ? (root.on ? @image-url("../icons/live-fill.svg") : @image-url("../icons/live.svg"))
-        : root.index == 3 ? (root.on ? @image-url("../icons/library-fill.svg") : @image-url("../icons/library.svg"))
-        : root.index == 4 ? (root.on ? @image-url("../icons/download-fill.svg") : @image-url("../icons/download.svg"))
-        : root.index == 5 ? (root.on ? @image-url("../icons/addons-fill.svg") : @image-url("../icons/addons.svg"))
-        : @image-url("../icons/settings.svg");
-}
-
-component NavTap inherits TouchArea {
-    in property <int> index;
-    in property <string> name;
-    mouse-cursor: pointer;
-    clicked => { Ui.dock-click(root.index); }
-    accessible-role: button;
-    accessible-label: root.name;
-    accessible-action-default => { Ui.dock-click(root.index); }
-}
 
 component SearchField inherits Rectangle {
     height: 40 * Ui.u;
@@ -68,7 +46,7 @@ component SearchField inherits Rectangle {
 }
 
 export component DeskShell inherits Rectangle {
-    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Downloads", "Add-ons", "Settings"];
+    private property <[string]> names: Icons.screens;
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     // What scrolls under the bar fades into the background there.
     Rectangle {
@@ -110,7 +88,7 @@ export component DeskShell inherits Rectangle {
                 border-radius: min(16, Look.button-corner) * Ui.u;
                 background: tap1.has-hover && !self.on ? Ink.veil(0.10) : transparent;
                 animate background { duration: 120ms; }
-                NavIcon { x: Desk.slim ? (parent.width - self.width) / 2 : 14 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
+                NavIcon { width: 22 * Ui.u; x: Desk.slim ? (parent.width - self.width) / 2 : 14 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
                 if !Desk.slim: Label { x: 48 * Ui.u; text: name; font-size: 15 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.ink; }
                 tap1 := NavTap { index: i; name: name; }
             }
@@ -177,11 +155,7 @@ export component DeskSettings inherits Rectangle {
             width: 19 * Ui.u;
             height: 19 * Ui.u;
             colorize: parent.focused ? Ink.ink : Ink.text;
-            source: name == "Account" ? @image-url("../icons/user.svg") : name == "Look" || name == "Your own theme" ? @image-url("../icons/palette.svg")
-                : name == "Home" ? @image-url("../icons/home.svg") : name == "Playback" ? @image-url("../icons/play.svg")
-                : name == "Streams" ? @image-url("../icons/streams.svg") : name == "Sound and subtitles" ? @image-url("../icons/subs.svg")
-                : name == "Services" ? @image-url("../icons/link.svg") : name == "Privacy" ? @image-url("../icons/shield.svg")
-                : @image-url("../icons/info.svg");
+            source: Icons.of-section(name);
         }
         Label { x: 42 * Ui.u; width: parent.width - 48 * Ui.u; text: name; font-size: 14.5 * Ui.u; font-weight: Ui.section == i ? 700 : 400; color: parent.focused ? Ink.ink : Ink.text; }
         tap3 := Click { zone: 0; at-row: i; }

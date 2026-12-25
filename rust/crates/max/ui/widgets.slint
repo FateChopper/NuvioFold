@@ -144,6 +144,16 @@ export component Pill inherits Rectangle {
 }
 
 // The name of a row: its first word strong, the rest light.
+// The way back on the screens that the TV and the desktop share. Only the mouse needs it.
+export component BackButton inherits Rectangle {
+    width: 44 * Ui.u;
+    height: 44 * Ui.u;
+    border-radius: 22 * Ui.u;
+    background: Ink.veil(back.has-hover ? 0.22 : 0.12);
+    Image { width: 22 * Ui.u; source: @image-url("icons/back.svg"); colorize: Ink.text; }
+    back := TouchArea { mouse-cursor: pointer; clicked => { Ui.back(); } }
+}
+
 export component Heading2 inherits HorizontalLayout {
     in property <string> name;
     in property <string> kind;

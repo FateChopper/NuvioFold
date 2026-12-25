@@ -1,6 +1,6 @@
 import { Ui, Look, PersonRow } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Glass, KeyGrid, Tap } from "widgets.slint";
+import { Ink, Label, Glass, KeyGrid, Tap, BackButton } from "widgets.slint";
 import { Entry } from "party.slint";
 import { Grid } from "browse.slint";
 
@@ -85,16 +85,7 @@ export component Friends inherits Rectangle {
     private property <int> columns: max(2, floor((root.side-w / Ui.u + 22) / 176));
     init => { Ui.grid-columns = root.columns; }
     changed columns => { Ui.grid-columns = root.columns; }
-    if !Ui.tv: Rectangle {
-        x: 72 * Ui.u;
-        y: 36 * Ui.u;
-        width: 44 * Ui.u;
-        height: 44 * Ui.u;
-        border-radius: 22 * Ui.u;
-        background: Ink.veil(back.has-hover ? 0.22 : 0.12);
-        Image { width: 22 * Ui.u; source: @image-url("icons/back.svg"); colorize: Ink.text; }
-        back := TouchArea { mouse-cursor: pointer; clicked => { Ui.back(); } }
-    }
+    if !Ui.tv: BackButton { x: 72 * Ui.u; y: 36 * Ui.u; }
     Label { x: (Ui.tv ? 72 : 134) * Ui.u; y: (Ui.tv ? 40 : 26) * Ui.u; text: "Friends"; font-size: (Ui.tv ? 52 : 46) * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
     Label { x: 72 * Ui.u; y: 112 * Ui.u; width: root.list-w; text: Ui.friend-note; font-size: 17 * Ui.u; color: Ink.soft; }
 

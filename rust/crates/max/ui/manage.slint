@@ -1,6 +1,7 @@
 import { Ui, Look } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap, CardRow, Heading2 } from "widgets.slint";
+import { Icons } from "icons.slint";
 
 component Heading inherits Label {
     x: Look.left * Ui.u;
@@ -184,11 +185,7 @@ export component Settings inherits Rectangle {
                 width: 24 * Ui.u;
                 height: 24 * Ui.u;
                 colorize: parent.ink;
-                source: name == "Account" ? @image-url("icons/user.svg") : name == "Look" || name == "Your own theme" ? @image-url("icons/palette.svg")
-                    : name == "Home" ? @image-url("icons/home.svg") : name == "Playback" ? @image-url("icons/play.svg")
-                    : name == "Streams" ? @image-url("icons/streams.svg") : name == "Sound and subtitles" ? @image-url("icons/subs.svg")
-                    : name == "Services" ? @image-url("icons/link.svg") : name == "Privacy" ? @image-url("icons/shield.svg")
-                    : @image-url("icons/info.svg");
+                source: Icons.of-section(name);
             }
             Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: name; font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
             Tap { zone: 0; at-row: i; }
