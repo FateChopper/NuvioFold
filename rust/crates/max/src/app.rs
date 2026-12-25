@@ -13,14 +13,14 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::art::{self, Scene, Shape};
+use crate::browse::Folder;
+use crate::home::{Item, ShelfData};
+use crate::page::Action;
 use crate::pictures::{self, Key, Pictures};
 use crate::playback::{Playing, Sheet};
 use crate::settings::Setting;
 use crate::setup::Setup;
 use crate::sources::{self, CatalogRequest, Source};
-use crate::browse::Folder;
-use crate::home::{Item, ShelfData};
-use crate::page::Action;
 use crate::store::Store;
 use crate::titles::{Details, Episode, Title};
 use crate::torrents::Torrents;
@@ -520,7 +520,8 @@ impl App {
     pub fn show_focus(&mut self) {
         let typing = !self.tv
             && !self.dock_focused
-            && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0) || (self.typing_key && self.screen != Screen::Account));
+            && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0)
+                || (self.typing_key && self.screen != Screen::Account));
         let back = !self.trail.is_empty();
         self.ui(|ui| {
             ui.set_can_go_back(back);

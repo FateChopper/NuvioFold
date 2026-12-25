@@ -259,7 +259,13 @@ impl Tracer {
     }
 
     /// An empty picture, or one with these pixels.
-    fn texture(&self, (width, height): (i32, i32), format: (c_int, u32, u32), smaller: bool, pixels: Option<&[u8]>) -> Texture {
+    fn texture(
+        &self,
+        (width, height): (i32, i32),
+        format: (c_int, u32, u32),
+        smaller: bool,
+        pixels: Option<&[u8]>,
+    ) -> Texture {
         let gl = &self.gl;
         let mut id = 0;
         // SAFETY: the context is current, and the pixels outlive the call and fill the size.
@@ -314,7 +320,7 @@ impl Tracer {
         let ready = [canvas.last, canvas.emit, canvas.gather[0], canvas.gather[1], canvas.glow, canvas.glass]
             .into_iter()
             .all(|texture| {
-                self.into_texture(texture);
+                self.draw_to(texture);
                 // SAFETY: the context is current.
                 unsafe {
                     (self.gl.clear_color)(0.0, 0.0, 0.0, 0.0);
@@ -326,7 +332,7 @@ impl Tracer {
         ready
     }
 
-    fn into_texture(&self, texture: Texture) {
+    fn draw_to(&self, texture: Texture) {
         // SAFETY: the context is current.
         unsafe {
             (self.gl.bind_framebuffer)(FRAMEBUFFER, self.framebuffer);
@@ -417,13 +423,13 @@ impl Tracer {
         // Longer pauses are rests, not slow frames.
         if took < 120.0 {
             self.usual += (took - self.usual) * 0.05;
-            if self.usual > 21.0 && self.pace < 4 && self.frame % 32 == 0 {
+            if self.usual > 21.0 && self.pace < 4 && self.frame.is_multiple_of(32) {
                 self.pace += 1;
-            } else if self.usual < 17.5 && self.pace > 1 && self.frame % 600 == 0 {
+            } else if self.usual < 17.5 && self.pace > 1 && self.frame.is_multiple_of(600) {
                 self.pace -= 1;
             }
         }
-        let due = self.frame % self.pace == 0 || self.settle == SETTLE && self.pace < 3;
+        let due = self.frame.is_multiple_of(self.pace) || self.settle == SETTLE && self.pace < 3;
         let moved = panes.iter().map(|pane| pane.0).ne(self.placed.iter().copied());
         self.placed = panes.iter().map(|pane| pane.0).collect();
         let screen = ui.get_screen();
@@ -459,7 +465,7 @@ impl Tracer {
         }
         let fresh = self.fresh;
         let start = |program: &Program, out: Texture| {
-            self.into_texture(out);
+            self.draw_to(out);
             let older = &self.scenes[1 - self.newer];
             let older = if older[0].id == 0 { &self.scenes[self.newer] } else { older };
             let newer = &self.scenes[self.newer];
@@ -471,7 +477,11 @@ impl Tracer {
                 (c"uLast", canvas.last),
                 (c"uEmit", canvas.emit),
                 // What this pass draws into can't be read at the same time.
-                (c"uGather", canvas.gather[if [canvas.emit.id, canvas.gather[fresh].id].contains(&out.id) { 1 - fresh } else { fresh }]),
+                (
+                    c"uGather",
+                    canvas.gather
+                        [if [canvas.emit.id, canvas.gather[fresh].id].contains(&out.id) { 1 - fresh } else { fresh }],
+                ),
             ];
             // SAFETY: the context is current, and every pointer outlives its call.
             unsafe {
@@ -500,7 +510,16 @@ impl Tracer {
                 one(c"uDrift", ui.get_drift());
                 one(c"uBounce", f32::from(u8::from(bounce)));
                 // The light of the page before has to go at once.
-                one(c"uKeep", if self.turned > 0 { 0.45 } else if self.settle > SETTLE - 5 { 0.75 } else { 0.88 });
+                one(
+                    c"uKeep",
+                    if self.turned > 0 {
+                        0.45
+                    } else if self.settle > SETTLE - 5 {
+                        0.75
+                    } else {
+                        0.88
+                    },
+                );
                 one(c"uCalm", if since < fade + 0.1 { 0.14 } else { 0.0 });
                 one(c"uPanes", panes.len() as f32);
                 one(c"uClear", f32::from(u8::from(look.get_panes())));
@@ -560,7 +579,7 @@ impl Tracer {
         // SAFETY: the context is current.
         let keep = || unsafe {
             if let Some(blit) = self.blit {
-                self.into_texture(last);
+                self.draw_to(last);
                 // From the window into the picture.
                 (gl.bind_framebuffer)(0x8CA8, 0);
                 blit(0, 0, size.0, size.1, 0, 0, last.size.0, last.size.1, 0x4000, 0x2601);
@@ -573,11 +592,11 @@ impl Tracer {
             }
             (gl.generate_mipmap)(TEXTURE);
         };
-        if self.pace < 3 || (self.frame + 1) % self.pace == 0 {
+        if self.pace < 3 || (self.frame + 1).is_multiple_of(self.pace) {
             keep();
         }
         self.rest();
-        if self.frame % self.pace == 0 {
+        if self.frame.is_multiple_of(self.pace) {
             self.settle = self.settle.saturating_sub(1);
             self.turned = self.turned.saturating_sub(1);
         }
@@ -599,10 +618,17 @@ impl Tracer {
     }
 
     fn delete(mut self) {
-        let textures = [self.canvas.last, self.canvas.emit, self.canvas.gather[0], self.canvas.gather[1], self.canvas.glow, self.canvas.glass]
-            .into_iter()
-            .chain(self.scenes.iter().flatten().copied())
-            .collect::<Vec<_>>();
+        let textures = [
+            self.canvas.last,
+            self.canvas.emit,
+            self.canvas.gather[0],
+            self.canvas.gather[1],
+            self.canvas.glow,
+            self.canvas.glass,
+        ]
+        .into_iter()
+        .chain(self.scenes.iter().flatten().copied())
+        .collect::<Vec<_>>();
         for texture in textures {
             self.drop_texture(texture);
         }
@@ -663,9 +689,37 @@ impl Program {
                 return Err(format!("pass {pass} can't be linked"));
             }
             let names = [
-                c"uWindow", c"uOut", c"uUnit", c"uFrame", c"uSceneA", c"uSceneB", c"uSoftA", c"uSoftB", c"uShown", c"uPlain",
-                c"uBack", c"uBackEnd", c"uVeil", c"uLight", c"uTintA", c"uTintB", c"uLiving", c"uDrift", c"uLast", c"uEmit",
-                c"uGather", c"uKeep", c"uCalm", c"uBounce", c"uPanes", c"uRect", c"uMore", c"uSurface", c"uClear", c"uPane", c"uPaneMore",
+                c"uWindow",
+                c"uOut",
+                c"uUnit",
+                c"uFrame",
+                c"uSceneA",
+                c"uSceneB",
+                c"uSoftA",
+                c"uSoftB",
+                c"uShown",
+                c"uPlain",
+                c"uBack",
+                c"uBackEnd",
+                c"uVeil",
+                c"uLight",
+                c"uTintA",
+                c"uTintB",
+                c"uLiving",
+                c"uDrift",
+                c"uLast",
+                c"uEmit",
+                c"uGather",
+                c"uKeep",
+                c"uCalm",
+                c"uBounce",
+                c"uPanes",
+                c"uRect",
+                c"uMore",
+                c"uSurface",
+                c"uClear",
+                c"uPane",
+                c"uPaneMore",
             ];
             let places = names.into_iter().map(|name| (name, (gl.uniform_location)(id, name.as_ptr()))).collect();
             Ok(Self { id, places })

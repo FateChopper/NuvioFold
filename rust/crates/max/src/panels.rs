@@ -2,13 +2,13 @@
 
 use std::time::{Duration, Instant};
 
+use crate::TrackRow;
 use crate::app::App;
 use crate::input::follow;
 use crate::playback::clock;
 use crate::player::Player;
 use crate::settings::SUBTITLE_COLOURS;
 use crate::titles::Episode;
-use crate::TrackRow;
 
 pub const SPEEDS: &[f64] = &[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 const SLEEPS: &[u64] = &[15, 30, 45, 60, 90, 120];
@@ -142,15 +142,34 @@ impl App {
         all.filter(|episode| !episode.is_coming(&today)).cloned().collect()
     }
 
+    pub fn episode_rows(&self) -> Vec<TrackRow> {
+        let Some(playing) = &self.playing else { return Vec::new() };
+        let now = playing.episode.as_ref().map(|episode| episode.id.as_str());
+        let row = |episode: Episode| {
+            let place = if episode.season == 0 { "Special ".to_owned() } else { format!("S{} E", episode.season) };
+            let seen = self.store.data.is_watched(&playing.title.id, Some((episode.season, episode.number)));
+            TrackRow {
+                title: format!("{place}{}. {}", episode.number, episode.name).into(),
+                value: if seen { "Watched" } else { "" }.into(),
+                selected: now == Some(episode.id.as_str()),
+            }
+        };
+        self.panel_episodes().into_iter().map(row).collect()
+    }
+
     /// The name of the open panel and its rows.
     pub fn panel_rows(&self) -> (&'static str, Vec<TrackRow>) {
         let Some(playing) = &self.playing else { return ("", Vec::new()) };
-        let row = |title: &str, value: &str, selected: bool| TrackRow { title: title.into(), value: value.into(), selected };
+        let row =
+            |title: &str, value: &str, selected: bool| TrackRow { title: title.into(), value: value.into(), selected };
         let Some(panel) = playing.panel else { return ("", Vec::new()) };
         match panel {
             Panel::Speed => {
                 let speed = self.player.as_ref().map_or(1.0, Player::speed);
-                ("Speed", SPEEDS.iter().map(|value| row(&format!("{value}×"), "", (value - speed).abs() < 0.01)).collect())
+                (
+                    "Speed",
+                    SPEEDS.iter().map(|value| row(&format!("{value}×"), "", (value - speed).abs() < 0.01)).collect(),
+                )
             }
             Panel::Audio | Panel::Subtitles => {
                 let audio = panel == Panel::Audio;
@@ -160,20 +179,13 @@ impl App {
                 let rows = off.into_iter().chain(tracks.map(|track| row(&track.title, "", track.selected))).collect();
                 (if audio { "Audio" } else { "Subtitles" }, rows)
             }
-            Panel::Episodes => {
-                let now = playing.episode.as_ref().map(|episode| episode.id.as_str());
-                let rows = self.panel_episodes().into_iter().map(|episode| {
-                    let seen = self.store.data.is_watched(&playing.title.id, Some((episode.season, episode.number)));
-                    row(&format!("{}. {}", episode.number, episode.name), if seen { "Watched" } else { "" }, now == Some(episode.id.as_str()))
-                        .in_season(episode.season)
-                });
-                ("Episodes", rows.collect())
-            }
+            Panel::Episodes => ("Episodes", self.episode_rows()),
             Panel::Chapters => {
                 let position = playing.state.position;
                 let now = playing.chapters.iter().rposition(|chapter| chapter.start <= position + 0.2);
                 let rows = playing.chapters.iter().enumerate().map(|(at, chapter)| {
-                    let name = if chapter.title.is_empty() { format!("Chapter {}", at + 1) } else { chapter.title.clone() };
+                    let name =
+                        if chapter.title.is_empty() { format!("Chapter {}", at + 1) } else { chapter.title.clone() };
                     row(&name, &clock(chapter.start), now == Some(at))
                 });
                 ("Chapters", rows.collect())
@@ -189,7 +201,8 @@ impl App {
             Panel::More => {
                 let (settings, tuning) = (&self.store.data.settings, &playing.tuning);
                 let on = |on: bool| if on { "On" } else { "Off" };
-                let delay = |seconds: f64| if seconds.abs() < 0.01 { "None".to_owned() } else { format!("{seconds:+.2} s") };
+                let delay =
+                    |seconds: f64| if seconds.abs() < 0.01 { "None".to_owned() } else { format!("{seconds:+.2} s") };
                 let rows = self.more_rows().into_iter().map(|more| match more {
                     More::Sleep => row("Sleep timer", &self.sleep_name(), false),
                     More::Picture => row("Picture", tuning.picture.name(), false),
@@ -198,7 +211,11 @@ impl App {
                     More::SubtitleBox => row("Subtitle background", on(settings.subtitle_box), false),
                     More::SubtitleLift => {
                         let lift = settings.subtitle_lift;
-                        row("Subtitle position", &if lift == 0 { "At the bottom".into() } else { format!("{lift}% higher") }, false)
+                        row(
+                            "Subtitle position",
+                            &if lift == 0 { "At the bottom".into() } else { format!("{lift}% higher") },
+                            false,
+                        )
                     }
                     More::SubtitleDelay => row("Subtitle delay", &delay(tuning.subtitle_delay), false),
                     More::AudioDelay => row("Audio delay", &delay(tuning.audio_delay), false),
@@ -261,7 +278,9 @@ impl App {
     /// Whether the focused row changes with Left and Right.
     pub fn step_row(&mut self, forward: bool) -> bool {
         let open = self.playing.as_ref().and_then(|playing| playing.panel);
-        let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else { return false };
+        let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else {
+            return false;
+        };
         if matches!(more, More::Chapters | More::Info) {
             return false;
         }
@@ -375,10 +394,55 @@ impl App {
     }
 }
 
-impl TrackRow {
-    /// Seasons are told apart when there is more than one.
-    fn in_season(self, season: i64) -> Self {
-        let season = if season == 0 { "Special ".to_owned() } else { format!("S{season} E") };
-        Self { title: format!("{season}{}", self.title).into(), ..self }
+/// What Android's own player needs to show the same panels, and what it says back.
+#[cfg(target_os = "android")]
+impl App {
+    pub fn player_extra(&self, asks: bool) -> serde_json::Map<String, serde_json::Value> {
+        use serde_json::json;
+        let next = self.playing.as_ref().and_then(|playing| playing.next.as_ref());
+        let episodes: Vec<_> = self
+            .episode_rows()
+            .iter()
+            .filter(|_| self.playing.as_ref().is_some_and(|playing| playing.episode.is_some()))
+            .map(|row| json!({ "title": row.title.as_str(), "value": row.value.as_str(), "here": row.selected }))
+            .collect();
+        let sleep = match self.sleep {
+            None => 0,
+            Some(Sleep::EndOfVideo) => -1,
+            Some(Sleep::At(when)) => when.saturating_duration_since(Instant::now()).as_secs().max(1) as i64,
+        };
+        let all = [
+            ("next", json!(next.map(Episode::code).unwrap_or_default())),
+            ("episodes", json!(episodes)),
+            ("sleep", json!(sleep)),
+            ("ask", json!(asks)),
+        ];
+        all.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()
+    }
+
+    pub fn take_changes(&mut self) {
+        const SETTINGS: &[&str] = &["subtitle_size", "subtitle_colour", "subtitle_box", "subtitle_lift", "night_mode"];
+        for (name, value) in self.player.as_ref().map(Player::take_changes).unwrap_or_default() {
+            match name.as_str() {
+                "touched" => self.unattended = 0,
+                "sleep" => {
+                    self.sleep = match value.parse::<i64>().unwrap_or(0) {
+                        0 => None,
+                        ..0 => Some(Sleep::EndOfVideo),
+                        seconds => Some(Sleep::At(Instant::now() + Duration::from_secs(seconds as u64))),
+                    };
+                }
+                name if SETTINGS.contains(&name) => {
+                    let value = serde_json::from_str(&value).unwrap_or(serde_json::Value::String(value));
+                    let Ok(mut all) = serde_json::to_value(&self.store.data.settings) else { continue };
+                    all[name] = value;
+                    if let Ok(settings) = serde_json::from_value(all) {
+                        self.store.data.settings = settings;
+                        self.store.save();
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 }

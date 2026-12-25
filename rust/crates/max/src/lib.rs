@@ -6,6 +6,9 @@ mod app;
 mod art;
 mod boot;
 mod browse;
+#[cfg(any(target_os = "android", test))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod chapters;
 mod collections;
 mod desktop;
 mod home;

@@ -128,7 +128,8 @@ impl Loading {
         }
         if let Some(glass) = glass.as_ref().filter(|_| kind > 0) {
             let look = window.global::<Look>();
-            let color = |color: slint::Color| [color.red(), color.green(), color.blue()].map(|part| f32::from(part) / 255.0);
+            let color =
+                |color: slint::Color| [color.red(), color.green(), color.blue()].map(|part| f32::from(part) / 255.0);
             // With one colour the shapes lose their depth, so the second is the art's when a theme has only one.
             let (first, second) = (color(look.get_accent()), color(look.get_accent_alt()));
             let second = if first == second { color(ui.get_tint_b()) } else { second };
@@ -174,6 +175,7 @@ pub struct Page {
     art: Option<slint::SharedPixelBuffer<slint::Rgb8Pixel>>,
     logo: Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>,
     files: [std::path::PathBuf; 2],
+    pub fonts: (&'static str, &'static str),
 }
 
 #[cfg(target_os = "android")]
@@ -196,6 +198,7 @@ impl Page {
             art: scene.to_rgb8(),
             logo: logo.then(|| hero.logo.to_rgba8()).flatten(),
             files: Default::default(),
+            fonts: Default::default(),
         }
     }
 
@@ -224,6 +227,8 @@ impl Page {
             "second": self.colours[1],
             "art": self.files[0],
             "logo": self.files[1],
+            "font": self.fonts.0,
+            "bold": self.fonts.1,
             "shader": SHADER,
         })
     }

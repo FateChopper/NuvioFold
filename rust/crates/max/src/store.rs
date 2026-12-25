@@ -343,7 +343,9 @@ mod tests {
     fn marks_cover_films_and_episodes() {
         let mut data = Data::default();
         data.record(Progress { code: "S1 E2".into(), ..progress("a", "a:1:2", 95.0) });
-        assert!(data.is_watched("a", Some((1, 2))) && !data.is_watched("a", Some((1, 3))) && !data.is_watched("a", None));
+        assert!(
+            data.is_watched("a", Some((1, 2))) && !data.is_watched("a", Some((1, 3))) && !data.is_watched("a", None)
+        );
         data.set_watched("a", Some((1, 2)), false);
         assert!(data.progress.is_empty() && data.marks.is_empty());
         data.set_watched("b", None, true);

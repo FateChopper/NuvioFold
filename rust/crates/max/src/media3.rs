@@ -10,11 +10,15 @@ use jni::sys::{jint, jlong};
 use serde_json::json;
 
 use crate::panels::Tuning;
+use crate::settings::{SUBTITLE_COLOURS, SUBTITLE_LIFTS, SUBTITLE_SIZES};
 use crate::store::Settings;
 
 use super::{Chapter, PlayRequest, State, Track};
 
 static REPORT: Mutex<Option<State>> = Mutex::new(None);
+/// What was changed in the player: a name and its new value as JSON.
+static CHANGES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+static CHAPTERS: Mutex<Vec<Chapter>> = Mutex::new(Vec::new());
 
 pub struct Player;
 
@@ -25,6 +29,7 @@ impl Player {
 
     pub fn play(&mut self, request: &PlayRequest) {
         *report() = None;
+        lock(&CHAPTERS).clear();
         let headers: serde_json::Map<_, _> =
             request.headers.iter().map(|(name, value)| (name.clone(), json!(value))).collect();
         let subtitles: Vec<_> = request
@@ -32,21 +37,27 @@ impl Player {
             .iter()
             .map(|subtitle| json!({ "url": subtitle.url, "language": subtitle.language, "name": subtitle.name }))
             .collect();
-        let request = json!({
+        let colours: Vec<_> =
+            SUBTITLE_COLOURS.iter().map(|(name, colour)| json!({ "name": name, "colour": colour })).collect();
+        let mut wanted = json!({
             "url": request.url,
             "headers": headers,
             "start": request.start.max(0.0),
             "title": request.title,
             "subtitle": request.subtitle,
             "subtitles": subtitles,
-            "hasNext": request.has_next,
             "audioLanguage": request.audio_language,
             "subtitleLanguage": request.subtitle_language,
-            "subtitleSize": request.settings.subtitle_size,
+            "settings": request.settings,
+            "lists": { "sizes": SUBTITLE_SIZES, "lifts": SUBTITLE_LIFTS, "colours": colours },
             "upscaling": request.settings.upscaling,
             "anime": request.anime,
             "loading": request.loading.describe(),
         });
+        if let Some(wanted) = wanted.as_object_mut() {
+            wanted.extend(request.extra.clone());
+        }
+        let request = wanted;
         if let Err(error) = crate::android::play(&request.to_string()) {
             *report() = Some(State { error: Some(error.to_string()), ..State::default() });
         }
@@ -56,9 +67,13 @@ impl Player {
         report().clone().unwrap_or(State { waiting: true, ..State::default() })
     }
 
+    /// Forgets how the last video ended, or the next one would seem to end the same way at once.
+    pub fn stop(&mut self) {
+        *report() = None;
+    }
+
     // Android's player does these itself.
     pub fn add_subtitles(&self, _request: &PlayRequest) {}
-    pub fn stop(&mut self) {}
     pub fn set_paused(&self, _paused: bool) {}
     pub fn seek(&self, _position: f64) {}
     pub fn set_speed(&self, _speed: f64) {}
@@ -87,12 +102,53 @@ impl Player {
     }
 
     pub fn chapters(&self) -> Vec<Chapter> {
-        Vec::new()
+        lock(&CHAPTERS).clone()
+    }
+
+    /// The app reads them from the file itself, because Media3 doesn't.
+    pub fn set_chapters(chapters: Vec<Chapter>) {
+        *lock(&CHAPTERS) = chapters;
+    }
+
+    pub fn take_changes(&self) -> Vec<(String, String)> {
+        std::mem::take(&mut lock(&CHANGES))
     }
 }
 
+fn lock<T>(mutex: &'static Mutex<T>) -> std::sync::MutexGuard<'static, T> {
+    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn report() -> std::sync::MutexGuard<'static, Option<State>> {
-    REPORT.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    lock(&REPORT)
+}
+
+/// `PlayerActivity.change`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_change<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+    name: JString<'local>,
+    value: JString<'local>,
+) {
+    let both = env.with_env(|env| Ok::<_, jni::errors::Error>((name.try_to_string(env)?, value.try_to_string(env)?)));
+    if let jni::Outcome::Ok(change) = both.into_outcome() {
+        lock(&CHANGES).push(change);
+    }
+}
+
+/// `PlayerActivity.chapters`. Empty until they are known.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_chapters<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+) -> JString<'local> {
+    let chapters: Vec<_> = lock(&CHAPTERS)
+        .iter()
+        .map(|chapter| json!({ "title": chapter.title, "start": chapter.start, "kind": super::chapter_kind(&chapter.title) }))
+        .collect();
+    let text = if chapters.is_empty() { String::new() } else { json!(chapters).to_string() };
+    env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
 /// `PlayerActivity.report`. The numbers are the constants at the end of that class.
@@ -113,6 +169,8 @@ pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_report<'local>(
         closed: how == 1,
         ended: how == 2,
         next: how == 3,
+        episode: (how == 5).then(|| error.parse().ok()).flatten(),
+        streams: how == 6,
         error: (how == 4).then_some(error),
         ..State::default()
     });

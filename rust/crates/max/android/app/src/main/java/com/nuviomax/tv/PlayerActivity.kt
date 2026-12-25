@@ -2,6 +2,7 @@ package com.nuviomax.tv
 
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -9,11 +10,8 @@ import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.SurfaceView
-import android.view.View
-import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.media3.common.C
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -28,23 +26,32 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import com.nuviomax.tv.upscale.UpscaleMode
 import com.nuviomax.tv.upscale.UpscaleSpeedTest
 import com.nuviomax.tv.upscale.Upscaler
 import com.nuviomax.tv.upscale.needsRestFromUpscaling
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** Plays one video with the TV's own decoders and tells the Rust app how far it got. */
 @OptIn(UnstableApi::class)
-class PlayerActivity : Activity() {
+class PlayerActivity : Activity(), Stage {
     private lateinit var view: PlayerView
     private lateinit var loading: Loading
+    private lateinit var controls: Controls
+    private lateinit var choices: Choices
+    private lateinit var delays: Delays
+    /** Whether to ask if someone still watches when this ends. */
+    private var ask = false
+    private var untouched = true
+    private var skipped = -1L
+    private val sound by lazy { getSystemService(AudioManager::class.java).generateAudioSessionId() }
     private var player: ExoPlayer? = null
     private var request = JSONObject()
-    private var position = 0L
+    /** Where it stopped, while there is no player. */
+    private var saved = 0L
     private var playing = true
     /** What the viewer chose, kept when the player is built again. */
     private var tracks: TrackSelectionParameters? = null
@@ -54,6 +61,7 @@ class PlayerActivity : Activity() {
         override fun run() {
             report(PLAYING)
             clock.postDelayed(this, 1000)
+            watch()
             if (upscaler?.onTick() == true) rebuild()
         }
     }
@@ -62,12 +70,14 @@ class PlayerActivity : Activity() {
         super.onCreate(state)
         setContentView(R.layout.player)
         view = findViewById(R.id.video)
-        val heading = findViewById<View>(R.id.heading)
-        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { heading.visibility = it })
-        view.controllerShowTimeoutMs = 4000
+        controls = findViewById(R.id.controls)
+        controls.stage = this
+        delays = Delays(this)
+        choices = Choices(view, delays) { name, value -> change(name, value.toString()) }
+        controls.onShown = choices::style
         loading = Loading(findViewById(android.R.id.content))
         read(intent)
-        state?.let { position = it.getLong(POSITION, position) }
+        state?.let { saved = it.getLong(POSITION, saved) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -90,30 +100,107 @@ class PlayerActivity : Activity() {
 
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
-        state.putLong(POSITION, player?.currentPosition ?: position)
+        state.putLong(POSITION, position)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) {
-                if (view.isControllerFullyVisible && player?.isPlaying == true) view.hideController() else leave(CLOSED)
-            }
-            return true
-        }
+        if (!loading.covers) return controls.key(event) || super.dispatchKeyEvent(event)
         // Nothing to control yet.
-        if (loading.covers) return super.dispatchKeyEvent(event)
-        return view.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_UP) leave(CLOSED)
+        return true
+    }
+
+    // What the controls show and steer
+
+    override val position get() = player?.currentPosition ?: saved
+    override val duration get() = player?.duration?.takeIf { it != C.TIME_UNSET } ?: 0
+    override val buffered get() = player?.bufferedPosition ?: 0
+    override val running get() = player?.playWhenReady == true
+    override val jump get() = choices.number("seek", 10) * 1000L
+    override val marks get() = choices.chapters.map { it.start }
+
+    private fun chapter() = choices.chapters.indexOfLast { it.start <= position + 200 }
+
+    /** Where the intro that is playing ends. The last seconds aren't worth a button. */
+    private fun intro(): Long? {
+        val index = chapter()
+        val end = choices.chapters.getOrNull(index + 1)?.start ?: return null
+        return end.takeIf { choices.chapters.getOrNull(index)?.kind == "intro" && it - position > 3000 }
+    }
+
+    override val offer: String
+        get() = when {
+            loading.covers -> ""
+            intro() != null -> "Skip intro"
+            request.optString("next").isEmpty() -> ""
+            duration > 300_000 && duration - position < 40_000 -> "Next: " + request.optString("next")
+            choices.chapters.getOrNull(chapter())?.kind == "credits" && position > duration * 0.7 -> "Next: " + request.optString("next")
+            else -> ""
+        }
+
+    override fun accept() = intro()?.let(::seek) ?: next()
+
+    override fun toggle() {
+        player?.let { it.playWhenReady = !it.playWhenReady }
+    }
+
+    override fun seek(position: Long) {
+        player?.seekTo(position)
+    }
+
+    override fun next() = leave(NEXT)
+
+    override fun streams() = leave(STREAMS)
+
+    override fun leave() = leave(CLOSED)
+
+    override fun rows(panel: Panel) = choices.rows(panel, controls, this) { leave(EPISODE, "$it") }
+
+    override fun touched() {
+        ask = false
+        if (untouched) change("touched", "true")
+        untouched = false
+    }
+
+    /** Once a second. */
+    private fun watch() {
+        if (choices.chapters.isEmpty()) {
+            choices.chapters = JSONArray(chapters().ifEmpty { "[]" }).objects()
+                .map { Choices.Chapter(it.optString("title"), (it.optDouble("start") * 1000).toLong(), it.optString("kind")) }
+        }
+        val end = intro()
+        // Only once, so that going back to an intro still works.
+        if (choices.flag("skip_intros") && end != null && end != skipped) {
+            skipped = end
+            seek(end)
+        }
+        if (choices.sleeps()) {
+            player?.playWhenReady = false
+            controls.say("Good night")
+        }
+        controls.refresh()
     }
 
     private fun read(intent: Intent) {
         request = JSONObject(intent.getStringExtra(REQUEST) ?: "{}")
-        position = (request.optDouble("start") * 1000).toLong()
-        findViewById<TextView>(R.id.title).text = request.optString("title")
-        findViewById<TextView>(R.id.subtitle).text = request.optString("subtitle")
-        view.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * request.optInt("subtitleSize", 100) / 100)
+        saved = (request.optDouble("start") * 1000).toLong()
+        val look = request.optJSONObject("loading") ?: JSONObject()
+        controls.title = request.optString("title")
+        controls.subtitle = request.optString("subtitle")
+        controls.hasNext = request.optString("next").isNotEmpty()
+        controls.hasEpisodes = request.optJSONArray("episodes").objects().size > 1
+        controls.still = look.optBoolean("still")
+        controls.accent = look.optInt("first", 0x46E0F5) or (0xFF shl 24)
+        controls.fonts(look.optString("font"), look.optString("bold"))
+        controls.reset()
+        choices.read(request)
+        choices.style(false)
+        ask = request.optBoolean("ask")
+        untouched = true
+        skipped = -1
         playing = true
         tracks = null
-        view.useController = false
         loading.open(request)
         prepareUpscaler()
     }
@@ -167,10 +254,10 @@ class PlayerActivity : Activity() {
             .setReadTimeoutMs(60_000)
             .setDefaultRequestProperties(headers.keys().asSequence().associateWith { headers.getString(it) })
         headers.keys().asSequence().firstOrNull { it.equals("User-Agent", ignoreCase = true) }?.let { http.setUserAgent(headers.getString(it)) }
-        val exo = ExoPlayer.Builder(this)
+        val exo = ExoPlayer.Builder(this, delays)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
-            .setSeekBackIncrementMs(10_000)
-            .setSeekForwardIncrementMs(10_000)
+            // A busy TV would otherwise stand still for seconds while the upscaler goes on or off.
+            .setDetachSurfaceTimeoutMs(700)
             .build()
         exo.trackSelectionParameters = tracks ?: exo.trackSelectionParameters.buildUpon().apply {
             languages("audioLanguage")?.let { setPreferredAudioLanguages(*it) }
@@ -180,7 +267,7 @@ class PlayerActivity : Activity() {
         }.build()
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) return leave(ENDED)
+                if (state == Player.STATE_ENDED) return ended()
                 loading.wait(state == Player.STATE_BUFFERING)
                 // Sound alone has no first picture.
                 if (state == Player.STATE_READY && !exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) begin()
@@ -204,23 +291,33 @@ class PlayerActivity : Activity() {
         })
         exo.addAnalyticsListener(object : AnalyticsListener {
             override fun onDroppedVideoFrames(time: AnalyticsListener.EventTime, dropped: Int, elapsedMs: Long) {
+                choices.frames += dropped
                 if (upscaler?.onDroppedFrames(dropped) == true) rebuild()
             }
         })
         upscaler?.effect()?.let { exo.setVideoEffects(listOf(it)) }
-        exo.setMediaItem(item(), position)
+        exo.setMediaItem(item(), saved)
+        exo.setPlaybackSpeed(choices.speed)
+        exo.audioSessionId = sound
         exo.playWhenReady = playing
         exo.prepare()
         player = exo
-        view.player = if (request.optBoolean("hasNext")) WithNext(exo) else exo
+        view.player = exo
+        choices.player = exo
+        choices.upscaled = upscaler?.on == true
+        choices.listen(sound)
         clock.post(tick)
     }
 
     private fun begin() {
         if (!loading.covers) return
         loading.close()
-        view.useController = true
-        view.showController()
+        controls.show()
+    }
+
+    private fun ended() {
+        if (ask && request.optString("next").isNotEmpty()) return controls.open(Panel.Still)
+        leave(ENDED)
     }
 
     private fun item(): MediaItem {
@@ -249,12 +346,13 @@ class PlayerActivity : Activity() {
     private fun close() {
         clock.removeCallbacks(tick)
         val old = player ?: return
-        position = old.currentPosition
+        saved = old.currentPosition
         playing = old.playWhenReady
         tracks = old.trackSelectionParameters
         // First, because letting go of the screen and `release` can still report errors.
         player = null
         view.player = null
+        choices.release()
         old.release()
     }
 
@@ -271,20 +369,10 @@ class PlayerActivity : Activity() {
         report(how, player.currentPosition, duration, error)
     }
 
-    /** The player's own Next button, which it shows only when something can follow. */
-    private inner class WithNext(player: Player) : ForwardingPlayer(player) {
-        override fun getAvailableCommands(): Player.Commands =
-            super.getAvailableCommands().buildUpon().addAll(COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM).build()
-
-        override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
-
-        override fun seekToNext() = leave(NEXT)
-
-        override fun seekToNextMediaItem() = leave(NEXT)
-    }
-
-    /** Implemented in `media3.rs`. */
+    // Implemented in `media3.rs`.
     private external fun report(how: Int, position: Long, duration: Long, error: String)
+    private external fun change(name: String, value: String)
+    private external fun chapters(): String
 
     companion object {
         const val REQUEST = "request"
@@ -295,6 +383,8 @@ class PlayerActivity : Activity() {
         private const val ENDED = 2
         private const val NEXT = 3
         private const val FAILED = 4
+        private const val EPISODE = 5
+        private const val STREAMS = 6
 
         init {
             System.loadLibrary("nuvio_max")

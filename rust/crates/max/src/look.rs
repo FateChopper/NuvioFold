@@ -105,6 +105,22 @@ fn fonts(typeface: &str) -> (&'static str, &'static str) {
     }
 }
 
+impl Theme {
+    /// The files of its two fonts, for Android's own screens.
+    #[cfg(target_os = "android")]
+    pub fn font_files(&self) -> (&'static str, &'static str) {
+        match self.fonts.0 {
+            "Inter" => ("skin_glass_regular.ttf", "skin_glass_bold.ttf"),
+            "Roboto Condensed" => ("skin_condensed_regular.ttf", "skin_condensed_bold.ttf"),
+            "Skin Sans" => ("skin_source_regular.ttf", "skin_source_bold.ttf"),
+            "Commissioner Thin" => ("skin_commissioner_regular.ttf", "skin_commissioner_bold.ttf"),
+            "M PLUS 1p" => ("skin_plain_regular.ttf", "skin_plain_bold.ttf"),
+            "Rounded Mplus 1c Medium" => ("skin_rounded_regular.ttf", "skin_rounded_bold.ttf"),
+            _ => ("jetbrains_sans_regular.ttf", "jetbrains_sans_bold.ttf"),
+        }
+    }
+}
+
 pub fn all() -> &'static [Theme] {
     static ALL: OnceLock<Vec<Theme>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -123,7 +139,10 @@ pub fn all() -> &'static [Theme] {
                     tagline: entry.tagline.clone(),
                     glass: entry.glass,
                     fonts: fonts(&entry.typeface),
-                    corners: Corners { poster: if entry.id == "bubbles" { 89.0 } else { entry.corners.poster }, ..entry.corners },
+                    corners: Corners {
+                        poster: if entry.id == "bubbles" { 89.0 } else { entry.corners.poster },
+                        ..entry.corners
+                    },
                     palette,
                     nav,
                     top,
@@ -177,7 +196,9 @@ impl Theme {
 
     fn row(&self) -> ThemeRow {
         let palette = self.palette.as_ref();
-        let get = |pick: fn(&Palette) -> &String, own: u32| palette.map_or(Color::from_argb_encoded(own), |palette| colour(pick(palette)));
+        let get = |pick: fn(&Palette) -> &String, own: u32| {
+            palette.map_or(Color::from_argb_encoded(own), |palette| colour(pick(palette)))
+        };
         let background = get(|palette| &palette.background, 0xFF14_1030);
         ThemeRow {
             name: self.name.as_str().into(),
@@ -219,7 +240,9 @@ impl App {
         // The app's own looks mark a choice in white, as the phone's do.
         let plain = palette.is_none() || theme.glass;
         look.set_focus(if plain { white(255) } else { row.accent });
-        look.set_on_focus(palette.filter(|_| !plain).map_or(Color::from_rgb_u8(12, 10, 18), |palette| colour(&palette.on_accent)));
+        look.set_on_focus(
+            palette.filter(|_| !plain).map_or(Color::from_rgb_u8(12, 10, 18), |palette| colour(&palette.on_accent)),
+        );
         look.set_ring(if plain { white(255) } else { row.accent });
         look.set_border(palette.map_or(white(0x52), |palette| colour(&palette.border)));
         look.set_light(palette.is_some_and(|palette| palette.light));

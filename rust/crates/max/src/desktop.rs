@@ -76,7 +76,9 @@ impl App {
     fn item_at(&self, zone: usize, row: usize, col: usize) -> Option<Item> {
         match (self.screen, zone) {
             (Screen::Home, 0) => self.shelves.get(row)?.items.get(col).cloned(),
-            (Screen::Search | Screen::Library | Screen::Folder, 1) => self.grid.get(row * self.columns() + col).cloned(),
+            (Screen::Search | Screen::Library | Screen::Folder, 1) => {
+                self.grid.get(row * self.columns() + col).cloned()
+            }
             (Screen::Details, 4) => self.details.as_ref()?.similar.get(col).cloned().map(Item::Title),
             _ => None,
         }
@@ -90,8 +92,12 @@ impl App {
     pub fn seen(&mut self, zone: usize, row: usize, col: usize) {
         self.in_view.insert((zone, row, col));
         let (place, shape) = match (self.screen, zone) {
-            (Screen::Home, 0) => (Place::Shelf(row, col), self.shelves.get(row).map_or(Shape::Poster, |shelf| shelf.shape)),
-            (Screen::Search | Screen::Library | Screen::Folder, 1) => (Place::Grid(row * self.columns() + col), Shape::Poster),
+            (Screen::Home, 0) => {
+                (Place::Shelf(row, col), self.shelves.get(row).map_or(Shape::Poster, |shelf| shelf.shape))
+            }
+            (Screen::Search | Screen::Library | Screen::Folder, 1) => {
+                (Place::Grid(row * self.columns() + col), Shape::Poster)
+            }
             (Screen::Details, 2) => (Place::Episode(col), Shape::Wide),
             (Screen::Details, 3) => (Place::Cast(col), Shape::Face),
             (Screen::Details, 4) => (Place::Similar(col), Shape::Poster),
@@ -181,9 +187,7 @@ impl App {
     fn play_now(&mut self, title: Title) {
         let film = !title.is_series();
         self.open_title(title);
-        if film {
-            self.play_title(false);
-        } else if self.details.is_some() {
+        if film || self.details.is_some() {
             self.play_title(false);
         } else {
             self.play_when_known = true;
@@ -201,7 +205,11 @@ impl App {
         let Some(title) = item.title().cloned() else { return };
         let data = &self.store.data;
         let mut rows = vec![(Pick::Play, "Play".to_owned(), false), (Pick::Details, "Details".to_owned(), false)];
-        rows.push((Pick::Save, if data.is_saved(&title) { "In your library" } else { "Save to library" }.into(), data.is_saved(&title)));
+        rows.push((
+            Pick::Save,
+            if data.is_saved(&title) { "In your library" } else { "Save to library" }.into(),
+            data.is_saved(&title),
+        ));
         if !title.is_series() {
             rows.push((Pick::Watched, "Watched".into(), data.is_watched(&title.id, None)));
         }
@@ -238,7 +246,10 @@ impl App {
         self.menu = Some(Menu { picks, title, video });
         self.menu_row = rows.iter().position(|row| row.2 && matches!(row.0, Pick::Setting(_))).unwrap_or(0);
         let row = self.menu_row as i32;
-        let rows = rows.into_iter().map(|(_, title, selected)| TrackRow { title: title.into(), selected, ..TrackRow::default() }).collect();
+        let rows = rows
+            .into_iter()
+            .map(|(_, title, selected)| TrackRow { title: title.into(), selected, ..TrackRow::default() })
+            .collect();
         self.ui(|ui| {
             ui.set_menu_row(row);
             ui.set_menu(model(rows));

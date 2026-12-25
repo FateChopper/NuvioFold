@@ -12,8 +12,8 @@ android {
         applicationId = "com.nuviomax.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
     signingConfigs {
         secret("NUVIO_MAX_KEYSTORE")?.let { path ->
@@ -38,8 +38,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // The upscaling models, shared with the desktop app.
-    sourceSets["main"].assets.srcDir("../../models")
+    // The upscaling models, fonts and icons, shared with the desktop app.
+    sourceSets["main"].assets.srcDirs("../../models", "../../ui/fonts", "../../ui/icons")
     packaging { jniLibs.useLegacyPackaging = false }
 }
 
@@ -53,4 +53,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-exoplayer-rtsp:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    // Reads the paths of icons.
+    implementation("androidx.core:core:1.7.0")
 }

@@ -7,7 +7,11 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Screens, in [Slint](https://slint.dev) | `ui/` |
 | State, focus, keys and remote | `src/app.rs`, `src/input.rs` |
 | Player | `src/mpv.rs` on desktop (libmpv drawn with OpenGL), `src/media3.rs` and `PlayerActivity.kt` on Android TV (ExoPlayer) |
+| Panels in the player | `src/panels.rs` on desktop, `Controls.kt` and `Choices.kt` on Android TV |
 | Window on Android TV | `src/tv_window.rs` |
+| Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
+| Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
+| Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
 | Torrents, off until the user turns them on | `src/torrents.rs`, with [librqbit](https://github.com/ikatson/rqbit) |
 | Page for adding an add-on from a phone | `src/setup.rs` |
@@ -42,11 +46,12 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 
 ## Not there yet
 
-- Nuvio account sync, Trakt, and the phone app's themes.
+- Trakt, which needs keys for this app.
+- Live TV, the calendar, downloads, media servers and the phone app's own theme editor.
 - Usenet streams, and debrid streams the add-on hasn't turned into a link itself.
-- On Android TV: skipping intros, and DTS or TrueHD sound on a TV or receiver that can't decode it.
+- On Android TV: DTS or TrueHD sound on a TV or receiver that can't decode it.
 - Torrents on a system with IPv6 switched off in the kernel.
 
 ## Licence
 
-GPL-3.0, like the rest of the project. libmpv, FFmpeg, Slint, librqbit and ExoPlayer have their own licences. `CertificateVerifier.kt` is from [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) (MIT or Apache-2.0).
+GPL-3.0, like the rest of the project. libmpv, FFmpeg, Slint, librqbit and ExoPlayer have their own licences, and so have the [fonts](ui/fonts/LICENSES.txt). `CertificateVerifier.kt` is from [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) (MIT or Apache-2.0).

@@ -216,7 +216,8 @@ fn names(meta: &Value, field: &str, category: &str) -> String {
 /// The year-month-day at the start of a date.
 pub fn day(date: &str) -> Option<&str> {
     let day = date.get(..10)?;
-    let shaped = day.bytes().enumerate().all(|(at, byte)| if at == 4 || at == 7 { byte == b'-' } else { byte.is_ascii_digit() });
+    let shaped =
+        day.bytes().enumerate().all(|(at, byte)| if at == 4 || at == 7 { byte == b'-' } else { byte.is_ascii_digit() });
     shaped.then_some(day)
 }
 

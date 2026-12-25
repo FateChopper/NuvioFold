@@ -141,7 +141,13 @@ impl App {
             // The names may have changed on another device.
             self.load_profiles();
             // The profile in use has the focus.
-            if let Some(at) = self.account.session.profiles.iter().position(|profile| profile.profile_index == self.account.session.profile) {
+            if let Some(at) = self
+                .account
+                .session
+                .profiles
+                .iter()
+                .position(|profile| profile.profile_index == self.account.session.profile)
+            {
                 (self.zone, self.col) = (1, at);
             }
         } else {
@@ -164,12 +170,21 @@ impl App {
             };
             ("Sign in to Nuvio", note)
         } else if account.session.profile == 0 {
-            let note = if account.problem.is_empty() { "Everyone has their own library and progress." } else { &account.problem };
+            let note = if account.problem.is_empty() {
+                "Everyone has their own library and progress."
+            } else {
+                &account.problem
+            };
             ("Welcome", note.to_owned())
         } else {
             ("Your account", format!("{} · {}", account.session.email, self.sync_note()))
         };
-        let (code, page) = account.link.as_ref().filter(|_| !signed_in).map(|link| (link.shown.clone(), link.page.clone())).unwrap_or_default();
+        let (code, page) = account
+            .link
+            .as_ref()
+            .filter(|_| !signed_in)
+            .map(|link| (link.shown.clone(), link.page.clone()))
+            .unwrap_or_default();
         let picture = if page.is_empty() { slint::Image::default() } else { qr(&page) };
         let actions = texts(self.account_actions());
         let cards: Vec<Card> = if signed_in {
@@ -186,7 +201,13 @@ impl App {
                     } else {
                         "".into()
                     },
-                    badge: profile.name.chars().next().map(|letter| letter.to_uppercase().to_string()).unwrap_or_default().into(),
+                    badge: profile
+                        .name
+                        .chars()
+                        .next()
+                        .map(|letter| letter.to_uppercase().to_string())
+                        .unwrap_or_default()
+                        .into(),
                     person: true,
                     ..Card::default()
                 })
@@ -195,7 +216,12 @@ impl App {
             Vec::new()
         };
         let faces: Vec<_> = account.session.profiles.iter().map(|profile| profile.avatar_url.clone()).collect();
-        if !account.cards.iter().map(|card| (card.title, card.caption)).eq(cards.iter().map(|card| (card.title.clone(), card.caption.clone()))) {
+        if !account
+            .cards
+            .iter()
+            .map(|card| (card.title, card.caption))
+            .eq(cards.iter().map(|card| (card.title.clone(), card.caption.clone())))
+        {
             self.forget_places(|place| matches!(place, Place::Profile(_)));
             account_cards(&self.account.cards, cards);
             for (index, url) in faces.into_iter().enumerate().filter(|_| signed_in) {
@@ -497,7 +523,13 @@ impl App {
             addons_of: if primary { 1 } else { profile },
             addons: data.addons.clone(),
             progress: data.progress.iter().map(Progress::mark).collect(),
-            titles: data.progress.iter().map(|row| &row.title).chain(&data.saved).map(|title| (title.id.clone(), title.clone())).collect(),
+            titles: data
+                .progress
+                .iter()
+                .map(|row| &row.title)
+                .chain(&data.saved)
+                .map(|title| (title.id.clone(), title.clone()))
+                .collect(),
         };
         let client = self.client.clone();
         self.spawn(async move {
@@ -524,11 +556,18 @@ impl App {
         let profile = self.account.session.profile;
         common.account = self.account.session.email.clone();
         common.profile = profile;
-        let before: Vec<_> = self.store.data.addons.iter().map(|addon| (addon.url.clone(), addon.enabled, addon.manifest.len())).collect();
+        let before: Vec<_> = self
+            .store
+            .data
+            .addons
+            .iter()
+            .map(|addon| (addon.url.clone(), addon.enabled, addon.manifest.len()))
+            .collect();
         if primary && let Some(addons) = &remote.addons {
             // They belong to the first profile, so this one only reads them.
             self.store.data.addons.retain(|addon| addons.iter().any(|there| there.url == addon.url));
-            common.addons = Some(self.store.data.addons.iter().map(|addon| (addon.url.clone(), addon.enabled)).collect());
+            common.addons =
+                Some(self.store.data.addons.iter().map(|addon| (addon.url.clone(), addon.enabled)).collect());
         }
         let shown = shape(&self.store.data);
         let mut send = sync::merge(&mut self.store.data, &common, &remote, now());
@@ -541,7 +580,13 @@ impl App {
         let next = sync::agreed(&self.store.data, &common, &remote);
         self.store.save();
         self.account.saves = self.store.saves.get();
-        let after: Vec<_> = self.store.data.addons.iter().map(|addon| (addon.url.clone(), addon.enabled, addon.manifest.len())).collect();
+        let after: Vec<_> = self
+            .store
+            .data
+            .addons
+            .iter()
+            .map(|addon| (addon.url.clone(), addon.enabled, addon.manifest.len()))
+            .collect();
         if before != after {
             self.reload_sources();
             if self.screen == Screen::Addons {
@@ -626,7 +671,10 @@ fn account_cards(model: &VecModel<Card>, cards: Vec<Card>) {
 
 /// What Home and the library show of it, to tell whether they have to be drawn again.
 fn shape(data: &crate::store::Data) -> (Vec<String>, Vec<(String, u64)>) {
-    (data.saved.iter().map(sync::key).collect(), data.progress.iter().map(|row| (row.video.clone(), row.updated)).collect())
+    (
+        data.saved.iter().map(sync::key).collect(),
+        data.progress.iter().map(|row| (row.video.clone(), row.updated)).collect(),
+    )
 }
 
 /// What this device has, for deciding what to look up.
@@ -662,15 +710,21 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
     let mut remote = Remote::default();
 
     // Add-ons come first, because they know the titles in the other lists.
-    let query = format!("addons?select=url,name,enabled,sort_order&profile_id=eq.{}&order=sort_order.asc", here.addons_of);
+    let query =
+        format!("addons?select=url,name,enabled,sort_order&profile_id=eq.{}&order=sort_order.asc", here.addons_of);
     match server.table(&query).await {
         Ok(rows) => {
             let addon = |row: &Value| {
                 let url = nuvio_core::addons::normalize_manifest_url(&word(row, "url"))?;
-                Some(RemoteAddon { url, name: word(row, "name"), enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(true) })
+                Some(RemoteAddon {
+                    url,
+                    name: word(row, "name"),
+                    enabled: row.get("enabled").and_then(Value::as_bool).unwrap_or(true),
+                })
             };
             let mut seen = BTreeSet::new();
-            remote.addons = Some(rows.iter().filter_map(addon).filter(|addon| seen.insert(addon.url.clone())).collect());
+            remote.addons =
+                Some(rows.iter().filter_map(addon).filter(|addon| seen.insert(addon.url.clone())).collect());
         }
         Err(Problem::Refused(_)) => {}
         Err(problem) => return Err(problem),
@@ -682,8 +736,14 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
         .filter_map(|addon| nuvio_core::addons::normalize_manifest_url(&addon.url))
         .collect();
     let empty = here.addons.iter().map(|addon| addon.url.clone());
-    let missing: BTreeSet<String> =
-        remote.addons.iter().flatten().map(|addon| addon.url.clone()).chain(empty).filter(|url| !known.contains(url)).collect();
+    let missing: BTreeSet<String> = remote
+        .addons
+        .iter()
+        .flatten()
+        .map(|addon| addon.url.clone())
+        .chain(empty)
+        .filter(|url| !known.contains(url))
+        .collect();
     let mut asked = tokio::task::JoinSet::new();
     for url in missing {
         let client = client.clone();
@@ -734,10 +794,12 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
 
     remote.progress_cursor = server.cursor("sync_get_watch_progress_delta_cursor", profile).await?;
     if remote.progress_cursor.is_none() || remote.progress_cursor != common.progress_cursor {
-        let list = rows(server.call("sync_pull_watch_progress", json!({ "p_profile_id": profile, "p_limit": PAGE })).await?);
+        let list =
+            rows(server.call("sync_pull_watch_progress", json!({ "p_profile_id": profile, "p_limit": PAGE })).await?);
         remote.progress_whole = list.len() < PAGE;
         let entry = |item: &Value| {
-            let (position, duration) = (number(item, "position")? as f64 / 1000.0, number(item, "duration")? as f64 / 1000.0);
+            let (position, duration) =
+                (number(item, "position")? as f64 / 1000.0, number(item, "duration")? as f64 / 1000.0);
             Some(Watched {
                 id: Some(word(item, "content_id")).filter(|id| !id.is_empty())?,
                 kind: word(item, "content_type"),
@@ -780,7 +842,13 @@ fn library_title(item: &Value) -> Title {
 
 /// The account keeps only ids of what was watched. This finds the names and pictures of the newest ones.
 /// False when some couldn't be found.
-async fn look_up(client: &Client, here: &Here, list: &mut [Watched], addons: &Option<Vec<RemoteAddon>>, manifests: &BTreeMap<String, String>) -> bool {
+async fn look_up(
+    client: &Client,
+    here: &Here,
+    list: &mut [Watched],
+    addons: &Option<Vec<RemoteAddon>>,
+    manifests: &BTreeMap<String, String>,
+) -> bool {
     let mut newest: Vec<(u64, String, String)> = Vec::new();
     list.sort_by_key(|entry| std::cmp::Reverse(entry.updated));
     for entry in list.iter() {
@@ -789,14 +857,20 @@ async fn look_up(client: &Client, here: &Here, list: &mut [Watched], addons: &Op
         }
     }
     let on = |url: &str| addons.iter().flatten().find(|addon| addon.url == url).is_some_and(|addon| addon.enabled);
-    let new = manifests.iter().filter(|(url, _)| on(url)).map(|(url, manifest)| Addon { url: url.clone(), manifest: manifest.clone(), enabled: true });
+    let new = manifests.iter().filter(|(url, _)| on(url)).map(|(url, manifest)| Addon {
+        url: url.clone(),
+        manifest: manifest.clone(),
+        enabled: true,
+    });
     let addons: Vec<Addon> = here.addons.iter().cloned().chain(new).collect();
     let sources: Arc<Vec<Source>> = Arc::new(sources::enabled(&addons));
     let gate = Arc::new(Semaphore::new(6));
     let mut asked = tokio::task::JoinSet::new();
     for (_, id, kind) in newest.into_iter().take(LOOKED_UP) {
         // A film that is here already needs no names. The next episode of a series does.
-        if kind != "series" && list.iter().filter(|entry| entry.id == id).all(|entry| here.progress.contains(&entry.mark())) {
+        if kind != "series"
+            && list.iter().filter(|entry| entry.id == id).all(|entry| here.progress.contains(&entry.mark()))
+        {
             continue;
         }
         let title = here.titles.get(&id).cloned().unwrap_or_else(|| Title { id, kind, ..Title::default() });
@@ -843,7 +917,10 @@ fn fill(entry: &mut Watched, details: &Details, today: &str) {
     };
     let known = details.episodes.iter().find(|episode| (episode.season, episode.number) == (season, number));
     let plain = Episode { season, number, id: entry.video.clone(), ..Episode::default() };
-    entry.row = Some(row(Some(known.unwrap_or(&plain)), known.map_or_else(|| entry.video.clone(), |episode| episode.id.clone())));
+    entry.row = Some(row(
+        Some(known.unwrap_or(&plain)),
+        known.map_or_else(|| entry.video.clone(), |episode| episode.id.clone()),
+    ));
     if entry.duration > 0.0 && entry.position / entry.duration >= 0.9 {
         let next = known.and_then(|episode| details.after(&episode.id)).filter(|next| !next.is_coming(today));
         entry.next = next.map(|next| row(Some(next), next.id.clone()));
@@ -863,25 +940,41 @@ async fn push(server: &Nuvio, profile: i64, send: Send) -> (Sent, Option<Problem
     };
     let pieces = |list: Vec<Value>| list.chunks(200).map(<[Value]>::to_vec).collect::<Vec<_>>();
     for items in pieces(send.library) {
-        sent.library &= arrived(server.change_there("sync_push_library_items", json!({ "p_profile_id": profile, "p_items": items })).await);
+        sent.library &= arrived(
+            server.change_there("sync_push_library_items", json!({ "p_profile_id": profile, "p_items": items })).await,
+        );
     }
     for keys in pieces(send.library_gone) {
-        sent.library &= arrived(server.change_there("sync_delete_library_items", json!({ "p_profile_id": profile, "p_keys": keys })).await);
+        sent.library &= arrived(
+            server.change_there("sync_delete_library_items", json!({ "p_profile_id": profile, "p_keys": keys })).await,
+        );
     }
     for entries in pieces(send.progress) {
-        sent.progress &= arrived(server.change_there("sync_push_watch_progress", json!({ "p_profile_id": profile, "p_entries": entries })).await);
+        sent.progress &= arrived(
+            server
+                .change_there("sync_push_watch_progress", json!({ "p_profile_id": profile, "p_entries": entries }))
+                .await,
+        );
     }
     for keys in send.progress_gone.chunks(200) {
-        sent.progress &= arrived(server.change_there("sync_delete_watch_progress", json!({ "p_profile_id": profile, "p_keys": keys })).await);
+        sent.progress &= arrived(
+            server.change_there("sync_delete_watch_progress", json!({ "p_profile_id": profile, "p_keys": keys })).await,
+        );
     }
     for items in pieces(send.marks) {
-        sent.marks &= arrived(server.change_there("sync_push_watched_items", json!({ "p_profile_id": profile, "p_items": items })).await);
+        sent.marks &= arrived(
+            server.change_there("sync_push_watched_items", json!({ "p_profile_id": profile, "p_items": items })).await,
+        );
     }
     for keys in pieces(send.marks_gone) {
-        sent.marks &= arrived(server.change_there("sync_delete_watched_items", json!({ "p_profile_id": profile, "p_keys": keys })).await);
+        sent.marks &= arrived(
+            server.change_there("sync_delete_watched_items", json!({ "p_profile_id": profile, "p_keys": keys })).await,
+        );
     }
     if let Some(addons) = send.addons {
-        sent.addons = arrived(server.change_there("sync_push_addons", json!({ "p_profile_id": profile, "p_addons": addons })).await);
+        sent.addons = arrived(
+            server.change_there("sync_push_addons", json!({ "p_profile_id": profile, "p_addons": addons })).await,
+        );
     }
     (sent, problem)
 }

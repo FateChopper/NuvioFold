@@ -171,7 +171,10 @@ impl App {
 
     /// The key and name of every row that Home could show below Continue Watching.
     pub fn home_rows(&self) -> Vec<(String, String)> {
-        self.rows().into_iter().map(|shelf| (shelf.key, format!("{} {}", shelf.name, shelf.kind).trim().to_owned())).collect()
+        self.rows()
+            .into_iter()
+            .map(|shelf| (shelf.key, format!("{} {}", shelf.name, shelf.kind).trim().to_owned()))
+            .collect()
     }
 
     fn rows(&self) -> Vec<ShelfData> {
@@ -243,9 +246,8 @@ impl App {
         }
         self.shelves = shelves;
         // Shelves arrive in any order. Stay on the same one, unless nobody has moved yet.
-        let same = focused
-            .filter(|_| self.touched)
-            .and_then(|key| self.shelves.iter().position(|shelf| shelf.key == key));
+        let same =
+            focused.filter(|_| self.touched).and_then(|key| self.shelves.iter().position(|shelf| shelf.key == key));
         self.home_row = same.unwrap_or(0);
         self.shelf_scroll = self.home_row;
 
@@ -255,7 +257,8 @@ impl App {
         let mut y = 0.0;
         let room = self.theme().room(self.tv);
         let ratings = self.store.data.settings.ratings;
-        let ranked = self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue");
+        let ranked =
+            self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue");
         for (row, shelf) in self.shelves.iter().enumerate() {
             let card = |(at, item): (usize, &Item)| {
                 let mut card = item.card(ratings);
@@ -330,10 +333,13 @@ impl App {
         }
         let item = self.shelves.get(self.row).and_then(|shelf| shelf.items.get(self.col)).cloned();
         let words = match &item {
-            Some(Item::Tile(folder)) => (folder.title.to_owned(), "Open it to see every film and series inside.".to_owned()),
-            Some(Item::All(request)) => {
-                (format!("{} {}", request.name, kind_name(&request.kind)), "Everything in this list, and its genres.".into())
+            Some(Item::Tile(folder)) => {
+                (folder.title.to_owned(), "Open it to see every film and series inside.".to_owned())
             }
+            Some(Item::All(request)) => (
+                format!("{} {}", request.name, kind_name(&request.kind)),
+                "Everything in this list, and its genres.".into(),
+            ),
             Some(item) => {
                 if let Some(title) = item.title().cloned() {
                     self.hero(title, self.hero_title.is_none());

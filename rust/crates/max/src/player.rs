@@ -26,17 +26,18 @@ pub struct PlayRequest {
     pub title: String,
     pub subtitle: String,
     pub subtitles: Vec<Subtitle>,
-    /// Android's own controls show a button for it. The desktop controls read it from the app.
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-    pub has_next: bool,
     pub audio_language: String,
     pub subtitle_language: String,
     /// The settings when it started. Android's player reads them all from here.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub settings: Settings,
     pub anime: bool,
     /// How Android's player shows the same loading screen.
     #[cfg(target_os = "android")]
     pub loading: crate::loading::Page,
+    /// What else Android's player shows: episodes, the next one's name, the sleep timer.
+    #[cfg(target_os = "android")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -66,10 +67,24 @@ pub struct State {
     pub closed: bool,
     /// The user asked such a player for the next episode.
     pub next: bool,
+    /// The user chose this one from the list of episodes in such a player.
+    pub episode: Option<usize>,
+    /// The user asked such a player for another stream.
+    pub streams: bool,
     pub error: Option<String>,
 }
 
 const INTRO: &[&str] = &["intro", "opening", "opening credits", "op", "title sequence", "main title"];
+
+/// What a chapter is for, when its name says so.
+#[cfg(target_os = "android")]
+pub fn chapter_kind(title: &str) -> &'static str {
+    match title.trim().to_lowercase() {
+        name if INTRO.contains(&name.as_str()) => "intro",
+        _ if crate::panels::is_credits(title) => "credits",
+        _ => "",
+    }
+}
 
 /// The end of the intro that is playing, when the video's own chapters name one.
 pub fn intro_end(chapters: &[Chapter], position: f64) -> Option<f64> {

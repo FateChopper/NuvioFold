@@ -494,7 +494,10 @@ impl Player {
         self.set("audio-delay", &format!("{:.2}", tuning.audio_delay));
         self.set("sub-scale", &format!("{:.2}", f64::from(settings.subtitle_size) / 100.0));
         self.set("sub-color", colour);
-        self.set("sub-pos", &(100 - settings.subtitle_lift.min(60).max(if tuning.raised { 20 } else { 0 })).to_string());
+        self.set(
+            "sub-pos",
+            &(100 - settings.subtitle_lift.min(60).max(if tuning.raised { 20 } else { 0 })).to_string(),
+        );
         self.set("sub-back-color", if settings.subtitle_box { "#B0000000" } else { "#00000000" });
         self.set("sub-border-style", if settings.subtitle_box { "background-box" } else { "outline-and-shadow" });
         // Lifts quiet voices and holds loud scenes back.
@@ -511,8 +514,14 @@ impl Player {
         let rate = |name: &str| text(name).and_then(|text| text.parse::<f64>().ok()).filter(|rate| *rate > 0.0);
         let mut facts = Vec::new();
         let mut add = |name: &str, value: Option<String>| facts.extend(value.map(|value| (name.to_owned(), value)));
-        add("Picture", text("video-params/w").zip(text("video-params/h")).map(|(width, height)| format!("{width} × {height}")));
-        add("Shown at", rate("osd-width").zip(rate("osd-height")).map(|(width, height)| format!("{width:.0} × {height:.0}")));
+        add(
+            "Picture",
+            text("video-params/w").zip(text("video-params/h")).map(|(width, height)| format!("{width} × {height}")),
+        );
+        add(
+            "Shown at",
+            rate("osd-width").zip(rate("osd-height")).map(|(width, height)| format!("{width:.0} × {height:.0}")),
+        );
         add("Frames", rate("container-fps").map(|fps| format!("{fps:.2} per second")));
         let hdr = match self.get("video-params/gamma").as_deref() {
             Some("pq") => "HDR10",
@@ -586,9 +595,8 @@ impl Player {
             waiting: self.failed.is_none() && (!self.started || self.get("paused-for-cache").as_deref() == Some("yes")),
             ended: self.started && self.get("eof-reached").as_deref() == Some("yes"),
             error: self.failed.clone(),
-            // The app draws mpv's controls itself.
-            closed: false,
-            next: false,
+            // The app draws mpv's controls itself, so nothing is asked from here.
+            ..State::default()
         }
     }
 

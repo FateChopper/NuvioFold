@@ -157,7 +157,9 @@ impl TvWindow {
     fn input(&self, event: &InputEvent) -> InputStatus {
         match event {
             InputEvent::KeyEvent(key) => {
-                let Some(text) = key_text(key.key_code(), key.meta_state().shift_on()) else { return InputStatus::Unhandled };
+                let Some(text) = key_text(key.key_code(), key.meta_state().shift_on()) else {
+                    return InputStatus::Unhandled;
+                };
                 let _ = self.send(match key.action() {
                     KeyAction::Down if key.repeat_count() > 0 => WindowEvent::KeyPressRepeated { text },
                     KeyAction::Down => WindowEvent::KeyPressed { text },

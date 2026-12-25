@@ -25,6 +25,7 @@ x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
 [ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
 cp "$MPV_DLL" "$app/libmpv-2.dll"
 cp "$here/../../../LICENSE" "$app/LICENSE.txt"
+cp "$here/ui/fonts/LICENSES.txt" "$app/Font licenses.txt"
 (cd "$work" && rm -f "$out/NUVIO-MAX-windows-portable.zip" && zip -qr "$out/NUVIO-MAX-windows-portable.zip" "NUVIO MAX")
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 makensis -V2 "-DAPP=$app" "-DVERSION=$version" "-DICON=$here/pack/icons/icon.ico" "-DOUT=$out/NUVIO-MAX-windows-setup.exe" "$here/pack/windows.nsi"

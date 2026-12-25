@@ -110,7 +110,11 @@ pub fn seconds(stamp: i64) -> u64 {
     let stamp = stamp.max(0) as u64;
     if (19_000_000_000_000..=29_991_231_235_959).contains(&stamp) {
         let part = |by: u64, size: u64| (stamp / by % size) as u32;
-        let date = chrono::NaiveDate::from_ymd_opt((stamp / 10_000_000_000) as i32, part(100_000_000, 100), part(1_000_000, 100));
+        let date = chrono::NaiveDate::from_ymd_opt(
+            (stamp / 10_000_000_000) as i32,
+            part(100_000_000, 100),
+            part(1_000_000, 100),
+        );
         let time = date.and_then(|date| date.and_hms_opt(part(10_000, 100), part(100, 100), part(1, 100)));
         if let Some(time) = time {
             return time.and_utc().timestamp().max(0) as u64;
@@ -187,7 +191,8 @@ fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut 
     // The list here is cut at its end, so what is missing from a full one wasn't removed.
     let full = data.progress.len() >= MAX_HISTORY;
     let mine: BTreeMap<String, u64> = data.progress.iter().map(|row| (row.mark(), row.updated)).collect();
-    for (mark, _) in theirs.iter().filter(|(mark, _)| common.progress.contains_key(*mark) && !mine.contains_key(*mark)) {
+    for (mark, _) in theirs.iter().filter(|(mark, _)| common.progress.contains_key(*mark) && !mine.contains_key(*mark))
+    {
         if !full {
             let (id, place) = unmark(mark);
             send.progress_gone.push(progress_key(id, place));
@@ -195,7 +200,8 @@ fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut 
     }
     for entry in remote.progress.iter().flatten() {
         let mark = entry.mark();
-        let removed_here = common.progress.get(&mark).is_some_and(|known| *known >= entry.updated) && !mine.contains_key(&mark);
+        let removed_here =
+            common.progress.get(&mark).is_some_and(|known| *known >= entry.updated) && !mine.contains_key(&mark);
         if removed_here || mine.get(&mark).is_some_and(|mine| *mine >= entry.updated) {
             continue;
         }
@@ -207,7 +213,11 @@ fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut 
         let title = row.title.id.clone();
         // An episode that only waited its turn goes when a later one was played elsewhere.
         data.progress.retain(|old| old.title.id != title || old.updated > 0);
-        let at = data.progress.iter().position(|old| old.updated > 0 && old.updated < row.updated).unwrap_or(data.progress.len());
+        let at = data
+            .progress
+            .iter()
+            .position(|old| old.updated > 0 && old.updated < row.updated)
+            .unwrap_or(data.progress.len());
         let watched = row.watched;
         data.progress.insert(at, row);
         let latest = data.progress.iter().filter(|old| old.title.id == title).max_by_key(|old| old.updated);
@@ -251,7 +261,9 @@ fn merge_marks(data: &mut Data, common: &Common, remote: &Remote, send: &mut Sen
     data.marks.retain(|mark, _| theirs.contains(mark) || !common.marks.contains(mark));
     for mark in theirs.iter().filter(|mark| common.marks.contains(**mark) && !data.marks.contains_key(**mark)) {
         let (id, place) = unmark(mark);
-        send.marks_gone.push(json!({ "content_id": id, "season": place.map(|place| place.0), "episode": place.map(|place| place.1) }));
+        send.marks_gone.push(
+            json!({ "content_id": id, "season": place.map(|place| place.0), "episode": place.map(|place| place.1) }),
+        );
     }
     for (mark, when) in data.marks.iter().filter(|(mark, _)| !theirs.contains(mark)) {
         let (id, place) = unmark(mark);
@@ -282,19 +294,23 @@ fn merge_addons(data: &mut Data, common: &Common, remote: &Remote, send: &mut Se
     }
     let mine: Vec<(String, bool)> = data.addons.iter().map(|addon| (link(&addon.url), addon.enabled)).collect();
     let was = |url: &str| before.and_then(|before| before.iter().find(|known| known.0 == url)).map(|known| known.1);
-    let theirs: Vec<RemoteAddon> = theirs.iter().map(|addon| RemoteAddon { url: link(&addon.url), ..addon.clone() }).collect();
+    let theirs: Vec<RemoteAddon> =
+        theirs.iter().map(|addon| RemoteAddon { url: link(&addon.url), ..addon.clone() }).collect();
     let their_list: Vec<(String, bool)> = theirs.iter().map(|addon| (addon.url.clone(), addon.enabled)).collect();
     let list: Vec<(String, bool)> = if before == Some(&mine) {
         their_list.clone()
     } else if before == Some(&their_list) {
         mine.clone()
     } else {
-        let kept = their_list.iter().filter(|(url, _)| was(url).is_none() || mine.iter().any(|known| known.0 == *url)).map(|(url, on)| {
-            let here = mine.iter().find(|known| known.0 == *url).map(|known| known.1);
-            // Switched here since the last sync.
-            let on = here.filter(|here| was(url).is_some_and(|was| was != *here)).unwrap_or(*on);
-            (url.clone(), on)
-        });
+        let kept = their_list
+            .iter()
+            .filter(|(url, _)| was(url).is_none() || mine.iter().any(|known| known.0 == *url))
+            .map(|(url, on)| {
+                let here = mine.iter().find(|known| known.0 == *url).map(|known| known.1);
+                // Switched here since the last sync.
+                let on = here.filter(|here| was(url).is_some_and(|was| was != *here)).unwrap_or(*on);
+                (url.clone(), on)
+            });
         let new = mine.iter().filter(|(url, _)| was(url).is_none() && !their_list.iter().any(|known| known.0 == *url));
         kept.chain(new.cloned()).collect()
     };
@@ -302,8 +318,13 @@ fn merge_addons(data: &mut Data, common: &Common, remote: &Remote, send: &mut Se
     for (url, enabled) in &list {
         let known = old.iter().find(|addon| link(&addon.url) == *url);
         let read = remote.manifests.get(url).cloned();
-        let manifest = known.map(|addon| addon.manifest.clone()).filter(|text| !text.is_empty()).or(read).unwrap_or_default();
-        data.addons.push(Addon { url: known.map_or_else(|| url.clone(), |addon| addon.url.clone()), manifest, enabled: *enabled });
+        let manifest =
+            known.map(|addon| addon.manifest.clone()).filter(|text| !text.is_empty()).or(read).unwrap_or_default();
+        data.addons.push(Addon {
+            url: known.map_or_else(|| url.clone(), |addon| addon.url.clone()),
+            manifest,
+            enabled: *enabled,
+        });
     }
     if list != their_list {
         let name = |addon: &Addon| {
@@ -372,7 +393,8 @@ pub struct Sent {
 /// Takes away what is safe in the account, before another person uses the app.
 pub fn forget(data: &mut Data, common: &Common) {
     data.saved.retain(|title| !common.library.contains(&key(title)));
-    data.progress.retain(|row| row.updated > 0 && common.progress.get(&row.mark()).is_none_or(|known| row.updated > *known));
+    data.progress
+        .retain(|row| row.updated > 0 && common.progress.get(&row.mark()).is_none_or(|known| row.updated > *known));
     data.marks.retain(|mark, _| !common.marks.contains(mark));
     if let Some(known) = &common.addons {
         data.addons.retain(|addon| !known.iter().any(|(url, _)| *url == link(&addon.url)));
@@ -393,7 +415,16 @@ mod tests {
     }
 
     fn there(id: &str, position: f64, updated: u64) -> Watched {
-        Watched { id: id.into(), kind: "movie".into(), video: id.into(), position, duration: 1000.0, updated, row: Some(row(id, 0.0, 0)), ..Watched::default() }
+        Watched {
+            id: id.into(),
+            kind: "movie".into(),
+            video: id.into(),
+            position,
+            duration: 1000.0,
+            updated,
+            row: Some(row(id, 0.0, 0)),
+            ..Watched::default()
+        }
     }
 
     fn ids(data: &Data) -> Vec<&str> {
@@ -486,7 +517,8 @@ mod tests {
     fn a_finished_episode_brings_its_next_one() {
         let mut data = Data::default();
         let episode = |number: i64| Progress { code: format!("S1 E{number}"), ..row("s", 0.0, 0) };
-        let watched = Watched { place: Some((1, 1)), row: Some(episode(1)), next: Some(episode(2)), ..there("s", 990.0, 70) };
+        let watched =
+            Watched { place: Some((1, 1)), row: Some(episode(1)), next: Some(episode(2)), ..there("s", 990.0, 70) };
         let remote = Remote { progress: Some(vec![watched]), progress_whole: true, ..Remote::default() };
         let send = merge(&mut data, &Common::default(), &remote, 1);
         assert_eq!(data.continue_watching()[0].code, "S1 E2");
@@ -497,21 +529,37 @@ mod tests {
     #[test]
     fn addons_keep_the_order_and_changes_of_both_sides() {
         let mut data = Data { addons: vec![addon("a", true), addon("b", true)], ..Data::default() };
-        let remote = Remote { addons: Some(vec![remote_addon("c", true), remote_addon("b", false)]), ..Remote::default() };
+        let remote =
+            Remote { addons: Some(vec![remote_addon("c", true), remote_addon("b", false)]), ..Remote::default() };
         let send = merge(&mut data, &Common::default(), &remote, 1);
-        let list = |data: &Data| data.addons.iter().map(|addon| format!("{}{}", &addon.url[8..9], u8::from(addon.enabled))).collect::<Vec<_>>();
+        let list = |data: &Data| {
+            data.addons
+                .iter()
+                .map(|addon| format!("{}{}", &addon.url[8..9], u8::from(addon.enabled)))
+                .collect::<Vec<_>>()
+        };
         assert_eq!(list(&data), ["c1", "b0", "a1"]);
         assert_eq!(send.addons.unwrap()[2]["name"], "a");
         let common = agreed(&data, &Common::default(), &remote);
         // One was removed here while another came there.
         data.addons.remove(1);
-        let remote = Remote { addons: Some(vec![remote_addon("d", true), remote_addon("c", true), remote_addon("b", false), remote_addon("a", true)]), ..Remote::default() };
+        let remote = Remote {
+            addons: Some(vec![
+                remote_addon("d", true),
+                remote_addon("c", true),
+                remote_addon("b", false),
+                remote_addon("a", true),
+            ]),
+            ..Remote::default()
+        };
         let send = merge(&mut data, &common, &remote, 1);
         assert_eq!(list(&data), ["d1", "c1", "a1"]);
         assert_eq!(send.addons.unwrap().len(), 3);
         // An empty list there is not believed.
         let common = agreed(&data, &common, &remote);
-        assert!(merge(&mut data, &common, &Remote { addons: Some(Vec::new()), ..Remote::default() }, 1).addons.is_none());
+        assert!(
+            merge(&mut data, &common, &Remote { addons: Some(Vec::new()), ..Remote::default() }, 1).addons.is_none()
+        );
         assert_eq!(data.addons.len(), 3);
     }
 

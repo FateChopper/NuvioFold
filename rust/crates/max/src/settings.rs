@@ -30,6 +30,8 @@ pub const LANGUAGES: &[(&str, &str)] = &[
 
 pub const ZOOMS: &[u32] = &[80, 90, 100, 110, 125, 150];
 
+pub const SUBTITLE_SIZES: &[u32] = &[75, 100, 125, 150, 200];
+pub const SUBTITLE_LIFTS: &[u32] = &[0, 5, 10, 15, 20];
 pub const SUBTITLE_COLOURS: &[(&str, &str)] =
     &[("White", "#FFFFFF"), ("Yellow", "#FFE45C"), ("Cyan", "#7DF0FF"), ("Green", "#8CFF9B"), ("Grey", "#C8C8C8")];
 
@@ -186,21 +188,35 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
     match setting {
         Setting::Account => match around.account {
             Some(email) => value("Nuvio account", around.sync_note, email),
-            None => value("Sign in to Nuvio", "Keeps your library, add-ons and progress the same on every device", "Sign in"),
+            None => value(
+                "Sign in to Nuvio",
+                "Keeps your library, add-ons and progress the same on every device",
+                "Sign in",
+            ),
         },
         Setting::Profile => value("Profile", "Who is watching", around.profile),
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
         Setting::SignOut => value("Sign out", "What is only on this device stays here", "Sign out"),
-        Setting::Theme => value("Theme", "Colours, letters, navigation and Home", &crate::look::by_id(&settings.theme).1.name),
+        Setting::Theme => {
+            value("Theme", "Colours, letters, navigation and Home", &crate::look::by_id(&settings.theme).1.name)
+        }
         Setting::Moving => {
-            let detail = if around.tv { "Slow lights behind the screens. Needs a fast TV" } else { "Slow lights behind the screens" };
+            let detail = if around.tv {
+                "Slow lights behind the screens. Needs a fast TV"
+            } else {
+                "Slow lights behind the screens"
+            };
             toggle("Living background", detail, moving(settings, around.tv))
         }
         Setting::ReduceMotion => {
             toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
         }
         Setting::Clock => toggle("Clock", "Shows the time beside the navigation", settings.clock),
-        Setting::Rays => toggle("Ray tracing", "Glass bends and reflects what is behind it, with real light on its edges", settings.rays),
+        Setting::Rays => toggle(
+            "Ray tracing",
+            "Glass bends and reflects what is behind it, with real light on its edges",
+            settings.rays,
+        ),
         Setting::Bounce => {
             toggle("Global illumination", "Posters and lights colour everything around them", settings.bounce)
         }
@@ -216,11 +232,15 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             toggle("Play the best match", "Start the first stream in the list without asking", settings.auto_pick)
         }
         Setting::AutoNext => toggle("Play the next episode", "Continue when an episode ends", settings.auto_next),
-        Setting::StillWatching => {
-            toggle("Ask if you are still watching", "After three episodes without a button pressed", settings.still_watching)
-        }
+        Setting::StillWatching => toggle(
+            "Ask if you are still watching",
+            "After three episodes without a button pressed",
+            settings.still_watching,
+        ),
         Setting::SkipIntros => toggle("Skip intros", "When the video's chapters mark one", settings.skip_intros),
-        Setting::Seek => value("Skip forward and back", "What the arrow keys jump", &format!("{} seconds", settings.seek)),
+        Setting::Seek => {
+            value("Skip forward and back", "What the arrow keys jump", &format!("{} seconds", settings.seek))
+        }
         Setting::WatchedAt => {
             value("Counts as watched", "How much of a video has to be seen", &format!("{}%", settings.watched_at))
         }
@@ -239,7 +259,8 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             },
         ),
         Setting::MaxSize => {
-            let shown = if settings.max_size == 0 { "Any size".to_owned() } else { format!("Up to {} GB", settings.max_size) };
+            let shown =
+                if settings.max_size == 0 { "Any size".to_owned() } else { format!("Up to {} GB", settings.max_size) };
             value("Largest stream", "Bigger ones are left out", &shown)
         }
         Setting::SortBySize => {
@@ -257,19 +278,29 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::AudioLanguage2 => {
             value("Second audio language", "When the first is missing", language(&settings.audio_language_2, "None"))
         }
-        Setting::NightMode => toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode),
-        Setting::Loudest => value("Loudest volume", "Above 100% is louder than the video itself", &format!("{}%", settings.loudest)),
+        Setting::NightMode => {
+            toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode)
+        }
+        Setting::Loudest => {
+            value("Loudest volume", "Above 100% is louder than the video itself", &format!("{}%", settings.loudest))
+        }
         Setting::SubtitleLanguage => {
             value("Subtitles", "Turned on when a video has them", language(&settings.subtitle_language, "Off"))
         }
-        Setting::SubtitleLanguage2 => {
-            value("Second subtitle language", "When the first is missing", language(&settings.subtitle_language_2, "None"))
-        }
+        Setting::SubtitleLanguage2 => value(
+            "Second subtitle language",
+            "When the first is missing",
+            language(&settings.subtitle_language_2, "None"),
+        ),
         Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
         Setting::SubtitleColour => value("Subtitle colour", "", &settings.subtitle_colour),
         Setting::SubtitleBox => toggle("Subtitle background", "A dark box behind the words", settings.subtitle_box),
         Setting::SubtitleLift => {
-            let shown = if settings.subtitle_lift == 0 { "At the bottom".to_owned() } else { format!("{}% higher", settings.subtitle_lift) };
+            let shown = if settings.subtitle_lift == 0 {
+                "At the bottom".to_owned()
+            } else {
+                format!("{}% higher", settings.subtitle_lift)
+            };
             value("Subtitle position", "", &shown)
         }
         Setting::TmdbKey => value(
@@ -286,13 +317,13 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         ),
         Setting::ClearSearches => value("Clear searches", "Forgets what you searched for", &amount(data.recent.len())),
         Setting::ClearPictures => value("Clear saved pictures", "They are loaded again when needed", "Clear"),
-        Setting::Version => value("NUVIO MAX", "For Android TV, Linux, Windows and Mac", concat!("Version ", env!("CARGO_PKG_VERSION"))),
+        Setting::Version => {
+            value("NUVIO MAX", "For Android TV, Linux, Windows and Mac", concat!("Version ", env!("CARGO_PKG_VERSION")))
+        }
         Setting::Source => value("Source code", "Free software under the GPL 3.0, built on Nuvio", "Open page"),
-        Setting::Licences => value(
-            "Made with",
-            "Slint, mpv, Media3, librqbit, Anime4K and fonts under the Open Font License",
-            "",
-        ),
+        Setting::Licences => {
+            value("Made with", "Slint, mpv, Media3, librqbit, Anime4K and fonts under the Open Font License", "")
+        }
     }
 }
 
@@ -333,8 +364,8 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Seek => settings.seek = cycle(&[5, 10, 15, 30], settings.seek, forward),
         Setting::WatchedAt => settings.watched_at = cycle(&[80, 85, 90, 95, 99], settings.watched_at, forward),
         Setting::Loudest => settings.loudest = cycle(&[100, 130, 160, 200], settings.loudest, forward),
-        Setting::SubtitleSize => settings.subtitle_size = cycle(&[75, 100, 125, 150, 200], settings.subtitle_size, forward),
-        Setting::SubtitleLift => settings.subtitle_lift = cycle(&[0, 5, 10, 15, 20], settings.subtitle_lift, forward),
+        Setting::SubtitleSize => settings.subtitle_size = cycle(SUBTITLE_SIZES, settings.subtitle_size, forward),
+        Setting::SubtitleLift => settings.subtitle_lift = cycle(SUBTITLE_LIFTS, settings.subtitle_lift, forward),
         Setting::SubtitleColour => {
             let names: Vec<&str> = SUBTITLE_COLOURS.iter().map(|(name, _)| *name).collect();
             settings.subtitle_colour = cycle(&names, &settings.subtitle_colour, forward).to_owned();

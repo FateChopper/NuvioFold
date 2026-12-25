@@ -104,13 +104,17 @@ pub async fn enrich(client: &Client, key: &str, details: &mut Details, tmdb_id: 
         None if details.title.id.starts_with("tt") => {
             let imdb = details.title.id.split(':').next().unwrap_or_default();
             let found = get(client, key, &format!("/find/{imdb}"), &[("external_source", "imdb_id".into())]).await?;
-            let first = found.get(if media == "tv" { "tv_results" } else { "movie_results" }).and_then(|list| list.get(0));
+            let first =
+                found.get(if media == "tv" { "tv_results" } else { "movie_results" }).and_then(|list| list.get(0));
             let Some(id) = first.and_then(|entry| entry.get("id")?.as_i64()) else { return Ok(()) };
             id.to_string()
         }
         None => return Ok(()),
     };
-    let more = [("append_to_response", "credits,videos,recommendations,images".into()), ("include_image_language", "en,null".into())];
+    let more = [
+        ("append_to_response", "credits,videos,recommendations,images".into()),
+        ("include_image_language", "en,null".into()),
+    ];
     let page = get(client, key, &format!("/{media}/{id}"), &more).await?;
     fill(details, &page, media);
     Ok(())
@@ -160,7 +164,9 @@ fn fill(details: &mut Details, page: &Value, media: &str) {
     {
         title.runtime = format!("{minutes} min");
     }
-    let joined = |path: &str, count: usize| list(path).filter_map(|entry| text(entry, &["name"])).take(count).collect::<Vec<_>>().join(", ");
+    let joined = |path: &str, count: usize| {
+        list(path).filter_map(|entry| text(entry, &["name"])).take(count).collect::<Vec<_>>().join(", ")
+    };
     let made = list("/credits/crew")
         .filter(|person| person.get("job").and_then(Value::as_str) == Some("Director"))
         .filter_map(|person| text(person, &["name"]))
@@ -168,7 +174,8 @@ fn fill(details: &mut Details, page: &Value, media: &str) {
         .collect::<Vec<_>>()
         .join(", ");
     let made = if made.is_empty() { joined("/created_by", 3) } else { made };
-    let date = text(page, &["release_date", "first_air_date"]).as_deref().and_then(day).map(nice_day).unwrap_or_default();
+    let date =
+        text(page, &["release_date", "first_air_date"]).as_deref().and_then(day).map(nice_day).unwrap_or_default();
     for (name, value) in [
         (if media == "tv" { "Created by" } else { "Directed by" }, made),
         ("Released", date),
@@ -197,7 +204,10 @@ mod tests {
             "recommendations": {"results": [{"id": 8, "title": "Next", "vote_average": 7.25, "release_date": "2020-01-01"}]},
             "images": {"logos": [{"file_path": "/l.svg"}, {"file_path": "/l.png"}]}
         });
-        let mut details = Details { title: Title { name: "Known".into(), overview: "Mine".into(), ..Title::default() }, ..Details::default() };
+        let mut details = Details {
+            title: Title { name: "Known".into(), overview: "Mine".into(), ..Title::default() },
+            ..Details::default()
+        };
         fill(&mut details, &page, "movie");
         assert_eq!(details.cast[0].photo.as_deref(), Some("https://image.tmdb.org/t/p/w185/a.jpg"));
         assert_eq!(details.cast[1].photo, None);

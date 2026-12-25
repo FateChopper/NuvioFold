@@ -10,8 +10,8 @@ use slint::{SharedString, TimerMode};
 use crate::app::{App, model, post, texts, with};
 use crate::boot::Boot;
 use crate::input::{Press, follow};
-use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, intro_end};
 use crate::panels::{Panel, ROWS, Sleep, Tuning, is_credits};
+use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, intro_end};
 use crate::ranking::{self, Facts};
 use crate::settings::languages;
 use crate::sources;
@@ -250,7 +250,9 @@ impl App {
         sheet.found.retain(|(_, facts)| !(settings.hide_poor && facts.poor) && (most == 0 || facts.bytes <= most));
         ranking::sort(&mut sheet.found, settings.max_quality);
         if settings.sort_by_size {
-            sheet.found.sort_by_key(|(stream, facts)| (facts.poor, stream.opens_externally(), std::cmp::Reverse(facts.bytes)));
+            sheet
+                .found
+                .sort_by_key(|(stream, facts)| (facts.poor, stream.opens_externally(), std::cmp::Reverse(facts.bytes)));
         }
         let mut names: Vec<String> = Vec::new();
         for (stream, _) in &sheet.found {
@@ -507,6 +509,10 @@ impl App {
             .and_then(|episode| self.details.as_ref()?.after(&episode.id))
             .filter(|next| !next.is_coming(&today))
             .cloned();
+        #[cfg(target_os = "android")]
+        if let Some(player) = &mut self.player {
+            player.stop();
+        }
         let settings = &self.store.data.settings;
         let torrent = stream.is_unresolved_torrent();
         let request = PlayRequest {
@@ -522,18 +528,16 @@ impl App {
                 .collect(),
             start: resume,
             title: self.title.name.clone(),
-            subtitle: episode
-                .as_ref()
-                .map(episode_line)
-                .unwrap_or_default(),
+            subtitle: episode.as_ref().map(episode_line).unwrap_or_default(),
             subtitles: stream.subtitles.iter().map(subtitle).collect(),
-            has_next: next.is_some(),
             audio_language: languages(&settings.audio_language, &settings.audio_language_2),
             subtitle_language: languages(&settings.subtitle_language, &settings.subtitle_language_2),
             settings: settings.clone(),
             anime: is_anime(&self.title),
             #[cfg(target_os = "android")]
             loading: Default::default(),
+            #[cfg(target_os = "android")]
+            extra: Default::default(),
         };
         self.playing = Some(Playing {
             title: self.title.clone(),
@@ -583,8 +587,11 @@ impl App {
         };
         #[cfg(target_os = "android")]
         let request = {
-            let page = self.window.upgrade().map(|window| crate::loading::Page::of(&window)).unwrap_or_default();
-            PlayRequest { loading: page, ..request }
+            let mut page = self.window.upgrade().map(|window| crate::loading::Page::of(&window)).unwrap_or_default();
+            page.fonts = self.theme().font_files();
+            let settings = &self.store.data.settings;
+            let asks = settings.still_watching && settings.auto_next && self.unattended >= UNATTENDED;
+            PlayRequest { loading: page, extra: self.player_extra(asks), ..request }
         };
         #[cfg(target_os = "android")]
         let folder = self.data_folder.clone();
@@ -673,6 +680,19 @@ impl App {
         }
         #[cfg(not(target_os = "android"))]
         self.stop_upscaling();
+        #[cfg(target_os = "android")]
+        {
+            let (client, turn) = (self.client.clone(), self.sheet_turn);
+            let (url, headers) = (request.url.clone(), request.headers.clone());
+            self.spawn(async move {
+                let chapters = crate::chapters::read(&client, &url, &headers).await;
+                post(move |app| {
+                    if app.sheet_turn == turn {
+                        Player::set_chapters(chapters);
+                    }
+                });
+            });
+        }
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             player.play(&request);
             playing.request = request;
@@ -689,6 +709,8 @@ impl App {
     // While playing
 
     fn tick(&mut self) {
+        #[cfg(target_os = "android")]
+        self.take_changes();
         let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else {
             return self.show_player();
         };
@@ -704,6 +726,15 @@ impl App {
         }
         if playing.state.next {
             return self.play_next();
+        }
+        if playing.state.streams {
+            return self.change_stream();
+        }
+        if let Some(episode) = playing.state.episode {
+            return match self.panel_episodes().into_iter().nth(episode) {
+                Some(episode) => self.play_other(episode),
+                None => self.leave_player(),
+            };
         }
         if !playing.opened && playing.state.duration > 0.0 {
             playing.opened = true;
@@ -1174,7 +1205,10 @@ impl App {
     /// The wheel changes the volume, up for louder.
     pub fn player_wheel(&mut self, by: isize) {
         if let Some(playing) = self.playing.as_mut().filter(|playing| playing.panel.is_some()) {
-            let rows = self.window.upgrade().map_or(0, |window| slint::Model::row_count(&window.global::<Ui>().get_player_tracks()));
+            let rows = self
+                .window
+                .upgrade()
+                .map_or(0, |window| slint::Model::row_count(&window.global::<Ui>().get_player_tracks()));
             playing.track_scroll = playing.track_scroll.saturating_add_signed(by).min(rows.saturating_sub(ROWS));
             self.show_player();
         } else if by != 0

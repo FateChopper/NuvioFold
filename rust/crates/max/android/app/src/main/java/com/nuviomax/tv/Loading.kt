@@ -3,6 +3,7 @@ package com.nuviomax.tv
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.util.AttributeSet
@@ -52,6 +53,10 @@ class Loading(private val root: View) {
         logo.setImageBitmap(picture)
         title.text = if (picture == null) request.optString("title") else ""
         line.text = request.optString("subtitle")
+        for ((text, font) in listOf(title to "bold", line to "font")) {
+            // Without the file it keeps the TV's own typeface.
+            runCatching { text.typeface = Typeface.createFromAsset(root.context.assets, look.getString(font)) }
+        }
         animation.look = look
         // The heights are shares of the screen, which is known once it was laid out.
         root.post {

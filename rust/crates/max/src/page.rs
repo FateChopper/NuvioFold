@@ -115,9 +115,17 @@ impl App {
                 .collect::<Vec<_>>(),
         );
         self.similar_cards.set_vec(
-            details.similar.iter().map(|title| crate::home::Item::Title(title.clone()).card(ratings)).collect::<Vec<_>>(),
+            details
+                .similar
+                .iter()
+                .map(|title| crate::home::Item::Title(title.clone()).card(ratings))
+                .collect::<Vec<_>>(),
         );
-        let facts = details.facts.iter().take(6).map(|(name, value)| Fact { name: name.as_str().into(), value: value.as_str().into() });
+        let facts = details
+            .facts
+            .iter()
+            .take(6)
+            .map(|(name, value)| Fact { name: name.as_str().into(), value: value.as_str().into() });
         let facts = crate::app::model(facts.collect());
         self.ui(|ui| {
             ui.set_facts(facts);
@@ -156,10 +164,14 @@ impl App {
                 let _ = tmdb::enrich(&client, &key, &mut full, id).await;
             }
             if full.similar.is_empty()
-                && let Some(list) =
-                    full.title.genres.iter().find_map(|genre| collections::with_genre(&sources, &full.title.kind, genre))
+                && let Some(list) = full
+                    .title
+                    .genres
+                    .iter()
+                    .find_map(|genre| collections::with_genre(&sources, &full.title.kind, genre))
             {
-                let shared = |title: &Title| title.genres.iter().filter(|genre| full.title.genres.contains(genre)).count();
+                let shared =
+                    |title: &Title| title.genres.iter().filter(|genre| full.title.genres.contains(genre)).count();
                 let mut titles = crate::browse::first(&client, &sources, &key, &list).await;
                 titles.retain(|title| title.id != full.title.id);
                 titles.sort_by_key(|title| std::cmp::Reverse(shared(title)));
@@ -281,10 +293,13 @@ impl App {
         let started = data.progress_of(video).filter(|progress| !progress.watched && progress.position > 30.0);
         let code = episode.map(|episode| format!(" {}", episode.code())).unwrap_or_default();
         if !self.title.is_series() || episode.is_some() {
-            add(Action::Play, match started {
-                Some(progress) => format!("Resume{code} from {}", crate::playback::clock(progress.position)),
-                None => format!("Play{code}"),
-            });
+            add(
+                Action::Play,
+                match started {
+                    Some(progress) => format!("Resume{code} from {}", crate::playback::clock(progress.position)),
+                    None => format!("Play{code}"),
+                },
+            );
             if started.is_some() {
                 add(Action::StartOver, "Start over".into());
             }

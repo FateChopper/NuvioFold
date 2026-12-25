@@ -10,42 +10,14 @@
         android:id="@+id/video"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:buffered_color="#73FFFFFF"
-        app:played_color="#46E0F5"
-        app:scrubber_color="#FFFFFF"
         app:show_buffering="never"
-        app:show_subtitle_button="true"
-        app:surface_type="surface_view" />
+        app:surface_type="surface_view"
+        app:use_controller="false" />
 
-    <LinearLayout
-        android:id="@+id/heading"
+    <com.nuviomax.tv.Controls
+        android:id="@+id/controls"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="48dp"
-        android:paddingTop="32dp">
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:shadowColor="#CC000000"
-            android:shadowRadius="8"
-            android:textColor="#FFFFFF"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:shadowColor="#CC000000"
-            android:shadowRadius="8"
-            android:textColor="#D6FFFFFF"
-            android:textSize="15sp" />
-    </LinearLayout>
+        android:layout_height="match_parent" />
 
     <!-- What will play and an animation, until the first picture is there. See Loading.kt. -->
     <FrameLayout

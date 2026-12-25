@@ -58,7 +58,9 @@ async fn part(client: &Client, sources: &[Source], key: &str, list: &List, at: u
                 .iter()
                 .filter(|source| source.manifest.transport_url == request.addon)
                 .flat_map(|source| &source.manifest.catalogs)
-                .any(|catalog| catalog.id == request.id && catalog.r#type == request.kind && catalog.supports_pagination());
+                .any(|catalog| {
+                    catalog.id == request.id && catalog.r#type == request.kind && catalog.supports_pagination()
+                });
             let (titles, sent) = sources::page(client, request, None, at, None).await?;
             Ok(Part { titles, next: (paged && sent > 0).then_some(at + sent), list: None })
         }
@@ -215,7 +217,11 @@ impl App {
         self.screen = Screen::Folder;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, folder.tab);
-        let tabs = if folder.lists.len() > 1 { folder.lists.iter().map(|(name, _)| name.clone()).collect() } else { Vec::new() };
+        let tabs = if folder.lists.len() > 1 {
+            folder.lists.iter().map(|(name, _)| name.clone()).collect()
+        } else {
+            Vec::new()
+        };
         // With nothing to choose above it, the grid has the focus.
         if tabs.is_empty() {
             (self.zone, self.col) = (1, 0);

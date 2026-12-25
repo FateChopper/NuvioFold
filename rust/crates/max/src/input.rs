@@ -270,7 +270,7 @@ impl App {
     }
 
     /// Leaves the content for the navigation, if that lies in this direction.
-    fn to_dock(&mut self, press: Press) {
+    fn press_from_dock(&mut self, press: Press) {
         let there = if self.theme().side_nav() { Press::Left } else { Press::Up };
         if press == there && self.screen != Screen::Folder {
             self.enter_dock();
@@ -302,11 +302,13 @@ impl App {
             match press {
                 Press::Left | Press::Right => {
                     if !step(&mut self.col, press == Press::Right, 2) {
-                        self.to_dock(press);
+                        self.press_from_dock(press);
                     }
                 }
-                Press::Down if !self.shelves.is_empty() => (self.zone, self.row, self.col) = (0, 0, self.shelves[0].col),
-                Press::Up => self.to_dock(press),
+                Press::Down if !self.shelves.is_empty() => {
+                    (self.zone, self.row, self.col) = (0, 0, self.shelves[0].col)
+                }
+                Press::Up => self.press_from_dock(press),
                 Press::Ok => drop(self.desk_click(5, self.col)),
                 _ => {}
             }
@@ -317,18 +319,18 @@ impl App {
             return;
         }
         let Some(count) = self.shelves.get(self.row).map(|shelf| shelf.items.len()) else {
-            return self.to_dock(press);
+            return self.press_from_dock(press);
         };
         self.touched = true;
         match press {
             Press::Left | Press::Right => {
                 if !step(&mut self.col, press == Press::Right, count) {
-                    return self.to_dock(press);
+                    return self.press_from_dock(press);
                 }
             }
             Press::Up | Press::Down => {
                 if !step(&mut self.row, press == Press::Down, self.shelves.len()) {
-                    return self.to_dock(press);
+                    return self.press_from_dock(press);
                 }
                 self.col = self.shelves[self.row].col;
             }
@@ -364,7 +366,8 @@ impl App {
     fn grid_press(&mut self, press: Press) {
         let columns = self.columns();
         let keyboard = self.screen == Screen::Search && self.tv;
-        let recent = if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
+        let recent =
+            if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
         let tabs = match self.screen {
             Screen::Library => 2,
             Screen::Folder => self.folder.as_ref().map_or(0, |folder| folder.lists.len()),
@@ -376,10 +379,14 @@ impl App {
             } else if app.screen == Screen::Search && !keyboard {
                 app.focus_search();
             } else if tabs > 1 {
-                let tab = if app.screen == Screen::Library { app.library_tab } else { app.folder.as_ref().map_or(0, |folder| folder.tab) };
+                let tab = if app.screen == Screen::Library {
+                    app.library_tab
+                } else {
+                    app.folder.as_ref().map_or(0, |folder| folder.tab)
+                };
                 (app.zone, app.row, app.col) = (0, 0, tab);
             } else {
-                app.to_dock(Press::Up);
+                app.press_from_dock(Press::Up);
             }
         };
         let into_grid = |app: &mut Self| {
@@ -396,7 +403,7 @@ impl App {
                     } else if keyboard {
                         (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1);
                     } else {
-                        self.to_dock(press);
+                        self.press_from_dock(press);
                     }
                 }
                 Press::Right if self.col + 1 < columns && index + 1 < self.grid.len() => self.col += 1,
@@ -425,14 +432,16 @@ impl App {
         }
         if self.zone == 2 {
             match press {
-                Press::Left if self.col == 0 && keyboard => (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1),
+                Press::Left if self.col == 0 && keyboard => {
+                    (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1)
+                }
                 Press::Left | Press::Right => {
                     if !step(&mut self.col, press == Press::Right, recent) {
-                        self.to_dock(press);
+                        self.press_from_dock(press);
                     }
                 }
                 Press::Down => into_grid(self),
-                Press::Up if keyboard => self.to_dock(press),
+                Press::Up if keyboard => self.press_from_dock(press),
                 Press::Up => self.focus_search(),
                 Press::Ok => {
                     if let Some(query) = self.store.data.recent.get(self.col).cloned() {
@@ -444,7 +453,8 @@ impl App {
             }
             return;
         }
-        let from_field = |app: &mut Self| if recent > 0 { (app.zone, app.row, app.col) = (2, 0, 0) } else { into_grid(app) };
+        let from_field =
+            |app: &mut Self| if recent > 0 { (app.zone, app.row, app.col) = (2, 0, 0) } else { into_grid(app) };
         match self.screen {
             Screen::Search if keyboard => {
                 let rows = SEARCH_KEYS.len().div_ceil(SEARCH_COLUMNS);
@@ -460,26 +470,26 @@ impl App {
                     {
                         from_field(self)
                     }
-                    Press::Left if self.col == 0 => self.to_dock(press),
-                    Press::Up if self.row == 0 => self.to_dock(press),
+                    Press::Left if self.col == 0 => self.press_from_dock(press),
+                    Press::Up if self.row == 0 => self.press_from_dock(press),
                     _ => self.keyboard_move(press, SEARCH_COLUMNS, rows, SEARCH_KEYS.len()),
                 }
             }
             Screen::Search => match press {
                 Press::Down | Press::Ok => from_field(self),
-                _ => self.to_dock(press),
+                _ => self.press_from_dock(press),
             },
             _ => match press {
                 Press::Left | Press::Right => {
                     if step(&mut self.col, press == Press::Right, tabs) {
                         self.pick_tab();
                     } else {
-                        self.to_dock(press);
+                        self.press_from_dock(press);
                     }
                 }
                 Press::Ok => self.pick_tab(),
                 Press::Down => into_grid(self),
-                _ => self.to_dock(press),
+                _ => self.press_from_dock(press),
             },
         }
     }
@@ -530,9 +540,16 @@ impl App {
         match (self.zone, press) {
             (_, Press::Up | Press::Down) => {
                 // The parts of the page that are there, from top to bottom.
-                let parts = [(0, true), (1, seasons > 1), (2, !self.episodes.is_empty()), (3, cast > 0), (4, similar > 0)];
-                let there = |(zone, there): &(usize, bool)| *there && if press == Press::Down { *zone > self.zone } else { *zone < self.zone };
-                let next = if press == Press::Down { parts.iter().find(|part| there(part)) } else { parts.iter().rfind(|part| there(part)) };
+                let parts =
+                    [(0, true), (1, seasons > 1), (2, !self.episodes.is_empty()), (3, cast > 0), (4, similar > 0)];
+                let there = |(zone, there): &(usize, bool)| {
+                    *there && if press == Press::Down { *zone > self.zone } else { *zone < self.zone }
+                };
+                let next = if press == Press::Down {
+                    parts.iter().find(|part| there(part))
+                } else {
+                    parts.iter().rfind(|part| there(part))
+                };
                 match next.map(|(zone, _)| *zone) {
                     Some(1) => (self.zone, self.col) = (1, self.season),
                     Some(2) if press == Press::Down => self.enter_episodes(),
@@ -609,11 +626,11 @@ impl App {
         match (self.zone, press) {
             (0, Press::Up | Press::Down) => {
                 if !step(&mut self.row, press == Press::Down, count) {
-                    self.to_dock(press);
+                    self.press_from_dock(press);
                 }
                 self.addon_moved();
             }
-            (0, Press::Left) if self.col == 0 => self.to_dock(press),
+            (0, Press::Left) if self.col == 0 => self.press_from_dock(press),
             (0, Press::Right) if self.col == 2 => (self.zone, self.col) = (1, 0),
             (0, Press::Left | Press::Right) => {
                 step(&mut self.col, press == Press::Right, 3);
@@ -621,10 +638,10 @@ impl App {
             (0, Press::Ok) => self.change_addon(),
             (1, Press::Down) if self.col == 0 => self.col = 1,
             (1, Press::Down) if self.tv => (self.zone, self.row, self.col) = (2, 0, 0),
-            (1, Press::Up) if self.col == 0 => self.to_dock(press),
+            (1, Press::Up) if self.col == 0 => self.press_from_dock(press),
             (1, Press::Up) => self.col = 0,
             (1, Press::Left) if count > 0 => (self.zone, self.row, self.col) = (0, self.addon_scroll, 2),
-            (1, Press::Left) => self.to_dock(press),
+            (1, Press::Left) => self.press_from_dock(press),
             (1, Press::Ok) if self.col == 0 && self.tv => (self.zone, self.row, self.col) = (2, 1, 0),
             (1, Press::Ok) => {
                 let link = self.ui(|ui| ui.get_addon_url()).unwrap_or_default();
@@ -688,11 +705,11 @@ impl App {
                 if step(&mut self.row, press == Press::Down, settings::SECTIONS.len()) {
                     self.show_section(self.row);
                 } else {
-                    self.to_dock(press);
+                    self.press_from_dock(press);
                 }
                 return;
             }
-            (0, Press::Left) => return self.to_dock(press),
+            (0, Press::Left) => return self.press_from_dock(press),
             (0, Press::Right | Press::Ok) => {
                 if !self.settings.is_empty() {
                     (self.zone, self.row) = (1, 0);
@@ -936,7 +953,9 @@ impl App {
                 match self.zone {
                     3 => self.cast_scroll = shift(self.cast_scroll, x, cast, self.fit(72.0, 142.0)),
                     4 => self.similar_scroll = shift(self.similar_scroll, x, similar, self.fit(72.0, 168.0)),
-                    _ => self.episode_scroll = shift(self.episode_scroll, x, self.episodes.len(), self.fit(72.0, 288.0)),
+                    _ => {
+                        self.episode_scroll = shift(self.episode_scroll, x, self.episodes.len(), self.fit(72.0, 288.0))
+                    }
                 }
                 let (episode, cast, similar) =
                     (self.episode_scroll as i32, self.cast_scroll as i32, self.similar_scroll as i32);

@@ -109,7 +109,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/video":
             return self.send_file(VIDEO, "video/x-matroska")
         if self.path == "/subtitles.srt":
-            return self.send_bytes("1\n00:00:00,500 --> 00:10:00,000\nΔοκιμαστικοί υπότιτλοι\n".encode(), "application/x-subrip")
+            clock = lambda at: f"00:{at // 60:02}:{at % 60:02}"
+            lines = (f"{at // 4 + 1}\n{clock(at)},500 --> {clock(at + 3)},900\nΔοκιμαστικοί υπότιτλοι {clock(at)}\n" for at in range(0, 600, 4))
+            return self.send_bytes("\n".join(lines).encode(), "application/x-subrip")
         try:
             self.send_bytes(json.dumps(answer(self.path)).encode(), "application/json")
         except (KeyError, StopIteration):
