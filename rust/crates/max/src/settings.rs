@@ -335,9 +335,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "After three episodes without a button pressed",
             settings.still_watching,
         ),
-        Setting::SuggestFilm => {
-            toggle("Suggest a film", "A similar one you haven't seen, during the credits", settings.suggest_film)
-        }
+        Setting::SuggestFilm => toggle(
+            "Suggest a film",
+            "A similar one you haven't seen, during the credits, or after the film",
+            settings.suggest_film,
+        ),
         Setting::SkipIntros => toggle("Skip intros by themselves", "Off shows a button instead", settings.skip_intros),
         Setting::FindIntros => {
             toggle("Look up intros and credits", "Asks IntroDB and AniSkip which part to skip", settings.find_intros)

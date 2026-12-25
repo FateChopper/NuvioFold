@@ -27,12 +27,16 @@ pub use sheet::Sheet;
 const HIDE_AFTER: Duration = Duration::from_secs(4);
 /// How many episodes start by themselves before it asks whether someone still watches.
 const UNATTENDED: u32 = 3;
-/// How long before the end the next episode is offered at least, in seconds.
-const OFFER_NEXT: f64 = 40.0;
+/// How long a film that ended stands still to offer a similar one, when its credits weren't known.
+const OFFER_AFTER: Duration = Duration::from_secs(15);
 
-/// How long the credits take when nothing says so. Those of a film are longer.
-fn credits_length(duration: f64, film: bool) -> f64 {
-    if film { (duration * 0.025).clamp(OFFER_NEXT, 180.0) } else { OFFER_NEXT }
+/// Whether the credits run, as far as someone marked them or a chapter names them. It is never guessed from
+/// the time that is left, so that nothing covers the last scene.
+fn credits_run(chapters: &[Chapter], spans: &[Span], position: f64, duration: f64) -> bool {
+    let chapter = chapters.iter().rfind(|chapter| chapter.start <= position);
+    // Opening credits have such names too.
+    position > duration * 0.5
+        && (in_credits(spans, position) || chapter.is_some_and(|chapter| is_credits(&chapter.title)))
 }
 
 /// The button for a similar film.
@@ -80,6 +84,10 @@ pub struct Playing {
     saved: Instant,
     volume: Option<(String, Instant)>,
     finished: bool,
+    /// The credits were seen running, with the button for what comes next.
+    offered: bool,
+    /// The film is over since then, and the similar one is offered.
+    rests: Option<Instant>,
     pub tuning: Tuning,
     /// The most bytes that arrived in a second.
     pub fastest: f64,
@@ -252,6 +260,8 @@ impl App {
             saved: Instant::now(),
             volume: None,
             finished: false,
+            offered: false,
+            rests: None,
             tuning: Tuning::default(),
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
@@ -506,6 +516,11 @@ impl App {
         self.keep_up();
         let leads = party::seen().is_none_or(|seen| seen.host || !seen.in_step);
         let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
+        let state = &playing.state;
+        playing.offered |= credits_run(&playing.chapters, &playing.spans, state.position, state.duration);
+        if !state.ended {
+            playing.rests = None;
+        }
         if self.store.data.settings.skip_intros
             && leads
             && self.title.kind != crate::channels::KIND
@@ -618,11 +633,7 @@ impl App {
             _ => None,
         };
         let offer = offer.filter(|_| intro.is_none() && playing.panel.is_none()).filter(|_| {
-            let last = playing.chapters.iter().rfind(|chapter| chapter.start <= state.position);
-            let near = state.duration > 300.0
-                && state.duration - state.position < credits_length(state.duration, playing.episode.is_none());
-            near || in_credits(&playing.spans, state.position)
-                || last.is_some_and(|chapter| is_credits(&chapter.title) && state.position > state.duration * 0.7)
+            playing.rests.is_some() || credits_run(&playing.chapters, &playing.spans, state.position, state.duration)
         });
         let button = match (intro, offer) {
             (Some(intro), _) => intro.label.to_owned(),
@@ -716,6 +727,9 @@ impl App {
     }
 
     fn video_ended(&mut self) {
+        if self.playing.as_ref().is_some_and(|playing| playing.rests.is_some()) {
+            return self.rest();
+        }
         self.keep_position();
         let Some(playing) = &self.playing else { return };
         let (state, next) = (&playing.state, playing.next.is_some());
@@ -745,8 +759,26 @@ impl App {
             }
             self.unattended += 1;
             self.play_next();
+        } else if !next && playing.suggestion.is_some() && !playing.offered {
+            self.rest();
         } else {
             self.leave_player();
+        }
+    }
+
+    /// Offers a similar film for a moment over the last picture.
+    fn rest(&mut self) {
+        let Some(playing) = &mut self.playing else { return };
+        match playing.rests {
+            None => {
+                playing.rests = Some(Instant::now());
+                (playing.controls, playing.panel) = (false, None);
+                self.show_player();
+                self.zone = 3;
+                self.show_focus();
+            }
+            Some(since) if since.elapsed() > OFFER_AFTER => self.leave_player(),
+            Some(_) => self.show_player(),
         }
     }
 
@@ -976,6 +1008,22 @@ pub fn local_time() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::intros::Kind;
+
+    #[test]
+    fn the_credits_are_never_guessed() {
+        let chapter = |title: &str, start| Chapter { title: title.into(), start };
+        let marked = [Span { kind: Kind::Credits, start: 5000.0, end: 5300.0 }];
+        assert!(!credits_run(&[], &[], 5390.0, 5400.0));
+        assert!(!credits_run(&[], &marked, 4999.0, 5400.0));
+        assert!(credits_run(&[], &marked, 5001.0, 5400.0));
+        // A scene after the credits is left alone.
+        assert!(!credits_run(&[], &marked, 5301.0, 5400.0));
+        let chapters = [chapter("Credits", 0.0), chapter("Film", 60.0), chapter("End Credits", 5100.0)];
+        assert!(!credits_run(&chapters, &[], 30.0, 5400.0));
+        assert!(!credits_run(&chapters, &[], 5000.0, 5400.0));
+        assert!(credits_run(&chapters, &[], 5200.0, 5400.0));
+    }
 
     #[test]
     fn times_read_naturally() {

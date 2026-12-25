@@ -209,7 +209,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         invalidate()
     }
 
-    private fun hide() {
+    fun hide() {
         shown = false
         onShown(false)
         invalidate()

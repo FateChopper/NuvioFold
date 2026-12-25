@@ -66,6 +66,9 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         SPEEDS.firstOrNull { abs(it - at) < 0.01f }?.let { speed = it }
     }
 
+    /** It sleeps when this video is over. */
+    val sleepsAtEnd get() = sleep < 0
+
     /** Whether it is time to sleep. It says so once. */
     fun sleeps(): Boolean {
         if (sleep <= 0 || SystemClock.elapsedRealtime() < sleep) return false

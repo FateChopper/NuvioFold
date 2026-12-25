@@ -86,6 +86,11 @@ class PlayerActivity : Activity(), Stage {
     }
     private var party = JSONObject()
 
+    /** The film is over and stands still for a moment, with the similar one on offer. */
+    private var rests = false
+    private var offered = false
+    private val restEnds = Runnable { leave(ENDED) }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setContentView(R.layout.player)
@@ -159,20 +164,18 @@ class PlayerActivity : Activity(), Stage {
             loading.covers || live -> ""
             intro() != null -> "Skip intro"
             marked() != null -> if (marked()?.kind == "recap") "Skip recap" else "Skip intro"
-            coming.isEmpty() -> ""
-            spans.any { it.kind == "credits" && position in it.start until it.end } -> coming
-            duration > 300_000 && duration - position < credits -> coming
-            choices.chapters.getOrNull(chapter())?.kind == "credits" && position > duration * 0.7 -> coming
+            rests || creditsRun() -> coming
             else -> ""
         }
+
+    /** As `credits_run` in playback.rs: only what is marked or named, never a guess from the time that is left. */
+    private fun creditsRun() = position > duration / 2 &&
+        (spans.any { it.kind == "credits" && position in it.start until it.end } ||
+            choices.chapters.getOrNull(chapter())?.kind == "credits")
 
     /** The next episode, or after a film a similar one. */
     private val coming: String
         get() = request.optString("next").let { if (it.isEmpty()) request.optString("suggest") else "Next: $it" }
-
-    /** How long the credits take when nothing says so, as `credits_length` in playback.rs. */
-    private val credits: Long
-        get() = if (request.optString("suggest").isEmpty()) 40_000 else (duration / 40).coerceIn(40_000, 180_000)
 
     override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 
@@ -252,6 +255,7 @@ class PlayerActivity : Activity(), Stage {
                 Span(it.optString("kind"), (it.optDouble("start") * 1000).toLong(), (it.optDouble("end") * 1000).toLong())
             }
         }
+        offered = offered || creditsRun()
         val end = intro() ?: marked()?.end
         // Only once, so that going back to an intro still works.
         if (choices.flag("skip_intros") && !party.optBoolean("guest") && end != null && end != skipped) {
@@ -290,6 +294,7 @@ class PlayerActivity : Activity(), Stage {
         party = JSONObject()
         controls.party = ""
         skipped = -1
+        offered = false
         playing = true
         tracks = null
         loading.open(request)
@@ -360,6 +365,7 @@ class PlayerActivity : Activity(), Stage {
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) return ended()
+                rest(false)
                 loading.wait(state == Player.STATE_BUFFERING)
                 // Sound alone has no first picture.
                 if (state == Player.STATE_READY && !exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) begin()
@@ -419,7 +425,19 @@ class PlayerActivity : Activity(), Stage {
 
     private fun ended() {
         if (ask && request.optString("next").isNotEmpty()) return controls.open(Panel.Still)
+        // Credits that weren't known had no button, so the film gets its moment now.
+        val late = request.optString("next").isEmpty() && request.optString("suggest").isNotEmpty() && !offered
+        if (late && !choices.sleepsAtEnd && !party.optBoolean("guest") && duration > 0) return rest(true)
         leave(ENDED)
+    }
+
+    private fun rest(on: Boolean) {
+        clock.removeCallbacks(restEnds)
+        if (on) clock.postDelayed(restEnds, OFFER_AFTER)
+        if (on == rests) return
+        rests = on
+        if (on) controls.hide()
+        controls.refresh()
     }
 
     private fun item(): MediaItem {
@@ -448,6 +466,8 @@ class PlayerActivity : Activity(), Stage {
         request.optString(name).split(',').filter(String::isNotBlank).toTypedArray().takeIf { it.isNotEmpty() }
 
     private fun close() {
+        rests = false
+        clock.removeCallbacks(restEnds)
         clock.removeCallbacks(tick)
         clock.removeCallbacks(together)
         val old = player ?: return
@@ -498,6 +518,9 @@ class PlayerActivity : Activity(), Stage {
         private const val EPISODE = 5
         private const val STREAMS = 6
         private const val PREVIOUS = 7
+
+        /** How long a film that ended stands still, as in playback.rs. */
+        private const val OFFER_AFTER = 15_000L
         private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {
