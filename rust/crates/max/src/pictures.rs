@@ -25,7 +25,7 @@ pub struct Pictures {
     failed: HashSet<Key>,
     clock: u64,
     /// How many to keep. A TV has far less memory than a computer.
-    keep: usize,
+    pub keep: usize,
     pub folder: PathBuf,
     pub gate: Arc<Semaphore>,
 }
@@ -97,6 +97,12 @@ pub async fn download(client: &Client, folder: &Path, url: &str) -> Result<Vec<u
         let _ = tokio::fs::rename(&part, &file).await;
     }
     Ok(bytes)
+}
+
+pub fn clear(folder: &Path) {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let _ = std::fs::remove_file(entry.path());
+    }
 }
 
 /// Removes the oldest pictures when the folder has grown too large.

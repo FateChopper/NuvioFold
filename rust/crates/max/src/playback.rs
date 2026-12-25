@@ -1189,7 +1189,7 @@ fn subtitle(subtitle: &nuvio_core::streams::StreamSubtitle) -> Subtitle {
     }
 }
 
-fn open_outside(url: &str) {
+pub fn open_outside(url: &str) {
     // Only web pages: another scheme could start any program on this computer.
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return;
@@ -1212,7 +1212,7 @@ fn open_outside(url: &str) {
     }
 }
 
-fn local_time() -> String {
+pub fn local_time() -> String {
     chrono::Local::now().format("%H:%M").to_string()
 }
 

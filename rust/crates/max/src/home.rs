@@ -1,0 +1,368 @@
+//! Home: Continue Watching, the add-ons' catalogs and the collections.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use slint::VecModel;
+
+use crate::app::{App, Place, post};
+use crate::art::Shape;
+use crate::browse::Folder;
+use crate::collections::{self, List, Tile};
+use crate::sources::{self, CatalogRequest};
+use crate::store::Progress;
+use crate::titles::Title;
+use crate::{Card, Hero, Screen, Shelf};
+
+/// How many titles of a catalog Home shows before "See all".
+const IN_A_ROW: usize = 30;
+
+pub struct ShelfData {
+    /// What stays the same for this row between runs, for hiding it and for keeping its place.
+    pub key: String,
+    pub name: String,
+    pub kind: String,
+    pub items: Vec<Item>,
+    pub col: usize,
+    pub scroll: usize,
+    pub shape: Shape,
+    /// The names stand under the pictures.
+    pub captioned: bool,
+}
+
+/// A card on Home or in a grid.
+#[derive(Clone)]
+pub enum Item {
+    Title(Title),
+    Resume(Progress),
+    Tile(&'static collections::Folder),
+    /// The rest of a catalog.
+    All(CatalogRequest),
+}
+
+impl Item {
+    pub fn title(&self) -> Option<&Title> {
+        match self {
+            Self::Title(title) => Some(title),
+            Self::Resume(progress) => Some(&progress.title),
+            _ => None,
+        }
+    }
+
+    /// The picture that suits a card of this shape best.
+    pub fn art(&self, shape: Shape) -> Option<String> {
+        let still = match self {
+            Self::Resume(progress) => progress.still.clone(),
+            _ => None,
+        };
+        let title = self.title()?;
+        let (poster, backdrop) = (title.poster.clone(), title.backdrop.clone());
+        if shape == Shape::Wide { still.or(backdrop).or(poster) } else { poster.or(backdrop) }
+    }
+
+    pub fn card(&self, ratings: bool) -> Card {
+        let title = match self {
+            Self::Title(title) => title,
+            Self::Resume(progress) => {
+                let left = match progress.duration > 0.0 {
+                    true => format!("{} left", crate::playback::minutes(progress.duration - progress.position)),
+                    false => "Up next".to_owned(),
+                };
+                let place = if progress.code.is_empty() { String::new() } else { format!("{} · ", progress.code) };
+                return Card {
+                    id: progress.video.as_str().into(),
+                    title: progress.title.name.as_str().into(),
+                    caption: format!("{place}{left}").into(),
+                    progress: progress.share(),
+                    ..Card::default()
+                };
+            }
+            Self::Tile(folder) => {
+                return Card { id: folder.id.into(), title: folder.title.into(), tile: true, ..Card::default() };
+            }
+            Self::All(_) => return Card { title: "See all".into(), ..Card::default() },
+        };
+        Card {
+            id: title.id.as_str().into(),
+            title: title.name.as_str().into(),
+            caption: title.year.trim_end_matches(['-', '–']).into(),
+            rating: if ratings { title.rating.as_str().into() } else { "".into() },
+            ..Card::default()
+        }
+    }
+}
+
+impl ShelfData {
+    fn height(&self) -> f32 {
+        self.shape.size().1 + if self.captioned { 112.0 } else { 74.0 }
+    }
+
+    /// From one card to the next.
+    pub fn step(&self) -> f32 {
+        self.shape.size().0 + 20.0
+    }
+}
+
+pub fn kind_name(kind: &str) -> &str {
+    match kind {
+        "movie" => "films",
+        "series" => "series",
+        "tv" | "channel" => "channels",
+        other => other,
+    }
+}
+
+impl App {
+    pub fn reload_sources(&mut self) {
+        self.sources = sources::enabled(&self.store.data.addons);
+        self.forget_details();
+        let file = self.data_folder.join("home.json");
+        let mut before: HashMap<String, Vec<Title>> =
+            std::fs::read(&file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+        self.catalogs = sources::home_catalogs(&self.sources)
+            .into_iter()
+            .map(|request| {
+                let titles = before.remove(&request.key());
+                (request, titles)
+            })
+            .collect();
+        for (index, (request, _)) in self.catalogs.iter().enumerate() {
+            let (client, request) = (self.client.clone(), request.clone());
+            self.spawn(async move {
+                let titles = sources::catalog(&client, &request, None).await;
+                post(move |app| {
+                    // Ignore an answer for an earlier set of add-ons.
+                    let Some(slot) = app.catalogs.get_mut(index).filter(|slot| slot.0 == request) else { return };
+                    let titles = match titles {
+                        Ok(titles) => titles,
+                        // Without a connection, what was there last time is better than nothing.
+                        Err(_) => slot.1.take().unwrap_or_default(),
+                    };
+                    let changed = slot.1.as_ref() != Some(&titles);
+                    slot.1 = Some(titles);
+                    app.keep_home();
+                    if changed && app.screen == Screen::Home {
+                        app.show_home();
+                        app.show_focus();
+                    }
+                });
+            });
+        }
+    }
+
+    /// Keeps Home on the disk once it is complete, so it is there at once next time.
+    fn keep_home(&self) {
+        if self.catalogs.iter().any(|(_, titles)| titles.is_none()) {
+            return;
+        }
+        let rows: HashMap<String, &Vec<Title>> =
+            self.catalogs.iter().filter_map(|(request, titles)| Some((request.key(), titles.as_ref()?))).collect();
+        let Ok(bytes) = serde_json::to_vec(&rows) else { return };
+        let file = self.data_folder.join("home.json");
+        self.runtime.spawn_blocking(move || {
+            let next = file.with_extension("json.new");
+            let _ = std::fs::write(&next, bytes).and_then(|()| std::fs::rename(&next, &file));
+        });
+    }
+
+    /// The key and name of every row that Home could show below Continue Watching.
+    pub fn home_rows(&self) -> Vec<(String, String)> {
+        self.rows().into_iter().map(|shelf| (shelf.key, format!("{} {}", shelf.name, shelf.kind).trim().to_owned())).collect()
+    }
+
+    fn rows(&self) -> Vec<ShelfData> {
+        let theme = self.theme();
+        let shelf = |key: String, name: &str, kind: &str, items: Vec<Item>, shape, captioned| ShelfData {
+            key,
+            name: name.into(),
+            kind: kind.into(),
+            items,
+            col: 0,
+            scroll: 0,
+            shape,
+            captioned,
+        };
+        let mut catalogs = self.catalogs.iter().map(|(request, titles)| {
+            let titles = titles.as_deref().unwrap_or_default();
+            let mut items: Vec<Item> = titles.iter().take(IN_A_ROW).cloned().map(Item::Title).collect();
+            if titles.len() >= 20 {
+                items.push(Item::All(request.clone()));
+            }
+            shelf(request.key(), &request.name, kind_name(&request.kind), items, theme.cards, true)
+        });
+        let (tmdb, today) = (!self.store.data.settings.tmdb_key.is_empty(), crate::titles::today());
+        let mut collections = collections::ALL.iter().filter(|collection| collection.is_on(&today)).map(|collection| {
+            let shape = match collection.tile {
+                Tile::Poster => Shape::Poster,
+                Tile::Wide => Shape::Wide,
+                Tile::Square => Shape::Square,
+            };
+            let items = collection.filled(&self.sources, tmdb, &today).into_iter().map(Item::Tile).collect();
+            shelf(collection.id.into(), collection.name.0, collection.name.1, items, shape, false)
+        });
+        // Two catalogs, the season and what is trending, then a collection after every two catalogs.
+        let mut rows: Vec<ShelfData> = catalogs.by_ref().take(2).collect();
+        rows.extend(collections.by_ref().take(2));
+        loop {
+            let before = rows.len();
+            rows.extend(catalogs.by_ref().take(2));
+            rows.extend(collections.by_ref().find(|shelf| !shelf.items.is_empty()));
+            if rows.len() == before {
+                return rows;
+            }
+        }
+    }
+
+    pub fn show_home(&mut self) {
+        let focused = self.shelves.get(self.home_row).map(|shelf| shelf.key.clone());
+        let old: HashMap<String, (usize, usize)> =
+            self.shelves.iter().map(|shelf| (shelf.key.clone(), (shelf.col, shelf.scroll))).collect();
+        let resume = self.store.data.continue_watching().into_iter().take(20).cloned().map(Item::Resume).collect();
+        let mut shelves = vec![ShelfData {
+            key: "continue".into(),
+            name: "Continue".into(),
+            kind: "watching".into(),
+            items: resume,
+            col: 0,
+            scroll: 0,
+            shape: Shape::Wide,
+            captioned: true,
+        }];
+        shelves.extend(self.rows());
+        let hidden = &self.store.data.settings.hidden_rows;
+        shelves.retain(|shelf| !shelf.items.is_empty() && !hidden.contains(&shelf.key));
+        for shelf in &mut shelves {
+            if let Some((col, scroll)) = old.get(&shelf.key) {
+                shelf.col = (*col).min(shelf.items.len() - 1);
+                shelf.scroll = (*scroll).min(shelf.col);
+            }
+        }
+        self.shelves = shelves;
+        // Shelves arrive in any order. Stay on the same one, unless nobody has moved yet.
+        let same = focused
+            .filter(|_| self.touched)
+            .and_then(|key| self.shelves.iter().position(|shelf| shelf.key == key));
+        self.home_row = same.unwrap_or(0);
+        self.shelf_scroll = self.home_row;
+
+        self.forget_places(|place| matches!(place, Place::Shelf(..)));
+        self.shelf_cards.clear();
+        let mut rows = Vec::new();
+        let mut y = 0.0;
+        let ratings = self.store.data.settings.ratings;
+        let ranked = self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue");
+        for (row, shelf) in self.shelves.iter().enumerate() {
+            let card = |(at, item): (usize, &Item)| {
+                let mut card = item.card(ratings);
+                if ranked == Some(row) && at < 10 && item.title().is_some() {
+                    card.rank = (at + 1).to_string().into();
+                }
+                card
+            };
+            let cards = Rc::new(VecModel::from(shelf.items.iter().enumerate().map(card).collect::<Vec<_>>()));
+            self.shelf_cards.push(cards.clone());
+            let (card_w, art_h) = shelf.shape.size();
+            rows.push(Shelf {
+                name: shelf.name.as_str().into(),
+                kind: shelf.kind.as_str().into(),
+                card_w,
+                art_h,
+                captioned: shelf.captioned,
+                y,
+                scroll: shelf.scroll as i32,
+                cards: cards.into(),
+            });
+            y += shelf.height();
+        }
+        self.shelf_model.set_vec(rows);
+        let loading = self.catalogs.iter().any(|(_, titles)| titles.is_none());
+        let notice = if !self.shelves.is_empty() {
+            ""
+        } else if self.store.data.addons.is_empty() {
+            "Your catalogs will show here. Open Add-ons to add your first one."
+        } else if loading {
+            "Loading your catalogs…"
+        } else {
+            "Your add-ons didn't send any catalogs. Check your connection, or add one that has catalogs."
+        };
+        self.ui(|ui| ui.set_notice(notice.into()));
+        self.scroll_home();
+        if self.screen == Screen::Home || self.screen == Screen::Splash {
+            self.row = self.home_row;
+            self.col = self.shelves.get(self.row).map_or(0, |shelf| shelf.col);
+            self.hero_from_focus();
+        }
+    }
+
+    /// Moves the shelves so the focused card is in view.
+    pub fn scroll_home(&mut self) {
+        use slint::Model;
+        let y: f32 = self.shelves.iter().take(self.shelf_scroll).map(ShelfData::height).sum();
+        self.ui(|ui| ui.set_shelf_scroll(y));
+        for (index, shelf) in self.shelves.iter().enumerate() {
+            if let Some(mut row) = self.shelf_model.row_data(index)
+                && row.scroll != shelf.scroll as i32
+            {
+                row.scroll = shelf.scroll as i32;
+                self.shelf_model.set_row_data(index, row);
+            }
+        }
+    }
+
+    pub fn hero_from_focus(&mut self) {
+        let item = self.shelves.get(self.row).and_then(|shelf| shelf.items.get(self.col)).cloned();
+        let words = match &item {
+            Some(Item::Tile(folder)) => (folder.title.to_owned(), "Open it to see every film and series inside.".to_owned()),
+            Some(Item::All(request)) => {
+                (format!("{} {}", request.name, kind_name(&request.kind)), "Everything in this list, and its genres.".into())
+            }
+            Some(item) => {
+                if let Some(title) = item.title().cloned() {
+                    self.hero(title, self.hero_title.is_none());
+                }
+                return;
+            }
+            None => (String::new(), String::new()),
+        };
+        self.leave_hero();
+        let hero = Hero { title: words.0.into(), overview: words.1.into(), ..Hero::default() };
+        self.ui(|ui| ui.set_hero(hero));
+        self.scene_of(None, false);
+    }
+
+    /// Opens the card on Home, or in a grid, that is `item`.
+    pub fn open_item(&mut self, item: Item) {
+        match item {
+            Item::Title(title) => self.open_title(title),
+            Item::Resume(progress) => self.open_title(progress.title),
+            Item::Tile(folder) => {
+                let tmdb = !self.store.data.settings.tmdb_key.is_empty();
+                let lists = folder.lists(&self.sources, tmdb, &crate::titles::today());
+                self.leave_a_step();
+                self.show_folder(Folder::new(folder.title.to_owned(), lists));
+                self.show_focus();
+            }
+            Item::All(request) => {
+                let name = format!("{} {}", request.name, kind_name(&request.kind));
+                let catalog = self
+                    .sources
+                    .iter()
+                    .filter(|source| source.manifest.transport_url == request.addon)
+                    .flat_map(|source| &source.manifest.catalogs)
+                    .find(|catalog| catalog.id == request.id && catalog.r#type == request.kind);
+                let genres = catalog
+                    .into_iter()
+                    .flat_map(|catalog| &catalog.extra)
+                    .filter(|extra| extra.name == "genre")
+                    .flat_map(|extra| extra.options.iter().take(60).cloned());
+                let mut lists = vec![("All".to_owned(), List::AddOn(request.clone()))];
+                lists.extend(genres.map(|genre| {
+                    (genre.clone(), List::AddOn(CatalogRequest { genre: Some(genre), ..request.clone() }))
+                }));
+                self.leave_a_step();
+                self.show_folder(Folder::new(name, lists));
+                self.show_focus();
+            }
+        }
+    }
+}

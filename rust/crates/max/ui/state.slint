@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, home, search, library, addons, settings, details, player }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, account, themes, player }
 
 export struct Card {
     id: string,
@@ -10,12 +10,21 @@ export struct Card {
     has-art: bool,
     progress: float,
     badge: string,
+    // A collection's cover, with its name on it.
+    tile: bool,
+    rank: string,
+    rating: string,
+    // A round picture of a person.
+    person: bool,
 }
 
 export struct Shelf {
     name: string,
     kind: string,
-    wide: bool,
+    // The size of a card's picture, in design units.
+    card-w: float,
+    art-h: float,
+    captioned: bool,
     y: float,
     // First card on the left, moved only when the focus would leave the window.
     scroll: int,
@@ -61,6 +70,60 @@ export struct TrackRow {
     selected: bool,
 }
 
+export struct ThemeRow {
+    name: string,
+    tagline: string,
+    background: color,
+    background-end: color,
+    surface: color,
+    ink: color,
+    accent: color,
+    accent-alt: color,
+    corner: float,
+    side-nav: bool,
+    framed: bool,
+    wide: bool,
+}
+
+export struct Fact {
+    name: string,
+    value: string,
+}
+
+export enum Nav { dock, rail, tabs, capsule }
+export enum Top { full, framed, compact }
+
+// The chosen theme. Rust fills it from ui/themes.json.
+export global Look {
+    in property <color> background: #0a0911;
+    in property <color> background-end: #0a0911;
+    in property <color> surface: #14121b;
+    in property <color> card: #ffffff1a;
+    in property <color> ink: #ffffff;
+    in property <color> ink-soft: #ffffffd6;
+    in property <color> accent: #46e0f5;
+    in property <color> accent-alt: #7a5cff;
+    in property <color> focus: #ffffff;
+    in property <color> on-focus: #0c0a12;
+    in property <color> ring: #ffffff;
+    in property <color> border: #ffffff52;
+    in property <bool> light: false;
+    in property <bool> glass: true;
+    in property <bool> panes: false;
+    in property <float> card-corner: 24;
+    in property <float> button-corner: 40;
+    in property <float> poster-corner: 14;
+    in property <Nav> nav: Nav.dock;
+    in property <Top> top: Top.full;
+    in property <string> font: "JetBrains Sans";
+    in property <string> font-bold: "JetBrains Sans";
+    // Where a screen's content starts, beside or below the navigation.
+    in property <float> left: 128;
+    in property <float> heading: 52;
+    in property <float> hero-bottom: 372;
+    in property <float> shelf-top: 396;
+}
+
 export global Ui {
     // One design unit. The layouts are drawn for 1440 x 810 and scale to the window or TV.
     in-out property <length> u: 1px;
@@ -89,6 +152,13 @@ export global Ui {
     in property <image> scene-b;
     in property <bool> scene-front;
     in property <image> glass;
+    // The slow lights behind everything. `drift` moves on by itself while they are on.
+    in property <bool> alive;
+    in property <float> drift;
+    in property <color> tint-a: #3a4fd0;
+    in property <color> tint-b: #8a4fe0;
+    in property <string> clock;
+    in property <string> profile;
 
     in property <Hero> hero;
     in property <[Shelf]> shelves;
@@ -103,8 +173,12 @@ export global Ui {
     in property <int> grid-columns: 7;
     in property <int> grid-scroll;
     in property <string> grid-note;
+    in property <string> grid-title;
+    in property <string> grid-subtitle;
     in property <[string]> grid-tabs;
     in property <int> grid-tab;
+    in property <int> grid-tab-scroll;
+    in property <[string]> recent;
     in property <[string]> keys;
 
     in property <[string]> actions;
@@ -114,7 +188,16 @@ export global Ui {
     in property <[Card]> episodes;
     in property <int> episode-scroll;
     in property <string> episode-note;
-    in property <string> cast;
+    in property <[Card]> cast;
+    in property <int> cast-scroll;
+    in property <[Card]> similar;
+    in property <int> similar-scroll;
+    in property <[Fact]> facts;
+    // How far the title page is scrolled, in design units.
+    in property <float> page-scroll;
+    in property <float> hero-bottom: 356;
+    in property <float> cast-y: 724;
+    in property <float> similar-y: 960;
 
     in property <bool> sheet-open;
     in property <string> sheet-title;
@@ -134,6 +217,23 @@ export global Ui {
 
     in property <[SettingRow]> settings;
     in property <int> setting-scroll;
+    in property <[string]> sections;
+    in property <int> section;
+    in property <string> field-title;
+    in-out property <string> field-text;
+
+    in property <[ThemeRow]> themes;
+    in property <int> theme-now;
+    in property <int> theme-scroll;
+
+    // The account screen and the first start.
+    in property <string> account-title;
+    in property <string> account-note;
+    in property <string> account-code;
+    in property <image> account-qr;
+    in property <[string]> account-actions;
+    in property <[Card]> profiles;
+    in property <int> profile-now: -1;
     in property <string> version;
 
     in property <string> player-title;

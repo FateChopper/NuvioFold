@@ -4,6 +4,7 @@
 //! thread, so drawing it costs a TV one picture instead of several blurred layers.
 
 use std::io::Cursor;
+use std::sync::RwLock;
 
 use anyhow::Result;
 use image::imageops::{self, FilterType};
@@ -17,7 +18,48 @@ pub type Backdrop = SharedPixelBuffer<Rgb8Pixel>;
 pub enum Shape {
     Poster,
     Wide,
+    Square,
     Logo,
+    /// A person's face, cut to a circle.
+    Face,
+}
+
+/// What the theme wants of every picture.
+#[derive(Debug, Clone, Copy)]
+pub struct Style {
+    /// How round a card's corners are, in design units.
+    pub corner: f32,
+    /// The colours behind everything, or the art's own when there are none.
+    pub field: Option<([u8; 3], [u8; 3])>,
+    pub light: bool,
+}
+
+static STYLE: RwLock<Style> = RwLock::new(Style { corner: 14.0, field: None, light: false });
+
+pub fn set_style(style: Style) {
+    *STYLE.write().unwrap_or_else(std::sync::PoisonError::into_inner) = style;
+}
+
+fn style() -> Style {
+    *STYLE.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// How round the theme's cards are, in design units.
+pub fn corner() -> f32 {
+    style().corner
+}
+
+impl Shape {
+    /// The card's width and its picture's height, in design units.
+    pub fn size(self) -> (f32, f32) {
+        match self {
+            Self::Poster => (148.0, 222.0),
+            Self::Wide => (268.0, 151.0),
+            Self::Square => (178.0, 178.0),
+            Self::Logo => (440.0, 220.0),
+            Self::Face => (116.0, 116.0),
+        }
+    }
 }
 
 pub struct Scene {
@@ -41,15 +83,23 @@ pub fn picture(bytes: &[u8], shape: Shape, width: u32) -> Result<Picture> {
     let source = decode(bytes)?;
     let picture = match shape {
         Shape::Logo => source.resize(width, width / 2, FilterType::Triangle).into_rgba8(),
-        Shape::Poster | Shape::Wide => {
-            let height = if shape == Shape::Poster { width * 3 / 2 } else { width * 9 / 16 };
+        _ => {
+            let (units, high) = shape.size();
+            let height = (width as f32 * high / units).round() as u32;
+            let source = if shape == Shape::Face { upper(source) } else { source };
             let mut filled = source.resize_to_fill(width, height, FilterType::Triangle).into_rgba8();
-            // 14 units on a 148 or 268 unit card.
-            round(&mut filled, width as f32 * if shape == Shape::Poster { 14.0 / 148.0 } else { 14.0 / 268.0 });
+            let corner = if shape == Shape::Face { units } else { style().corner };
+            round(&mut filled, (width as f32 * corner / units).min(width.min(height) as f32 / 2.0));
             filled
         }
     };
     Ok(Picture::clone_from_slice(picture.as_raw(), picture.width(), picture.height()))
+}
+
+/// The upper square of a portrait, where the face is.
+fn upper(source: image::DynamicImage) -> image::DynamicImage {
+    let side = source.width().min(source.height());
+    source.crop_imm((source.width() - side) / 2, (source.height() - side) / 8, side, side)
 }
 
 fn round(picture: &mut RgbaImage, radius: f32) {
@@ -106,7 +156,7 @@ pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
     let source = decode(bytes)?;
     let wide = source.width() > source.height();
     let source = source.into_rgb8();
-    let field = ambient(&source);
+    let field = themed_field().unwrap_or_else(|| ambient(&source));
     let art = (!quiet)
         .then(|| if wide { cover(&source, width, height) } else { poster_side(&source, &field, width, height) });
     Ok(finish(art.as_ref(), &field, width, height))
@@ -114,14 +164,42 @@ pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
 
 /// The scene shown before any art, in the app's own colours.
 pub fn brand_scene(width: u32) -> Scene {
-    let field = RgbImage::from_fn(96, 54, |x, y| {
+    let field = themed_field().unwrap_or_else(brand_field);
+    finish(None, &field, width, width * 9 / 16)
+}
+
+/// Two colours of a scene, for the lights that move behind the screens.
+pub fn lights(bytes: &[u8]) -> Option<[[u8; 3]; 2]> {
+    let field = ambient(&decode(bytes).ok()?.into_rgb8());
+    // Brighter than the background they lie on.
+    let bright = |x: u32| {
+        let pixel = field.get_pixel(x, 20).0.map(f32::from);
+        let top = pixel.iter().copied().fold(1.0, f32::max);
+        pixel.map(|channel| (channel * 200.0 / top) as u8)
+    };
+    // Grey art gives dull lights. The app's own colours suit it better.
+    let vivid = |colour: &[u8; 3]| colour.iter().max() > colour.iter().min().map(|low| low.saturating_add(45)).as_ref();
+    let pair = [bright(18), bright(78)];
+    pair.iter().all(vivid).then_some(pair)
+}
+
+/// The theme's own background, corner to corner.
+fn themed_field() -> Option<RgbImage> {
+    let (from, to) = style().field?;
+    Some(RgbImage::from_fn(96, 54, |x, y| {
+        let share = (x as f32 / 96.0 * 0.25 + y as f32 / 54.0 * 0.75).clamp(0.0, 1.0);
+        Rgb([0, 1, 2].map(|at| (f32::from(from[at]) + (f32::from(to[at]) - f32::from(from[at])) * share) as u8))
+    }))
+}
+
+fn brand_field() -> RgbImage {
+    RgbImage::from_fn(96, 54, |x, y| {
         let (x, y) = (x as f32 / 96.0, y as f32 / 54.0);
         let glow = |cx: f32, cy: f32, size: f32| (-((x - cx).powi(2) + (y - cy).powi(2) * 0.5) / size).exp();
         let (blue, violet, cyan) = (glow(0.15, 0.1, 0.16), glow(0.85, 0.55, 0.12), glow(0.55, -0.1, 0.05));
         let mix = |base: f32, b: f32, v: f32, c: f32| (base + blue * b + violet * v + cyan * c).min(255.0) as u8;
         Rgb([mix(8.0, 10.0, 62.0, 8.0), mix(8.0, 34.0, 18.0, 52.0), mix(18.0, 84.0, 92.0, 62.0)])
-    });
-    finish(None, &field, width, width * 9 / 16)
+    })
 }
 
 /// The art's own colours: small, blurred, richer and dark enough for white text.
@@ -145,6 +223,7 @@ fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32) -> 
     let columns: Vec<f32> = (0..width).map(|x| 0.86 * (1.0 - smooth(0.10, 0.62, x as f32 / width as f32))).collect();
     // Where the title and story sit, bright art is held down enough for white text.
     let caps: Vec<f32> = (0..width).map(|x| 96.0 + 160.0 * smooth(0.50, 0.74, x as f32 / width as f32)).collect();
+    let light = style().light;
     let mut seed = 0x9E37_79B9u32;
     for (y, row) in picture.make_mut_slice().chunks_exact_mut(width as usize).enumerate() {
         let down = smooth(0.34, 0.74, y as f32 / height as f32);
@@ -162,17 +241,28 @@ fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32) -> 
                 art + (base - art) * melt
             };
             let [r, g, b] = [mix(0), mix(1), mix(2)];
-            let held = (caps[x] / (0.299 * r + 0.587 * g + 0.114 * b).max(1.0)).min(1.0);
-            let [r, g, b] = [r, g, b].map(|channel| (channel * held + noise) as u8);
+            let brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+            let [r, g, b] = if light {
+                // Dark text needs the opposite: dark art is lifted towards white.
+                let floor = 256.0 - caps[x] * 0.9;
+                let lift = ((floor - brightness) / (255.0 - brightness).max(1.0)).clamp(0.0, 1.0);
+                [r, g, b].map(|channel| (channel + (255.0 - channel) * lift).min(254.0))
+            } else {
+                let held = (caps[x] / brightness.max(1.0)).min(1.0);
+                [r, g, b].map(|channel| channel * held)
+            };
+            let [r, g, b] = [r, g, b].map(|channel| (channel + noise) as u8);
             *out = Rgb8Pixel::new(r, g, b);
         }
     }
     let flat = RgbImage::from_raw(width, height, picture.as_bytes().to_vec()).expect("the size matches");
-    let mut glass = imageops::blur(&imageops::thumbnail(&flat, 160, 90), 3.0);
-    for channel in glass.iter_mut() {
-        *channel = (f32::from(*channel) * 0.80 + 16.0) as u8;
+    let mut glass = imageops::blur(&imageops::thumbnail(&flat, 320, 180), 2.6);
+    if !light {
+        for channel in glass.iter_mut() {
+            *channel = (f32::from(*channel) * 0.92 + 9.0) as u8;
+        }
     }
-    Scene { picture, glass: Backdrop::clone_from_slice(glass.as_raw(), 160, 90) }
+    Scene { picture, glass: Backdrop::clone_from_slice(glass.as_raw(), 320, 180) }
 }
 
 #[cfg(test)]

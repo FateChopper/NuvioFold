@@ -1,10 +1,11 @@
-import { Ui } from "state.slint";
-import { Ink, Label, Poster } from "widgets.slint";
+import { Ui, Look, Top } from "state.slint";
+import { Ink, Label, Glass, Poster, CardRow, Heading2 } from "widgets.slint";
 
 export component HeroText inherits Rectangle {
     in property <length> bottom;
     in property <int> overview-lines: 3;
-    x: 128 * Ui.u;
+    in property <float> title-size: 66;
+    x: Look.left * Ui.u;
     y: 0;
     width: 640 * Ui.u;
     height: root.bottom;
@@ -15,20 +16,20 @@ export component HeroText inherits Rectangle {
             alignment: start;
             Image {
                 source: Ui.hero.logo;
-                height: min(130 * Ui.u, 440 * Ui.u * self.source.height / max(1, self.source.width));
+                height: min(root.title-size * 2 * Ui.u, 440 * Ui.u * self.source.height / max(1, self.source.width));
                 width: self.height * self.source.width / max(1, self.source.height);
                 image-fit: contain;
             }
         }
         if !Ui.hero.has-logo: Label {
             text: Ui.hero.title;
-            font-size: (Ui.hero.title.character-count > 34 ? 46 : 66) * Ui.u;
+            font-size: (Ui.hero.title.character-count > 34 ? root.title-size * 0.7 : root.title-size) * Ui.u;
             font-weight: 700;
             letter-spacing: -1.6 * Ui.u;
             wrap: word-wrap;
-            max-height: 150 * Ui.u;
+            max-height: root.title-size * 2.3 * Ui.u;
         }
-        HorizontalLayout {
+        if Ui.hero.meta.length > 0 || Ui.hero.rating != "": HorizontalLayout {
             spacing: 20 * Ui.u;
             alignment: start;
             for item in Ui.hero.meta: Label { text: item; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
@@ -44,7 +45,7 @@ export component HeroText inherits Rectangle {
                 Label { text: Ui.hero.rating; font-size: 17 * Ui.u; font-weight: 600; }
             }
         }
-        if Ui.hero.overview != "": Label {
+        if Ui.hero.overview != "" && root.overview-lines > 0: Label {
             text: Ui.hero.overview;
             font-size: 17 * Ui.u;
             color: Ink.soft;
@@ -55,60 +56,75 @@ export component HeroText inherits Rectangle {
 }
 
 export component Home inherits Rectangle {
-    HeroText { bottom: 372 * Ui.u + (Ui.win-h - 810 * Ui.u); }
-    viewport := Rectangle {
-        y: 396 * Ui.u + (Ui.win-h - 810 * Ui.u);
-        height: 414 * Ui.u;
+    private property <length> shift: Ui.win-h - 810 * Ui.u;
+    private property <length> top: Look.shelf-top * Ui.u + (Look.top == Top.compact ? 0px : root.shift);
+    if Look.top == Top.framed: Rectangle {
+        x: Look.left * Ui.u;
+        y: (Look.heading - 16) * Ui.u;
+        width: Ui.win-w - self.x - 56 * Ui.u;
+        height: root.top - self.y - 26 * Ui.u;
+        border-radius: Look.card-corner * Ui.u;
+        border-width: max(1px, 1.5 * Ui.u);
+        border-color: Look.border;
+        clip: true;
+        // The scene again, lined up with the window, so its own darkening keeps the text readable.
+        Image { width: 100%; height: 100%; source: Ui.scene-a; image-fit: cover; vertical-alignment: ImageVerticalAlignment.top; }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Ui.scene-b;
+            image-fit: cover;
+            vertical-alignment: ImageVerticalAlignment.top;
+            opacity: Ui.scene-front ? 1 : 0;
+            animate opacity { duration: Ui.fade; easing: ease-in-out; }
+        }
+    }
+    HeroText {
+        x: (Look.left + (Look.top == Top.framed ? 36 : 0)) * Ui.u;
+        bottom: Look.hero-bottom * Ui.u + (Look.top == Top.compact ? 0px : root.shift);
+        title-size: Look.top == Top.compact ? 40 : Look.top == Top.framed ? 56 : 66;
+        overview-lines: Look.top == Top.compact ? 2 : 3;
+    }
+    Rectangle {
+        y: root.top;
+        height: Ui.win-h - self.y;
         for shelf[r] in Ui.shelves: Rectangle {
             property <float> top: shelf.y - Ui.shelf-scroll;
             // Only what can be seen is built, so long homes stay light on a TV.
-            property <bool> near: self.top > -320 && self.top < 420;
+            property <bool> near: self.top > -360 && self.top * Ui.u < root.height - root.top + 40 * Ui.u;
             property <bool> above: self.top < -1;
             x: 0;
             y: self.top * Ui.u;
             width: 100%;
-            height: 300 * Ui.u;
+            height: (shelf.art-h + 112) * Ui.u;
             opacity: self.above ? 0 : 1;
             animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
             animate opacity { duration: Ui.move / 2; }
-            if self.near: HorizontalLayout {
-                x: 128 * Ui.u;
-                y: 0;
-                height: 32 * Ui.u;
-                alignment: start;
-                spacing: 9 * Ui.u;
-                Label { text: shelf.name; font-size: 24 * Ui.u; font-weight: 700; }
-                Label { text: shelf.kind; font-size: 24 * Ui.u; color: Ink.soft; }
+            if self.near && Look.panes: Glass {
+                x: (Look.left - 28) * Ui.u;
+                y: -16 * Ui.u;
+                width: Ui.win-w - self.x + 60 * Ui.u;
+                height: (shelf.art-h + (shelf.captioned ? 116 : 80)) * Ui.u;
+                radius: Look.card-corner * Ui.u;
+                depth: 0.12;
             }
-            if self.near: Rectangle {
-                property <length> card-w: (shelf.wide ? 268 : 148) * Ui.u;
-                property <length> step: self.card-w + 20 * Ui.u;
-                property <int> first: shelf.scroll;
-                property <int> shown: ceil(Ui.win-w / self.step) + 2;
-                x: 128 * Ui.u - shelf.scroll * self.step;
+            if self.near: Heading2 { x: Look.left * Ui.u; y: 0; name: shelf.name; kind: shelf.kind; }
+            if self.near: CardRow {
+                left: Look.left * Ui.u;
                 y: 46 * Ui.u;
-                animate x { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
-                for card[c] in shelf.cards: Rectangle {
-                    x: c * parent.step;
-                    y: 0;
-                    width: parent.card-w;
-                    height: 260 * Ui.u;
-                    if c > parent.first - 3 && c < parent.first + parent.shown: Poster {
-                        y: 0;
-                        card: card;
-                        wide: shelf.wide;
-                        width: parent.width;
-                        focused: !Ui.dock-focused && Ui.row == r && Ui.col == c;
-                        zone: 0;
-                        at-row: r;
-                        at-col: c;
-                    }
-                }
+                cards: shelf.cards;
+                card-w: shelf.card-w * Ui.u;
+                art-h: shelf.art-h * Ui.u;
+                captioned: shelf.captioned;
+                scroll: shelf.scroll;
+                active: !Ui.dock-focused;
+                zone: 0;
+                at-row: r;
             }
         }
     }
     if Ui.notice != "": Label {
-        x: 128 * Ui.u;
+        x: Look.left * Ui.u;
         y: 440 * Ui.u;
         width: 700 * Ui.u;
         text: Ui.notice;

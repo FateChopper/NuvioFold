@@ -27,43 +27,131 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("Ukrainian", "ukr,uk"),
 ];
 
+pub const SUBTITLE_COLOURS: &[(&str, &str)] =
+    &[("White", "#FFFFFF"), ("Yellow", "#FFE45C"), ("Cyan", "#7DF0FF"), ("Green", "#8CFF9B"), ("Grey", "#C8C8C8")];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
+    Account,
+    Profile,
+    SyncNow,
+    SignOut,
+    Theme,
+    Moving,
+    ReduceMotion,
+    Clock,
+    Fullscreen,
+    Ratings,
+    /// A row of Home, by its place in the list of rows.
+    HomeRow(usize),
     AutoPick,
     AutoNext,
+    StillWatching,
+    SkipIntros,
+    Seek,
+    WatchedAt,
+    Upscaling,
     MaxQuality,
+    MaxSize,
+    SortBySize,
+    HidePoor,
     Torrents,
     AudioLanguage,
+    AudioLanguage2,
+    NightMode,
+    Loudest,
     SubtitleLanguage,
+    SubtitleLanguage2,
     SubtitleSize,
-    SkipIntros,
-    Upscaling,
-    ReduceMotion,
-    Fullscreen,
+    SubtitleColour,
+    SubtitleBox,
+    SubtitleLift,
+    TmdbKey,
+    TraktSignIn,
+    Private,
     ClearHistory,
+    ClearSearches,
+    ClearPictures,
+    Version,
+    Source,
+    Licences,
 }
 
-pub fn list(tv: bool) -> Vec<Setting> {
+pub const SECTIONS: &[&str] =
+    &["Account", "Look", "Home", "Playback", "Streams", "Sound and subtitles", "Services", "Privacy", "About"];
+
+/// What the rows depend on besides the settings themselves.
+pub struct Around<'a> {
+    pub tv: bool,
+    /// The email address of the account, when signed in.
+    pub account: Option<&'a str>,
+    pub profile: &'a str,
+    pub sync_note: &'a str,
+    /// The key and name of every row Home could show.
+    pub home_rows: &'a [(String, String)],
+    pub trakt: Option<&'a str>,
+}
+
+/// The rows of a section.
+pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     use Setting::*;
-    let all = [
-        AutoPick,
-        AutoNext,
-        MaxQuality,
-        Upscaling,
-        SkipIntros,
-        AudioLanguage,
-        SubtitleLanguage,
-        SubtitleSize,
-        Torrents,
-        Fullscreen,
-        ReduceMotion,
-        ClearHistory,
-    ];
+    let all = match SECTIONS.get(section).copied().unwrap_or_default() {
+        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, SignOut],
+        "Account" => vec![Account],
+        "Look" => vec![Theme, Moving, ReduceMotion, Clock, Fullscreen],
+        "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
+        "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, Seek, WatchedAt, Upscaling],
+        "Streams" => vec![MaxQuality, MaxSize, SortBySize, HidePoor, Torrents],
+        "Sound and subtitles" => vec![
+            AudioLanguage,
+            AudioLanguage2,
+            NightMode,
+            Loudest,
+            SubtitleLanguage,
+            SubtitleLanguage2,
+            SubtitleSize,
+            SubtitleColour,
+            SubtitleBox,
+            SubtitleLift,
+        ],
+        "Services" => vec![TmdbKey, TraktSignIn],
+        "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
+        _ => vec![Version, Source, Licences],
+    };
     // A TV app always fills the screen, and Android's player has no chapters to find intros with.
-    all.into_iter().filter(|setting| !tv || !matches!(setting, Fullscreen | SkipIntros)).collect()
+    let fits = |setting: &Setting| match setting {
+        Fullscreen | SkipIntros | Loudest | Seek => !around.tv,
+        TraktSignIn => crate::trakt::available(),
+        _ => true,
+    };
+    all.into_iter().filter(fits).collect()
 }
 
-pub fn row(setting: Setting, data: &Data) -> SettingRow {
+/// Whether Left and Right change it.
+pub fn has_choices(setting: Setting) -> bool {
+    use Setting::*;
+    matches!(
+        setting,
+        Seek | WatchedAt
+            | Upscaling
+            | MaxQuality
+            | MaxSize
+            | AudioLanguage
+            | AudioLanguage2
+            | Loudest
+            | SubtitleLanguage
+            | SubtitleLanguage2
+            | SubtitleSize
+            | SubtitleColour
+            | SubtitleLift
+    )
+}
+
+pub fn moving(settings: &Settings, tv: bool) -> bool {
+    settings.moving.unwrap_or(!tv) && !settings.reduce_motion
+}
+
+pub fn row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
     let settings = &data.settings;
     let toggle = |title: &str, detail: &str, on: bool| SettingRow {
         title: title.into(),
@@ -78,11 +166,47 @@ pub fn row(setting: Setting, data: &Data) -> SettingRow {
         value: value.into(),
         ..SettingRow::default()
     };
+    let amount = |count: usize| if count == 0 { "Empty".to_owned() } else { "Clear".to_owned() };
     match setting {
+        Setting::Account => match around.account {
+            Some(email) => value("Nuvio account", around.sync_note, email),
+            None => value("Sign in to Nuvio", "Keeps your library, add-ons and progress the same on every device", "Sign in"),
+        },
+        Setting::Profile => value("Profile", "Who is watching", around.profile),
+        Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
+        Setting::SignOut => value("Sign out", "What is only on this device stays here", "Sign out"),
+        Setting::Theme => value("Theme", "Colours, letters, navigation and Home", &crate::look::by_id(&settings.theme).1.name),
+        Setting::Moving => {
+            let detail = if around.tv { "Slow lights behind the screens. Needs a fast TV" } else { "Slow lights behind the screens" };
+            toggle("Living background", detail, moving(settings, around.tv))
+        }
+        Setting::ReduceMotion => {
+            toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
+        }
+        Setting::Clock => toggle("Clock", "Shows the time beside the navigation", settings.clock),
+        Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
+        Setting::Ratings => toggle("Ratings on posters", "The IMDb score in the corner", settings.ratings),
+        Setting::HomeRow(at) => {
+            let (key, name) = around.home_rows.get(at).cloned().unwrap_or_default();
+            toggle(&name, "Row on Home", !settings.hidden_rows.contains(&key))
+        }
         Setting::AutoPick => {
             toggle("Play the best match", "Start the first stream in the list without asking", settings.auto_pick)
         }
         Setting::AutoNext => toggle("Play the next episode", "Continue when an episode ends", settings.auto_next),
+        Setting::StillWatching => {
+            toggle("Ask if you are still watching", "After three episodes without a button pressed", settings.still_watching)
+        }
+        Setting::SkipIntros => toggle("Skip intros", "When the video's chapters mark one", settings.skip_intros),
+        Setting::Seek => value("Skip forward and back", "What the arrow keys jump", &format!("{} seconds", settings.seek)),
+        Setting::WatchedAt => {
+            value("Counts as watched", "How much of a video has to be seen", &format!("{}%", settings.watched_at))
+        }
+        Setting::Upscaling => value(
+            "AI upscaling",
+            "Sharpens video below your screen's resolution, except HDR",
+            settings.upscaling.name(),
+        ),
         Setting::MaxQuality => value(
             "Preferred quality",
             "Streams above it go lower in the list",
@@ -92,51 +216,114 @@ pub fn row(setting: Setting, data: &Data) -> SettingRow {
                 _ => "Up to 720p",
             },
         ),
+        Setting::MaxSize => {
+            let shown = if settings.max_size == 0 { "Any size".to_owned() } else { format!("Up to {} GB", settings.max_size) };
+            value("Largest stream", "Bigger ones are left out", &shown)
+        }
+        Setting::SortBySize => {
+            toggle("Biggest first", "Sort by file size instead of by the best match", settings.sort_by_size)
+        }
+        Setting::HidePoor => {
+            toggle("Hide cinema recordings", "Leaves out CAM, TS and similar early copies", settings.hide_poor)
+        }
         Setting::Torrents => {
             toggle("Torrents", "Other people sharing a torrent can see your IP address", settings.torrents)
         }
         Setting::AudioLanguage => {
             value("Audio language", "Used when a video has it", language(&settings.audio_language, "Original"))
         }
+        Setting::AudioLanguage2 => {
+            value("Second audio language", "When the first is missing", language(&settings.audio_language_2, "None"))
+        }
+        Setting::NightMode => toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode),
+        Setting::Loudest => value("Loudest volume", "Above 100% is louder than the video itself", &format!("{}%", settings.loudest)),
         Setting::SubtitleLanguage => {
             value("Subtitles", "Turned on when a video has them", language(&settings.subtitle_language, "Off"))
         }
-        Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
-        Setting::SkipIntros => toggle("Skip intros", "When the video's chapters mark one", settings.skip_intros),
-        Setting::Upscaling => value(
-            "AI upscaling",
-            "Sharpens video below your screen's resolution, except HDR",
-            settings.upscaling.name(),
-        ),
-        Setting::ReduceMotion => {
-            toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
+        Setting::SubtitleLanguage2 => {
+            value("Second subtitle language", "When the first is missing", language(&settings.subtitle_language_2, "None"))
         }
-        Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
+        Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
+        Setting::SubtitleColour => value("Subtitle colour", "", &settings.subtitle_colour),
+        Setting::SubtitleBox => toggle("Subtitle background", "A dark box behind the words", settings.subtitle_box),
+        Setting::SubtitleLift => {
+            let shown = if settings.subtitle_lift == 0 { "At the bottom".to_owned() } else { format!("{}% higher", settings.subtitle_lift) };
+            value("Subtitle position", "", &shown)
+        }
+        Setting::TmdbKey => value(
+            "TMDB",
+            "Your own free key adds cast photos, studios, decades and franchises",
+            if settings.tmdb_key.is_empty() { "Add key" } else { "On" },
+        ),
+        Setting::TraktSignIn => value("Trakt", "Keeps what you watch on Trakt", around.trakt.unwrap_or("Sign in")),
+        Setting::Private => toggle("Private viewing", "Nothing you play now is remembered", settings.private),
         Setting::ClearHistory => value(
             "Clear watch history",
             "Removes Continue Watching and episode progress",
-            if data.progress.is_empty() { "Empty" } else { "Clear" },
+            &amount(data.progress.len() + data.marks.len()),
+        ),
+        Setting::ClearSearches => value("Clear searches", "Forgets what you searched for", &amount(data.recent.len())),
+        Setting::ClearPictures => value("Clear saved pictures", "They are loaded again when needed", "Clear"),
+        Setting::Version => value("NUVIO MAX", "For Android TV, Linux, Windows and Mac", concat!("Version ", env!("CARGO_PKG_VERSION"))),
+        Setting::Source => value("Source code", "Free software under the GPL 3.0, built on Nuvio", "Open page"),
+        Setting::Licences => value(
+            "Made with",
+            "Slint, mpv, Media3, librqbit, Anime4K and fonts under the Open Font License",
+            "",
         ),
     }
 }
 
-/// Changes a setting one step. `ClearHistory` is confirmed and done by the screen.
-pub fn step(setting: Setting, settings: &mut Settings, forward: bool) {
+/// Changes a setting one step. The screen itself does the ones that open or clear something.
+pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &Around) {
     let flip = |on: &mut bool| *on = !*on;
     match setting {
         Setting::AutoPick => flip(&mut settings.auto_pick),
         Setting::AutoNext => flip(&mut settings.auto_next),
+        Setting::StillWatching => flip(&mut settings.still_watching),
         Setting::Torrents => flip(&mut settings.torrents),
         Setting::SkipIntros => flip(&mut settings.skip_intros),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
+        Setting::Clock => flip(&mut settings.clock),
+        Setting::Ratings => flip(&mut settings.ratings),
+        Setting::SortBySize => flip(&mut settings.sort_by_size),
+        Setting::HidePoor => flip(&mut settings.hide_poor),
+        Setting::NightMode => flip(&mut settings.night_mode),
+        Setting::SubtitleBox => flip(&mut settings.subtitle_box),
+        Setting::Private => flip(&mut settings.private),
+        Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(!around.tv)),
+        Setting::HomeRow(at) => {
+            let Some((key, _)) = around.home_rows.get(at) else { return };
+            if settings.hidden_rows.contains(key) {
+                settings.hidden_rows.retain(|hidden| hidden != key);
+            } else {
+                settings.hidden_rows.push(key.clone());
+            }
+        }
         Setting::Upscaling => settings.upscaling = cycle(&Mode::ALL, settings.upscaling, forward),
         Setting::MaxQuality => settings.max_quality = cycle(&[0, 1080, 720], settings.max_quality, forward),
-        Setting::SubtitleSize => settings.subtitle_size = cycle(&[75, 100, 125, 150], settings.subtitle_size, forward),
+        Setting::MaxSize => settings.max_size = cycle(&[0, 2, 5, 10, 20, 40], settings.max_size, forward),
+        Setting::Seek => settings.seek = cycle(&[5, 10, 15, 30], settings.seek, forward),
+        Setting::WatchedAt => settings.watched_at = cycle(&[80, 85, 90, 95, 99], settings.watched_at, forward),
+        Setting::Loudest => settings.loudest = cycle(&[100, 130, 160, 200], settings.loudest, forward),
+        Setting::SubtitleSize => settings.subtitle_size = cycle(&[75, 100, 125, 150, 200], settings.subtitle_size, forward),
+        Setting::SubtitleLift => settings.subtitle_lift = cycle(&[0, 5, 10, 15, 20], settings.subtitle_lift, forward),
+        Setting::SubtitleColour => {
+            let names: Vec<&str> = SUBTITLE_COLOURS.iter().map(|(name, _)| *name).collect();
+            settings.subtitle_colour = cycle(&names, &settings.subtitle_colour, forward).to_owned();
+        }
         Setting::AudioLanguage => step_language(&mut settings.audio_language, forward),
+        Setting::AudioLanguage2 => step_language(&mut settings.audio_language_2, forward),
         Setting::SubtitleLanguage => step_language(&mut settings.subtitle_language, forward),
-        Setting::ClearHistory => {}
+        Setting::SubtitleLanguage2 => step_language(&mut settings.subtitle_language_2, forward),
+        _ => {}
     }
+}
+
+/// Both languages' codes, the preferred one first.
+pub fn languages(first: &str, second: &str) -> String {
+    [first, second].into_iter().filter(|codes| !codes.is_empty()).collect::<Vec<_>>().join(",")
 }
 
 fn cycle<T: Copy + PartialEq>(values: &[T], current: T, forward: bool) -> T {
@@ -162,6 +349,8 @@ mod tests {
     #[test]
     fn languages_go_round_both_ways() {
         let mut settings = Settings::default();
+        let around = Around { tv: false, account: None, profile: "", sync_note: "", home_rows: &[], trakt: None };
+        let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);
         step(Setting::SubtitleLanguage, &mut settings, false);
         assert_eq!(settings.subtitle_language, "ukr,uk");
         step(Setting::SubtitleLanguage, &mut settings, true);

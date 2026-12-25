@@ -1,9 +1,9 @@
-import { Ui } from "state.slint";
-import { Ink, Label, Glass, Pill, KeyGrid, Tap, Bead } from "widgets.slint";
+import { Ui, Look } from "state.slint";
+import { Ink, Label, Glass, Pill, KeyGrid, Tap, Bead, CardRow, Heading2 } from "widgets.slint";
 
 component Heading inherits Label {
-    x: 128 * Ui.u;
-    y: 52 * Ui.u;
+    x: Look.left * Ui.u;
+    y: Look.heading * Ui.u;
     font-size: 56 * Ui.u;
     font-weight: 700;
     letter-spacing: -1.5 * Ui.u;
@@ -13,8 +13,8 @@ export component Addons inherits Rectangle {
     private property <bool> active: !Ui.dock-focused;
     Heading { text: "Add-ons"; }
     if Ui.addons.length == 0: Label {
-        x: 128 * Ui.u;
-        y: 160 * Ui.u;
+        x: Look.left * Ui.u;
+        y: (Look.heading + 108) * Ui.u;
         width: 560 * Ui.u;
         text: "No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.";
         font-size: 19 * Ui.u;
@@ -22,8 +22,8 @@ export component Addons inherits Rectangle {
         wrap: word-wrap;
     }
     Rectangle {
-        x: 104 * Ui.u;
-        y: 144 * Ui.u;
+        x: (Look.left - 24) * Ui.u;
+        y: (Look.heading + 92) * Ui.u;
         width: 660 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
@@ -34,15 +34,15 @@ export component Addons inherits Rectangle {
             width: parent.width - 20 * Ui.u;
             height: 88 * Ui.u;
             border-radius: 26 * Ui.u;
-            background: self.here ? #ffffff1f : transparent;
+            background: self.here ? Ink.veil(0.12) : transparent;
             Rectangle {
                 x: 14 * Ui.u;
                 width: 56 * Ui.u;
                 height: 56 * Ui.u;
                 border-radius: 14 * Ui.u;
-                background: addon.has-logo ? transparent : #ffffff29;
+                background: addon.has-logo ? transparent : Ink.veil(0.16);
                 if addon.has-logo: Image { width: 100%; height: 100%; source: addon.logo; image-fit: contain; }
-                if !addon.has-logo: Image { width: 26 * Ui.u; source: @image-url("icons/addons.svg"); }
+                if !addon.has-logo: Image { width: 26 * Ui.u; source: @image-url("icons/addons.svg"); colorize: Ink.text; }
             }
             VerticalLayout {
                 x: 86 * Ui.u;
@@ -68,10 +68,11 @@ export component Addons inherits Rectangle {
     }
     Glass {
         x: Ui.win-w - self.width - 56 * Ui.u;
-        y: 56 * Ui.u;
+        y: (Look.heading + 4) * Ui.u;
         width: 540 * Ui.u;
-        height: (Ui.tv ? 698 : 470) * Ui.u;
-        radius: 32 * Ui.u;
+        height: (Ui.tv ? (Look.heading > 60 ? 660 : 698) : 470) * Ui.u;
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.5;
         Label { x: 28 * Ui.u; y: 24 * Ui.u; text: "Add one"; font-size: 26 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 28 * Ui.u;
@@ -79,9 +80,9 @@ export component Addons inherits Rectangle {
             width: parent.width - 56 * Ui.u;
             height: 54 * Ui.u;
             border-radius: self.height / 2;
-            background: #00000052;
+            background: Look.light ? #ffffffa0 : #00000052;
             border-width: (root.active && Ui.zone == 1 && Ui.col == 0 ? 2.5 : 1) * Ui.u;
-            border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? #ffffff : #ffffff4a;
+            border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? Ink.ring : Ink.veil(0.29);
             clip: true;
             if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on link"; color: Ink.soft; }
             if Ui.tv: Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
@@ -91,6 +92,7 @@ export component Addons inherits Rectangle {
                 height: 100%;
                 text <=> Ui.addon-url;
                 color: Ink.text;
+                font-family: Look.font;
                 font-size: 15 * Ui.u;
                 single-line: true;
                 vertical-alignment: center;
@@ -120,7 +122,7 @@ export component Addons inherits Rectangle {
             vertical-alignment: center;
             font-size: 14 * Ui.u;
         }
-        Rectangle { x: 28 * Ui.u; y: 214 * Ui.u; width: parent.width - 56 * Ui.u; height: max(1px, 1 * Ui.u); background: #ffffff38; }
+        Rectangle { x: 28 * Ui.u; y: 214 * Ui.u; width: parent.width - 56 * Ui.u; height: max(1px, 1 * Ui.u); background: Ink.veil(0.22); }
         Label { x: 28 * Ui.u; y: 234 * Ui.u; text: "Or use your phone"; font-size: 20 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 28 * Ui.u;
@@ -145,69 +147,343 @@ export component Addons inherits Rectangle {
     }
 }
 
-export component Settings inherits Rectangle {
-    Heading { text: "Settings"; }
+component Row inherits Rectangle {
+    in property <bool> focused;
+    border-radius: min(24, Look.card-corner) * Ui.u;
+    background: root.focused ? Ink.veil(0.18) : transparent;
+    border-width: root.focused ? max(1px, 1.5 * Ui.u) : 0px;
+    border-color: Ink.ring.with-alpha(0.7);
+}
+
+component Switch inherits Rectangle {
+    in property <bool> on;
+    width: 58 * Ui.u;
+    height: 34 * Ui.u;
+    border-radius: self.height / 2;
+    background: root.on ? Ink.focus : Ink.veil(0.2);
     Rectangle {
-        x: 116 * Ui.u;
-        y: 144 * Ui.u;
-        width: 800 * Ui.u;
-        height: Ui.win-h - self.y - 40 * Ui.u;
-        clip: true;
-        for row[i] in Ui.settings: Rectangle {
-            property <bool> focused: !Ui.dock-focused && Ui.row == i;
-            y: (i - Ui.setting-scroll) * 78 * Ui.u;
-            height: 74 * Ui.u;
-            border-radius: 24 * Ui.u;
-            background: self.focused ? #ffffff2e : transparent;
-            border-width: self.focused ? max(1px, 1.5 * Ui.u) : 0px;
-            border-color: #ffffffb0;
-            animate y { duration: Ui.move / 2; easing: ease-out; }
-            VerticalLayout {
-                x: 24 * Ui.u;
-                width: parent.width - 280 * Ui.u;
-                alignment: center;
-                spacing: 3 * Ui.u;
-                Label { text: row.title; font-size: 18 * Ui.u; font-weight: 600; }
-                if row.detail != "": Label { text: row.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+        x: root.on ? parent.width - self.width - 4 * Ui.u : 4 * Ui.u;
+        width: 26 * Ui.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.on ? Ink.ink : Look.light ? Look.surface : #ffffff;
+        animate x { duration: 140ms; }
+    }
+}
+
+export component Settings inherits Rectangle {
+    private property <length> top: (Look.heading + 88) * Ui.u;
+    private property <bool> active: !Ui.dock-focused;
+    Heading { text: "Settings"; }
+    Glass {
+        x: Look.left * Ui.u;
+        y: root.top;
+        width: 284 * Ui.u;
+        height: Ui.sections.length * 62 * Ui.u + 20 * Ui.u;
+        radius: max(12, Look.card-corner) * Ui.u;
+        depth: 0.34;
+        for name[i] in Ui.sections: Rectangle {
+            property <bool> focused: root.active && Ui.zone == 0 && Ui.row == i;
+            property <color> ink: self.focused ? Ink.ink : Ink.text;
+            x: 10 * Ui.u;
+            y: 10 * Ui.u + i * 62 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 58 * Ui.u;
+            border-radius: min(20, Look.card-corner) * Ui.u;
+            background: self.focused ? Ink.focus : Ui.section == i ? Ink.veil(0.16) : transparent;
+            Image {
+                x: 18 * Ui.u;
+                width: 24 * Ui.u;
+                height: 24 * Ui.u;
+                colorize: parent.ink;
+                source: name == "Account" ? @image-url("icons/user.svg") : name == "Look" ? @image-url("icons/palette.svg")
+                    : name == "Home" ? @image-url("icons/home.svg") : name == "Playback" ? @image-url("icons/play.svg")
+                    : name == "Streams" ? @image-url("icons/streams.svg") : name == "Sound and subtitles" ? @image-url("icons/subs.svg")
+                    : name == "Services" ? @image-url("icons/link.svg") : name == "Privacy" ? @image-url("icons/shield.svg")
+                    : @image-url("icons/info.svg");
             }
-            if !row.toggle: Label {
-                x: parent.width - self.width - 28 * Ui.u;
-                width: 220 * Ui.u;
-                text: row.value;
-                horizontal-alignment: right;
-                font-size: 17 * Ui.u;
-                font-weight: 600;
-            }
-            if row.toggle: Rectangle {
-                x: parent.width - self.width - 28 * Ui.u;
-                width: 58 * Ui.u;
-                height: 34 * Ui.u;
-                border-radius: self.height / 2;
-                background: row.on ? #ffffff : #ffffff33;
-                Rectangle {
-                    x: row.on ? parent.width - self.width - 4 * Ui.u : 4 * Ui.u;
-                    width: 26 * Ui.u;
-                    height: self.width;
-                    border-radius: self.width / 2;
-                    background: row.on ? Ink.ink : #ffffff;
-                    animate x { duration: 140ms; }
-                }
-            }
+            Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: name; font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
             Tap { zone: 0; at-row: i; }
         }
     }
-    VerticalLayout {
-        x: Ui.win-w - 330 * Ui.u;
-        y: Ui.win-h - 120 * Ui.u;
-        width: 270 * Ui.u;
-        alignment: start;
-        spacing: 6 * Ui.u;
-        HorizontalLayout {
-            spacing: 10 * Ui.u;
-            alignment: end;
-            Image { source: @image-url("icons/mark.svg"); width: 34 * Ui.u; height: 34 * Ui.u; }
-            Label { text: "NUVIO MAX"; font-size: 22 * Ui.u; font-weight: 700; letter-spacing: -0.66 * Ui.u; vertical-alignment: center; }
+    Glass {
+        x: (Look.left + 306) * Ui.u;
+        y: root.top;
+        width: min(860 * Ui.u, Ui.win-w - self.x - 56 * Ui.u);
+        height: Ui.win-h - self.y - 36 * Ui.u;
+        radius: max(12, Look.card-corner) * Ui.u;
+        depth: 0.34;
+        TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+        Rectangle {
+            x: 10 * Ui.u;
+            y: 10 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: parent.height - 20 * Ui.u;
+            clip: true;
+            for row[i] in Ui.settings: Row {
+                focused: root.active && Ui.zone == 1 && Ui.row == i;
+                y: (i - Ui.setting-scroll) * 74 * Ui.u;
+                height: 70 * Ui.u;
+                animate y { duration: Ui.move / 2; easing: ease-out; }
+                VerticalLayout {
+                    x: 22 * Ui.u;
+                    width: parent.width - 290 * Ui.u;
+                    alignment: center;
+                    spacing: 3 * Ui.u;
+                    Label { text: row.title; font-size: 17.5 * Ui.u; font-weight: 600; }
+                    if row.detail != "": Label { text: row.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+                }
+                if !row.toggle: Label {
+                    x: parent.width - self.width - 26 * Ui.u;
+                    width: 240 * Ui.u;
+                    text: row.value;
+                    horizontal-alignment: right;
+                    font-size: 16 * Ui.u;
+                    font-weight: 600;
+                }
+                if row.toggle: Switch { x: parent.width - self.width - 26 * Ui.u; on: row.on; }
+                Tap { zone: 1; at-row: i; }
+            }
         }
-        Label { text: Ui.version; font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: right; }
+    }
+    // Typing a key for a service.
+    if Ui.field-title != "": Rectangle {
+        background: #000000a8;
+        TouchArea { clicked => { Ui.back(); } }
+        Glass {
+            width: 760 * Ui.u;
+            height: (Ui.tv ? 470 : 250) * Ui.u;
+            radius: max(20, Look.card-corner) * Ui.u;
+            depth: 0.8;
+            TouchArea { }
+            Label { x: 34 * Ui.u; y: 28 * Ui.u; text: Ui.field-title; font-size: 26 * Ui.u; font-weight: 700; }
+            Rectangle {
+                x: 34 * Ui.u;
+                y: 84 * Ui.u;
+                width: parent.width - 68 * Ui.u;
+                height: 58 * Ui.u;
+                border-radius: self.height / 2;
+                background: Look.light ? #ffffffa0 : #00000070;
+                border-width: 1.5 * Ui.u;
+                border-color: Ink.veil(0.4);
+                if Ui.tv: Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.field-text; font-size: 17 * Ui.u; }
+                if !Ui.tv: TextInput {
+                    x: 24 * Ui.u;
+                    width: parent.width - 48 * Ui.u;
+                    height: 100%;
+                    text <=> Ui.field-text;
+                    color: Ink.text;
+                    font-family: Look.font;
+                    font-size: 17 * Ui.u;
+                    single-line: true;
+                    vertical-alignment: center;
+                    init => { self.focus(); }
+                }
+            }
+            HorizontalLayout {
+                x: 34 * Ui.u;
+                y: 166 * Ui.u;
+                spacing: 12 * Ui.u;
+                Pill { height: 50 * Ui.u; text: "Save"; primary: true; focused: Ui.zone == 20 && Ui.col == 0; zone: 20; at-col: 0; }
+                Pill { height: 50 * Ui.u; text: "Cancel"; focused: Ui.zone == 20 && Ui.col == 1; zone: 20; at-col: 1; }
+            }
+            if Ui.tv: KeyGrid { x: 34 * Ui.u; y: 240 * Ui.u; zone: 21; columns: 13; active: Ui.zone == 21; transform-scale: 0.92; transform-origin: { x: 0px, y: 0px }; }
+        }
+    }
+}
+
+// A small drawing of a theme's Home, so the store shows the look before it is worn.
+component Preview inherits Rectangle {
+    in property <color> back;
+    in property <color> back-end;
+    in property <color> surface;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> accent-alt;
+    in property <float> corner;
+    in property <bool> side;
+    in property <bool> framed;
+    in property <bool> wide;
+    clip: true;
+    background: @linear-gradient(165deg, root.back, root.back-end);
+    private property <length> left: root.width * (root.side ? 0.16 : 0.07);
+    Rectangle {
+        x: root.framed ? root.left : root.width * 0.42;
+        y: root.framed ? root.height * 0.16 : 0;
+        width: root.width - self.x - (root.framed ? root.width * 0.06 : 0px);
+        height: root.height * (root.framed ? 0.42 : 0.62);
+        border-radius: root.framed ? root.corner * 0.35 * Ui.u : 0px;
+        clip: true;
+        background: @linear-gradient(130deg, root.framed ? root.accent-alt : root.accent-alt.with-alpha(0), root.accent-alt 60%, root.accent);
+        opacity: 0.62;
+    }
+    Rectangle { x: root.left + (root.framed ? root.width * 0.04 : 0px); y: root.height * 0.30; width: root.width * 0.34; height: root.height * 0.085; border-radius: 3 * Ui.u; background: root.ink; }
+    Rectangle { x: root.left + (root.framed ? root.width * 0.04 : 0px); y: root.height * 0.43; width: root.width * 0.14; height: root.height * 0.085; border-radius: min(self.height / 2, root.corner * 0.3 * Ui.u); background: root.accent; }
+    if root.side: Rectangle { x: root.width * 0.035; width: root.width * 0.065; height: root.height * 0.52; border-radius: self.width / 2; background: root.surface; border-width: 1px; border-color: root.ink.with-alpha(0.35);
+        Rectangle { y: parent.width * 0.18; width: parent.width * 0.66; height: self.width; border-radius: self.width / 2; background: root.accent; } }
+    if !root.side: Rectangle { y: root.height * 0.045; width: root.width * 0.46; height: root.height * 0.075; border-radius: self.height / 2; background: root.surface;
+        Rectangle { x: 2 * Ui.u; width: parent.width * 0.24; height: parent.height * 0.7; border-radius: self.height / 2; background: root.accent; } }
+    for i in 7: Rectangle {
+        property <length> w: root.width * (root.wide ? 0.215 : 0.118);
+        x: root.left + i * (self.w + root.width * 0.022);
+        y: root.height * 0.655;
+        width: self.w;
+        height: root.wide ? self.w * 0.5625 : self.w * 1.5;
+        border-radius: min(self.width / 2, root.corner * 0.35 * Ui.u);
+        background: mod(i, 3) == 0 ? root.accent.mix(root.surface, 0.45) : mod(i, 3) == 1 ? root.accent-alt.mix(root.surface, 0.55) : root.ink.mix(root.surface, 0.22);
+    }
+}
+
+export component Themes inherits Rectangle {
+    private property <length> w: (Ui.win-w - 144 * Ui.u - 3 * 26 * Ui.u) / 4;
+    private property <length> step: root.w * 9 / 16 + 84 * Ui.u;
+    Label { x: 72 * Ui.u; y: 46 * Ui.u; text: "Themes"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 116 * Ui.u; text: "Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after."; font-size: 16 * Ui.u; color: Ink.soft; }
+    Rectangle {
+        y: 152 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        for theme[i] in Ui.themes: cell := Rectangle {
+            property <int> r: floor(i / 4);
+            property <bool> focused: Ui.row == self.r && Ui.col == mod(i, 4);
+            x: 72 * Ui.u + mod(i, 4) * (root.w + 26 * Ui.u);
+            y: 14 * Ui.u + (self.r - Ui.theme-scroll) * root.step;
+            width: root.w;
+            height: root.step;
+            animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            if self.r >= Ui.theme-scroll - 1 && self.r <= Ui.theme-scroll + 4: Rectangle {
+                y: 0;
+                height: root.w * 9 / 16;
+                Preview {
+                    border-radius: 18 * Ui.u;
+                    back: theme.background;
+                    back-end: theme.background-end;
+                    surface: theme.surface;
+                    ink: theme.ink;
+                    accent: theme.accent;
+                    accent-alt: theme.accent-alt;
+                    corner: theme.corner;
+                    side: theme.side-nav;
+                    framed: theme.framed;
+                    wide: theme.wide;
+                }
+                Rectangle {
+                    x: cell.focused ? -6 * Ui.u : 0px;
+                    y: self.x;
+                    width: parent.width - 2 * self.x;
+                    height: parent.height - 2 * self.x;
+                    border-radius: 18 * Ui.u - self.x;
+                    border-width: (cell.focused ? 3 : 1) * Ui.u;
+                    border-color: cell.focused ? Ink.ring : Ink.veil(0.24);
+                }
+                Tap { zone: 0; at-row: cell.r; at-col: mod(i, 4); }
+            }
+            VerticalLayout {
+                y: root.w * 9 / 16 + 13 * Ui.u;
+                height: 44 * Ui.u;
+                alignment: start;
+                spacing: 1 * Ui.u;
+                Label { text: Ui.theme-now == i ? theme.name + "  ·  In use" : theme.name; font-size: 16 * Ui.u; font-weight: 600; }
+                Label { text: theme.tagline; font-size: 13 * Ui.u; color: Ink.soft; }
+            }
+        }
+    }
+}
+
+export component Account inherits Rectangle {
+    Label { x: 72 * Ui.u; y: 60 * Ui.u; text: Ui.account-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 140 * Ui.u; width: 760 * Ui.u; text: Ui.account-note; font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    if Ui.account-code != "": Glass {
+        x: 72 * Ui.u;
+        y: 246 * Ui.u;
+        width: 760 * Ui.u;
+        height: 330 * Ui.u;
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.45;
+        Rectangle {
+            x: 32 * Ui.u;
+            width: 266 * Ui.u;
+            height: 266 * Ui.u;
+            border-radius: 22 * Ui.u;
+            background: #ffffff;
+            Image { width: 234 * Ui.u; height: 234 * Ui.u; source: Ui.account-qr; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            x: 336 * Ui.u;
+            width: parent.width - 370 * Ui.u;
+            alignment: center;
+            spacing: 14 * Ui.u;
+            Label { text: "Scan this with your phone, or open nuvio.tv/link and type"; font-size: 18 * Ui.u; wrap: word-wrap; }
+            Label { text: Ui.account-code; font-size: 58 * Ui.u; font-weight: 700; letter-spacing: 2 * Ui.u; }
+            Label { text: "This screen moves on by itself once you agree there."; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        }
+    }
+    if Ui.profiles.length > 0: Heading2 { x: 72 * Ui.u; y: 220 * Ui.u; name: "Who"; kind: "is watching?"; }
+    if Ui.profiles.length > 0: CardRow {
+        left: 72 * Ui.u;
+        y: 276 * Ui.u;
+        width: Ui.win-w;
+        cards: Ui.profiles;
+        card-w: 150 * Ui.u;
+        art-h: self.card-w;
+        gap: 34 * Ui.u;
+        active: true;
+        zone: 1;
+    }
+    HorizontalLayout {
+        x: 72 * Ui.u;
+        y: 620 * Ui.u;
+        spacing: 14 * Ui.u;
+        alignment: start;
+        for action[i] in Ui.account-actions: Pill { text: action; primary: i == 0; focused: Ui.zone == 0 && Ui.col == i; zone: 0; at-col: i; }
+    }
+    // A profile's PIN.
+    if Ui.field-title != "": Rectangle {
+        background: #000000a8;
+        TouchArea { clicked => { Ui.back(); } }
+        Glass {
+            width: 330 * Ui.u;
+            height: 430 * Ui.u;
+            radius: max(20, Look.card-corner) * Ui.u;
+            depth: 0.8;
+            TouchArea { }
+            Label { y: 26 * Ui.u; width: parent.width - 40 * Ui.u; horizontal-alignment: center; text: Ui.field-title; font-size: 20 * Ui.u; font-weight: 700; }
+            HorizontalLayout {
+                y: 74 * Ui.u;
+                height: 20 * Ui.u;
+                spacing: 16 * Ui.u;
+                alignment: center;
+                for i in 4: Rectangle { width: 18 * Ui.u; height: 18 * Ui.u; border-radius: 9 * Ui.u; background: Ui.field-text.character-count > i ? Ink.text : Ink.veil(0.2); }
+            }
+            KeyGrid { y: 122 * Ui.u; zone: 21; columns: 3; keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"]; active: Ui.zone == 21; }
+        }
+    }
+}
+
+export component Welcome inherits Rectangle {
+    private property <length> w: 330 * Ui.u;
+    private property <length> left: (Ui.win-w - 3 * root.w - 2 * 26 * Ui.u) / 2;
+    Image { y: Ui.win-h * 0.10; width: 84 * Ui.u; height: 84 * Ui.u; source: @image-url("icons/mark.svg"); }
+    Label { y: Ui.win-h * 0.10 + 104 * Ui.u; text: "Welcome to NUVIO MAX"; font-size: 54 * Ui.u; font-weight: 700; letter-spacing: -1.4 * Ui.u; }
+    Label { y: Ui.win-h * 0.10 + 178 * Ui.u; text: "Films and series from the add-ons you choose. How would you like to start?"; font-size: 19 * Ui.u; color: Ink.soft; }
+    for option[i] in [
+        { title: "Sign in to Nuvio", text: "Your library, add-ons, progress and profiles from your phone, kept in step.", icon: @image-url("icons/user.svg") },
+        { title: "Start with catalogs", text: "Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.", icon: @image-url("icons/film.svg") },
+        { title: "Add my own add-ons", text: "Paste a link here, or scan a code and paste it on your phone.", icon: @image-url("icons/addons.svg") },
+    ]: Rectangle {
+        property <bool> focused: Ui.col == i;
+        x: root.left + i * (root.w + 26 * Ui.u);
+        y: Ui.win-h * 0.10 + 252 * Ui.u;
+        width: root.w;
+        height: 262 * Ui.u;
+        transform-scale: self.focused ? 1.04 : 1;
+        animate transform-scale { duration: 160ms; easing: ease-out; }
+        Glass { radius: 30 * Ui.u; depth: 0.32; }
+        Rectangle { border-radius: 30 * Ui.u; background: parent.focused ? Ink.veil(0.13) : transparent; border-width: parent.focused ? 3 * Ui.u : 0px; border-color: Ink.ring; }
+        Rectangle { x: 28 * Ui.u; y: 28 * Ui.u; width: 58 * Ui.u; height: 58 * Ui.u; border-radius: 18 * Ui.u; background: Ink.veil(0.16);
+            Image { width: 30 * Ui.u; height: 30 * Ui.u; source: option.icon; colorize: Ink.text; } }
+        Label { x: 28 * Ui.u; y: 108 * Ui.u; text: option.title; font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 28 * Ui.u; y: 146 * Ui.u; width: parent.width - 52 * Ui.u; text: option.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        Tap { zone: 0; at-col: i; }
     }
 }

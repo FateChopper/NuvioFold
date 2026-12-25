@@ -29,6 +29,13 @@ pub struct CatalogRequest {
     pub genre: Option<String>,
 }
 
+impl CatalogRequest {
+    /// What stays the same for this catalog between runs.
+    pub fn key(&self) -> String {
+        format!("{}|{}|{}", self.addon, self.kind, self.id)
+    }
+}
+
 pub fn client() -> Client {
     Client::builder()
         .user_agent(concat!("NuvioMax/", env!("CARGO_PKG_VERSION")))
@@ -98,12 +105,24 @@ fn catalogs(sources: &[Source], wanted: impl Fn(&nuvio_core::addons::AddonCatalo
         .collect()
 }
 
+/// The start of a catalog, or what it finds.
 pub async fn catalog(client: &Client, request: &CatalogRequest, search: Option<&str>) -> Result<Vec<Title>> {
+    Ok(page(client, request, search, 0, Some(60)).await?.0)
+}
+
+/// A catalog from its `skip`th entry on, and how many entries the add-on sent.
+pub async fn page(
+    client: &Client,
+    request: &CatalogRequest,
+    search: Option<&str>,
+    skip: u32,
+    limit: Option<u32>,
+) -> Result<(Vec<Title>, u32)> {
     let genre = request.genre.as_deref().filter(|_| search.is_none());
-    let url = catalog_url(&request.addon, &request.kind, &request.id, genre, search, None);
-    let page = CatalogPage::parse(&fetch_text(client, &url).await?, Some(60))
+    let url = catalog_url(&request.addon, &request.kind, &request.id, genre, search, Some(skip));
+    let page = CatalogPage::parse(&fetch_text(client, &url).await?, limit)
         .map_err(|_| anyhow::anyhow!("The add-on's list can't be read"))?;
-    Ok(page.items.into_iter().map(Title::from).collect())
+    Ok((page.items.into_iter().map(Title::from).collect(), page.raw_item_count as u32))
 }
 
 /// The first add-on that knows the title answers for it.

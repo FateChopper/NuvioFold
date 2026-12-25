@@ -1,0 +1,321 @@
+//! The screens that change the app: add-ons, settings and the first start.
+
+use slint::Image;
+
+use crate::app::{App, Place, model, post, qr, texts};
+use crate::art::Shape;
+use crate::settings::{self, Around, Setting};
+use crate::setup::Setup;
+use crate::sources;
+use crate::{AddonRow, Screen};
+
+/// Stremio's own free add-on with posters, details and lists. It has no streams.
+const CINEMETA: &str = match option_env!("NUVIO_MAX_CATALOGS") {
+    Some(address) => address,
+    None => "https://v3-cinemeta.strem.io/manifest.json",
+};
+
+impl App {
+    // Add-ons
+
+    pub fn install(&mut self, typed: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        self.ui(|ui| ui.set_addon_note("Checking the link…".into()));
+        let client = self.client.clone();
+        self.spawn(async move {
+            let result = sources::install(&client, &typed).await;
+            post(move |app| {
+                let text = match result {
+                    Ok(addon) => {
+                        let name = sources::enabled(std::slice::from_ref(&addon))
+                            .pop()
+                            .map_or_else(String::new, |source| source.manifest.name);
+                        let addons = &mut app.store.data.addons;
+                        let known = addons.iter().position(|known| known.url == addon.url);
+                        let text = if known.is_some() { format!("Updated {name}") } else { format!("Added {name}") };
+                        match known {
+                            Some(index) => addons[index] = addon,
+                            None => addons.push(addon),
+                        }
+                        app.store.save();
+                        app.reload_sources();
+                        app.ui(|ui| ui.set_addon_url("".into()));
+                        if app.screen == Screen::Addons {
+                            app.show_addon_rows();
+                        }
+                        text
+                    }
+                    Err(error) => format!("Not added. {error}"),
+                };
+                app.ui(|ui| ui.set_addon_note(text.as_str().into()));
+                if let Some(reply) = reply {
+                    let _ = reply.send(text);
+                }
+            });
+        });
+    }
+
+    pub fn show_addons(&mut self) {
+        self.leave_hero();
+        self.scene_of(None, false);
+        self.show_addon_rows();
+        // With nothing to manage yet, start at the link field.
+        self.zone = usize::from(self.store.data.addons.is_empty());
+        self.ui(|ui| {
+            ui.set_keys(texts(crate::input::LINK_KEYS));
+            ui.set_addon_note("".into());
+            ui.set_setup_address("Starting…".into());
+            ui.set_setup_code("".into());
+        });
+        let links = self.links.clone();
+        self.spawn(async move {
+            let setup = Setup::start(links).await;
+            post(move |app| match setup {
+                Ok(setup) if app.screen == Screen::Addons => {
+                    app.ui(|ui| {
+                        ui.set_setup_address(setup.address.trim_start_matches("http://").into());
+                        ui.set_setup_code(format!("Code {} {}", &setup.code[..3], &setup.code[3..]).into());
+                        ui.set_setup_qr(qr(&setup.link()));
+                    });
+                    app.setup = Some(setup);
+                }
+                Ok(_) => {}
+                Err(error) => {
+                    app.ui(|ui| {
+                        ui.set_setup_address(error.to_string().into());
+                        ui.set_setup_qr(Image::default());
+                    });
+                }
+            });
+        });
+    }
+
+    pub fn show_addon_rows(&mut self) {
+        self.forget_places(|place| matches!(place, Place::Addon(_)));
+        let mut rows = Vec::new();
+        let mut logos = Vec::new();
+        for (index, addon) in self.store.data.addons.iter().enumerate() {
+            let mut always = addon.clone();
+            always.enabled = true;
+            let Some(source) = sources::enabled(&[always]).pop() else {
+                // Such as one from the account that couldn't be reached yet.
+                let name = addon.url.split('/').nth(2).unwrap_or(&addon.url).into();
+                let detail = "It didn't answer. It is tried again later.".into();
+                rows.push(AddonRow { name, detail, enabled: addon.enabled, ..AddonRow::default() });
+                continue;
+            };
+            let manifest = source.manifest;
+            let gives: Vec<&str> =
+                [("catalog", "catalogs"), ("meta", "details"), ("stream", "streams"), ("subtitles", "subtitles")]
+                    .into_iter()
+                    .filter(|(name, _)| manifest.resources.iter().any(|resource| resource.name == *name))
+                    .map(|(_, text)| text)
+                    .collect();
+            let detail =
+                if gives.is_empty() { manifest.description.clone() } else { format!("Brings {}", gives.join(", ")) };
+            if let Some(logo) = manifest.logo_url.filter(|url| url.starts_with("http")) {
+                logos.push((index, logo));
+            }
+            rows.push(AddonRow {
+                name: manifest.name.into(),
+                detail: detail.into(),
+                enabled: addon.enabled,
+                ..AddonRow::default()
+            });
+        }
+        self.row = self.row.min(rows.len().saturating_sub(1));
+        self.addon_rows.set_vec(rows);
+        for (index, logo) in logos {
+            self.picture((logo, Shape::Logo), Place::Addon(index), true);
+        }
+    }
+
+    // Settings
+
+    /// Runs with everything the rows of Settings depend on.
+    pub fn around<T>(&self, action: impl FnOnce(&Around) -> T) -> T {
+        let rows = self.home_rows();
+        let email = self.account_email();
+        action(&Around {
+            tv: self.tv,
+            account: email.as_deref(),
+            profile: &self.profile_name(),
+            sync_note: &self.sync_note(),
+            home_rows: &rows,
+            trakt: self.trakt_name().as_deref(),
+        })
+    }
+
+    pub fn show_settings(&mut self) {
+        self.leave_hero();
+        self.scene_of(None, false);
+        // Under the sections, which have the focus first.
+        (self.zone, self.row) = (0, self.section);
+        self.typing_key = false;
+        self.ui(|ui| ui.set_field_title("".into()));
+        self.show_section(self.section);
+    }
+
+    pub fn show_section(&mut self, section: usize) {
+        self.section = section;
+        self.setting_scroll = 0;
+        self.ui(|ui| ui.set_section(section as i32));
+        self.show_setting_rows();
+    }
+
+    pub fn show_setting_rows(&mut self) {
+        let (list, rows) = self.around(|around| {
+            let list = settings::list(self.section, around);
+            let rows: Vec<_> = list
+                .iter()
+                .map(|setting| {
+                    let mut row = settings::row(*setting, &self.store.data, around);
+                    if self.confirm && self.settings.get(self.row) == Some(setting) && needs_confirming(*setting) {
+                        row.value = "Press again".into();
+                    }
+                    row
+                })
+                .collect();
+            (list, rows)
+        });
+        self.settings = list;
+        let (rows, scroll) = (model(rows), self.setting_scroll as i32);
+        self.ui(|ui| {
+            ui.set_settings(rows);
+            ui.set_setting_scroll(scroll);
+        });
+    }
+
+    /// Changes or opens the setting with the focus.
+    pub fn use_setting(&mut self, forward: bool) {
+        let Some(setting) = self.settings.get(self.row).copied() else { return };
+        if needs_confirming(setting) && !self.confirm {
+            self.confirm = true;
+            return;
+        }
+        self.confirm = false;
+        match setting {
+            Setting::Account if self.account_email().is_none() => {
+                self.leave_a_step();
+                return self.open(Screen::Account);
+            }
+            Setting::Profile => {
+                self.leave_a_step();
+                return self.open(Screen::Account);
+            }
+            Setting::SyncNow | Setting::Account => return self.sync_now(true),
+            Setting::SignOut => return self.sign_out(),
+            Setting::Theme => {
+                self.leave_a_step();
+                return self.open(Screen::Themes);
+            }
+            Setting::TmdbKey => return self.ask_for_key(),
+            Setting::TraktSignIn => return self.use_trakt(),
+            Setting::ClearHistory => self.clear_history(),
+            Setting::ClearSearches => self.store.data.recent.clear(),
+            Setting::ClearPictures => {
+                let folder = self.pictures_folder();
+                self.runtime.spawn_blocking(move || crate::pictures::clear(&folder));
+                self.toast("The saved pictures are gone");
+            }
+            Setting::Source => crate::playback::open_outside("https://github.com/FateChopper/NuvioFold"),
+            _ => {
+                let mut changed = self.store.data.settings.clone();
+                self.around(|around| settings::step(setting, &mut changed, forward, around));
+                self.store.data.settings = changed;
+            }
+        }
+        self.store.save();
+        match setting {
+            Setting::ReduceMotion | Setting::Moving | Setting::Clock => {
+                let still = self.store.data.settings.reduce_motion;
+                self.ui(|ui| ui.set_reduce_motion(still));
+                self.live();
+            }
+            Setting::Fullscreen => self.set_fullscreen(self.store.data.settings.fullscreen),
+            _ => {}
+        }
+    }
+
+    fn ask_for_key(&mut self) {
+        let key = self.store.data.settings.tmdb_key.clone();
+        self.typing_key = true;
+        (self.zone, self.row, self.col) = if self.tv { (21, 0, 0) } else { (20, 0, 0) };
+        self.ui(|ui| {
+            ui.set_keys(texts(crate::input::CODE_KEYS));
+            ui.set_field_text(key.into());
+            ui.set_field_title("Your TMDB API key".into());
+        });
+    }
+
+    pub fn close_field(&mut self, save: bool) {
+        self.typing_key = false;
+        let text = self.ui(|ui| {
+            ui.set_field_title("".into());
+            ui.get_field_text()
+        });
+        let at = self.settings.iter().position(|setting| *setting == Setting::TmdbKey).unwrap_or(0);
+        (self.zone, self.row, self.col) = (1, at, 0);
+        let key = text.unwrap_or_default().trim().to_owned();
+        if !save || key == self.store.data.settings.tmdb_key {
+            return;
+        }
+        if key.is_empty() {
+            return self.set_tmdb_key(key);
+        }
+        self.toast("Checking the key…");
+        let client = self.client.clone();
+        self.spawn(async move {
+            let result = crate::tmdb::check(&client, &key).await;
+            post(move |app| match result {
+                Ok(()) => {
+                    app.set_tmdb_key(key);
+                    app.toast("TMDB is on. Home has more collections now");
+                }
+                Err(error) => app.toast(&error.to_string()),
+            });
+        });
+    }
+
+    fn set_tmdb_key(&mut self, key: String) {
+        self.store.data.settings.tmdb_key = key;
+        self.store.save();
+        self.forget_details();
+        if self.screen == Screen::Settings {
+            self.show_setting_rows();
+        }
+    }
+
+    // The first start
+
+    pub fn choose_welcome(&mut self) {
+        match self.col {
+            0 => {
+                self.leave_a_step();
+                self.open(Screen::Account);
+            }
+            1 => {
+                self.toast("Adding the catalogs…");
+                self.install_then_home(CINEMETA.to_owned());
+            }
+            _ => self.open_root(Screen::Addons),
+        }
+    }
+
+    fn install_then_home(&mut self, link: String) {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        self.install(link, Some(reply));
+        self.spawn(async move {
+            let text = answer.await.unwrap_or_default();
+            post(move |app| {
+                app.toast(&text);
+                if app.screen == Screen::Welcome && !app.store.data.addons.is_empty() {
+                    app.open_root(Screen::Home);
+                }
+            });
+        });
+    }
+}
+
+fn needs_confirming(setting: Setting) -> bool {
+    matches!(setting, Setting::ClearHistory | Setting::SignOut)
+}

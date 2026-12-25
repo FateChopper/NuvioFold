@@ -28,13 +28,27 @@ pub struct Episode {
     pub name: String,
     pub still: Option<String>,
     pub overview: String,
+    /// The day it comes out, as year-month-day. Empty when nobody says.
+    pub released: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Person {
+    pub name: String,
+    pub role: String,
+    pub photo: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Details {
     pub title: Title,
-    pub cast: Vec<String>,
+    pub cast: Vec<Person>,
     pub episodes: Vec<Episode>,
+    /// The name and value of each fact at the bottom of the page.
+    pub facts: Vec<(String, String)>,
+    /// YouTube's id for the trailer.
+    pub trailer: Option<String>,
+    pub similar: Vec<Title>,
 }
 
 impl From<MetaPreview> for Title {
@@ -98,7 +112,26 @@ impl Details {
         // Specials (season 0) come after the numbered seasons.
         episodes.sort_by_key(|episode| (episode.season == 0, episode.season, episode.number));
         episodes.dedup_by(|a, b| a.id == b.id);
-        Some(Self { title, cast: texts(meta.get("cast")), episodes })
+        let cast = people(meta);
+        let mut facts = Vec::new();
+        for (name, value) in [
+            ("Directed by", names(meta, "director", "Directors")),
+            ("Written by", names(meta, "writer", "Writers")),
+            ("Released", meta.get("released").and_then(Value::as_str).and_then(day).map(nice_day).unwrap_or_default()),
+            ("Country", text(meta, &["country"]).unwrap_or_default()),
+            ("Status", text(meta, &["status"]).unwrap_or_default()),
+            ("Awards", text(meta, &["awards"]).unwrap_or_default()),
+        ] {
+            if !value.is_empty() && value != "N/A" {
+                facts.push((name.to_owned(), value));
+            }
+        }
+        let listed = |list: &str, id: &str| {
+            let first = meta.get(list)?.as_array()?.iter().find_map(|entry| text(entry, &[id]));
+            first.filter(|id| youtube_id(id))
+        };
+        let trailer = listed("trailerStreams", "ytId").or_else(|| listed("trailers", "source"));
+        Some(Self { title, cast, episodes, facts, trailer, similar: Vec::new() })
     }
 
     pub fn seasons(&self) -> Vec<i64> {
@@ -115,6 +148,11 @@ impl Details {
 }
 
 impl Episode {
+    /// Whether it is still to come, compared with today as year-month-day.
+    pub fn is_coming(&self, today: &str) -> bool {
+        self.released.as_str() > today
+    }
+
     pub fn code(&self) -> String {
         format!("S{} E{}", self.season, self.number)
     }
@@ -131,10 +169,77 @@ fn episode(video: &Value) -> Option<Episode> {
         name: text(video, &["title", "name"]).unwrap_or_else(|| "Episode".to_owned()),
         still: web_url(text(video, &["thumbnail"])),
         overview: text(video, &["overview", "description"]).unwrap_or_default(),
+        released: text(video, &["released", "firstAired"]).as_deref().and_then(day).unwrap_or_default().to_owned(),
     })
 }
 
-fn text(object: &Value, names: &[&str]) -> Option<String> {
+/// The cast with photos where the add-on has them, or else their names.
+fn people(meta: &Value) -> Vec<Person> {
+    let full = meta.pointer("/app_extras/cast").and_then(Value::as_array).into_iter().flatten().filter_map(|person| {
+        Some(Person {
+            name: text(person, &["name"])?,
+            role: text(person, &["character"]).unwrap_or_default(),
+            photo: web_url(text(person, &["photo"])),
+        })
+    });
+    let full: Vec<Person> = full.collect();
+    if !full.is_empty() {
+        return full;
+    }
+    let mut names = texts(meta.get("cast"));
+    if names.is_empty() {
+        names = linked(meta, "Cast");
+    }
+    names.into_iter().map(|name| Person { name, ..Person::default() }).collect()
+}
+
+fn linked(meta: &Value, category: &str) -> Vec<String> {
+    let links = meta.get("links").and_then(Value::as_array).into_iter().flatten();
+    links
+        .filter(|link| link.get("category").and_then(Value::as_str) == Some(category))
+        .filter_map(|link| text(link, &["name"]))
+        .collect()
+}
+
+fn names(meta: &Value, field: &str, category: &str) -> String {
+    let mut names = match meta.get(field) {
+        Some(Value::String(name)) => vec![name.trim().to_owned()],
+        value => texts(value),
+    };
+    if names.is_empty() {
+        names = linked(meta, category);
+    }
+    names.truncate(3);
+    names.join(", ")
+}
+
+/// The year-month-day at the start of a date.
+pub fn day(date: &str) -> Option<&str> {
+    let day = date.get(..10)?;
+    let shaped = day.bytes().enumerate().all(|(at, byte)| if at == 4 || at == 7 { byte == b'-' } else { byte.is_ascii_digit() });
+    shaped.then_some(day)
+}
+
+/// Such as "3 May 2024".
+pub fn nice_day(day: &str) -> String {
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let parts: Vec<usize> = day.split('-').filter_map(|part| part.parse().ok()).collect();
+    match parts[..] {
+        [year, month @ 1..=12, day] => format!("{day} {} {year}", MONTHS[month - 1]),
+        _ => String::new(),
+    }
+}
+
+pub fn youtube_id(id: &str) -> bool {
+    id.len() == 11 && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+/// Today where the viewer is, as year-month-day.
+pub fn today() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}
+
+pub fn text(object: &Value, names: &[&str]) -> Option<String> {
     names.iter().find_map(|name| match object.get(name)? {
         Value::String(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
         Value::Number(number) => Some(number.to_string()),
@@ -147,7 +252,7 @@ fn texts(value: Option<&Value>) -> Vec<String> {
 }
 
 /// Pictures come from add-ons, so only web addresses are followed.
-fn web_url(url: Option<String>) -> Option<String> {
+pub fn web_url(url: Option<String>) -> Option<String> {
     url.map(|url| if url.starts_with("//") { format!("https:{url}") } else { url })
         .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
 }

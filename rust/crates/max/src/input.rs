@@ -3,8 +3,8 @@
 use slint::platform::Key;
 use slint::{ComponentHandle, SharedString};
 
-use crate::app::{Action, App, with};
-use crate::settings::{self, Setting};
+use crate::app::{App, with};
+use crate::settings;
 use crate::{MainWindow, Screen, Ui};
 
 pub const SEARCH_KEYS: &[&str] = &[
@@ -16,6 +16,13 @@ pub const LINK_KEYS: &[&str] = &[
     "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", ".", "/", ":", "?", "=", "&", "%",
     "Del", "Clear",
 ];
+/// For keys of services.
+pub const CODE_KEYS: &[&str] = &[
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "-", "Del", "Clear",
+];
+const CODE_COLUMNS: usize = 13;
+const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];
 const SEARCH_COLUMNS: usize = 6;
 const LINK_COLUMNS: usize = 12;
 const DOCK: [Screen; 5] = [Screen::Home, Screen::Search, Screen::Library, Screen::Addons, Screen::Settings];
@@ -36,7 +43,7 @@ pub fn connect(window: &MainWindow) {
     ui.on_dock_click(|index| {
         with(|app| {
             if let Some(screen) = DOCK.get(index as usize) {
-                app.open(*screen);
+                app.open_root(*screen);
             }
         });
     });
@@ -47,7 +54,7 @@ pub fn connect(window: &MainWindow) {
     ui.on_edited(|text| with(|app| app.search(text.into())));
     ui.on_resized(|| {
         with(|app| {
-            if matches!(app.screen, Screen::Search | Screen::Library) {
+            if matches!(app.screen, Screen::Search | Screen::Library | Screen::Folder) {
                 let columns = app.columns() as i32;
                 app.ui(|ui| ui.set_grid_columns(columns));
             }
@@ -98,11 +105,21 @@ impl App {
             // The arrows move the text cursor until it reaches the start.
             let has_text = typing
                 && !self
-                    .ui(|ui| if self.screen == Screen::Search { ui.get_query() } else { ui.get_addon_url() })
+                    .ui(|ui| match self.screen {
+                        Screen::Search => ui.get_query(),
+                        Screen::Addons => ui.get_addon_url(),
+                        _ => ui.get_field_text(),
+                    })
                     .unwrap_or_default()
                     .is_empty();
             if has_text && matches!(press, Press::Left | Press::Right) {
                 return false;
+            }
+            if is(Key::Return) && self.typing_key && !self.tv {
+                self.close_field(true);
+                self.show_setting_rows();
+                self.show_focus();
+                return true;
             }
             self.press(press, repeat);
             return true;
@@ -112,6 +129,9 @@ impl App {
         }
         if typing {
             return false;
+        }
+        if self.screen == Screen::Account && self.typing_key {
+            return self.type_pin(if is(Key::Backspace) { "Del" } else { text });
         }
         // A keyboard connected to the TV types straight into the field.
         if self.tv && !self.dock_focused {
@@ -128,8 +148,8 @@ impl App {
             self.press(Press::Back, repeat);
             return true;
         }
-        if text == "/" && self.sheet.is_none() {
-            self.open(Screen::Search);
+        if text == "/" && self.sheet.is_none() && self.screen != Screen::Account {
+            self.open_root(Screen::Search);
             return true;
         }
         false
@@ -155,6 +175,10 @@ impl App {
                 self.ui(|ui| ui.set_addon_url(edit(ui.get_addon_url().into()).into()));
                 true
             }
+            Screen::Settings if self.typing_key => {
+                self.ui(|ui| ui.set_field_text(edit(ui.get_field_text().into()).into()));
+                true
+            }
             _ => false,
         }
     }
@@ -170,23 +194,41 @@ impl App {
             Screen::Details if self.sheet.is_some() => return self.sheet_press(press),
             Screen::Details => self.details_press(press),
             _ if self.dock_focused => return self.dock_press(press),
+            Screen::Settings if self.typing_key => self.field_press(press),
+            Screen::Account => self.account_press(press),
             _ if press == Press::Back => self.leave(),
             Screen::Home => self.home_press(press),
-            Screen::Search | Screen::Library => self.grid_press(press),
+            Screen::Search | Screen::Library | Screen::Folder => self.grid_press(press),
             Screen::Addons => self.addons_press(press),
             Screen::Settings => self.settings_press(press),
+            Screen::Themes => self.themes_press(press),
+            Screen::Welcome => match press {
+                Press::Left | Press::Right => {
+                    step(&mut self.col, press == Press::Right, 3);
+                }
+                Press::Ok => return self.choose_welcome(),
+                _ => {}
+            },
         }
         self.show_focus();
     }
 
     fn dock_press(&mut self, press: Press) {
+        // On top of the screen it is moved through sideways, and left downwards.
+        let press = match (self.theme().side_nav(), press) {
+            (false, Press::Left) => Press::Up,
+            (false, Press::Right) => Press::Down,
+            (false, Press::Up) => Press::Left,
+            (false, Press::Down) => Press::Right,
+            (_, press) => press,
+        };
         match press {
             Press::Up | Press::Down => {
                 step(&mut self.dock_index, press == Press::Down, DOCK.len());
             }
-            Press::Ok => return self.open(DOCK[self.dock_index]),
+            Press::Ok => return self.open_root(DOCK[self.dock_index]),
             Press::Right => self.dock_focused = false,
-            Press::Back if self.screen != Screen::Home => return self.open(Screen::Home),
+            Press::Back if self.screen != Screen::Home => return self.open_root(Screen::Home),
             Press::Back => {
                 // Back on Home's dock leaves the app, as Android TV expects. Desktops have a window button.
                 if self.tv {
@@ -198,13 +240,23 @@ impl App {
         self.show_focus();
     }
 
+    /// Leaves the content for the navigation, if that lies in this direction.
+    fn to_dock(&mut self, press: Press) {
+        let there = if self.theme().side_nav() { Press::Left } else { Press::Up };
+        if press == there && self.screen != Screen::Folder {
+            self.enter_dock();
+        }
+    }
+
     fn enter_dock(&mut self) {
         self.dock_focused = true;
         self.dock_index = DOCK.iter().position(|screen| *screen == self.screen).unwrap_or(0);
     }
 
     fn leave(&mut self) {
-        if self.screen == Screen::Home && (self.row, self.col) != (0, 0) {
+        if !self.trail.is_empty() {
+            self.step_back();
+        } else if self.screen == Screen::Home && (self.row, self.col) != (0, 0) {
             // First back to the top, then to the dock.
             if let Some(shelf) = self.shelves.get_mut(0) {
                 (shelf.col, shelf.scroll) = (0, 0);
@@ -218,23 +270,20 @@ impl App {
 
     fn home_press(&mut self, press: Press) {
         let Some(count) = self.shelves.get(self.row).map(|shelf| shelf.items.len()) else {
-            if press == Press::Left {
-                self.enter_dock();
-            }
-            return;
+            return self.to_dock(press);
         };
         self.touched = true;
         match press {
             Press::Left | Press::Right => {
-                if !step(&mut self.col, press == Press::Right, count) && press == Press::Left {
-                    self.enter_dock();
-                    return;
+                if !step(&mut self.col, press == Press::Right, count) {
+                    return self.to_dock(press);
                 }
             }
             Press::Up | Press::Down => {
-                if step(&mut self.row, press == Press::Down, self.shelves.len()) {
-                    self.col = self.shelves[self.row].col;
+                if !step(&mut self.row, press == Press::Down, self.shelves.len()) {
+                    return self.to_dock(press);
                 }
+                self.col = self.shelves[self.row].col;
             }
             Press::Ok => return self.open_card(),
             Press::Back => {}
@@ -249,26 +298,46 @@ impl App {
             shelf.col = col;
             shelf.scroll = follow(shelf.scroll, col, shown);
         }
+        self.home_row = self.row;
         self.shelf_scroll = self.row;
         self.scroll_home();
         self.hero_from_focus();
     }
 
     fn shelf_fit(&self, row: usize) -> usize {
-        let wide = self.shelves.get(row).is_some_and(|shelf| shelf.wide());
-        self.fit(128.0, if wide { 288.0 } else { 168.0 })
+        self.shelves.get(row).map_or(1, |shelf| self.fit(self.theme().left(), shelf.step()))
     }
 
     fn open_card(&mut self) {
-        let Some(item) = self.shelves.get(self.row).and_then(|shelf| shelf.items.get(self.col)).cloned() else {
-            return;
-        };
-        self.open_title(item.title);
+        if let Some(item) = self.shelves.get(self.row).and_then(|shelf| shelf.items.get(self.col)).cloned() {
+            self.open_item(item);
+        }
     }
 
     fn grid_press(&mut self, press: Press) {
         let columns = self.columns();
         let keyboard = self.screen == Screen::Search && self.tv;
+        let recent = if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
+        let tabs = match self.screen {
+            Screen::Library => 2,
+            Screen::Folder => self.folder.as_ref().map_or(0, |folder| folder.lists.len()),
+            _ => 0,
+        };
+        let above = |app: &mut Self| {
+            if recent > 0 {
+                (app.zone, app.row, app.col) = (2, 0, 0);
+            } else if tabs > 1 || (app.screen == Screen::Search && !keyboard) {
+                let tab = if app.screen == Screen::Library { app.library_tab } else { app.folder.as_ref().map_or(0, |folder| folder.tab) };
+                (app.zone, app.row, app.col) = (0, 0, tab);
+            } else {
+                app.to_dock(Press::Up);
+            }
+        };
+        let into_grid = |app: &mut Self| {
+            if !app.grid.is_empty() {
+                (app.zone, app.row, app.col) = (1, app.grid_scroll, 0);
+            }
+        };
         if self.zone == 1 {
             let index = self.row * columns + self.col;
             match press {
@@ -278,7 +347,7 @@ impl App {
                     } else if keyboard {
                         (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1);
                     } else {
-                        self.enter_dock();
+                        self.to_dock(press);
                     }
                 }
                 Press::Right if self.col + 1 < columns && index + 1 < self.grid.len() => self.col += 1,
@@ -287,10 +356,14 @@ impl App {
                     self.col = self.col.min(self.grid.len() - 1 - self.row * columns);
                 }
                 Press::Up if self.row > 0 => self.row -= 1,
-                Press::Up if !keyboard => (self.zone, self.row, self.col) = (0, 0, self.library_tab),
+                Press::Up => above(self),
                 Press::Ok => {
-                    if let Some(title) = self.grid.get(index).cloned() {
-                        self.open_title(title);
+                    if let Some(item) = self.grid.get(index).cloned() {
+                        if self.screen == Screen::Search && item.title().is_some() {
+                            self.store.data.remember_search(&self.query);
+                            self.store.save();
+                        }
+                        self.open_item(item);
                     }
                     return;
                 }
@@ -301,11 +374,28 @@ impl App {
             }
             return;
         }
-        let into_grid = |app: &mut Self| {
-            if !app.grid.is_empty() {
-                (app.zone, app.row, app.col) = (1, app.grid_scroll, 0);
+        if self.zone == 2 {
+            match press {
+                Press::Left if self.col == 0 && keyboard => (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1),
+                Press::Left | Press::Right => {
+                    if !step(&mut self.col, press == Press::Right, recent) {
+                        self.to_dock(press);
+                    }
+                }
+                Press::Down => into_grid(self),
+                Press::Up if keyboard => self.to_dock(press),
+                Press::Up => (self.zone, self.col) = (0, 0),
+                Press::Ok => {
+                    if let Some(query) = self.store.data.recent.get(self.col).cloned() {
+                        (self.zone, self.row, self.col) = (if keyboard { 1 } else { 0 }, 0, 0);
+                        self.search(query);
+                    }
+                }
+                Press::Back => {}
             }
-        };
+            return;
+        }
+        let from_field = |app: &mut Self| if recent > 0 { (app.zone, app.row, app.col) = (2, 0, 0) } else { into_grid(app) };
         match self.screen {
             Screen::Search if keyboard => {
                 let rows = SEARCH_KEYS.len().div_ceil(SEARCH_COLUMNS);
@@ -319,32 +409,36 @@ impl App {
                         if self.row * SEARCH_COLUMNS + self.col + 1 >= SEARCH_KEYS.len()
                             || self.col + 1 == SEARCH_COLUMNS =>
                     {
-                        into_grid(self)
+                        from_field(self)
                     }
-                    Press::Left if self.col == 0 => self.enter_dock(),
+                    Press::Left if self.col == 0 => self.to_dock(press),
+                    Press::Up if self.row == 0 => self.to_dock(press),
                     _ => self.keyboard_move(press, SEARCH_COLUMNS, rows, SEARCH_KEYS.len()),
                 }
             }
             Screen::Search => match press {
-                Press::Down | Press::Ok => into_grid(self),
-                Press::Left => self.enter_dock(),
-                _ => {}
+                Press::Down | Press::Ok => from_field(self),
+                _ => self.to_dock(press),
             },
             _ => match press {
-                Press::Left if self.col == 0 => self.enter_dock(),
                 Press::Left | Press::Right => {
-                    step(&mut self.col, press == Press::Right, 2);
-                    self.pick_tab();
+                    if step(&mut self.col, press == Press::Right, tabs) {
+                        self.pick_tab();
+                    } else {
+                        self.to_dock(press);
+                    }
                 }
                 Press::Ok => self.pick_tab(),
                 Press::Down => into_grid(self),
-                _ => {}
+                _ => self.to_dock(press),
             },
         }
     }
 
     fn pick_tab(&mut self) {
-        if self.library_tab != self.col {
+        if self.screen == Screen::Folder {
+            self.pick_folder_tab(self.col);
+        } else if self.library_tab != self.col {
             self.library_tab = self.col;
             self.show_library();
         }
@@ -368,37 +462,45 @@ impl App {
         self.grid_scroll = follow(self.grid_scroll, self.row, 2);
         let scroll = self.grid_scroll as i32;
         self.ui(|ui| ui.set_grid_scroll(scroll));
-        if let Some(title) = self.grid.get(self.row * self.columns() + self.col).cloned() {
+        let columns = self.columns();
+        if let Some(title) = self.grid.get(self.row * columns + self.col).and_then(|item| item.title()).cloned() {
             self.scene_of(Some(&title), true);
+        }
+        if self.screen == Screen::Folder && (self.row + 4) * columns >= self.grid.len() {
+            self.load_more();
         }
     }
 
     fn details_press(&mut self, press: Press) {
         if press == Press::Back {
-            return self.close_title();
+            return self.step_back();
         }
-        let has_seasons = self.details.as_ref().map_or(0, |details| details.seasons().len()) > 1;
+        let seasons = self.details.as_ref().map_or(0, |details| details.seasons().len());
+        let (cast, similar) =
+            self.details.as_ref().map_or((0, 0), |details| (details.cast.len(), details.similar.len()));
         match (self.zone, press) {
+            (_, Press::Up | Press::Down) => {
+                // The parts of the page that are there, from top to bottom.
+                let parts = [(0, true), (1, seasons > 1), (2, !self.episodes.is_empty()), (3, cast > 0), (4, similar > 0)];
+                let there = |(zone, there): &(usize, bool)| *there && if press == Press::Down { *zone > self.zone } else { *zone < self.zone };
+                let next = if press == Press::Down { parts.iter().find(|part| there(part)) } else { parts.iter().rfind(|part| there(part)) };
+                match next.map(|(zone, _)| *zone) {
+                    Some(1) => (self.zone, self.col) = (1, self.season),
+                    Some(2) if press == Press::Down => self.enter_episodes(),
+                    Some(2) => (self.zone, self.col) = (2, self.episode_scroll),
+                    Some(3) => (self.zone, self.col) = (3, self.cast_scroll),
+                    Some(4) => (self.zone, self.col) = (4, self.similar_scroll),
+                    Some(zone) => (self.zone, self.col) = (zone, 0),
+                    None => {}
+                }
+                self.scroll_page();
+            }
             (0, Press::Left | Press::Right) => {
                 step(&mut self.col, press == Press::Right, self.actions.len());
             }
-            (0, Press::Ok) => match self.actions.get(self.col) {
-                Some(Action::Play) => self.play_title(false),
-                Some(Action::StartOver) => self.play_title(true),
-                Some(Action::Save) => {
-                    self.store.data.toggle_saved(&self.title);
-                    self.store.save();
-                    self.show_actions();
-                }
-                None => {}
-            },
-            (0, Press::Down) if has_seasons => (self.zone, self.col) = (1, self.season),
-            (0 | 1, Press::Down) if !self.episodes.is_empty() => self.enter_episodes(),
-            (1, Press::Up) | (2, Press::Up) if self.zone == 1 || !has_seasons => (self.zone, self.col) = (0, 0),
-            (2, Press::Up) => (self.zone, self.col) = (1, self.season),
+            (0, Press::Ok) => self.act(),
             (1, Press::Left | Press::Right) => {
-                let count = self.details.as_ref().map_or(0, |details| details.seasons().len());
-                if step(&mut self.col, press == Press::Right, count) {
+                if step(&mut self.col, press == Press::Right, seasons) {
                     self.pick_season(self.col);
                 }
             }
@@ -413,6 +515,25 @@ impl App {
             (2, Press::Ok) => {
                 if let Some(episode) = self.episodes.get(self.col).cloned() {
                     self.open_sheet(Some(episode), false);
+                }
+            }
+            (3, Press::Left | Press::Right) => {
+                step(&mut self.col, press == Press::Right, cast);
+                self.cast_scroll = follow(self.cast_scroll, self.col, self.fit(72.0, 142.0));
+                let scroll = self.cast_scroll as i32;
+                self.ui(|ui| ui.set_cast_scroll(scroll));
+            }
+            (3, Press::Ok) => self.open_person(),
+            (4, Press::Left | Press::Right) => {
+                step(&mut self.col, press == Press::Right, similar);
+                self.similar_scroll = follow(self.similar_scroll, self.col, self.fit(72.0, 168.0));
+                let scroll = self.similar_scroll as i32;
+                self.ui(|ui| ui.set_similar_scroll(scroll));
+            }
+            (4, Press::Ok) => {
+                let title = self.details.as_ref().and_then(|details| details.similar.get(self.col)).cloned();
+                if let Some(title) = title {
+                    self.open_title(title);
                 }
             }
             _ => {}
@@ -438,10 +559,12 @@ impl App {
         let count = self.store.data.addons.len();
         match (self.zone, press) {
             (0, Press::Up | Press::Down) => {
-                step(&mut self.row, press == Press::Down, count);
+                if !step(&mut self.row, press == Press::Down, count) {
+                    self.to_dock(press);
+                }
                 self.addon_moved();
             }
-            (0, Press::Left) if self.col == 0 => self.enter_dock(),
+            (0, Press::Left) if self.col == 0 => self.to_dock(press),
             (0, Press::Right) if self.col == 2 => (self.zone, self.col) = (1, 0),
             (0, Press::Left | Press::Right) => {
                 step(&mut self.col, press == Press::Right, 3);
@@ -449,9 +572,10 @@ impl App {
             (0, Press::Ok) => self.change_addon(),
             (1, Press::Down) if self.col == 0 => self.col = 1,
             (1, Press::Down) if self.tv => (self.zone, self.row, self.col) = (2, 0, 0),
+            (1, Press::Up) if self.col == 0 => self.to_dock(press),
             (1, Press::Up) => self.col = 0,
             (1, Press::Left) if count > 0 => (self.zone, self.row, self.col) = (0, self.addon_scroll, 2),
-            (1, Press::Left) => self.enter_dock(),
+            (1, Press::Left) => self.to_dock(press),
             (1, Press::Ok) if self.col == 0 && self.tv => (self.zone, self.row, self.col) = (2, 1, 0),
             (1, Press::Ok) => {
                 let link = self.ui(|ui| ui.get_addon_url()).unwrap_or_default();
@@ -510,57 +634,119 @@ impl App {
     }
 
     fn settings_press(&mut self, press: Press) {
-        match press {
-            Press::Up | Press::Down => {
+        match (self.zone, press) {
+            (0, Press::Up | Press::Down) => {
+                if step(&mut self.row, press == Press::Down, settings::SECTIONS.len()) {
+                    self.show_section(self.row);
+                } else {
+                    self.to_dock(press);
+                }
+                return;
+            }
+            (0, Press::Left) => return self.to_dock(press),
+            (0, Press::Right | Press::Ok) => {
+                if !self.settings.is_empty() {
+                    (self.zone, self.row) = (1, 0);
+                }
+            }
+            (_, Press::Up | Press::Down) => {
                 step(&mut self.row, press == Press::Down, self.settings.len());
                 self.confirm = false;
-                let shown = ((self.height() - 190.0) / 78.0) as usize;
-                self.setting_scroll = follow(self.setting_scroll, self.row, shown.max(1));
+                self.follow_setting();
             }
-            Press::Left | Press::Right | Press::Ok => {
-                let setting = self.settings[self.row];
-                let choices = matches!(
-                    setting,
-                    Setting::MaxQuality
-                        | Setting::Upscaling
-                        | Setting::SubtitleSize
-                        | Setting::AudioLanguage
-                        | Setting::SubtitleLanguage
-                );
+            (_, Press::Left | Press::Right | Press::Ok) => {
+                let choices = self.settings.get(self.row).is_some_and(|setting| settings::has_choices(*setting));
                 if press == Press::Left && !choices {
-                    return self.enter_dock();
-                }
-                if press == Press::Right && !choices {
-                    return;
-                }
-                if setting == Setting::ClearHistory {
-                    if self.confirm {
-                        self.store.data.progress.clear();
+                    (self.zone, self.row) = (0, self.section);
+                } else if press == Press::Ok || choices {
+                    self.use_setting(press != Press::Left);
+                    // It may have opened another screen, or a field.
+                    if self.screen != Screen::Settings {
+                        return;
                     }
-                    self.confirm = !self.confirm;
-                } else {
-                    settings::step(setting, &mut self.store.data.settings, press != Press::Left);
                 }
-                self.store.save();
-                self.apply(setting);
             }
-            Press::Back => {}
+            _ => {}
         }
         self.show_setting_rows();
     }
 
-    fn apply(&mut self, setting: Setting) {
-        let settings = self.store.data.settings.clone();
-        match setting {
-            Setting::ReduceMotion => {
-                self.ui(|ui| ui.set_reduce_motion(settings.reduce_motion));
+    fn follow_setting(&mut self) {
+        let shown = ((self.height() - self.theme().heading() - 144.0) / 74.0) as usize;
+        self.setting_scroll = follow(self.setting_scroll, self.row, shown.max(1));
+    }
+
+    fn field_press(&mut self, press: Press) {
+        match (self.zone, press) {
+            (_, Press::Back) => self.close_field(false),
+            (20, Press::Left | Press::Right) => {
+                step(&mut self.col, press == Press::Right, 2);
             }
-            Setting::Fullscreen => self.set_fullscreen(settings.fullscreen),
+            (20, Press::Ok) => {
+                self.close_field(self.col == 0);
+                self.show_setting_rows();
+            }
+            (20, Press::Down) if self.tv => (self.zone, self.row, self.col) = (21, 0, 0),
+            (21, Press::Up) if self.row == 0 => (self.zone, self.col) = (20, 0),
+            (21, Press::Ok) => {
+                if let Some(key) = CODE_KEYS.get(self.row * CODE_COLUMNS + self.col) {
+                    self.type_key(key);
+                }
+            }
+            (21, _) => self.keyboard_move(press, CODE_COLUMNS, CODE_KEYS.len().div_ceil(CODE_COLUMNS), CODE_KEYS.len()),
             _ => {}
         }
     }
 
-    fn set_fullscreen(&self, on: bool) {
+    fn themes_press(&mut self, press: Press) {
+        let count = crate::look::all().len();
+        match press {
+            Press::Left | Press::Right => {
+                step(&mut self.col, press == Press::Right, 4.min(count - self.row * 4));
+            }
+            Press::Up | Press::Down => {
+                step(&mut self.row, press == Press::Down, count.div_ceil(4));
+                self.col = self.col.min(count - 1 - self.row * 4);
+                self.theme_scroll = follow(self.theme_scroll, self.row, 2);
+                self.show_theme_place();
+            }
+            Press::Ok => self.pick_theme(self.row * 4 + self.col),
+            Press::Back => {}
+        }
+    }
+
+    /// The buttons, the profiles, and the keys for a profile's PIN.
+    fn account_press(&mut self, press: Press) {
+        if self.typing_key {
+            match press {
+                Press::Back => self.close_pin(),
+                Press::Ok => {
+                    if let Some(key) = PIN_KEYS.get(self.row * 3 + self.col) {
+                        self.type_pin(key);
+                    }
+                }
+                _ => self.keyboard_move(press, 3, 4, PIN_KEYS.len()),
+            }
+            return;
+        }
+        let (buttons, profiles) = self.account_parts();
+        match (self.zone, press) {
+            (_, Press::Back) => {
+                self.stop_signing_in();
+                self.step_back();
+            }
+            (_, Press::Left | Press::Right) => {
+                step(&mut self.col, press == Press::Right, if self.zone == 0 { buttons } else { profiles });
+            }
+            (0, Press::Up) if profiles > 0 => (self.zone, self.row, self.col) = (1, 0, 0),
+            (1, Press::Down) if buttons > 0 => (self.zone, self.row, self.col) = (0, 0, 0),
+            (0, Press::Ok) => self.use_account_button(self.col),
+            (_, Press::Ok) => self.pick_profile(self.col),
+            _ => {}
+        }
+    }
+
+    pub fn set_fullscreen(&self, on: bool) {
         // Later, because changing the window can call back into the app at once.
         let window = self.window.clone();
         let _ = slint::invoke_from_event_loop(move || {
@@ -580,7 +766,7 @@ impl App {
     // Mouse
 
     fn hover(&mut self, zone: usize, row: usize, col: usize) {
-        if self.sheet.is_some() && zone < 10 {
+        if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;
         }
         // Text fields and settings change only when clicked.
@@ -591,7 +777,7 @@ impl App {
             return;
         }
         let typing = self.ui(|ui| ui.get_typing()).unwrap_or(false);
-        if typing {
+        if typing && !self.typing_key {
             return;
         }
         self.dock_focused = false;
@@ -599,6 +785,7 @@ impl App {
         (self.zone, self.row, self.col) = (zone, row, col);
         if self.screen == Screen::Home {
             self.touched = true;
+            self.home_row = row;
             if let Some(shelf) = self.shelves.get_mut(row) {
                 shelf.col = col;
             }
@@ -611,7 +798,7 @@ impl App {
         if self.screen == Screen::Player {
             return self.player_click(zone, row, col);
         }
-        if self.sheet.is_some() && zone < 10 {
+        if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;
         }
         self.dock_focused = false;
@@ -622,6 +809,10 @@ impl App {
             (Screen::Addons, 1) if col == 0 && !self.tv => self.show_focus(),
             (Screen::Details, 1) => {
                 self.pick_season(col);
+                self.show_focus();
+            }
+            (Screen::Settings, 0) => {
+                self.show_section(row);
                 self.show_focus();
             }
             _ => self.press(Press::Ok, false),
@@ -662,16 +853,38 @@ impl App {
                     self.scroll_home();
                 }
             }
-            Screen::Search | Screen::Library => {
+            Screen::Search | Screen::Library | Screen::Folder => {
                 self.grid_scroll = shift(self.grid_scroll, y.signum(), self.grid.len().div_ceil(self.columns()), 1);
                 let scroll = self.grid_scroll as i32;
                 self.ui(|ui| ui.set_grid_scroll(scroll));
+                if self.screen == Screen::Folder && (self.grid_scroll + 4) * self.columns() >= self.grid.len() {
+                    self.load_more();
+                }
             }
             Screen::Details => {
-                self.episode_scroll =
-                    shift(self.episode_scroll, if x == 0 { y } else { x }, self.episodes.len(), self.fit(72.0, 288.0));
-                let scroll = self.episode_scroll as i32;
-                self.ui(|ui| ui.set_episode_scroll(scroll));
+                // Up and down move through the page, sideways through the row with the focus.
+                if y != 0 {
+                    self.details_press(if y > 0 { Press::Down } else { Press::Up });
+                    return self.show_focus();
+                }
+                let (cast, similar) =
+                    self.details.as_ref().map_or((0, 0), |details| (details.cast.len(), details.similar.len()));
+                match self.zone {
+                    3 => self.cast_scroll = shift(self.cast_scroll, x, cast, self.fit(72.0, 142.0)),
+                    4 => self.similar_scroll = shift(self.similar_scroll, x, similar, self.fit(72.0, 168.0)),
+                    _ => self.episode_scroll = shift(self.episode_scroll, x, self.episodes.len(), self.fit(72.0, 288.0)),
+                }
+                let (episode, cast, similar) =
+                    (self.episode_scroll as i32, self.cast_scroll as i32, self.similar_scroll as i32);
+                self.ui(|ui| {
+                    ui.set_episode_scroll(episode);
+                    ui.set_cast_scroll(cast);
+                    ui.set_similar_scroll(similar);
+                });
+            }
+            Screen::Themes => {
+                self.theme_scroll = shift(self.theme_scroll, y.signum(), crate::look::all().len().div_ceil(4), 2);
+                self.show_theme_place();
             }
             Screen::Addons => {
                 self.addon_scroll = shift(self.addon_scroll, y, self.store.data.addons.len(), 6);

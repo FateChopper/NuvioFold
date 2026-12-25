@@ -1,5 +1,6 @@
 //! What is kept between runs: add-ons, the library, watch progress and settings.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -10,8 +11,7 @@ use crate::titles::Title;
 use crate::upscale::Mode;
 
 const MAX_HISTORY: usize = 400;
-/// Past this share of a video the credits are running, so it counts as watched.
-const WATCHED: f64 = 0.92;
+const MAX_RECENT: usize = 10;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -20,6 +20,10 @@ pub struct Data {
     pub saved: Vec<Title>,
     /// Newest first.
     pub progress: Vec<Progress>,
+    /// Films and episodes marked as watched, with when. See [`mark`].
+    pub marks: BTreeMap<String, u64>,
+    /// The latest searches, newest first.
+    pub recent: Vec<String>,
     pub settings: Settings,
 }
 
@@ -61,6 +65,33 @@ pub struct Settings {
     pub upscaling: Mode,
     pub reduce_motion: bool,
     pub fullscreen: bool,
+    /// The look and its colours, such as "mixtape/Dark".
+    pub theme: String,
+    /// The lights behind the screens. On by default except on a TV, which has less power.
+    pub moving: Option<bool>,
+    pub clock: bool,
+    pub ratings: bool,
+    /// Rows of Home that are switched off.
+    pub hidden_rows: Vec<String>,
+    pub hide_poor: bool,
+    /// The largest stream to offer, in GB. 0 means any size.
+    pub max_size: u32,
+    pub sort_by_size: bool,
+    /// How far the arrows jump, in seconds.
+    pub seek: u32,
+    /// The share of a video, in percent, after which it counts as watched.
+    pub watched_at: u32,
+    pub still_watching: bool,
+    pub audio_language_2: String,
+    pub subtitle_language_2: String,
+    pub subtitle_colour: String,
+    pub subtitle_box: bool,
+    /// How far subtitles are lifted from the bottom, in percent of the height.
+    pub subtitle_lift: u32,
+    pub night_mode: bool,
+    pub loudest: u32,
+    pub private: bool,
+    pub tmdb_key: String,
 }
 
 impl Default for Settings {
@@ -77,11 +108,53 @@ impl Default for Settings {
             upscaling: Mode::Off,
             reduce_motion: false,
             fullscreen: false,
+            theme: String::new(),
+            moving: None,
+            clock: true,
+            ratings: true,
+            hidden_rows: Vec::new(),
+            hide_poor: false,
+            max_size: 0,
+            sort_by_size: false,
+            seek: 10,
+            watched_at: 90,
+            still_watching: true,
+            audio_language_2: String::new(),
+            subtitle_language_2: String::new(),
+            subtitle_colour: "White".into(),
+            subtitle_box: false,
+            subtitle_lift: 0,
+            night_mode: false,
+            loudest: 130,
+            private: false,
+            tmdb_key: String::new(),
         }
     }
 }
 
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs())
+}
+
+/// The name of a film or episode among the marks: the title's id, then the season and number.
+pub fn mark(title: &str, place: Option<(i64, i64)>) -> String {
+    match place {
+        Some((season, number)) => format!("{title}|{season}|{number}"),
+        None => title.to_owned(),
+    }
+}
+
+/// Reads a code such as "S1 E3".
+pub fn place_in(code: &str) -> Option<(i64, i64)> {
+    let (season, number) = code.strip_prefix('S')?.split_once(" E")?;
+    Some((season.parse().ok()?, number.parse().ok()?))
+}
+
 impl Progress {
+    pub fn mark(&self) -> String {
+        mark(&self.title.id, place_in(&self.code))
+    }
+
     pub fn share(&self) -> f32 {
         if self.duration > 0.0 { (self.position / self.duration).clamp(0.0, 1.0) as f32 } else { 0.0 }
     }
@@ -105,8 +178,12 @@ impl Data {
     }
 
     pub fn record(&mut self, mut progress: Progress) {
-        progress.watched = progress.duration > 0.0 && progress.position / progress.duration >= WATCHED;
-        progress.updated = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
+        let enough = f64::from(self.settings.watched_at) / 100.0;
+        progress.watched = progress.duration > 0.0 && progress.position / progress.duration >= enough;
+        progress.updated = now();
+        if progress.watched {
+            self.marks.insert(progress.mark(), progress.updated);
+        }
         self.progress.retain(|old| old.video != progress.video);
         self.progress.insert(0, progress);
         self.progress.truncate(MAX_HISTORY);
@@ -119,6 +196,35 @@ impl Data {
             Some(at) => self.progress[..=at].rotate_right(1),
             None => self.progress.insert(0, next),
         }
+    }
+
+    pub fn is_watched(&self, title: &str, place: Option<(i64, i64)>) -> bool {
+        self.marks.contains_key(&mark(title, place))
+    }
+
+    /// Marks a film or episode as watched, or as not watched, which also forgets how far it was.
+    pub fn set_watched(&mut self, title: &str, place: Option<(i64, i64)>, watched: bool) {
+        let key = mark(title, place);
+        if watched {
+            self.marks.entry(key.clone()).or_insert_with(now);
+            for progress in self.progress.iter_mut().filter(|progress| progress.mark() == key) {
+                progress.watched = true;
+            }
+        } else {
+            self.marks.remove(&key);
+            self.progress.retain(|progress| progress.mark() != key);
+        }
+    }
+
+    pub fn remember_search(&mut self, query: &str) {
+        let query = query.trim();
+        if query.chars().count() < 3 {
+            return;
+        }
+        // Typing on makes the same search longer, not a new one.
+        self.recent.retain(|old| !query.to_lowercase().starts_with(&old.to_lowercase()));
+        self.recent.insert(0, query.to_owned());
+        self.recent.truncate(MAX_RECENT);
     }
 
     /// The latest unfinished video of each title.
@@ -145,7 +251,7 @@ pub struct Store {
 impl Store {
     pub fn open(folder: &Path) -> Self {
         let file = folder.join("nuvio-max.json");
-        let data = match fs::read(&file) {
+        let mut data = match fs::read(&file) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
                 // Keep a damaged file for repair instead of writing over it.
                 let _ = fs::rename(&file, folder.join("nuvio-max.damaged.json"));
@@ -153,6 +259,10 @@ impl Store {
             }),
             Err(_) => Data::default(),
         };
+        // Versions before 0.2 kept no marks.
+        for progress in data.progress.iter().filter(|progress| progress.watched) {
+            data.marks.entry(progress.mark()).or_insert(progress.updated);
+        }
         Self { file, data }
     }
 
@@ -210,6 +320,26 @@ mod tests {
         data.record(progress("a", "a:1", 99.0));
         data.up_next(progress("a", "a:2", 0.0));
         assert!(data.continue_watching().is_empty());
+    }
+
+    #[test]
+    fn marks_cover_films_and_episodes() {
+        let mut data = Data::default();
+        data.record(Progress { code: "S1 E2".into(), ..progress("a", "a:1:2", 95.0) });
+        assert!(data.is_watched("a", Some((1, 2))) && !data.is_watched("a", Some((1, 3))) && !data.is_watched("a", None));
+        data.set_watched("a", Some((1, 2)), false);
+        assert!(data.progress.is_empty() && data.marks.is_empty());
+        data.set_watched("b", None, true);
+        assert!(data.is_watched("b", None));
+    }
+
+    #[test]
+    fn a_longer_search_replaces_its_beginning() {
+        let mut data = Data::default();
+        for query in ["du", "dun", "dune", "alien", "Dune part"] {
+            data.remember_search(query);
+        }
+        assert_eq!(data.recent, ["Dune part", "alien"]);
     }
 
     #[test]

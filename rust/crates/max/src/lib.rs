@@ -1,10 +1,17 @@
 //! NUVIO MAX for TV and desktop. One app: the screens are Slint, the state and everything behind
 //! them is Rust, and only the video player differs per platform.
 
+mod account;
 mod app;
 mod art;
 mod boot;
+mod browse;
+mod collections;
+mod home;
 mod input;
+mod look;
+mod manage;
+mod page;
 mod pictures;
 mod playback;
 mod player;
@@ -14,7 +21,9 @@ mod setup;
 mod sources;
 mod store;
 mod titles;
+mod tmdb;
 mod torrents;
+mod trakt;
 mod upscale;
 
 #[cfg(target_os = "android")]

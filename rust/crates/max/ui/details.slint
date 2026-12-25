@@ -1,72 +1,109 @@
-import { Ui } from "state.slint";
-import { Ink, Label, Poster, Pill, Glass, Bead, Tap } from "widgets.slint";
+import { Ui, Look } from "state.slint";
+import { Ink, Label, Pill, Glass, Tap, CardRow, Heading2 } from "widgets.slint";
 import { HeroText } from "home.slint";
 
 export component Details inherits Rectangle {
     private property <bool> series: Ui.seasons.length > 0 || Ui.episodes.length > 0;
     private property <length> shift: Ui.win-h - 810 * Ui.u;
     private property <bool> active: !Ui.sheet-open;
-    HeroText { x: 72 * Ui.u; bottom: (root.series ? 356 : 560) * Ui.u + root.shift; overview-lines: root.series ? 4 : 6; }
-    HorizontalLayout {
-        x: 72 * Ui.u;
-        y: (root.series ? 380 : 588) * Ui.u + root.shift;
-        spacing: 14 * Ui.u;
-        alignment: start;
-        for action[i] in Ui.actions: Pill {
-            text: action;
-            icon: i == 0 ? @image-url("icons/play.svg") : action == "Saved" ? @image-url("icons/check.svg")
-                : action == "Save" ? @image-url("icons/plus.svg") : @image-url("icons/replay.svg");
-            primary: i == 0;
-            focused: root.active && Ui.zone == 0 && Ui.col == i;
-            zone: 0;
-            at-col: i;
-        }
-    }
-    if !root.series && Ui.cast != "": Label {
-        x: 72 * Ui.u;
-        y: 676 * Ui.u + root.shift;
-        width: 760 * Ui.u;
-        text: Ui.cast;
-        color: Ink.soft;
-        wrap: word-wrap;
-        max-height: 44 * Ui.u;
-    }
-    if Ui.episode-note != "": Label { x: 72 * Ui.u; y: 480 * Ui.u + root.shift; text: Ui.episode-note; color: Ink.soft; font-size: 17 * Ui.u; }
-    if Ui.seasons.length > 1: Rectangle {
-        x: 72 * Ui.u - Ui.season-scroll * 124 * Ui.u;
-        y: 462 * Ui.u + root.shift;
-        height: 44 * Ui.u;
-        animate x { duration: Ui.move; easing: ease-out; }
-        for name[i] in Ui.seasons: Rectangle {
-            x: i * 124 * Ui.u;
-            width: 114 * Ui.u;
-            height: 44 * Ui.u;
-            border-radius: self.height / 2;
-            property <bool> focused: root.active && Ui.zone == 1 && Ui.col == i;
-            background: self.focused ? #ffffff : Ui.season == i ? #ffffff38 : transparent;
-            Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
-            Tap { zone: 1; at-col: i; }
-        }
-    }
+    private property <length> left: 72 * Ui.u;
     Rectangle {
-        property <length> step: 288 * Ui.u;
-        x: 72 * Ui.u - Ui.episode-scroll * self.step;
-        y: 530 * Ui.u + root.shift;
-        height: 230 * Ui.u;
-        animate x { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
-        for card[i] in Ui.episodes: Rectangle {
-            x: i * parent.step;
-            y: 0;
-            width: 268 * Ui.u;
-            height: 100%;
-            if i > Ui.episode-scroll - 3 && i < Ui.episode-scroll + 9: Poster {
-                y: 0;
-                width: parent.width;
-                wide: true;
-                card: card;
-                focused: root.active && Ui.zone == 2 && Ui.col == i;
-                zone: 2;
+        background: Look.background;
+        opacity: min(0.78, Ui.page-scroll / 260);
+        animate opacity { duration: Ui.move; }
+    }
+    TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+    Rectangle {
+        x: 0;
+        y: root.shift - Ui.page-scroll * Ui.u;
+        width: 100%;
+        height: 1px;
+        animate y { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+        HeroText { x: root.left; y: -root.shift; bottom: Ui.hero-bottom * Ui.u + root.shift; overview-lines: 4; }
+        HorizontalLayout {
+            x: root.left;
+            y: (Ui.hero-bottom + 22) * Ui.u;
+            spacing: 14 * Ui.u;
+            alignment: start;
+            for action[i] in Ui.actions: Pill {
+                text: action;
+                icon: i == 0 ? @image-url("icons/play.svg")
+                    : action == "Saved" || action == "Watched" ? @image-url("icons/check.svg")
+                    : action == "Save" ? @image-url("icons/plus.svg")
+                    : action == "Trailer" ? @image-url("icons/film.svg")
+                    : action == "Mark watched" ? @image-url("icons/eye.svg")
+                    : action == "Surprise me" ? @image-url("icons/shuffle.svg")
+                    : @image-url("icons/replay.svg");
+                primary: i == 0;
+                focused: root.active && Ui.zone == 0 && Ui.col == i;
+                zone: 0;
                 at-col: i;
+            }
+        }
+        if Ui.episode-note != "": Label { x: root.left; y: (Ui.hero-bottom + 110) * Ui.u; text: Ui.episode-note; color: Ink.soft; font-size: 17 * Ui.u; }
+        if Ui.seasons.length > 1: Rectangle {
+            x: root.left - Ui.season-scroll * 124 * Ui.u;
+            y: (Ui.hero-bottom + 100) * Ui.u;
+            height: 44 * Ui.u;
+            animate x { duration: Ui.move; easing: ease-out; }
+            for name[i] in Ui.seasons: Rectangle {
+                x: i * 124 * Ui.u;
+                width: 114 * Ui.u;
+                height: 44 * Ui.u;
+                border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+                property <bool> focused: root.active && Ui.zone == 1 && Ui.col == i;
+                background: self.focused ? Ink.focus : Ui.season == i ? Ink.veil(0.22) : transparent;
+                Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
+                Tap { zone: 1; at-col: i; }
+            }
+        }
+        if root.series: CardRow {
+            left: root.left;
+            y: (Ui.hero-bottom + 164) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.episodes;
+            card-w: 268 * Ui.u;
+            art-h: self.card-w * 9 / 16;
+            scroll: Ui.episode-scroll;
+            active: root.active;
+            zone: 2;
+        }
+        if Ui.cast.length > 0: Heading2 { x: root.left; y: Ui.cast-y * Ui.u; name: "Cast"; }
+        if Ui.cast.length > 0: CardRow {
+            left: root.left;
+            y: (Ui.cast-y + 48) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.cast;
+            card-w: 116 * Ui.u;
+            art-h: self.card-w;
+            gap: 26 * Ui.u;
+            scroll: Ui.cast-scroll;
+            active: root.active;
+            zone: 3;
+        }
+        if Ui.similar.length > 0: Heading2 { x: root.left; y: Ui.similar-y * Ui.u; name: "More"; kind: "like this"; }
+        if Ui.similar.length > 0: CardRow {
+            left: root.left;
+            y: (Ui.similar-y + 48) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.similar;
+            scroll: Ui.similar-scroll;
+            active: root.active;
+            zone: 4;
+        }
+        if Ui.facts.length > 0: HorizontalLayout {
+            x: root.left;
+            y: (Ui.similar.length > 0 ? Ui.similar-y + 350 : Ui.similar-y) * Ui.u;
+            width: Ui.win-w - 144 * Ui.u;
+            height: 60 * Ui.u;
+            spacing: 44 * Ui.u;
+            alignment: start;
+            for fact in Ui.facts: VerticalLayout {
+                alignment: start;
+                spacing: 2 * Ui.u;
+                max-width: 270 * Ui.u;
+                Label { text: fact.name; font-size: 13 * Ui.u; color: Ink.soft; }
+                Label { text: fact.value; font-size: 16 * Ui.u; font-weight: 600; }
             }
         }
     }
@@ -84,8 +121,8 @@ export component StreamSheet inherits Rectangle {
         height: Ui.win-h - 48 * Ui.u;
         y: 24 * Ui.u;
         x: Ui.sheet-open ? Ui.win-w - self.width - 24 * Ui.u : Ui.win-w + 20 * Ui.u;
-        radius: 36 * Ui.u;
-        tint: #0e0d1380;
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.62;
         animate x { duration: Ui.move; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
         TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
         Label {
@@ -111,7 +148,7 @@ export component StreamSheet inherits Rectangle {
                     width: filter.preferred-width + 32 * Ui.u;
                     height: 42 * Ui.u;
                     border-radius: self.height / 2;
-                    background: self.focused ? #ffffff : Ui.sheet-filter == i ? #ffffff3d : #ffffff17;
+                    background: self.focused ? Ink.focus : Ink.veil(Ui.sheet-filter == i ? 0.24 : 0.09);
                     filter := Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
                     Tap { zone: 10; at-col: i; }
                 }
@@ -139,9 +176,9 @@ export component StreamSheet inherits Rectangle {
                 animate y { duration: Ui.move / 2; easing: ease-out; }
                 if i > Ui.stream-scroll - 2 && i < Ui.stream-scroll + 12: Rectangle {
                     border-radius: 24 * Ui.u;
-                    background: parent.focused ? #ffffff38 : transparent;
+                    background: parent.focused ? Ink.veil(0.2) : transparent;
                     border-width: parent.focused ? max(1px, 1.5 * Ui.u) : 0px;
-                    border-color: #ffffffb0;
+                    border-color: Ink.ring.with-alpha(0.7);
                     Label {
                         x: 14 * Ui.u;
                         width: 74 * Ui.u;
@@ -164,7 +201,7 @@ export component StreamSheet inherits Rectangle {
                         alignment: center;
                         spacing: 4 * Ui.u;
                         Label { text: stream.size; font-size: 14 * Ui.u; horizontal-alignment: right; }
-                        if stream.best: Label { text: "Best match"; font-size: 13 * Ui.u; font-weight: 600; color: Ink.cyan; horizontal-alignment: right; }
+                        if stream.best: Label { text: "Best match"; font-size: 13 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
                     }
                     Tap { zone: 11; at-row: i; }
                 }

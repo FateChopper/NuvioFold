@@ -46,11 +46,15 @@ def preview(title):
 
 
 def details(title):
-    meta = preview(title) | {"cast": ["Ada Quill", "Ren Osei", "Mira Vance", "Tom Hale"]}
+    meta = preview(title) | {
+        "cast": ["Ada Quill", "Ren Osei", "Mira Vance", "Tom Hale", "Ines Calloway", "Juno Park", "Theo Marsh", "Lena Voss", "Omar Reyes"],
+        "director": ["Kai Lindqvist"], "writer": ["Noor Haddad", "Eli Stone"], "country": "Norway", "released": "2024-05-03T00:00:00.000Z",
+        "awards": "3 wins and 7 nominations", "trailers": [{"source": "aaaaaaaaaaa", "type": "Trailer"}],
+    }
     if title[1] == "series":
         names = ["The First Move", "House Rules", "A Piece Is Missing", "Turn Order", "The Long Night", "Checkmate in Rain", "Open Board", "Last Player"]
         meta["videos"] = [
-            {"id": f"dev:{title[0]}:{season}:{number}", "season": season, "episode": number, "title": name, "thumbnail": art("tt_ep1" if number % 2 else "tt_ep2"), "overview": "The board changes overnight, and so does the street outside."}
+            {"id": f"dev:{title[0]}:{season}:{number}", "season": season, "episode": number, "title": name, "thumbnail": art("tt_ep1" if number % 2 else "tt_ep2"), "overview": "The board changes overnight, and so does the street outside.", "released": f"202{season + (4 if season == 3 else 0)}-0{number}-12T00:00:00.000Z"}
             for season in (1, 2, 3)
             for number, name in enumerate(names, 1)
         ]
@@ -66,7 +70,8 @@ def answer(path):
     extra = {name: values[0] for name, values in parse_qs(parts[3]).items()} if len(parts) > 3 else {}
     match parts:
         case ["manifest"]:
-            search = [{"name": "search", "isRequired": False}]
+            genres = sorted({title[5].replace("Science fiction", "Sci-Fi") for title in TITLES})
+            search = [{"name": "search", "isRequired": False}, {"name": "genre", "options": genres}, {"name": "skip"}]
             return {"id": "dev.nuvio.pretend", "name": "Pretend films", "version": "1.0.0", "description": "Invented titles for testing", "logo": art("ava0"), "types": ["movie", "series"], "idPrefixes": ["dev:"], "resources": ["catalog", "meta", "stream", "subtitles"], "catalogs": [
                 {"type": "movie", "id": "popular", "name": "Popular", "extra": search},
                 {"type": "series", "id": "popular", "name": "Popular", "extra": search},
@@ -74,7 +79,9 @@ def answer(path):
             ]}
         case ["catalog", kind, which, *_]:
             titles = [title for title in TITLES if title[1] == kind and extra.get("search", "").lower() in title[2].lower()]
-            return {"metas": [preview(title) for title in (titles[::-1] if which == "new" else titles)]}
+            wanted = extra.get("genre", "").replace("Sci-Fi", "Science fiction")
+            titles = [title for title in titles if wanted in title[5]][::-1 if which == "new" else 1]
+            return {"metas": [preview(title) for title in titles[int(extra.get("skip", 0)):]]}
         case ["meta", _, name]:
             return {"meta": details(next(title for title in TITLES if title[0] == name.split(":")[1]))}
         case ["stream", *_]:

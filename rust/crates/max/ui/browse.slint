@@ -1,5 +1,5 @@
-import { Ui, Screen } from "state.slint";
-import { Ink, Label, Poster, KeyGrid, Pill, Tap } from "widgets.slint";
+import { Ui, Screen, Look } from "state.slint";
+import { Ink, Label, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
 
 component Grid inherits Rectangle {
     in property <int> zone;
@@ -21,6 +21,7 @@ component Grid inherits Rectangle {
             y: 0;
             width: parent.width;
             card: card;
+            captioned: !card.tile;
             focused: !Ui.dock-focused && Ui.zone == root.zone && Ui.row == parent.r && Ui.col == parent.c;
             zone: root.zone;
             at-row: parent.r;
@@ -30,10 +31,12 @@ component Grid inherits Rectangle {
 }
 
 export component Search inherits Rectangle {
-    private property <length> left: 128 * Ui.u;
+    private property <length> left: Look.left * Ui.u;
+    private property <length> below: (Look.heading + 104) * Ui.u;
+    private property <length> side: Ui.tv ? root.left + 382 * Ui.u : root.left;
     Rectangle {
         x: root.left;
-        y: 56 * Ui.u;
+        y: (Look.heading + 4) * Ui.u;
         width: Ui.win-w - root.left - 72 * Ui.u;
         height: 72 * Ui.u;
         if Ui.query == "": Label {
@@ -42,7 +45,7 @@ export component Search inherits Rectangle {
             font-size: 50 * Ui.u;
             font-weight: 700;
             letter-spacing: -1.2 * Ui.u;
-            color: #ffffff8c;
+            color: Ink.veil(0.55);
         }
         if Ui.tv: Label { x: 0; text: Ui.query; font-size: 50 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; }
         if !Ui.tv: input := TextInput {
@@ -52,6 +55,7 @@ export component Search inherits Rectangle {
             color: Ink.text;
             font-size: 50 * Ui.u;
             font-weight: 700;
+            font-family: Look.font-bold;
             letter-spacing: -1.2 * Ui.u;
             single-line: true;
             vertical-alignment: center;
@@ -62,20 +66,42 @@ export component Search inherits Rectangle {
         }
         if !Ui.tv && !Ui.typing: Tap { zone: 0; }
     }
-    if Ui.tv: KeyGrid { x: root.left; y: 156 * Ui.u; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
-    Label {
-        x: Ui.tv ? 510 * Ui.u : root.left;
-        y: 156 * Ui.u;
+    if Ui.tv: KeyGrid { x: root.left; y: root.below; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
+    if Ui.grid-note != "": Label {
+        x: root.side;
+        y: root.below;
         width: 700 * Ui.u;
-        visible: Ui.grid-note != "";
         text: Ui.grid-note;
         font-size: 19 * Ui.u;
         color: Ink.soft;
         wrap: word-wrap;
     }
+    if Ui.recent.length > 0: Rectangle {
+        x: root.side;
+        y: root.below - 4 * Ui.u;
+        width: Ui.win-w - self.x - 40 * Ui.u;
+        height: 56 * Ui.u;
+        clip: true;
+        HorizontalLayout {
+            x: 4 * Ui.u;
+            spacing: 10 * Ui.u;
+            alignment: start;
+            for word[i] in Ui.recent: VerticalLayout {
+                alignment: center;
+                Pill {
+                    height: 46 * Ui.u;
+                    text: word;
+                    focused: !Ui.dock-focused && Ui.zone == 2 && Ui.col == i;
+                    zone: 2;
+                    at-col: i;
+                }
+            }
+        }
+    }
+    if Ui.query == "" && Ui.grid.length > 0: Heading2 { x: root.side; y: root.below + (Ui.recent.length > 0 ? 70 : 0) * Ui.u; name: "Genres"; kind: "to explore"; }
     Rectangle {
-        x: Ui.tv ? 498 * Ui.u : root.left - 12 * Ui.u;
-        y: 144 * Ui.u;
+        x: root.side - 12 * Ui.u;
+        y: root.below + (Ui.query != "" ? -12 : Ui.recent.length > 0 ? 106 : 36) * Ui.u;
         width: Ui.win-w - self.x - 48 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
@@ -83,24 +109,37 @@ export component Search inherits Rectangle {
     }
 }
 
+// The library, a collection, or everything in one catalog.
 export component Library inherits Rectangle {
-    Label { x: 128 * Ui.u; y: 52 * Ui.u; text: "Library"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    HorizontalLayout {
-        x: 128 * Ui.u;
-        y: 134 * Ui.u;
-        spacing: 12 * Ui.u;
-        alignment: start;
-        for tab[i] in Ui.grid-tabs: Pill {
-            text: tab;
-            primary: Ui.grid-tab == i;
-            focused: !Ui.dock-focused && Ui.zone == 0 && Ui.col == i;
-            zone: 0;
-            at-col: i;
+    private property <length> left: Look.left * Ui.u;
+    Label { x: root.left; y: Look.heading * Ui.u; width: Ui.win-w - self.x - 60 * Ui.u; text: Ui.grid-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    if Ui.grid-tabs.length > 0: Rectangle {
+        x: root.left - 8 * Ui.u;
+        y: (Look.heading + 78) * Ui.u;
+        width: Ui.win-w - self.x;
+        height: 62 * Ui.u;
+        clip: true;
+        HorizontalLayout {
+            x: 8 * Ui.u - Ui.grid-tab-scroll * 132 * Ui.u;
+            animate x { duration: Ui.move; easing: ease-out; }
+            spacing: 12 * Ui.u;
+            alignment: start;
+            for tab[i] in Ui.grid-tabs: VerticalLayout {
+                alignment: center;
+                Pill {
+                    height: 50 * Ui.u;
+                    text: tab;
+                    primary: Ui.grid-tab == i;
+                    focused: !Ui.dock-focused && Ui.zone == 0 && Ui.col == i;
+                    zone: 0;
+                    at-col: i;
+                }
+            }
         }
     }
     if Ui.grid-note != "": Label {
-        x: 128 * Ui.u;
-        y: 230 * Ui.u;
+        x: root.left;
+        y: (Look.heading + 178) * Ui.u;
         width: 700 * Ui.u;
         text: Ui.grid-note;
         font-size: 19 * Ui.u;
@@ -108,8 +147,8 @@ export component Library inherits Rectangle {
         wrap: word-wrap;
     }
     Rectangle {
-        x: 116 * Ui.u;
-        y: 204 * Ui.u;
+        x: root.left - 12 * Ui.u;
+        y: (Look.heading + (Ui.grid-tabs.length > 0 ? 146 : 84)) * Ui.u;
         width: Ui.win-w - self.x - 48 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
