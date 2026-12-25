@@ -4480,6 +4480,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nuvio-translate"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
 name = "objc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
