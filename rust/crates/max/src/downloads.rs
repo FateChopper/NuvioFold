@@ -15,7 +15,7 @@ use crate::app::{App, Place, post};
 use crate::art::Shape;
 use crate::input::{Press, follow};
 use crate::playback::torrent_request;
-use crate::ranking::{self, Facts};
+use crate::ranking::{self, Facts, size};
 use crate::sources;
 use crate::titles::{Episode, Title};
 use crate::{DownloadRow, Screen};
@@ -25,7 +25,6 @@ use crate::{debrid, pieces, torrents};
 const AT_ONCE: usize = 2;
 /// How often a broken line is tried again before it needs a press.
 const TRIES: u32 = 6;
-const VIDEO: &[&str] = &["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts", "m2ts", "wmv", "mpg", "mpeg"];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum State {
@@ -206,7 +205,7 @@ fn extension(stream: &Stream) -> &'static str {
     let names = [stream.behavior_hints.filename.as_deref().unwrap_or_default(), path];
     let end = |name: &str| {
         let end = name.rsplit_once('.')?.1.to_lowercase();
-        VIDEO.iter().find(|known| **known == end).copied()
+        torrents::VIDEO.iter().find(|known| **known == end).copied()
     };
     names.into_iter().find_map(end).unwrap_or("mkv")
 }
@@ -237,12 +236,6 @@ fn refusal(stream: &Stream, torrents: bool) -> Option<&'static str> {
     } else {
         None
     }
-}
-
-pub fn size(bytes: u64) -> String {
-    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
-    let bytes = bytes as f64;
-    if bytes >= GB { format!("{:.1} GB", bytes / GB) } else { format!("{:.0} MB", bytes / GB * 1024.0) }
 }
 
 /// Something another try can't mend.

@@ -79,13 +79,15 @@ impl Facts {
     }
 
     pub fn size(&self) -> String {
-        const GB: f64 = 1024.0 * 1024.0 * 1024.0;
-        match self.bytes as f64 {
-            0.0 => String::new(),
-            bytes if bytes >= GB => format!("{:.1} GB", bytes / GB),
-            bytes => format!("{:.0} MB", bytes / GB * 1024.0),
-        }
+        if self.bytes == 0 { String::new() } else { size(self.bytes) }
     }
+}
+
+/// Such as "1.4 GB".
+pub fn size(bytes: u64) -> String {
+    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+    let bytes = bytes as f64;
+    if bytes >= GB { format!("{:.1} GB", bytes / GB) } else { format!("{:.0} MB", bytes / GB * 1024.0) }
 }
 
 /// Orders streams for playing: ones that start at once, then the best quality up to `max_quality`,

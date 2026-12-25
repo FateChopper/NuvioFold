@@ -21,7 +21,8 @@ use tokio::net::TcpListener;
 use tokio::sync::Mutex;
 use tokio_util::io::ReaderStream;
 
-const VIDEO: &[&str] = &["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts", "m2ts", "wmv", "mpg", "mpeg"];
+/// The endings of the files that count as videos.
+pub const VIDEO: &[&str] = &["mkv", "mp4", "avi", "mov", "m4v", "webm", "ts", "m2ts", "wmv", "mpg", "mpeg"];
 
 pub struct Torrents {
     folder: PathBuf,
