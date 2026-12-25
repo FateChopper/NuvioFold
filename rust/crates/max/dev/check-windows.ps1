@@ -16,7 +16,8 @@ $env:GALLIUM_DRIVER = 'llvmpipe'
 $app = Start-Process 'check/NUVIO MAX/NUVIO MAX.exe' -ArgumentList 'http://127.0.0.1:7010/sample.mp4' -PassThru -RedirectStandardError "$out/windows-log.txt"
 # This machine draws slowly, so the picture is taken a while after the first frame.
 foreach ($second in 1..40) {
-    if ($app.HasExited -or (Select-String -Quiet 'first video frame' "$out/windows-player.log" -ErrorAction SilentlyContinue)) { break }
+    if ($app.HasExited) { break }
+    if ((Test-Path "$out/windows-player.log") -and (Select-String -Quiet 'first video frame' "$out/windows-player.log")) { break }
     Start-Sleep 1
 }
 Start-Sleep 5
@@ -30,7 +31,7 @@ $small.Save("$PWD/check/small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
 # A small copy in the log, for looking without downloading.
 Write-Output "PICTURE $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/check/small.jpg")))"
 Get-Content "$out/windows-log.txt"
-Get-Content "$out/windows-player.log" -ErrorAction SilentlyContinue | Select-String 'VO:|\[e\]|first video frame|Suspected' | Select-Object -First 20
+if (Test-Path "$out/windows-player.log") { Get-Content "$out/windows-player.log" | Select-String 'VO:|\[e\]|first video frame|Suspected' | Select-Object -First 20 }
 $stopped = $app.HasExited
 if ($stopped -and (Test-Path $symbols)) {
     # Runs it again in a debugger, with function names. GitHub's gdb.exe loses quotes, so the commands are in a file.
@@ -42,4 +43,4 @@ if ($stopped -and (Test-Path $symbols)) {
 Stop-Process -Id $server.Id
 if ($stopped) { throw "The app stopped with $($app.ExitCode)" }
 Stop-Process -Id $app.Id
-if (-not (Select-String -Quiet 'first video frame' "$out/windows-player.log")) { throw "The video didn't play" }
+if (-not (Test-Path "$out/windows-player.log") -or -not (Select-String -Quiet 'first video frame' "$out/windows-player.log")) { throw "The video didn't play" }

@@ -25,6 +25,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmpv2 libfontconfig-dev
       - run: cargo test --locked --release
       - run: pack/linux.sh dist
@@ -41,6 +44,9 @@ jobs:
           persist-credentials: false
       # Rust 1.101 and this system's linker make a program that crashes on start, see dev/check-exe.py.
       - run: rustup toolchain install 1.97.0 --profile minimal --target x86_64-pc-windows-gnu && rustup default 1.97.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mingw-w64 nsis p7zip-full zip
       - run: SYMBOLS=$PWD/symbols pack/windows.sh dist
       - uses: actions/upload-artifact@v6
@@ -84,6 +90,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - run: pack/macos.sh dist
       - uses: actions/upload-artifact@v6
         with:
@@ -121,6 +130,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
