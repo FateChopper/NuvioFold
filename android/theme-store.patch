@@ -415,12 +415,20 @@ index 9d69051..be4c6e2 100644
          private const val OFFICIAL_SERVER = "api.nuvio.tv"
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt
 new file mode 100644
-index 0000000..e4afb00
+index 0000000..11378e4
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/SkinMatrixTest.kt
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,204 @@
 +package com.nuvio.app.foldable.screens
 +
++import org.junit.Assert.assertTrue
++import com.nuvio.app.features.themestore.place
++import com.nuvio.app.features.themestore.SkinNavigationPlace
++import androidx.compose.ui.test.swipe
++import androidx.compose.ui.test.onRoot
++import androidx.compose.ui.test.getUnclippedBoundsInRoot
++import androidx.compose.ui.test.assertIsSelected
++import androidx.compose.ui.geometry.Offset
 +import android.app.Application
 +import androidx.compose.ui.test.junit4.createEmptyComposeRule
 +import androidx.compose.ui.test.longClick
@@ -550,6 +558,32 @@ index 0000000..e4afb00
 +            it.tapText("Go back")
 +            it.advance(1_000)
 +        }
++    }
++
++    /** Every bar moves: lower while the page goes down, whole again on the way up, and its mark follows a finger to another tab. */
++    @Test
++    fun barMoves() = inSkin {
++        it.showApp(tab = "Profile")
++        val wide = device != FoldDevice.FoldCover
++        val home = { compose.onAllNodesWithContentDescription("Home")[0].getUnclippedBoundsInRoot() }
++        val before = home()
++        if (choice.skin.navigation.place(wide).let { place -> place == SkinNavigationPlace.Bottom || place == SkinNavigationPlace.FloatingBottom }) {
++            compose.onRoot().performTouchInput { swipe(Offset(centerX * 0.5f, height * 0.8f), Offset(centerX * 0.5f, height * 0.5f), 200) }
++            it.advance(1_500)
++            it.capture("skin-bar-low-$name")
++            assertTrue("lower on the way down: $before, then ${home()}", home().top > before.top)
++            compose.onRoot().performTouchInput { swipe(Offset(centerX * 0.5f, height * 0.6f), Offset(centerX * 0.5f, height * 0.8f), 200) }
++            it.advance(1_500)
++            assertEquals("whole on the way up", before.top.value, home().top.value, 1f)
++        }
++        val library = compose.onAllNodesWithContentDescription("Library")[0].getUnclippedBoundsInRoot()
++        val from = home()
++        compose.onRoot().performTouchInput {
++            swipe(Offset(((from.left + from.right) / 2).toPx(), ((from.top + from.bottom) / 2).toPx()), Offset(((library.left + library.right) / 2).toPx(), ((library.top + library.bottom) / 2).toPx()), 300)
++        }
++        it.advance(1_500)
++        it.capture("skin-bar-$name")
++        compose.onAllNodesWithContentDescription("Library")[0].assertIsSelected()
 +    }
 +
 +    /** Somebody without an account, who always has one profile. */
@@ -23032,7 +23066,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/composeApp/src/commonMain/composeResources/values/strings.xml b/composeApp/src/commonMain/composeResources/values/strings.xml
-index 226b6c5..7798096 100644
+index 226b6c5..619dc34 100644
 --- a/composeApp/src/commonMain/composeResources/values/strings.xml
 +++ b/composeApp/src/commonMain/composeResources/values/strings.xml
 @@ -586,6 +586,9 @@
@@ -23045,7 +23079,7 @@ index 226b6c5..7798096 100644
      <string name="settings_licenses_attributions_haze_license">Licensed under the Apache License, Version 2.0.</string>
      <string name="settings_licenses_attributions_nuvio_title">Nuvio Mobile</string>
      <string name="settings_licenses_attributions_nuvio_body">Source code and license terms are available in the project repository.</string>
-@@ -2700,4 +2703,42 @@
+@@ -2700,4 +2703,53 @@
      </plurals>
      <string name="player_android_libmpv_output_gpu_next_desc">Modern libmpv renderer with higher quality processing.</string>
      <string name="player_android_libmpv_output_gpu_desc">Compatibility renderer for devices that have issues with GPU next.</string>
@@ -23058,7 +23092,7 @@ index 226b6c5..7798096 100644
 +    <string name="theme_store_apply">Use this theme</string>
 +    <string name="theme_store_in_use">In use</string>
 +    <string name="theme_store_own_colors">%1$s brings its own colours. Your choice here returns with the Nuvio theme.</string>
-+    <string name="theme_store_no_glass">%1$s has solid surfaces. The glass effect returns with the Nuvio and Liquid Glass themes.</string>
++    <string name="theme_store_no_glass">This theme has solid surfaces. The glass effect returns with the Nuvio and Liquid Glass themes.</string>
 +    <string name="skin_group_nuvio">Glass</string>
 +    <string name="skin_group_consoles">Consoles</string>
 +    <string name="skin_group_streaming">Streaming</string>
@@ -23078,6 +23112,17 @@ index 226b6c5..7798096 100644
 +    <string name="skin_storybook_description">A soft carousel on deep teal, glowing tiles that open whole catalogs, and a rail of icons when unfolded.</string>
 +    <string name="skin_channels_tagline">Started titles on top, big previews below</string>
 +    <string name="skin_channels_description">What you are watching waits in a row of circles, one tap away. Below it, wide previews fill the screen under quick tabs, and on a big screen your titles stay listed at the side.</string>
++    <string name="skin_spotlight_tagline">One title fills the screen</string>
++    <string name="skin_spotlight_description">The title you stop on fills the whole screen. The others wait as small squares above it, and a swipe or a tap brings the next one in.</string>
++    <string name="skin_mosaic_tagline">A wall of tiles, large and small</string>
++    <string name="skin_mosaic_description">Your last title is the largest tile, and the rest of your shelves fit around it without a gap. Dark or light.</string>
++    <string name="skin_swipe_tagline">Swipe up for the next one</string>
++    <string name="skin_swipe_description">One title to a page. Swipe up until something looks good; opening and saving it are right at your thumb.</string>
++    <string name="skin_mixtape_tagline">Shortcuts first, covers after</string>
++    <string name="skin_mixtape_description">Eight shortcuts to what you started sit at the top. Below them are square covers, and a bar to carry on follows you down the page.</string>
++    <string name="skin_rewind_tagline">Friday night at the video shop</string>
++    <string name="skin_rewind_description">Your last tape lies ready on the counter, boxes stand on the shelves and the rest is in piles. Blue walls, yellow tickets.</string>
++    <string name="skin_staff_picks">Staff picks</string>
 +    <string name="skin_switcher_open">Try themes on your Home</string>
 +    <string name="skin_switcher_hint">Tap to try. Nothing changes until you keep it.</string>
 +    <string name="skin_switcher_keep">Keep it</string>
@@ -23316,10 +23361,18 @@ index 92f308d..5967614 100644
                  entry<CatalogRoute> { route ->
                      FoldPageGlass {
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
-index 6930de7..d8f9f16 100644
+index 6930de7..fb83c79 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
-@@ -54,6 +54,14 @@ import com.nuvio.app.features.profiles.NuvioProfile
+@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.Home
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -54,6 +55,15 @@ import com.nuvio.app.features.profiles.NuvioProfile
  import com.nuvio.app.features.profiles.ProfileSwitcherTab
  import com.nuvio.app.features.settings.NavBarStyle
  import com.nuvio.app.features.settings.ThemeSettingsRepository
@@ -23329,12 +23382,13 @@ index 6930de7..d8f9f16 100644
 +import com.nuvio.app.features.themestore.SkinNavigationPlace
 +import com.nuvio.app.features.themestore.SkinSwitcher
 +import com.nuvio.app.features.themestore.SkinTopBarHeight
++import com.nuvio.app.features.themestore.barHeight
 +import com.nuvio.app.features.themestore.place
 +import com.nuvio.app.features.themestore.skinRailWidth
  import com.nuvio.app.foldable.FoldWidthClass
  import com.nuvio.app.foldable.ReportFoldBottomBarHeight
  import com.nuvio.app.foldable.ReportFoldDockInset
-@@ -112,9 +120,17 @@ internal fun MainTabsDestination(
+@@ -112,9 +122,17 @@ internal fun MainTabsDestination(
          } else {
              liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
          }
@@ -23353,7 +23407,7 @@ index 6930de7..d8f9f16 100644
          val drawsUnderDock = selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
          val tabsRouteActive = rootRouteActive
          val navBarScrollState = rememberNuvioNavBarScrollState()
-@@ -165,8 +181,8 @@ internal fun MainTabsDestination(
+@@ -165,8 +183,8 @@ internal fun MainTabsDestination(
                          onProfileSelected = onProfileSelected,
                          onAddProfileRequested = onAddProfileRequested,
                          hazeState = navBarHazeState,
@@ -23364,35 +23418,35 @@ index 6930de7..d8f9f16 100644
                      )
                  },
              ),
-@@ -179,7 +195,9 @@ internal fun MainTabsDestination(
+@@ -179,7 +197,7 @@ internal fun MainTabsDestination(
              containerColor = Color.Transparent,
              contentWindowInsets = WindowInsets(0),
              bottomBar = {
 -                if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
-+                if (skinPlace == SkinNavigationPlace.Bottom) {
-+                    SkinNavigation(skin.navigation, floatingNavigationItems, isTabletLayout, hazeState = null)
-+                } else if (skinPlace == null && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
++                if (skinPlace == null && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                      NuvioClassicNavigationBar {
                          NavItem(
                              selected = selectedTab == AppScreenTab.Home,
-@@ -222,21 +240,22 @@ internal fun MainTabsDestination(
+@@ -222,21 +240,25 @@ internal fun MainTabsDestination(
                  }
              },
          ) { innerPadding ->
 -            val showFloatingBottomBar = !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
 -            val showBottomDock = bottomDock && !useNativeBottomTabs
 -            val bottomOverlay = if (useNativeBottomTabs) 49.dp else if (showFloatingBottomBar || showBottomDock) 72.dp else 0.dp
-+            val showSkinCapsule = skinPlace == SkinNavigationPlace.FloatingBottom
++            // A theme's bar lies over the page, so that the page stays still while the bar gets lower.
++            val showSkinBar = skinPlace == SkinNavigationPlace.FloatingBottom || skinPlace == SkinNavigationPlace.Bottom
++            val skinBarHeight = if (showSkinBar) skin.navigation.barHeight() else 0.dp
 +            val showFloatingBottomBar = skinPlace == null && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC
 +            val showBottomDock = skinPlace == null && bottomDock && !useNativeBottomTabs
-+            val bottomOverlay = if (useNativeBottomTabs) 49.dp else if (showFloatingBottomBar || showBottomDock || showSkinCapsule) 72.dp else 0.dp
++            val bottomOverlay = if (useNativeBottomTabs) 49.dp else if (showFloatingBottomBar || showBottomDock) 72.dp else skinBarHeight
              // The bottom bar's reach from the window bottom, for the mini player: the floating bar as measured, the
              // native tabs as overlaid, the classic bar as the Scaffold's (inset included). A side dock or top bar: 0 dp.
              ReportFoldBottomBarHeight(
                  when {
                      !rootRouteActive -> 0.dp
--                    showFloatingBottomBar || showBottomDock -> floatingBarHeight
-+                    showFloatingBottomBar || showBottomDock || showSkinCapsule -> floatingBarHeight
+                     showFloatingBottomBar || showBottomDock -> floatingBarHeight
++                    showSkinBar -> nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding() + skinBarHeight
                      useNativeBottomTabs -> nuvioBottomNavigationBarInsets().asPaddingValues().calculateBottomPadding()
                          .coerceAtLeast(nuvioPlatformExtraBottomPadding) + bottomOverlay
                      else -> innerPadding.calculateBottomPadding()
@@ -23403,7 +23457,7 @@ index 6930de7..d8f9f16 100644
              val asksForHand = showSideDock && FoldOptions.askForHand && initialHomeReady && rootRouteActive && !LocalLaunchCovers.current()
              // A screen reader must not walk into what the prompt covers.
              val behindPrompt = if (asksForHand) Modifier.clearAndSetSemantics {} else Modifier
-@@ -245,6 +264,7 @@ internal fun MainTabsDestination(
+@@ -245,6 +267,7 @@ internal fun MainTabsDestination(
                      LocalNuvioBottomNavigationOverlayPadding provides bottomOverlay,
                      LocalNuvioNavBarScrollState provides navBarScrollState,
                      LocalFoldSideDockShown provides showSideDock,
@@ -23411,7 +23465,7 @@ index 6930de7..d8f9f16 100644
                      LocalVerticalBarPadding provides (slidingPadding?.takeIf { drawsUnderDock } ?: LocalVerticalBarPadding.current),
                  ) {
                      AppTabHost(
-@@ -260,6 +280,7 @@ internal fun MainTabsDestination(
+@@ -260,6 +283,7 @@ internal fun MainTabsDestination(
                              .nestedScroll(rememberFoldGlassCalmConnection())
                              .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
                              .padding(innerPadding)
@@ -23419,30 +23473,45 @@ index 6930de7..d8f9f16 100644
                              .then(if (slidingPadding != null && !drawsUnderDock) Modifier.padding(slidingPadding) else Modifier)
                              .then(behindPrompt),
                      )
-@@ -286,6 +307,22 @@ internal fun MainTabsDestination(
+@@ -286,6 +310,24 @@ internal fun MainTabsDestination(
                              hazeState = navBarHazeState.takeUnless { solidDock },
                          )
                      }
 +                } else if (skinPlace != null) {
-+                    if (skinPlace != SkinNavigationPlace.Bottom) {
-+                        SkinNavigation(
-+                            skin.navigation,
-+                            floatingNavigationItems,
-+                            isTabletLayout,
-+                            navBarHazeState.takeUnless { solidDock },
-+                            Modifier.align(
-+                                when (skinPlace) {
-+                                    SkinNavigationPlace.FloatingBottom -> Alignment.BottomCenter
-+                                    SkinNavigationPlace.Top -> Alignment.TopCenter
-+                                    else -> Alignment.CenterStart
-+                                },
-+                            ).then(if (showSkinCapsule) Modifier.onSizeChanged { floatingBarHeight = with(density) { it.height.toDp() } } else Modifier),
-+                        )
-+                    }
++                    navBarScrollState.follow(navBarStyleSetting)
++                    // A new page starts with the whole bar.
++                    LaunchedEffect(selectedTab) { if (navBarStyleSetting == NavBarStyle.ADAPTIVE) navBarScrollState.expand() }
++                    SkinNavigation(
++                        skin.navigation,
++                        floatingNavigationItems,
++                        isTabletLayout,
++                        navBarHazeState.takeUnless { solidDock },
++                        Modifier.align(
++                            when (skinPlace) {
++                                SkinNavigationPlace.FloatingBottom, SkinNavigationPlace.Bottom -> Alignment.BottomCenter
++                                SkinNavigationPlace.Top -> Alignment.TopCenter
++                                SkinNavigationPlace.Start -> Alignment.CenterStart
++                            },
++                        ),
++                        scrollState = navBarScrollState,
++                    )
                  } else if (isTabletLayout && !useNativeBottomTabs) {
                      val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
                      FloatingNavigationBar(
-@@ -321,5 +358,9 @@ internal fun MainTabsDestination(
+@@ -304,11 +346,7 @@ internal fun MainTabsDestination(
+                 }
+ 
+                 if (showFloatingBottomBar) {
+-                    when (navBarStyleSetting) {
+-                        NavBarStyle.EXPANDED -> navBarScrollState.expand()
+-                        NavBarStyle.COMPACT -> navBarScrollState.collapse()
+-                        else -> {}
+-                    }
++                    navBarScrollState.follow(navBarStyleSetting)
+                     FloatingNavigationBar(
+                         modifier = Modifier
+                             .align(Alignment.BottomCenter)
+@@ -321,5 +359,16 @@ internal fun MainTabsDestination(
                  }
              }
          }
@@ -23452,6 +23521,13 @@ index 6930de7..d8f9f16 100644
 +        }
      }
  }
++
++/** Settings can keep the names of a bottom bar always or never. */
++private fun NuvioNavBarScrollState.follow(style: NavBarStyle) = when (style) {
++    NavBarStyle.EXPANDED, NavBarStyle.CLASSIC -> expand()
++    NavBarStyle.COMPACT -> collapse()
++    NavBarStyle.ADAPTIVE -> Unit
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
 index f2c19eb..b03cf30 100644
 --- a/composeApp/src/commonMain/kotlin/com/nuvio/app/core/storage/AccountDefaultsWipeKeys.kt
@@ -24472,10 +24548,10 @@ index 0000000..680f3b3
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
 new file mode 100644
-index 0000000..0a24be4
+index 0000000..ee4da85
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/Skin.kt
-@@ -0,0 +1,370 @@
+@@ -0,0 +1,529 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.runtime.Immutable
@@ -24505,6 +24581,16 @@ index 0000000..0a24be4
 +import nuvio.composeapp.generated.resources.skin_plaza_tagline
 +import nuvio.composeapp.generated.resources.skin_storybook_description
 +import nuvio.composeapp.generated.resources.skin_storybook_tagline
++import nuvio.composeapp.generated.resources.skin_spotlight_description
++import nuvio.composeapp.generated.resources.skin_spotlight_tagline
++import nuvio.composeapp.generated.resources.skin_mosaic_description
++import nuvio.composeapp.generated.resources.skin_mosaic_tagline
++import nuvio.composeapp.generated.resources.skin_swipe_description
++import nuvio.composeapp.generated.resources.skin_swipe_tagline
++import nuvio.composeapp.generated.resources.skin_mixtape_description
++import nuvio.composeapp.generated.resources.skin_mixtape_tagline
++import nuvio.composeapp.generated.resources.skin_rewind_description
++import nuvio.composeapp.generated.resources.skin_rewind_tagline
 +import org.jetbrains.compose.resources.StringResource
 +
 +/** The colours of one version of a skin. Text colours keep 4.5:1 on [background], [surface] and [card] (SkinContrastTest). */
@@ -24528,10 +24614,10 @@ index 0000000..0a24be4
 +internal enum class SkinTypeface { App, Glass, Rounded, Plain, Condensed, Source, Commissioner }
 +
 +/** How a skin moves between tabs. Each one but [Dock] has a narrow and a wide form in SkinNavigation.kt. */
-+internal enum class SkinNavigationKind { Dock, SplitCapsule, HeaderTabs, PillTabs, Rail, GlossyButtons, RoundButtons, ChannelBar }
++internal enum class SkinNavigationKind { Dock, SplitCapsule, HeaderTabs, PillTabs, Rail, GlossyButtons, RoundButtons, ChannelBar, Symbols, Squares, SwipeBar, FadeBar, Tickets }
 +
 +/** Which Home a skin shows. [Nuvio] is the app's own HomeScreen. */
-+internal enum class SkinHomeKind { Nuvio, Panes, Billboard, Wide, Worlds, TileGrid, TileRow, Channels }
++internal enum class SkinHomeKind { Nuvio, Panes, Billboard, Wide, Worlds, TileGrid, TileRow, Channels, Spotlight, Mosaic, Swipe, Shortcuts, Tapes }
 +
 +internal enum class SkinGroup(val title: StringResource) {
 +    Nuvio(Res.string.skin_group_nuvio),
@@ -24831,7 +24917,156 @@ index 0000000..0a24be4
 +        posterCorner = 8.dp,
 +    )
 +
-+    val all: List<Skin> = listOf(Nuvio, LiquidGlass, Plaza, Handheld, BingeNight, BlueHour, Storybook, Channels)
++    val Spotlight = Skin(
++        id = "spotlight",
++        group = SkinGroup.Consoles,
++        tagline = Res.string.skin_spotlight_tagline,
++        description = Res.string.skin_spotlight_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Midnight",
++                background = Color(0xFF05070D),
++                surface = Color(0xFF10141E),
++                card = Color(0xFF1B2130),
++                ink = Color(0xFFFFFFFF),
++                inkSoft = Color(0xFFB9C2D3),
++                accent = Color(0xFF4DA6FF),
++                onAccent = Color(0xFF03152B),
++                accentAlt = Color(0xFF0070D1),
++                border = Color(0xFF333C50),
++            ),
++        ),
++        typeface = SkinTypeface.Source,
++        navigation = SkinNavigationKind.Symbols,
++        home = SkinHomeKind.Spotlight,
++        cardCorner = 14.dp,
++        buttonCorner = 28.dp,
++        posterCorner = 12.dp,
++    )
++
++    val Mosaic = Skin(
++        id = "mosaic",
++        group = SkinGroup.Consoles,
++        tagline = Res.string.skin_mosaic_tagline,
++        description = Res.string.skin_mosaic_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Dark",
++                background = Color(0xFF0E100E),
++                surface = Color(0xFF1A1D1A),
++                card = Color(0xFF272B27),
++                ink = Color(0xFFFFFFFF),
++                inkSoft = Color(0xFFBBC3BB),
++                accent = Color(0xFF52B752),
++                onAccent = Color(0xFF04140A),
++                accentAlt = Color(0xFF107C10),
++                border = Color(0xFF3A423A),
++            ),
++            SkinPalette(
++                name = "Light",
++                background = Color(0xFFF3F5F3),
++                surface = Color(0xFFFFFFFF),
++                card = Color(0xFFE4E9E4),
++                ink = Color(0xFF14181A),
++                inkSoft = Color(0xFF4B554C),
++                accent = Color(0xFF107C10),
++                onAccent = Color(0xFFFFFFFF),
++                accentAlt = Color(0xFF54B054),
++                border = Color(0xFFC4CDC4),
++                light = true,
++            ),
++        ),
++        typeface = SkinTypeface.Source,
++        navigation = SkinNavigationKind.Squares,
++        home = SkinHomeKind.Mosaic,
++        cardCorner = 8.dp,
++        buttonCorner = 6.dp,
++        posterCorner = 6.dp,
++    )
++
++    val Swipe = Skin(
++        id = "swipe",
++        group = SkinGroup.Streaming,
++        tagline = Res.string.skin_swipe_tagline,
++        description = Res.string.skin_swipe_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Black",
++                background = Color(0xFF000000),
++                surface = Color(0xFF161618),
++                card = Color(0xFF28282C),
++                ink = Color(0xFFFFFFFF),
++                inkSoft = Color(0xFFBDBDC4),
++                accent = Color(0xFFE0194A),
++                onAccent = Color(0xFFFFFFFF),
++                accentAlt = Color(0xFF25F4EE),
++                border = Color(0xFF3C3C42),
++            ),
++        ),
++        typeface = SkinTypeface.Commissioner,
++        navigation = SkinNavigationKind.SwipeBar,
++        home = SkinHomeKind.Swipe,
++        cardCorner = 18.dp,
++        buttonCorner = 10.dp,
++        posterCorner = 8.dp,
++    )
++
++    val Mixtape = Skin(
++        id = "mixtape",
++        group = SkinGroup.Streaming,
++        tagline = Res.string.skin_mixtape_tagline,
++        description = Res.string.skin_mixtape_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Dark",
++                background = Color(0xFF121212),
++                surface = Color(0xFF1F1F1F),
++                card = Color(0xFF2A2A2A),
++                ink = Color(0xFFFFFFFF),
++                inkSoft = Color(0xFFB8B8B8),
++                accent = Color(0xFF1ED760),
++                onAccent = Color(0xFF04160A),
++                accentAlt = Color(0xFF1AA34A),
++                border = Color(0xFF3E3E3E),
++            ),
++        ),
++        typeface = SkinTypeface.Glass,
++        navigation = SkinNavigationKind.FadeBar,
++        home = SkinHomeKind.Shortcuts,
++        cardCorner = 10.dp,
++        buttonCorner = 24.dp,
++        posterCorner = 6.dp,
++    )
++
++    val Rewind = Skin(
++        id = "rewind",
++        group = SkinGroup.Streaming,
++        tagline = Res.string.skin_rewind_tagline,
++        description = Res.string.skin_rewind_description,
++        palettes = listOf(
++            SkinPalette(
++                name = "Shop",
++                background = Color(0xFF0A2566),
++                backgroundEnd = Color(0xFF061740),
++                surface = Color(0xFF12327F),
++                card = Color(0xFF1B3F96),
++                ink = Color(0xFFFFFFFF),
++                inkSoft = Color(0xFFC6D3F5),
++                accent = Color(0xFFFFC72C),
++                onAccent = Color(0xFF1A1400),
++                accentAlt = Color(0xFFF26B3A),
++                border = Color(0xFF4563B4),
++            ),
++        ),
++        typeface = SkinTypeface.Condensed,
++        navigation = SkinNavigationKind.Tickets,
++        home = SkinHomeKind.Tapes,
++        cardCorner = 10.dp,
++        buttonCorner = 6.dp,
++        posterCorner = 3.dp,
++    )
++
++    val all: List<Skin> = listOf(Nuvio, LiquidGlass, Plaza, Handheld, Spotlight, Mosaic, BingeNight, BlueHour, Storybook, Channels, Swipe, Mixtape, Rewind)
 +
 +    private const val DeviceVersion = "auto"
 +
@@ -24846,9 +25081,161 @@ index 0000000..0a24be4
 +    fun encode(choice: SkinChoice): String =
 +        listOfNotNull(choice.skin.id, if (choice.followsDevice) DeviceVersion else choice.palette?.name).joinToString("/")
 +}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinBar.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinBar.kt
+new file mode 100644
+index 0000000..a10fd1f
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinBar.kt
+@@ -0,0 +1,146 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.spring
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.gestures.Orientation
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.gestures.detectVerticalDragGestures
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateListOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.boundsInParent
++import androidx.compose.ui.layout.onPlaced
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.FoldOptions
++import com.nuvio.app.core.ui.FloatingNavigationItem
++import com.nuvio.app.core.ui.NuvioNavBarScrollState
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.launch
++import kotlin.math.abs
++import kotlin.math.roundToInt
++
++/**
++ * What moves in a theme's bar, as in the app's own: the mark slides from tab to tab and follows a finger, and [labels] goes
++ * from 1 to 0 while the page is scrolled down. The mark is only read while drawing, so a slide composes nothing.
++ */
++@Stable
++internal class SkinBarMotion(count: Int, selected: Int) {
++    private val at = Animatable(selected.coerceAtLeast(0).toFloat())
++    private val cells = mutableStateListOf<Rect>().apply { repeat(count) { add(Rect.Zero) } }
++    var labels by mutableStateOf(1f)
++        internal set
++    private var dragging = false
++
++    /** The tab the mark is on, or nearest to. */
++    val current by derivedStateOf { at.value.roundToInt().coerceIn(0, (cells.size - 1).coerceAtLeast(0)) }
++
++    fun Modifier.cell(index: Int): Modifier = onPlaced { cells[index] = it.boundsInParent() }
++
++    /** Grows a little while the mark passes over it. */
++    fun Modifier.lifts(index: Int): Modifier = graphicsLayer {
++        val near = 1f - abs(at.value - index).coerceAtMost(1f)
++        scaleX = 1f + 0.10f * near
++        scaleY = scaleX
++    }
++
++    /** Where the mark is between the tabs it moves over. */
++    fun mark(): Rect {
++        if (cells.isEmpty()) return Rect.Zero
++        val from = at.value.toInt().coerceIn(0, cells.lastIndex)
++        val to = (from + 1).coerceAtMost(cells.lastIndex)
++        return androidx.compose.ui.geometry.lerp(cells[from], cells[to], (at.value - from).coerceIn(0f, 1f))
++    }
++
++    internal suspend fun select(index: Int, animated: Boolean) {
++        if (index < 0 || dragging) return
++        if (animated) at.animateTo(index.toFloat(), Slide) else at.snapTo(index.toFloat())
++    }
++
++    private fun indexAt(place: Float, along: Orientation): Float {
++        val centres = cells.map { if (along == Orientation.Horizontal) it.center.x else it.center.y }
++        for (index in 0 until centres.lastIndex) {
++            val (a, b) = centres[index] to centres[index + 1]
++            if (a != b && place in minOf(a, b)..maxOf(a, b)) return index + (place - a) / (b - a)
++        }
++        return centres.indices.minByOrNull { abs(centres[it] - place) }?.toFloat() ?: 0f
++    }
++
++    internal fun Modifier.follows(along: Orientation, items: () -> List<FloatingNavigationItem>): Modifier = pointerInput(this@SkinBarMotion, along) {
++        coroutineScope {
++            var chosenBefore = 0
++            val start = { chosenBefore = current; dragging = true }
++            val move = { place: Float -> launch { at.snapTo(indexAt(place, along)) }; Unit }
++            val end = {
++                dragging = false
++                val index = current
++                launch { at.animateTo(index.toFloat(), Slide) }
++                if (index != chosenBefore) items().getOrNull(index)?.onClick?.invoke()
++            }
++            val cancel = { dragging = false; launch { at.animateTo(chosenBefore.toFloat(), Slide) }; Unit }
++            if (along == Orientation.Horizontal) detectHorizontalDragGestures({ start() }, end, cancel) { change, _ -> change.consume(); move(change.position.x) }
++            else detectVerticalDragGestures({ start() }, end, cancel) { change, _ -> change.consume(); move(change.position.y) }
++        }
++    }
++
++    private companion object {
++        val Slide = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
++    }
++}
++
++@Composable
++internal fun rememberSkinBarMotion(items: List<FloatingNavigationItem>, scrollState: NuvioNavBarScrollState?): SkinBarMotion {
++    val selected = items.indexOfFirst { it.selected }
++    val animated = FoldOptions.animateTabs
++    val motion = remember(items.size) { SkinBarMotion(items.size, selected) }
++    LaunchedEffect(motion, selected, animated) { motion.select(selected, animated) }
++    val labels by animateFloatAsState(
++        if (FoldOptions.simpleDock || FoldOptions.fixedLabels) 1f else scrollState?.labelVisibility ?: 1f,
++        tween(if (animated) 200 else 0),
++        label = "skin_bar_labels",
++    )
++    motion.labels = labels
++    return motion
++}
++
++/** The row or column of tabs: draws [mark] behind them and lets a finger pull it along. */
++@Composable
++internal fun Modifier.skinBar(
++    motion: SkinBarMotion,
++    items: List<FloatingNavigationItem>,
++    along: Orientation = Orientation.Horizontal,
++    mark: DrawScope.(Rect) -> Unit,
++): Modifier {
++    val current by rememberUpdatedState(items)
++    return with(motion) { follows(along) { current } }.drawBehind { motion.mark().takeIf { it.width > 0f }?.let { mark(it) } }
++}
++
++/** From [small] without names to [full] with them. */
++internal fun SkinBarMotion.height(full: Dp, small: Dp): Dp = small + (full - small) * labels
++
++/** How high the bar of a theme is with its names, without the system's bar below it: what a page leaves free for it. */
++internal fun SkinNavigationKind.barHeight(): Dp = when (this) {
++    SkinNavigationKind.Dock -> 0.dp
++    SkinNavigationKind.SplitCapsule -> 72.dp
++    SkinNavigationKind.HeaderTabs, SkinNavigationKind.PillTabs, SkinNavigationKind.SwipeBar, SkinNavigationKind.Tickets -> 62.dp
++    SkinNavigationKind.FadeBar -> 60.dp
++    SkinNavigationKind.Rail -> 64.dp
++    SkinNavigationKind.ChannelBar, SkinNavigationKind.Symbols, SkinNavigationKind.Squares -> 66.dp
++    SkinNavigationKind.GlossyButtons -> 88.dp
++    SkinNavigationKind.RoundButtons -> 92.dp
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt
 new file mode 100644
-index 0000000..ee4a724
+index 0000000..33b0cbc
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinChannelsHome.kt
 @@ -0,0 +1,354 @@
@@ -25185,12 +25572,12 @@ index 0000000..ee4a724
 +}
 +
 +/** The same tile with its wide picture in front. */
-+private fun SkinTile.wide() = SkinTile(
++internal fun SkinTile.wide() = SkinTile(
 +    key, title, detail, about, wideArt ?: art, art ?: fallbackArt, wideArt, blurred, progress, opensAll, meta, open, menu,
 +)
 +
 +@Composable
-+private fun Tags(tags: List<String>) {
++internal fun Tags(tags: List<String>) {
 +    val colors = MaterialTheme.colorScheme
 +    if (tags.isEmpty()) return
 +    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -25353,10 +25740,10 @@ index 0000000..3a128e0
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt
 new file mode 100644
-index 0000000..54ee6f4
+index 0000000..7b6af4a
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinFeedHomes.kt
-@@ -0,0 +1,712 @@
+@@ -0,0 +1,717 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.foundation.background
@@ -25468,6 +25855,11 @@ index 0000000..54ee6f4
 +            SkinHomeKind.TileGrid -> TileGridHome(state, posture, scroll)
 +            SkinHomeKind.TileRow -> TileRowHome(state, posture, scroll)
 +            SkinHomeKind.Channels -> ChannelsHome(state, posture, scroll)
++            SkinHomeKind.Spotlight -> SpotlightHome(state, posture, scroll)
++            SkinHomeKind.Mosaic -> MosaicHome(state, posture, scroll)
++            SkinHomeKind.Swipe -> SwipeHome(state, posture, scroll)
++            SkinHomeKind.Shortcuts -> ShortcutsHome(state, posture, scroll)
++            SkinHomeKind.Tapes -> RewindHome(state, posture, scroll)
 +        }
 +    }
 +}
@@ -25682,7 +26074,7 @@ index 0000000..54ee6f4
 +
 +/** Home with only series or only films on it, and the chips that choose; no chips where there is one kind. */
 +@Composable
-+private fun rememberKindFilter(everything: SkinHomeState): Pair<SkinHomeState, @Composable (Modifier) -> Unit> {
++internal fun rememberKindFilter(everything: SkinHomeState): Pair<SkinHomeState, @Composable (Modifier) -> Unit> {
 +    var kind by rememberSaveable { mutableStateOf(Kind.All) }
 +    val hasBoth = remember(everything) {
 +        everything.shelves.filterIsInstance<SkinTitles>().flatMap { it.items }.map { it.kind() }.distinct().size == 2
@@ -26245,10 +26637,10 @@ index 0000000..639dfa0
 +    (resumeProgressFraction ?: progressFraction).coerceIn(0f, 1f).takeIf { !isNextUp && it > 0f }
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt
 new file mode 100644
-index 0000000..5f83448
+index 0000000..f37c2de
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNames.kt
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,28 @@
 +package com.nuvio.app.features.themestore
 +
 +/**
@@ -26267,6 +26659,11 @@ index 0000000..5f83448
 +        "blue-hour" to Pair("Prime Video", "Blue Hour"),
 +        "storybook" to Pair("Disney+", "Storybook"),
 +        "channels" to Pair("Twitch", "Channels"),
++        "spotlight" to Pair("PlayStation", "Spotlight"),
++        "mosaic" to Pair("Xbox", "Mosaic"),
++        "swipe" to Pair("TikTok", "Swipe"),
++        "mixtape" to Pair("Spotify", "Mixtape"),
++        "rewind" to Pair("Blockbuster", "Rewind"),
 +    )
 +
 +    fun of(id: String, afterServices: Boolean = AfterServices): String =
@@ -26274,15 +26671,24 @@ index 0000000..5f83448
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
 new file mode 100644
-index 0000000..79b0902
+index 0000000..54f6cbb
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinNavigation.kt
-@@ -0,0 +1,448 @@
+@@ -0,0 +1,596 @@
 +package com.nuvio.app.features.themestore
 +
 +import androidx.compose.animation.animateColorAsState
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.Orientation
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.offset
++import androidx.compose.ui.geometry.CornerRadius
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.pointerInput
++import com.nuvio.app.core.ui.NuvioNavBarScrollState
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
@@ -26351,8 +26757,10 @@ index 0000000..79b0902
 +internal fun SkinNavigationKind.place(wide: Boolean): SkinNavigationPlace? = when (this) {
 +    SkinNavigationKind.Dock -> null
 +    SkinNavigationKind.SplitCapsule -> SkinNavigationPlace.FloatingBottom
-+    SkinNavigationKind.HeaderTabs, SkinNavigationKind.PillTabs, SkinNavigationKind.ChannelBar -> if (wide) SkinNavigationPlace.Top else SkinNavigationPlace.Bottom
-+    SkinNavigationKind.Rail -> if (wide) SkinNavigationPlace.Start else SkinNavigationPlace.Bottom
++    SkinNavigationKind.HeaderTabs, SkinNavigationKind.PillTabs, SkinNavigationKind.ChannelBar,
++    SkinNavigationKind.Symbols, SkinNavigationKind.Squares, SkinNavigationKind.Tickets,
++    -> if (wide) SkinNavigationPlace.Top else SkinNavigationPlace.Bottom
++    SkinNavigationKind.Rail, SkinNavigationKind.SwipeBar, SkinNavigationKind.FadeBar -> if (wide) SkinNavigationPlace.Start else SkinNavigationPlace.Bottom
 +    SkinNavigationKind.GlossyButtons, SkinNavigationKind.RoundButtons -> SkinNavigationPlace.Bottom
 +}
 +
@@ -26389,15 +26797,34 @@ index 0000000..79b0902
 +    wide: Boolean,
 +    hazeState: HazeState?,
 +    modifier: Modifier = Modifier,
-+) = when (kind) {
-+    SkinNavigationKind.Dock -> Unit
-+    SkinNavigationKind.SplitCapsule -> SplitCapsule(items, hazeState, modifier)
-+    SkinNavigationKind.HeaderTabs -> if (wide) HeaderTabs(items, modifier) else LabelledBar(items, marker = false, modifier)
-+    SkinNavigationKind.PillTabs -> if (wide) PillTabs(items, modifier) else LabelledBar(items, marker = true, modifier)
-+    SkinNavigationKind.Rail -> if (wide) Rail(items, modifier) else IconBar(items, modifier)
-+    SkinNavigationKind.GlossyButtons -> GlossyButtons(items, wide, modifier)
-+    SkinNavigationKind.RoundButtons -> RoundButtons(items, wide, modifier)
-+    SkinNavigationKind.ChannelBar -> if (wide) UnderlinedTabs(items, modifier) else ChannelBar(items, modifier)
++    scrollState: NuvioNavBarScrollState? = null,
++) {
++    if (kind == SkinNavigationKind.Dock || items.isEmpty()) return
++    val bar = Bar(items, rememberSkinBarMotion(items, scrollState))
++    when (kind) {
++        SkinNavigationKind.Dock -> Unit
++        SkinNavigationKind.SplitCapsule -> SplitCapsule(items, scrollState, hazeState, modifier)
++        SkinNavigationKind.HeaderTabs -> if (wide) HeaderTabs(bar, modifier) else LabelledBar(bar, marker = false, modifier)
++        SkinNavigationKind.PillTabs -> if (wide) PillTabs(bar, modifier) else LabelledBar(bar, marker = true, modifier)
++        SkinNavigationKind.Rail -> if (wide) Rail(bar, modifier) else IconBar(bar, modifier)
++        SkinNavigationKind.GlossyButtons -> GlossyButtons(bar, wide, modifier)
++        SkinNavigationKind.RoundButtons -> RoundButtons(bar, wide, modifier)
++        SkinNavigationKind.ChannelBar -> if (wide) UnderlinedTabs(bar, modifier) else ChannelBar(bar, modifier)
++        SkinNavigationKind.Symbols -> if (wide) TopSymbols(bar, modifier) else SymbolBar(bar, modifier)
++        SkinNavigationKind.Squares -> if (wide) TopSquares(bar, modifier) else SquareBar(bar, modifier)
++        SkinNavigationKind.SwipeBar -> if (wide) Rail(bar, modifier) else SwipeBar(bar, modifier)
++        SkinNavigationKind.FadeBar -> if (wide) Rail(bar, modifier) else FadeBar(bar, modifier)
++        SkinNavigationKind.Tickets -> Tickets(bar, wide, modifier)
++    }
++}
++
++/** The tabs and what moves over them. */
++private class Bar(val items: List<FloatingNavigationItem>, val motion: SkinBarMotion) {
++    /** The mark is on it, whether or not its page has opened yet. */
++    fun on(index: Int) = index == motion.current && items.any { it.selected }
++
++    fun Modifier.cell(index: Int) = with(motion) { cell(index) }
++    fun Modifier.lifts(index: Int) = with(motion) { lifts(index) }
 +}
 +
 +@Composable
@@ -26406,56 +26833,70 @@ index 0000000..79b0902
 +    else selectable(item.selected, role = Role.Tab, onClick = item.onClick).semantics { contentDescription = item.label }
 +
 +@Composable
-+private fun TabIcon(item: FloatingNavigationItem, tint: Color, size: Dp = 24.dp) {
++private fun TabIcon(item: FloatingNavigationItem, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
 +    val content = item.content
 +    when {
 +        content != null -> CompositionLocalProvider(LocalContentColor provides tint) { content(item.onClick) }
-+        item.icon != null -> Icon(item.icon, null, Modifier.size(size), tint)
-+        item.drawable != null -> Icon(painterResource(item.drawable), null, Modifier.size(size), tint)
++        item.icon != null -> Icon(item.icon, null, modifier.size(size), tint)
++        item.drawable != null -> Icon(painterResource(item.drawable), null, modifier.size(size), tint)
 +    }
 +}
 +
++/** A name under an icon, which folds away with [labels]. */
 +@Composable
-+private fun TabLabel(item: FloatingNavigationItem, color: Color) = Text(
-+    item.label,
++private fun TabLabel(label: String, color: Color, on: Boolean, labels: Float = 1f, size: Int = 11) = Text(
++    label,
++    Modifier.height(((size + 3) * labels).dp).graphicsLayer { alpha = (labels * 2f - 1f).coerceIn(0f, 1f) },
 +    color = color,
-+    fontSize = 11.sp,
-+    lineHeight = 14.sp,
-+    fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Normal,
++    fontSize = size.sp,
++    lineHeight = (size + 3).sp,
++    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
 +    maxLines = 1,
-+    overflow = TextOverflow.Ellipsis,
++    softWrap = false,
++    overflow = TextOverflow.Visible,
 +    style = MaterialTheme.typography.labelMedium,
 +)
 +
 +@Composable
 +private fun tabInk(selected: Boolean, on: Color, off: Color): Color = animateColorAsState(if (selected) on else off, label = "skin_tab").value
 +
++/** Draws a rounded mark around the middle of [cell]. */
++private fun DrawScope.pill(cell: Rect, color: Color, width: Dp, height: Dp, corner: Dp = height / 2, y: Float = cell.center.y) {
++    val size = Size(minOf(width.toPx(), cell.width), height.toPx())
++    drawRoundRect(color, Offset(cell.center.x - size.width / 2, y - size.height / 2), size, CornerRadius(corner.toPx()))
++}
++
 +/** Liquid Glass: a floating capsule, with search in a bubble of its own. */
 +@Composable
-+private fun SplitCapsule(items: List<FloatingNavigationItem>, hazeState: HazeState?, modifier: Modifier) {
++private fun SplitCapsule(items: List<FloatingNavigationItem>, scrollState: NuvioNavBarScrollState?, hazeState: HazeState?, modifier: Modifier) {
 +    val search = items.getOrNull(1)
-+    val rest = items.filter { it !== search }
++    val bar = items.filter { it !== search }.let { Bar(it, rememberSkinBarMotion(it, scrollState)) }
++    val labels = bar.motion.labels
++    val height = bar.motion.height(64.dp, 52.dp)
++    val shown = tabInk(bar.items.any { it.selected }, Color.White.copy(alpha = 0.24f), Color.Transparent)
 +    Row(
-+        modifier.besideHinge().padding(if (LocalSkinPreview.current) androidx.compose.foundation.layout.PaddingValues(12.dp) else floatingNavigationBarPadding()).widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 4.dp).selectableGroup(),
++        modifier.besideHinge().padding(if (LocalSkinPreview.current) androidx.compose.foundation.layout.PaddingValues(12.dp) else floatingNavigationBarPadding())
++            .widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 4.dp + 30.dp * (1f - labels)).selectableGroup(),
 +        horizontalArrangement = Arrangement.spacedBy(10.dp),
 +    ) {
-+        FoldGlassSurface(FoldGlassTokens.E2, hazeState, Modifier.weight(1f).height(64.dp)) {
-+            Row(Modifier.fillMaxSize().padding(5.dp)) {
-+                rest.forEach { item ->
-+                    val fill = tabInk(item.selected, Color.White.copy(alpha = 0.24f), Color.Transparent)
-+                    Column(
-+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(fill).tab(item),
-+                        horizontalAlignment = Alignment.CenterHorizontally,
-+                        verticalArrangement = Arrangement.Center,
-+                    ) {
-+                        TabIcon(item, Color.White)
-+                        if (item.content == null) TabLabel(item, Color.White)
++        FoldGlassSurface(FoldGlassTokens.E2, hazeState, Modifier.weight(1f).height(height)) {
++            Row(Modifier.fillMaxSize().padding(5.dp).skinBar(bar.motion, bar.items) { cell -> drawRoundRect(shown, cell.topLeft, cell.size, CornerRadius(cell.height / 2)) }) {
++                bar.items.forEachIndexed { index, item ->
++                    with(bar) {
++                        Column(
++                            Modifier.weight(1f).fillMaxHeight().cell(index).clip(CircleShape).tab(item),
++                            horizontalAlignment = Alignment.CenterHorizontally,
++                            verticalArrangement = Arrangement.Center,
++                        ) {
++                            TabIcon(item, Color.White, modifier = Modifier.lifts(index))
++                            if (item.content == null) TabLabel(item.label, Color.White, on(index), labels)
++                        }
 +                    }
 +                }
 +            }
 +        }
 +        if (search != null) {
-+            FoldGlassSurface(FoldGlassTokens.E2, hazeState, Modifier.size(64.dp)) {
++            FoldGlassSurface(FoldGlassTokens.E2, hazeState, Modifier.size(height)) {
 +                val fill = tabInk(search.selected, Color.White.copy(alpha = 0.24f), Color.Transparent)
 +                Box(Modifier.fillMaxSize().padding(5.dp).clip(CircleShape).background(fill).tab(search), Alignment.Center) {
 +                    TabIcon(search, Color.White, 26.dp)
@@ -26468,85 +26909,169 @@ index 0000000..79b0902
 +@Composable
 +private fun Modifier.bottomBarInsets() = padding(skinInsets(nuvioBottomNavigationBarInsets()).asPaddingValues())
 +
++/** A bar along the bottom of a phone. It gets lower without its names, and [mark] slides behind its tabs. */
++@Composable
++private fun PhoneBar(
++    bar: Bar,
++    modifier: Modifier,
++    height: Dp,
++    small: Dp = 50.dp,
++    gap: Dp = 3.dp,
++    mark: DrawScope.(Rect) -> Unit,
++    tab: @Composable (index: Int, item: FloatingNavigationItem) -> Unit,
++) {
++    val labels = bar.motion.labels
++    // Touches on the bar itself never reach the page below it.
++    Row(modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.bottomBarInsets().height(bar.motion.height(height, small)).selectableGroup().skinBar(bar.motion, bar.items, mark = mark)) {
++        bar.items.forEachIndexed { index, item ->
++            Column(
++                with(bar) { Modifier.weight(1f).fillMaxHeight().cell(index).tab(item) },
++                Arrangement.spacedBy(gap * labels, Alignment.CenterVertically),
++                Alignment.CenterHorizontally,
++            ) { tab(index, item) }
++        }
++    }
++}
++
 +/** A plain bar of icons over their names; the streaming skins' cover screen. */
 +@Composable
-+private fun LabelledBar(items: List<FloatingNavigationItem>, marker: Boolean, modifier: Modifier) {
++private fun LabelledBar(bar: Bar, marker: Boolean, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
-+    Row(
-+        modifier.fillMaxWidth().background(if (marker) colors.surface else colors.background).bottomBarInsets().height(62.dp).selectableGroup(),
-+    ) {
-+        items.forEach { item ->
-+            val ink = tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant)
-+            Column(
-+                Modifier.weight(1f).fillMaxHeight().tab(item).drawBehind {
-+                    if (marker && item.selected) {
-+                        val width = 36.dp.toPx()
-+                        drawRect(colors.primary, Offset((size.width - width) / 2, 0f), Size(width, 3.dp.toPx()))
-+                    }
-+                },
-+                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-+            ) {
-+                TabIcon(item, ink)
-+                if (item.content == null) TabLabel(item, ink)
-+            }
-+        }
++    PhoneBar(bar, modifier.background(if (marker) colors.surface else colors.background), 62.dp, mark = { cell ->
++        val width = 36.dp.toPx()
++        if (marker) drawRect(colors.primary, Offset(cell.center.x - width / 2, 0f), Size(width, 3.dp.toPx()))
++        else pill(cell, colors.onBackground.copy(alpha = 0.13f), 60.dp, size.height.toDp() - 8.dp, 14.dp)
++    }) { index, item ->
++        val on = bar.on(index)
++        val ink = tabInk(on, colors.onBackground, colors.onSurfaceVariant)
++        TabIcon(item, ink, modifier = with(bar) { Modifier.lifts(index) })
++        if (item.content == null) TabLabel(item.label, ink, on, bar.motion.labels)
 +    }
 +}
 +
 +/** Storybook's cover screen: a glowing dot under the current one. */
 +@Composable
-+private fun IconBar(items: List<FloatingNavigationItem>, modifier: Modifier) {
++private fun IconBar(bar: Bar, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
-+    Row(
-+        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(colors.surface)
-+            .bottomBarInsets().height(64.dp).selectableGroup(),
-+    ) {
-+        items.forEach { item ->
-+            Column(
-+                Modifier.weight(1f).fillMaxHeight().tab(item),
-+                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-+            ) {
-+                val ink = tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant)
-+                TabIcon(item, ink)
-+                if (item.content == null) TabLabel(item, ink)
-+                Box(Modifier.size(5.dp).background(if (item.selected) colors.primary else Color.Transparent, CircleShape))
-+            }
-+        }
++    PhoneBar(bar, modifier.clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(colors.surface), 64.dp, mark = { cell ->
++        drawCircle(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.34f), Color.Transparent), cell.center, 40.dp.toPx()), 40.dp.toPx(), cell.center)
++        pill(cell, colors.primary, 18.dp, 4.dp, y = size.height - 6.dp.toPx())
++    }) { index, item ->
++        val on = bar.on(index)
++        val ink = tabInk(on, colors.onBackground, colors.onSurfaceVariant)
++        TabIcon(item, ink, modifier = with(bar) { Modifier.lifts(index) })
++        if (item.content == null) TabLabel(item.label, ink, on, bar.motion.labels)
 +    }
 +}
 +
++/** Channels on a phone: the current tab's icon in a pill of the accent. */
++@Composable
++private fun ChannelBar(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    val named = 8.5f * bar.motion.labels
++    PhoneBar(bar, modifier.background(colors.surface), 66.dp, mark = { cell -> pill(cell, colors.primary, 56.dp, 30.dp, y = cell.center.y - named.dp.toPx()) }) { index, item ->
++        val on = bar.on(index)
++        if (item.content != null) return@PhoneBar Box(Modifier.offset(y = -named.dp)) { TabIcon(item, tabInk(on, colors.onPrimary, colors.onSurfaceVariant)) }
++        Box(Modifier.size(56.dp, 30.dp), Alignment.Center) { TabIcon(item, tabInk(on, colors.onPrimary, colors.onSurfaceVariant), 22.dp, with(bar) { Modifier.lifts(index) }) }
++        TabLabel(item.label, tabInk(on, colors.onBackground, colors.onSurfaceVariant), on, bar.motion.labels)
++    }
++}
++
++/** Spotlight: white symbols, the current one in a bright circle. */
++@Composable
++private fun SymbolBar(bar: Bar, modifier: Modifier) {
++    val named = 8.5f * bar.motion.labels
++    PhoneBar(bar, modifier.background(MaterialTheme.colorScheme.background), 66.dp, mark = { cell -> pill(cell, Color.White, 38.dp, 38.dp, y = cell.center.y - named.dp.toPx()) }) { index, item ->
++        val on = bar.on(index)
++        if (item.content != null) return@PhoneBar Box(Modifier.offset(y = -named.dp)) { TabIcon(item, tabInk(on, Color(0xFF0A0A0C), Color.White)) }
++        Box(Modifier.size(38.dp), Alignment.Center) { TabIcon(item, tabInk(on, Color(0xFF0A0A0C), Color(0xFFD5DAE4)), 23.dp, with(bar) { Modifier.lifts(index) }) }
++        TabLabel(item.label, tabInk(on, Color.White, Color(0xFFB9C2D3)), on, bar.motion.labels)
++    }
++}
++
++/** Mosaic: the current tab is a filled tile. */
++@Composable
++private fun SquareBar(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    PhoneBar(bar, modifier.background(colors.background), 66.dp, gap = 2.dp, mark = { cell ->
++        val inset = 5.dp.toPx()
++        drawRoundRect(colors.primary, cell.topLeft + Offset(inset, inset), Size(cell.width - inset * 2, cell.height - inset * 2), CornerRadius(6.dp.toPx()))
++    }) { index, item ->
++        val on = bar.on(index)
++        val ink = tabInk(on, colors.onPrimary, colors.onSurface)
++        TabIcon(item, ink, modifier = with(bar) { Modifier.lifts(index) })
++        if (item.content == null) TabLabel(item.label, ink, on, bar.motion.labels)
++    }
++}
++
++/** Swipe: names over a short pair of coloured lines. */
++@Composable
++private fun SwipeBar(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    PhoneBar(bar, modifier.background(colors.background), 62.dp, mark = { cell ->
++        val (width, height) = 15.dp.toPx() to 3.dp.toPx()
++        val y = size.height - 5.dp.toPx()
++        drawRect(colors.secondary, Offset(cell.center.x - width - 1.dp.toPx(), y), Size(width, height))
++        drawRect(colors.primary, Offset(cell.center.x + 1.dp.toPx(), y), Size(width, height))
++    }) { index, item ->
++        val on = bar.on(index)
++        val ink = tabInk(on, colors.onBackground, colors.onSurfaceVariant)
++        TabIcon(item, ink, modifier = with(bar) { Modifier.lifts(index) })
++        if (item.content == null) TabLabel(item.label, ink, on, bar.motion.labels)
++    }
++}
++
++/** Mixtape: large symbols on a dark bar, the current one lit from below. */
++@Composable
++private fun FadeBar(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    PhoneBar(bar, modifier.background(Brush.verticalGradient(listOf(colors.surface, Color.Black))), 60.dp, gap = 2.dp, mark = { cell ->
++        val centre = Offset(cell.center.x, size.height)
++        drawCircle(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.38f), Color.Transparent), centre, 44.dp.toPx()), 44.dp.toPx(), centre)
++    }) { index, item ->
++        val on = bar.on(index)
++        val ink = tabInk(on, colors.primary, colors.onSurfaceVariant)
++        TabIcon(item, ink, 27.dp, with(bar) { Modifier.lifts(index) })
++        if (item.content == null) TabLabel(item.label, ink, on, bar.motion.labels)
++    }
++}
++
++/** Tabs across the top of a wide page, the profile at the end. [mark] slides behind them. */
++@Composable
++private fun TopTabs(bar: Bar, modifier: Modifier, spacing: Dp = 0.dp, mark: DrawScope.(Rect) -> Unit, tab: @Composable (index: Int, item: FloatingNavigationItem) -> Unit) = Row(
++    modifier.fillMaxWidth().windowInsetsPadding(topBarInsets()).height(SkinTopBarHeight).padding(horizontal = 20.dp).selectableGroup()
++        .skinBar(bar.motion, bar.items) { if (bar.items.getOrNull(bar.motion.current)?.content == null) mark(it) },
++    Arrangement.spacedBy(spacing),
++    Alignment.CenterVertically,
++) {
++    bar.items.forEachIndexed { index, item ->
++        if (item.content != null) Spacer(Modifier.weight(1f))
++        Row(
++            with(bar) { Modifier.heightIn(min = 48.dp).cell(index).tab(item).padding(horizontal = 14.dp) },
++            Arrangement.spacedBy(8.dp),
++            Alignment.CenterVertically,
++        ) { if (item.content != null) TabIcon(item, MaterialTheme.colorScheme.onBackground) else tab(index, item) }
++    }
++}
++
++@Composable
++private fun TabWord(item: FloatingNavigationItem, ink: Color, size: Int = 18, bold: Boolean = true) =
++    Text(item.label, color = ink, fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false, style = MaterialTheme.typography.titleMedium)
++
 +/** Binge Night unfolded: words across the top, fading into the billboard behind them. */
 +@Composable
-+private fun HeaderTabs(items: List<FloatingNavigationItem>, modifier: Modifier) {
++private fun HeaderTabs(bar: Bar, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
-+    Row(
-+        modifier.fillMaxWidth()
-+            .background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0.92f), 0.6f to colors.background.copy(alpha = 0.62f), 1f to Color.Transparent))
-+            .windowInsetsPadding(topBarInsets())
-+            .height(SkinTopBarHeight).padding(horizontal = 20.dp).selectableGroup(),
-+        verticalAlignment = Alignment.CenterVertically,
-+    ) {
-+        items.forEach { item ->
-+            if (item.content != null) Spacer(Modifier.weight(1f))
-+            Box(Modifier.heightIn(min = 48.dp).tab(item).padding(horizontal = 14.dp), Alignment.Center) {
-+                if (item.content != null) TabIcon(item, colors.onBackground)
-+                else Text(
-+                    item.label,
-+                    color = tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant),
-+                    fontSize = 18.sp,
-+                    fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Normal,
-+                    style = MaterialTheme.typography.titleMedium,
-+                )
-+            }
-+        }
-+    }
++    TopTabs(
++        bar,
++        modifier.background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0.92f), 0.6f to colors.background.copy(alpha = 0.62f), 1f to Color.Transparent)),
++        mark = { cell -> pill(cell, colors.primary, 26.dp, 3.dp, y = cell.bottom - 4.dp.toPx()) },
++    ) { index, item -> TabWord(item, tabInk(bar.on(index), colors.onBackground, colors.onSurfaceVariant), bold = bar.on(index)) }
 +}
 +
 +/** Blue Hour unfolded: a centred pill of words, the current one filled. */
 +@Composable
-+private fun PillTabs(items: List<FloatingNavigationItem>, modifier: Modifier) {
++private fun PillTabs(bar: Bar, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
 +    Box(
 +        modifier.fillMaxWidth().background(colors.background)
@@ -26555,69 +27080,20 @@ index 0000000..79b0902
 +        Alignment.Center,
 +    ) {
 +        Row(
-+            Modifier.besideHinge().clip(CircleShape).background(colors.surface).padding(4.dp).selectableGroup(),
++            Modifier.besideHinge().clip(CircleShape).background(colors.surface).padding(4.dp).selectableGroup()
++                .skinBar(bar.motion, bar.items) { cell -> drawRoundRect(colors.onBackground, cell.topLeft, cell.size, CornerRadius(cell.height / 2)) },
 +            horizontalArrangement = Arrangement.spacedBy(2.dp),
 +            verticalAlignment = Alignment.CenterVertically,
 +        ) {
-+            items.forEach { item ->
++            bar.items.forEachIndexed { index, item ->
 +                Row(
-+                    Modifier.clip(CircleShape).background(tabInk(item.selected, colors.onBackground, Color.Transparent))
-+                        .heightIn(min = 48.dp).tab(item).padding(horizontal = if (item.content == null) 18.dp else 6.dp),
++                    with(bar) { Modifier.heightIn(min = 48.dp).cell(index).clip(CircleShape).tab(item).padding(horizontal = if (item.content == null) 18.dp else 12.dp) },
 +                    horizontalArrangement = Arrangement.spacedBy(8.dp),
 +                    verticalAlignment = Alignment.CenterVertically,
 +                ) {
-+                    val ink = tabInk(item.selected, colors.background, colors.onBackground)
++                    val ink = tabInk(bar.on(index), colors.background, colors.onBackground)
 +                    TabIcon(item, ink, 20.dp)
-+                    if (item.content == null) Text(item.label, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-+                }
-+            }
-+        }
-+    }
-+}
-+
-+/** Storybook unfolded: a column of icons at the start. */
-+@Composable
-+private fun Rail(items: List<FloatingNavigationItem>, modifier: Modifier) {
-+    val colors = MaterialTheme.colorScheme
-+    Column(
-+        modifier.fillMaxHeight().background(colors.surface.copy(alpha = 0.55f)).windowInsetsPadding(railInsets())
-+            .width(SkinRailWidth).selectableGroup(),
-+        horizontalAlignment = Alignment.CenterHorizontally,
-+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-+    ) {
-+        items.forEach { item ->
-+            Column(
-+                Modifier.size(72.dp, 64.dp).clip(RoundedCornerShape(20.dp))
-+                    .background(tabInk(item.selected && item.content == null, colors.primary.copy(alpha = 0.20f), Color.Transparent)).tab(item),
-+                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-+            ) {
-+                val ink = tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant)
-+                TabIcon(item, ink, 26.dp)
-+                if (item.content == null) TabLabel(item, ink)
-+            }
-+        }
-+    }
-+}
-+
-+/** Channels on a phone: the current tab's icon in a pill of the accent. */
-+@Composable
-+private fun ChannelBar(items: List<FloatingNavigationItem>, modifier: Modifier) {
-+    val colors = MaterialTheme.colorScheme
-+    Row(modifier.fillMaxWidth().background(colors.surface).bottomBarInsets().height(66.dp).selectableGroup()) {
-+        items.forEach { item ->
-+            Column(
-+                Modifier.weight(1f).fillMaxHeight().tab(item),
-+                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-+            ) {
-+                if (item.content != null) {
-+                    TabIcon(item, colors.onSurfaceVariant)
-+                } else {
-+                    Box(Modifier.size(56.dp, 30.dp).background(tabInk(item.selected, colors.primary, Color.Transparent), CircleShape), Alignment.Center) {
-+                        TabIcon(item, tabInk(item.selected, colors.onPrimary, colors.onSurfaceVariant), 22.dp)
-+                    }
-+                    TabLabel(item, tabInk(item.selected, colors.onBackground, colors.onSurfaceVariant))
++                    if (item.content == null) TabWord(item, ink, 16)
 +                }
 +            }
 +        }
@@ -26626,22 +27102,86 @@ index 0000000..79b0902
 +
 +/** Channels unfolded: words on a solid bar, the current one underlined. */
 +@Composable
-+private fun UnderlinedTabs(items: List<FloatingNavigationItem>, modifier: Modifier) {
++private fun UnderlinedTabs(bar: Bar, modifier: Modifier) {
 +    val colors = MaterialTheme.colorScheme
-+    Row(
-+        modifier.fillMaxWidth().background(colors.surface).windowInsetsPadding(topBarInsets()).height(SkinTopBarHeight).padding(horizontal = 12.dp).selectableGroup(),
-+        verticalAlignment = Alignment.CenterVertically,
++    TopTabs(bar, modifier.background(colors.surface), mark = { cell -> drawRect(colors.primary, Offset(cell.left, size.height - 4.dp.toPx()), Size(cell.width, 4.dp.toPx())) }) { index, item ->
++        TabWord(item, tabInk(bar.on(index), colors.secondary, colors.onBackground))
++    }
++}
++
++@Composable
++private fun TopSymbols(bar: Bar, modifier: Modifier) {
++    val base = MaterialTheme.colorScheme.background
++    TopTabs(
++        bar,
++        modifier.background(Brush.verticalGradient(listOf(base.copy(alpha = 0.9f), base.copy(alpha = 0.55f), Color.Transparent))),
++        6.dp,
++        mark = { cell -> pill(cell, Color.White, cell.width.toDp(), 44.dp) },
++    ) { index, item ->
++        val ink = tabInk(bar.on(index), Color(0xFF0A0A0C), Color(0xFFE6EAF2))
++        TabIcon(item, ink)
++        TabWord(item, ink, 15)
++    }
++}
++
++@Composable
++private fun TopSquares(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    TopTabs(bar, modifier.background(colors.background), 8.dp, mark = { cell -> pill(cell, colors.primary, cell.width.toDp(), 48.dp, 6.dp) }) { index, item ->
++        val ink = tabInk(bar.on(index), colors.onPrimary, colors.onSurface)
++        TabIcon(item, ink, 22.dp)
++        TabWord(item, ink, 16)
++    }
++}
++
++/** A ticket with a bite out of each side. */
++private fun DrawScope.ticket(cell: Rect, height: Dp, color: Color, behind: Color) {
++    val top = cell.center.y - height.toPx() / 2
++    drawRect(color, Offset(cell.left, top), Size(cell.width, height.toPx()))
++    listOf(cell.left, cell.right).forEach { drawCircle(behind, 5.dp.toPx(), Offset(it, cell.center.y)) }
++}
++
++/** Rewind: words, the current one on a yellow ticket. */
++@Composable
++private fun Tickets(bar: Bar, wide: Boolean, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    if (wide) {
++        TopTabs(bar, modifier.background(colors.background), 6.dp, mark = { ticket(it, 38.dp, colors.primary, colors.background) }) { index, item ->
++            TabWord(item, tabInk(bar.on(index), colors.onPrimary, colors.onBackground))
++        }
++    } else {
++        PhoneBar(bar, modifier.background(TicketCounter), 62.dp, 46.dp, mark = { cell ->
++            val inset = 6.dp.toPx()
++            if (bar.items.getOrNull(bar.motion.current)?.content == null) ticket(Rect(cell.left + inset, cell.top, cell.right - inset, cell.bottom), bar.motion.height(40.dp, 32.dp), colors.primary, TicketCounter)
++        }) { index, item ->
++            if (item.content != null) TabIcon(item, colors.onBackground) else TabWord(item, tabInk(bar.on(index), colors.onPrimary, colors.onBackground))
++        }
++    }
++}
++
++private val TicketCounter = Color(0xFF04102E)
++
++/** Storybook unfolded: a column of icons at the start. */
++@Composable
++private fun Rail(bar: Bar, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    Column(
++        modifier.fillMaxHeight().background(colors.surface.copy(alpha = 0.55f)).windowInsetsPadding(railInsets())
++            .width(SkinRailWidth).selectableGroup().skinBar(bar.motion, bar.items, Orientation.Vertical) { cell ->
++                if (bar.items.getOrNull(bar.motion.current)?.content == null) drawRoundRect(colors.primary.copy(alpha = 0.22f), cell.topLeft, cell.size, CornerRadius(20.dp.toPx()))
++            },
++        horizontalAlignment = Alignment.CenterHorizontally,
++        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
 +    ) {
-+        items.forEach { item ->
-+            if (item.content != null) Spacer(Modifier.weight(1f))
-+            val line = tabInk(item.selected && item.content == null, colors.primary, Color.Transparent)
-+            Box(
-+                Modifier.fillMaxHeight().tab(item).padding(horizontal = 16.dp)
-+                    .drawBehind { drawRect(line, Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx())) },
-+                Alignment.Center,
++        bar.items.forEachIndexed { index, item ->
++            Column(
++                with(bar) { Modifier.size(72.dp, 64.dp).cell(index).clip(RoundedCornerShape(20.dp)).tab(item) },
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
 +            ) {
-+                if (item.content != null) TabIcon(item, colors.onBackground)
-+                else Text(item.label, color = tabInk(item.selected, colors.secondary, colors.onBackground), fontSize = 18.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
++                val ink = tabInk(bar.on(index), colors.onBackground, colors.onSurfaceVariant)
++                TabIcon(item, ink, 26.dp, with(bar) { Modifier.lifts(index) })
++                if (item.content == null) TabLabel(item.label, ink, bar.on(index))
 +            }
 +        }
 +    }
@@ -26649,51 +27189,42 @@ index 0000000..79b0902
 +
 +/** Plaza: big round buttons with a shine, on a shelf along the bottom. */
 +@Composable
-+private fun GlossyButtons(items: List<FloatingNavigationItem>, wide: Boolean, modifier: Modifier) {
++private fun GlossyButtons(bar: Bar, wide: Boolean, modifier: Modifier) {
 +    val palette = LocalSkin.current.palette ?: return
-+    ButtonRow(items, wide, modifier.background(palette.backgroundEnd)) { item ->
-+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-+        val face = if (palette.light) listOf(Color.White, Color(0xFFDDE8EF)) else listOf(Color(0xFF3B5363), palette.surface)
++    val face = if (palette.light) listOf(Color.White, Color(0xFFDDE8EF)) else listOf(Color(0xFF3B5363), palette.surface)
++    val side = bar.motion.height(52.dp, 42.dp)
++    ButtonRow(bar, wide, 88.dp, 54.dp, modifier.background(palette.backgroundEnd), mark = { centre -> drawCircle(palette.accent, side.toPx() / 2 + 3.dp.toPx(), centre) }, side) { index, item ->
++        val on = bar.on(index)
 +        Box(
-+            Modifier.size(52.dp).shadow(if (item.selected) 2.dp else 5.dp, CircleShape).background(Brush.verticalGradient(face), CircleShape)
-+                .border(if (item.selected) 3.dp else 1.dp, if (item.selected) palette.accent else palette.border, CircleShape)
-+                .shine(CircleShape, if (palette.light) 0.9f else 0.16f).clip(CircleShape).tab(item),
++            Modifier.size(side).shadow(if (on) 1.dp else 4.dp, CircleShape).background(Brush.verticalGradient(face), CircleShape)
++                .border(1.dp, palette.border, CircleShape).shine(CircleShape, if (palette.light) 0.9f else 0.16f).clip(CircleShape).tab(item),
 +            Alignment.Center,
-+        ) { TabIcon(item, if (item.selected) palette.accent else palette.inkSoft, 26.dp) }
-+        Text(item.label, color = if (item.selected) palette.accent else palette.inkSoft, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
-+        }
++        ) { TabIcon(item, tabInk(on, palette.accent, palette.inkSoft), 26.dp, with(bar) { Modifier.lifts(index) }) }
++        TabLabel(item.label, tabInk(on, palette.accent, palette.inkSoft), on, bar.motion.labels, 12)
 +    }
 +}
 +
 +/** Handheld: flat circles under a hairline, the current one named below it. */
 +@Composable
-+private fun RoundButtons(items: List<FloatingNavigationItem>, wide: Boolean, modifier: Modifier) {
++private fun RoundButtons(bar: Bar, wide: Boolean, modifier: Modifier) {
 +    val palette = LocalSkin.current.palette ?: return
++    val side = bar.motion.height(52.dp, 44.dp)
 +    ButtonRow(
-+        items,
++        bar,
 +        wide,
++        92.dp,
++        56.dp,
 +        modifier.background(palette.background).drawBehind {
 +            drawRect(palette.inkSoft, Offset(20.dp.toPx(), 0f), Size(size.width - 40.dp.toPx(), 1.dp.toPx()))
 +        },
-+        spacing = 6.dp,
-+    ) { item ->
-+        val hue = HandheldHues[items.indexOf(item) % HandheldHues.size].let { if (palette.light) it.first else it.second }
-+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-+            Box(
-+                Modifier.size(52.dp).border(3.dp, if (item.selected) palette.accentAlt else Color.Transparent, CircleShape).padding(4.dp)
-+                    .background(palette.card, CircleShape).clip(CircleShape).tab(item),
-+                Alignment.Center,
-+            ) { TabIcon(item, hue, 22.dp) }
-+            Text(
-+                if (item.selected) item.label else "",
-+                color = palette.accent,
-+                fontSize = 12.sp,
-+                lineHeight = 15.sp,
-+                maxLines = 1,
-+                softWrap = false,
-+                style = MaterialTheme.typography.labelMedium,
-+            )
++        mark = { centre -> drawCircle(palette.accentAlt, side.toPx() / 2, centre) },
++        side,
++    ) { index, item ->
++        val hue = HandheldHues[index % HandheldHues.size].let { if (palette.light) it.first else it.second }
++        Box(Modifier.size(side).padding(3.dp).background(palette.background, CircleShape).padding(1.dp).background(palette.card, CircleShape).clip(CircleShape).tab(item), Alignment.Center) {
++            TabIcon(item, hue, 22.dp, with(bar) { Modifier.lifts(index) })
 +        }
++        TabLabel(if (bar.on(index)) item.label else "", palette.accent, true, bar.motion.labels, 12)
 +    }
 +}
 +
@@ -26706,17 +27237,31 @@ index 0000000..79b0902
 +    Color(0xFF5E5E5E) to Color(0xFFD6D6D6),
 +)
 +
++/** Round buttons of [side] in the middle of the bar; [mark] is drawn around the middle of the current one. */
 +@Composable
 +private fun ButtonRow(
-+    items: List<FloatingNavigationItem>,
++    bar: Bar,
 +    wide: Boolean,
++    height: Dp,
++    small: Dp,
 +    modifier: Modifier,
-+    spacing: Dp = 0.dp,
-+    button: @Composable (FloatingNavigationItem) -> Unit,
-+) = Row(
-+    modifier.fillMaxWidth().bottomBarInsets().padding(top = 8.dp + spacing, bottom = 8.dp).selectableGroup(),
-+    horizontalArrangement = Arrangement.spacedBy(if (wide) 26.dp else 8.dp, Alignment.CenterHorizontally),
-+) { items.forEach { button(it) } }
++    mark: DrawScope.(Offset) -> Unit,
++    side: Dp,
++    button: @Composable (index: Int, item: FloatingNavigationItem) -> Unit,
++) = Box(modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.bottomBarInsets().height(bar.motion.height(height, small)), Alignment.Center) {
++    Row(
++        Modifier.selectableGroup().skinBar(bar.motion, bar.items) { cell -> mark(Offset(cell.center.x, cell.top + side.toPx() / 2)) },
++        horizontalArrangement = Arrangement.spacedBy(if (wide) 26.dp else 10.dp),
++    ) {
++        bar.items.forEachIndexed { index, item ->
++            Column(
++                with(bar) { Modifier.widthIn(min = 56.dp).cell(index) },
++                Arrangement.spacedBy(5.dp * bar.motion.labels),
++                Alignment.CenterHorizontally,
++            ) { button(index, item) }
++        }
++    }
++}
 +
 +/** A highlight across the top half, as on a polished button. */
 +internal fun Modifier.shine(shape: Shape, alpha: Float): Modifier = clip(shape).drawBehind {
@@ -27431,6 +27976,396 @@ index 0000000..07262b2
 +    imdbRating = rating,
 +    genres = listOf(genre),
 +)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinStageHomes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinStageHomes.kt
+new file mode 100644
+index 0000000..0fb53eb
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinStageHomes.kt
+@@ -0,0 +1,384 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.animation.core.animateDpAsState
++import androidx.compose.animation.core.spring
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.grid.GridCells
++import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.lazy.grid.itemsIndexed
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.pager.HorizontalPager
++import androidx.compose.foundation.pager.PagerState
++import androidx.compose.foundation.pager.VerticalPager
++import androidx.compose.foundation.pager.rememberPagerState
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Apps
++import androidx.compose.material.icons.rounded.MoreVert
++import androidx.compose.material.icons.rounded.PlayArrow
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.BiasAlignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.blur
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.nuvio.app.core.ui.posterCardClickable
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.action_resume
++import nuvio.composeapp.generated.resources.fold_hero_more
++import nuvio.composeapp.generated.resources.home_view_all
++import nuvio.composeapp.generated.resources.home_view_details
++import org.jetbrains.compose.resources.stringResource
++
++/** The names of the shelves as words in a row; the chosen one is bright. */
++@Composable
++private fun WordTabs(groups: List<SkinTileGroup>, chosen: Int, margin: Dp, line: Boolean, onChoose: (Int) -> Unit) {
++    val list = rememberLazyListState()
++    LaunchedEffect(chosen) {
++        if (list.layoutInfo.visibleItemsInfo.none { it.index == chosen && it.offset >= 0 }) list.animateScrollToItem(chosen)
++    }
++    LazyRow(Modifier.fillMaxWidth().selectableGroup(), list, PaddingValues(horizontal = margin - 10.dp)) {
++        itemsIndexed(groups, key = { _, group -> group.key }) { index, group ->
++            val on = index == chosen
++            Box(
++                Modifier.heightIn(min = 48.dp).selectable(on, role = Role.Tab) { onChoose(index) }.padding(horizontal = 10.dp).drawBehind {
++                    if (on && line) drawRect(Color.White, Offset(size.width / 2 - 14.dp.toPx(), size.height - 8.dp.toPx()), Size(28.dp.toPx(), 3.dp.toPx()))
++                },
++                Alignment.Center,
++            ) {
++                Text(
++                    group.title.replace(" - ", " "),
++                    color = if (on) Color.White else Color(0xFFD2D2D8),
++                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
++                    maxLines = 1,
++                )
++            }
++        }
++    }
++}
++
++/** The big picture of a tile, or its [poster]; nothing for the one that opens the rest of a catalog. */
++@Composable
++private fun TileBackdrop(tile: SkinTile, modifier: Modifier, poster: Boolean = false) {
++    if (tile.opensAll) {
++        Box(modifier, Alignment.Center) { Icon(Icons.Rounded.Apps, null, Modifier.size(72.dp), Color.White.copy(alpha = 0.4f)) }
++    } else {
++        SkinArt(
++            if (poster) tile.art ?: tile.wideArt else tile.wideArt ?: tile.art,
++            tile.title,
++            modifier.then(if (tile.blurred) Modifier.blur(24.dp) else Modifier),
++            if (poster) tile.fallbackArt else tile.art ?: tile.fallbackArt,
++            BiasAlignment(0.1f, if (poster) -1f else -0.3f),
++            describe = false,
++        )
++    }
++}
++
++/** What [tile] opens, in words. */
++@Composable
++private fun SkinTile.openLabel() = stringResource(
++    when {
++        opensAll -> Res.string.home_view_all
++        meta == null && progress != null -> Res.string.action_resume
++        else -> Res.string.home_view_details
++    },
++)
++
++// Spotlight
++
++/** One title fills the screen. The rest wait as small squares above it, and a swipe or a tap brings the next one in. */
++@Composable
++internal fun SpotlightHome(state: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val palette = LocalSkin.current.palette ?: return
++    val groups = rememberTileGroups(state)
++    if (groups.isEmpty()) return
++    var chosenGroup by rememberSaveable { mutableIntStateOf(0) }
++    val index = chosenGroup.coerceIn(0, groups.lastIndex)
++    val group = groups[index]
++    val pager = key(group.key) { rememberPagerState { group.tiles.size } }
++    val scope = rememberCoroutineScope()
++    SideEffect { scroll.toTop = { if (pager.currentPage == 0) chosenGroup = 0 else pager.animateScrollToPage(0) } }
++    val current = group.tiles[pager.currentPage.coerceAtMost(group.tiles.lastIndex)]
++    val choose: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
++    val art: @Composable (Boolean) -> Unit = { shaded ->
++        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
++            // On a tall page the picture keeps to the top, or little of it would be left.
++            group.tiles.getOrNull(page)?.let { BoxWithConstraints(Modifier.fillMaxSize()) { TileBackdrop(it, Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.45f))) } }
++        }
++        val base = palette.background
++        Box(
++            Modifier.fillMaxSize().background(
++                Brush.verticalGradient(
++                    0f to base.copy(alpha = if (shaded) 0.82f else 0.4f), 0.30f to base.copy(alpha = if (shaded) 0.34f else 0f),
++                    0.42f to base.copy(alpha = 0.08f), 0.66f to base.copy(alpha = 0.92f), 0.69f to base, 1f to base,
++                ),
++            ),
++        )
++    }
++    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(palette.card, palette.background)))) {
++        val width = maxWidth
++        val height = maxHeight
++        val top = skinTopInset() + 6.dp
++        val bottom = skinBottomInset() - 8.dp
++        val margin = if (width < 600.dp) 20.dp else 32.dp
++        when (posture) {
++            SkinPosture.Flat -> {
++                art(true)
++                Column(Modifier.fillMaxSize().padding(top = top, bottom = bottom)) {
++                    WordTabs(groups, index, margin, line = false) { chosenGroup = it }
++                    SpotlightRow(group, pager, state, margin, if (width < 600.dp) 60.dp else 74.dp, choose)
++                    Spacer(Modifier.weight(1f))
++                    SpotlightWords(current, Modifier.padding(horizontal = margin).widthIn(max = if (width < 600.dp) width else width / 2 - margin - 12.dp), tall = height > 560.dp)
++                }
++            }
++            SkinPosture.Book -> SkinPanes(
++                posture,
++                width / 2,
++                lead = {
++                    Box(Modifier.fillMaxSize()) {
++                        art(false)
++                        SpotlightWords(current, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = bottom), tall = true)
++                    }
++                },
++                rest = {
++                    Column(Modifier.fillMaxSize().background(palette.background).padding(top = top)) {
++                        WordTabs(groups, index, 20.dp, line = false) { chosenGroup = it }
++                        ChooserGrid(group, pager.currentPage, state, 3, bottom, square = true, Modifier.weight(1f), choose)
++                    }
++                },
++            )
++            SkinPosture.Tabletop -> SkinPanes(
++                posture,
++                width / 2,
++                lead = { Box(Modifier.fillMaxSize()) { art(false) } },
++                rest = {
++                    Column(Modifier.fillMaxSize().background(palette.background).padding(top = 8.dp, bottom = bottom)) {
++                        WordTabs(groups, index, margin, line = false) { chosenGroup = it }
++                        SpotlightRow(group, pager, state, margin, 60.dp, choose)
++                        SpotlightWords(current, Modifier.padding(horizontal = margin, vertical = 8.dp), tall = false)
++                    }
++                },
++            )
++        }
++    }
++}
++
++/** The small squares; the chosen one is larger and has a bright edge. A second tap on it opens it. */
++@Composable
++private fun SpotlightRow(group: SkinTileGroup, pager: PagerState, state: SkinHomeState, margin: Dp, side: Dp, onChoose: (Int) -> Unit) {
++    val large = side * 1.4f
++    val list = rememberLazyListState()
++    val current = pager.currentPage
++    LaunchedEffect(current, group.key) { list.animateScrollToItem((current - 1).coerceAtLeast(0)) }
++    LazyRow(
++        Modifier.fillMaxWidth().height(large + 10.dp).selectableGroup(),
++        list,
++        PaddingValues(horizontal = margin),
++        horizontalArrangement = Arrangement.spacedBy(10.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        itemsIndexed(group.tiles, key = { _, tile -> tile.key }) { index, tile ->
++            val on = index == current
++            val size by animateDpAsState(if (on) large else side, spring(0.8f, 500f), label = "spotlight")
++            Chooser(tile, on, state, Modifier.size(size), 12.dp) { onChoose(index) }
++        }
++    }
++}
++
++/** A picture that chooses its title, and opens it once it is chosen. */
++@Composable
++private fun Chooser(tile: SkinTile, on: Boolean, state: SkinHomeState, modifier: Modifier, corner: Dp, onChoose: () -> Unit) {
++    val shape = RoundedCornerShape(corner)
++    val choosing = SkinTile(
++        tile.key, tile.title, tile.detail, tile.about, tile.art, tile.fallbackArt, tile.wideArt, tile.blurred, tile.progress, tile.opensAll, tile.meta,
++        open = { if (on) tile.open?.invoke() else onChoose() }, menu = tile.menu,
++    )
++    Box(modifier.border(if (on) 2.5.dp else 0.dp, if (on) Color.White else Color.Transparent, shape).padding(if (on) 5.dp else 0.dp)) {
++        TileFace(choosing, state, Modifier.fillMaxSize(), if (on) corner - 4.dp else corner)
++    }
++}
++
++@Composable
++private fun SpotlightWords(tile: SkinTile, modifier: Modifier, tall: Boolean) {
++    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        Text(
++            tile.title,
++            color = Color.White,
++            style = MaterialTheme.typography.displaySmall.copy(fontSize = if (tall) 34.sp else 26.sp, lineHeight = if (tall) 38.sp else 30.sp, fontWeight = FontWeight.Bold),
++            maxLines = 2,
++            overflow = TextOverflow.Ellipsis,
++        )
++        tile.detail?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++        if (tall) tile.about?.let { Text(it, color = Color(0xFFDCE3EE), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
++        tile.progress?.let { SkinProgress(it, Modifier.fillMaxWidth().clip(CircleShape)) }
++        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++            tile.open?.let { SkinButton(tile.openLabel(), it, Modifier.weight(1f, fill = false).widthIn(min = 190.dp), fill = Color.White, ink = Color(0xFF0A0A0C)) }
++            tile.meta?.let { SkinSaveButton(it, fill = Color(0xCC30353F)) }
++            tile.menu?.let { MenuButton(tile, it, Color(0xCC30353F)) }
++        }
++    }
++}
++
++@Composable
++private fun MenuButton(tile: SkinTile, open: () -> Unit, fill: Color) {
++    Box(Modifier.size(48.dp).clip(CircleShape).background(fill).clickable(role = Role.Button, onClick = open), Alignment.Center) {
++        Icon(Icons.Rounded.MoreVert, stringResource(Res.string.fold_hero_more, tile.title), tint = Color.White)
++    }
++}
++
++/** All titles of a shelf as pictures to choose from, for the half of the screen that the big picture leaves. */
++@Composable
++private fun ChooserGrid(group: SkinTileGroup, current: Int, state: SkinHomeState, columns: Int, bottom: Dp, square: Boolean, modifier: Modifier, onChoose: (Int) -> Unit) {
++    LazyVerticalGrid(
++        GridCells.Fixed(columns),
++        modifier.fillMaxWidth(),
++        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom),
++        horizontalArrangement = Arrangement.spacedBy(12.dp),
++        verticalArrangement = Arrangement.spacedBy(12.dp),
++    ) {
++        itemsIndexed(group.tiles, key = { _, tile -> tile.key }) { index, tile ->
++            Chooser(tile, index == current, state, Modifier.fillMaxWidth().aspectRatio(if (square) 1f else 2f / 3f), 12.dp) { onChoose(index) }
++        }
++    }
++}
++
++// Swipe
++
++/** One title to a page: swipe up for the next, with everything to do with it at the thumb. */
++@Composable
++internal fun SwipeHome(state: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val groups = rememberTileGroups(state)
++    if (groups.isEmpty()) return
++    var chosenGroup by rememberSaveable { mutableIntStateOf(0) }
++    val index = chosenGroup.coerceIn(0, groups.lastIndex)
++    val group = groups[index]
++    val pager = key(group.key) { rememberPagerState { group.tiles.size } }
++    val scope = rememberCoroutineScope()
++    SideEffect { scroll.toTop = { if (pager.currentPage == 0) chosenGroup = 0 else pager.animateScrollToPage(0) } }
++    val pages: @Composable (Dp, Dp) -> Unit = { top, bottom ->
++        VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
++            group.tiles.getOrNull(page)?.let { SwipePage(it, top, bottom) }
++        }
++    }
++    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
++        val width = maxWidth
++        val top = skinTopInset()
++        val bottom = skinBottomInset()
++        val tabs: @Composable (Dp) -> Unit = { margin -> WordTabs(groups, index, margin, line = true) { chosenGroup = it } }
++        val choose: (Int) -> Unit = { page -> scope.launch { pager.scrollToPage(page) } }
++        if (posture == SkinPosture.Flat && width < 600.dp) {
++            pages(top, bottom - 12.dp)
++            Box(Modifier.fillMaxWidth().padding(top = top)) { tabs(16.dp) }
++        } else {
++            val list: @Composable (Modifier, Int, Dp) -> Unit = { modifier, columns, start ->
++                Column(modifier.padding(top = start)) {
++                    tabs(18.dp)
++                    ChooserGrid(group, pager.currentPage, state, columns, bottom, square = false, Modifier.weight(1f), choose)
++                }
++            }
++            when (posture) {
++                SkinPosture.Tabletop -> SkinPanes(posture, width / 2, { pages(top, 12.dp) }, { list(Modifier.fillMaxSize(), 6, 0.dp) })
++                SkinPosture.Book -> SkinPanes(posture, width / 2, { pages(top, bottom) }, { list(Modifier.fillMaxSize(), 3, top + 4.dp) })
++                SkinPosture.Flat -> Row {
++                    Box(Modifier.weight(1f).fillMaxHeight().padding(12.dp).clip(RoundedCornerShape(LocalSkin.current.skin.cardCorner))) { pages(0.dp, 14.dp) }
++                    list(Modifier.weight(1f).fillMaxHeight(), if (width >= 1000.dp) 4 else 3, top + 4.dp)
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun SwipePage(tile: SkinTile, top: Dp, bottom: Dp) {
++    val colors = MaterialTheme.colorScheme
++    BoxWithConstraints(
++        Modifier.fillMaxSize().background(colors.surface).posterCardClickable(tile.open, tile.menu, zoomImageUrl = null, zoomCornerRadius = 0.dp),
++    ) {
++        val width = maxWidth
++        val height = maxHeight
++        val tall = height > 520.dp
++        // A tall page shows the whole poster and has its words below it.
++        val picture = if (tall && height > width) minOf(width * 1.5f, height - bottom - 176.dp) else height
++        Box(Modifier.fillMaxWidth().height(picture)) {
++            TileBackdrop(tile, Modifier.fillMaxSize(), poster = picture < height)
++            Box(
++                Modifier.fillMaxSize().background(
++                    if (picture < height) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f), 0.2f to Color.Transparent, 0.86f to Color.Transparent, 1f to colors.surface)
++                    else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.25f to Color.Transparent, 0.4f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.92f)),
++                ),
++            )
++        }
++        Row(
++            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 10.dp, bottom = bottom, top = top),
++            horizontalArrangement = Arrangement.spacedBy(14.dp),
++            verticalAlignment = Alignment.Bottom,
++        ) {
++            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                Text(tile.title, color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
++                tile.detail?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++                tile.about?.let { Text(it, color = Color(0xFFE6E6EA), style = MaterialTheme.typography.bodyMedium, maxLines = if (tall) 2 else 1, overflow = TextOverflow.Ellipsis) }
++                tile.open?.let { SkinButton(tile.openLabel(), it, Modifier.fillMaxWidth().padding(top = 4.dp), Icons.Rounded.PlayArrow.takeIf { !tile.opensAll }) }
++            }
++            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
++                if (tall && !tile.opensAll && width > height) {
++                    Box(
++                        Modifier.size(52.dp).border(2.dp, Color.White, CircleShape).padding(2.dp).clip(CircleShape)
++                            .clickable(enabled = tile.open != null, role = Role.Button) { tile.open?.invoke() }.semantics { contentDescription = tile.title },
++                    ) { SkinArt(tile.art, tile.title, Modifier.fillMaxSize(), tile.fallbackArt, BiasAlignment(0f, -0.5f), describe = false) }
++                }
++                tile.meta?.let { SkinSaveButton(it, fill = Color(0x99202024), shape = CircleShape) }
++                tile.menu?.let { MenuButton(tile, it, Color(0x99202024)) }
++            }
++        }
++        tile.progress?.let { SkinProgress(it, Modifier.align(Alignment.BottomStart).fillMaxWidth()) }
++    }
++}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSwitcher.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinSwitcher.kt
 new file mode 100644
 index 0000000..3e847f0
@@ -27590,7 +28525,7 @@ index 0000000..3e847f0
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt
 new file mode 100644
-index 0000000..d5712d2
+index 0000000..3a3734f
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinTheme.kt
 @@ -0,0 +1,187 @@
@@ -27747,8 +28682,8 @@ index 0000000..d5712d2
 +    val shape = RoundedCornerShape(skin.buttonCorner)
 +    return when (skin.home) {
 +        SkinHomeKind.Nuvio, SkinHomeKind.Panes -> null
-+        SkinHomeKind.Billboard, SkinHomeKind.Worlds -> SkinPlayButton(shape, colors.ink, colors.background)
-+        SkinHomeKind.Wide, SkinHomeKind.TileGrid, SkinHomeKind.TileRow, SkinHomeKind.Channels -> SkinPlayButton(shape, colors.accent, colors.onAccent)
++        SkinHomeKind.Billboard, SkinHomeKind.Worlds, SkinHomeKind.Spotlight -> SkinPlayButton(shape, colors.ink, colors.background)
++        SkinHomeKind.Wide, SkinHomeKind.TileGrid, SkinHomeKind.TileRow, SkinHomeKind.Channels, SkinHomeKind.Mosaic, SkinHomeKind.Swipe, SkinHomeKind.Shortcuts, SkinHomeKind.Tapes -> SkinPlayButton(shape, colors.accent, colors.onAccent)
 +    }
 +}
 +
@@ -28330,6 +29265,600 @@ index 0000000..3a6463d
 +        else -> Res.string.home_view_details
 +    }
 +    SkinButton(stringResource(label), open, modifier)
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinWallHomes.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinWallHomes.kt
+new file mode 100644
+index 0000000..e76d5e5
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/SkinWallHomes.kt
+@@ -0,0 +1,588 @@
++package com.nuvio.app.features.themestore
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.combinedClickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyRow
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.pager.HorizontalPager
++import androidx.compose.foundation.pager.rememberPagerState
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.PlayArrow
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.BiasAlignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.draw.rotate
++import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.nuvio.app.features.home.MetaPreview
++import com.nuvio.app.features.watchprogress.ContinueWatchingItem
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.home_view_all
++import nuvio.composeapp.generated.resources.home_view_details
++import nuvio.composeapp.generated.resources.skin_staff_picks
++import org.jetbrains.compose.resources.stringResource
++
++/** The big titles of Home, one at a time. */
++@Composable
++private fun HeroPager(state: SkinHomeState, modifier: Modifier, page: @Composable (MetaPreview) -> Unit) {
++    val pager = rememberPagerState { state.heroes.size }
++    Box(modifier) {
++        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 8.dp) { index -> state.heroes.getOrNull(index)?.let { page(it) } }
++        SkinDots(pager, Modifier.align(Alignment.TopEnd).padding(12.dp), on = Color.White, off = Color.White.copy(alpha = 0.45f))
++    }
++}
++
++private fun SkinTileGroup.titles() = tiles.filter { !it.opensAll }
++private fun SkinTileGroup.opensAll() = tiles.lastOrNull { it.opensAll }?.open
++
++/** The rows below what to resume; what is still to come goes last. */
++private fun List<SkinTileGroup>.browse() = filter { it.key != "resume" }.sortedBy { it.key == "upcoming" }
++
++// Mosaic
++
++private val MosaicGap = 8.dp
++
++/** A wall of large and small tiles without a gap in it. */
++@Composable
++internal fun MosaicHome(state: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val groups = rememberTileGroups(state)
++    val started = groups.firstOrNull { it.key == "resume" }
++    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
++        val width = maxWidth
++        val top = skinTopInset() + 12.dp
++        val bottom = skinBottomInset()
++        val margin = skinMargin(width) - 4.dp
++        val feature: @Composable (Modifier) -> Unit = { modifier -> HeroPager(state, modifier) { FeatureTile(it, state) } }
++        val wall: @Composable (Dp, Int, Boolean, Dp) -> Unit = { room, blocks, whole, start ->
++            // A block is four small tiles wide, and blocks lie side by side on a wide page, clear of the crease.
++            val gutter = if (blocks > 1) margin * 2 else 0.dp
++            val block = (room - margin * 2 - gutter * (blocks - 1)) / blocks
++            LazyColumn(Modifier.fillMaxSize(), scroll.list, PaddingValues(start = margin, end = margin, top = start, bottom = bottom), verticalArrangement = Arrangement.spacedBy(MosaicGap)) {
++                if (whole) {
++                    if (blocks > 1 && state.heroes.isNotEmpty()) {
++                        item("lead", "lead") {
++                            Row(Modifier.height(block / 2 + 0.dp), Arrangement.spacedBy(gutter)) {
++                                if (started == null) feature(Modifier.weight(1f).fillMaxHeight())
++                                else {
++                                    MosaicBlock(started.titles().take(5), state, block, mirrored = false)
++                                    feature(Modifier.weight(1f).fillMaxHeight())
++                                }
++                            }
++                        }
++                    } else {
++                        if (started != null) item("started", "block") { MosaicBlock(started.titles().take(5), state, block, mirrored = false) }
++                        if (state.heroes.isNotEmpty()) item("feature", "feature") { feature(Modifier.fillMaxWidth().height(block * 0.72f)) }
++                    }
++                }
++                groups.browse().forEachIndexed { number, group ->
++                    item("${group.key}_title", "title") { WallTitle(group) }
++                    val rows = group.titles().rows(blocks)
++                    items(rows.size, key = { "${group.key}_$it" }, contentType = { "block" }) { row ->
++                        Row(horizontalArrangement = Arrangement.spacedBy(gutter)) {
++                            rows[row].forEachIndexed { column, tiles ->
++                                val whole = if (rows[row].size == blocks) block else room - margin * 2
++                                MosaicBlock(tiles, state, whole, mirrored = (row + column + number) % 2 == 1, height = if (blocks > 1) (block - MosaicGap) / 2 else null)
++                            }
++                        }
++                    }
++                }
++            }
++        }
++        if (posture == SkinPosture.Flat || state.heroes.isEmpty()) {
++            wall(width, (width / 400.dp).toInt().coerceIn(1, 3), true, top)
++        } else {
++            SkinPanes(
++                posture,
++                width / 2,
++                lead = {
++                    val pane = if (posture == SkinPosture.Book) width / 2 else width
++                    if (posture == SkinPosture.Book) {
++                        Column(Modifier.fillMaxSize().padding(start = margin, end = margin, top = top, bottom = 16.dp), Arrangement.spacedBy(MosaicGap)) {
++                            feature(Modifier.fillMaxWidth().weight(1f))
++                            if (started != null) MosaicBlock(started.titles().take(5), state, pane - margin * 2, mirrored = false)
++                        }
++                    } else feature(Modifier.fillMaxSize().padding(start = margin, end = margin, top = top, bottom = 12.dp))
++                },
++                rest = { wall(if (posture == SkinPosture.Book) width / 2 else width, if (posture == SkinPosture.Book) 1 else 2, false, if (posture == SkinPosture.Book) top else 8.dp) },
++            )
++        }
++    }
++}
++
++/** The tiles of each row, block by block: fives with a pair of wide ones after each, or [across] blocks shared out so that no corner stays empty. */
++private fun List<SkinTile>.rows(across: Int): List<List<List<SkinTile>>> = buildList {
++    var rest = this@rows
++    while (rest.isNotEmpty()) {
++        val row = rest.take(if (across > 1) 5 * across else if (this.size % 2 == 0) 5 else 2)
++        rest = rest.drop(row.size)
++        if (row.size < across) {
++            add(listOf(row))
++        } else {
++            var from = 0
++            add(List(across) { index -> (row.size / across + if (index < row.size % across) 1 else 0).let { count -> row.subList(from, from + count).also { from += count } } })
++        }
++    }
++}
++
++@Composable
++private fun WallTitle(group: SkinTileGroup) {
++    SkinHeading(group.title, Modifier.padding(top = 10.dp), 21, stringResource(Res.string.home_view_all), group.opensAll())
++}
++
++/** One to five tiles that fill a rectangle: a large one and what fits beside it. One or two alone are [height] high. */
++@Composable
++private fun MosaicBlock(tiles: List<SkinTile>, state: SkinHomeState, width: Dp, mirrored: Boolean, height: Dp? = null) {
++    val unit = (width - MosaicGap * 3) / 4
++    val half = unit * 2 + MosaicGap
++    if (tiles.size <= 2) {
++        Row(horizontalArrangement = Arrangement.spacedBy(MosaicGap)) {
++            tiles.forEach { WallTile(it, state, Modifier.size(if (tiles.size == 1) width else half, height ?: if (tiles.size == 1) half else unit * 1.3f), named = true, wide = true) }
++        }
++        return
++    }
++    val large: @Composable () -> Unit = { WallTile(tiles.first(), state, Modifier.size(half), named = true, wide = true) }
++    val small: @Composable () -> Unit = {
++        val rest = tiles.drop(1)
++        Column(Modifier.size(half), Arrangement.spacedBy(MosaicGap)) {
++            // Two are wide, three are one wide and two square, four are square.
++            val rows = when (rest.size) {
++                2 -> listOf(rest.take(1), rest.drop(1))
++                3 -> listOf(rest.take(1), rest.drop(1))
++                else -> listOf(rest.take(2), rest.drop(2))
++            }
++            rows.forEach { row ->
++                Row(Modifier.weight(1f), Arrangement.spacedBy(MosaicGap)) {
++                    row.forEach { WallTile(it, state, Modifier.weight(1f).fillMaxHeight(), named = row.size == 1, wide = row.size == 1) }
++                }
++            }
++        }
++    }
++    Row(horizontalArrangement = Arrangement.spacedBy(MosaicGap)) {
++        if (mirrored) { small(); large() } else { large(); small() }
++    }
++}
++
++@Composable
++private fun WallTile(tile: SkinTile, state: SkinHomeState, modifier: Modifier, named: Boolean, wide: Boolean) {
++    Box(modifier) {
++        TileFace(if (wide) remember(tile) { tile.wide() } else tile, state, Modifier.fillMaxSize(), LocalSkin.current.skin.posterCorner)
++        if (named) {
++            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().clip(RoundedCornerShape(LocalSkin.current.skin.posterCorner)).skinScrim(Color(0xE6000000), 0f).padding(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 10.dp)) {
++                Text(tile.title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++            }
++        }
++    }
++}
++
++@Composable
++private fun FeatureTile(item: MetaPreview, state: SkinHomeState) {
++    Box(
++        Modifier.fillMaxSize().clip(RoundedCornerShape(LocalSkin.current.skin.cardCorner)).background(MaterialTheme.colorScheme.surface)
++            .clickable(enabled = state.onTitle != null) { state.onTitle?.invoke(item) },
++    ) {
++        SkinArt(item.banner ?: item.landscapePoster, item.name, Modifier.fillMaxSize(), item.poster, BiasAlignment(0f, -0.3f))
++        Box(Modifier.fillMaxSize().skinScrim(Color(0xF0000000), 0.25f))
++        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), Arrangement.spacedBy(8.dp)) {
++            Text(item.name, color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++            item.factLine()?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                SkinDetailsButton(item, state)
++                SkinSaveButton(item)
++            }
++        }
++    }
++}
++
++// Shortcuts
++
++/** Everything started as small shortcuts on top, then square covers and now and then a large card. */
++@Composable
++internal fun ShortcutsHome(everything: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val (state, filters) = rememberKindFilter(everything)
++    val palette = LocalSkin.current.palette ?: return
++    val groups = rememberTileGroups(state)
++    val quick = remember(groups, state) {
++        val started = groups.firstOrNull { it.key == "resume" }?.titles().orEmpty()
++        (started + state.heroes.map(state::tile) + groups.browse().flatMap { it.titles() }).distinctBy { it.title }.let { it.take(minOf(8, it.size / 4 * 4).coerceAtLeast(minOf(it.size, 2))) }
++    }
++    BoxWithConstraints(
++        Modifier.fillMaxSize().background(palette.background).drawBehind {
++            drawRect(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.34f), Color.Transparent), endY = 300.dp.toPx()), size = Size(size.width, 300.dp.toPx()))
++        },
++    ) {
++        val width = maxWidth
++        val top = skinTopInset() + 6.dp
++        val bottom = skinBottomInset()
++        val split = posture != SkinPosture.Flat && state.heroes.isNotEmpty()
++        val feed: @Composable (Dp) -> Unit = { room ->
++            val margin = 16.dp
++            val columns = if (room < 600.dp) 2 else 4
++            val cover = if (room < 600.dp) 146.dp else 164.dp
++            LazyColumn(
++                Modifier.fillMaxSize(),
++                scroll.list,
++                PaddingValues(top = if (posture == SkinPosture.Tabletop && split) 8.dp else top, bottom = bottom + 64.dp),
++                verticalArrangement = Arrangement.spacedBy(14.dp),
++            ) {
++                item("filters", "filters") { filters(Modifier.padding(horizontal = margin)) }
++                item("quick", "quick") {
++                    Column(Modifier.padding(horizontal = margin), Arrangement.spacedBy(8.dp)) {
++                        quick.chunked(columns).forEach { row ->
++                            Row(horizontalArrangement = Arrangement.spacedBy(if (columns == 4) 10.dp else 8.dp)) {
++                                row.forEach { Shortcut(it, Modifier.weight(1f)) }
++                                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
++                            }
++                        }
++                    }
++                }
++                val cards = state.heroes.chunked(if (room < 600.dp) 1 else 2).let { if (split) it.drop(1) else it }
++                groups.browse().forEachIndexed { index, group ->
++                    item(group.key, "covers") {
++                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
++                            SkinHeading(group.title, Modifier.padding(horizontal = margin), 22, stringResource(Res.string.home_view_all), group.opensAll())
++                            LazyRow(contentPadding = PaddingValues(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
++                                items(group.titles(), key = { it.key }, contentType = { "cover" }) { Cover(it, state, cover) }
++                            }
++                        }
++                    }
++                    cards.getOrNull(index)?.let { row ->
++                        item("card_$index", "card") {
++                            Row(Modifier.padding(horizontal = margin), Arrangement.spacedBy(margin * 2)) {
++                                row.forEach { MixCard(it, state, Modifier.weight(1f)) }
++                                if (room >= 600.dp && row.size == 1) Spacer(Modifier.weight(1f))
++                            }
++                        }
++                    }
++                }
++            }
++        }
++        if (split) {
++            SkinPanes(
++                posture,
++                width / 2,
++                lead = {
++                    HeroPager(state, Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = top, bottom = if (posture == SkinPosture.Book) bottom else 12.dp)) { MixPoster(it, state) }
++                },
++                rest = { feed(if (posture == SkinPosture.Book) width / 2 else width) },
++            )
++        } else {
++            feed(width)
++        }
++        // The bar of what is playing: there as soon as the shortcuts have scrolled away.
++        val away by remember(scroll) { derivedStateOf { scroll.list.firstVisibleItemIndex > 1 } }
++        if (posture != SkinPosture.Tabletop) {
++            SkinContinueBar(
++                state,
++                away,
++                Modifier.align(if (posture == SkinPosture.Book) Alignment.BottomEnd else Alignment.BottomStart)
++                    .padding(start = 8.dp, end = 8.dp, bottom = (bottom - 14.dp).coerceAtLeast(8.dp))
++                    .widthIn(max = if (width >= 600.dp) minOf(width / 2 - 24.dp, 420.dp) else width),
++            )
++        }
++    }
++}
++
++/** A small picture and a name; what was started shows how far it is. */
++@Composable
++private fun Shortcut(tile: SkinTile, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    Box(
++        modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(colors.surfaceVariant)
++            .combinedClickable(enabled = tile.open != null, role = Role.Button, onLongClick = tile.menu) { tile.open?.invoke() },
++    ) {
++        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
++            SkinArt(tile.art, tile.title, Modifier.size(56.dp), tile.fallbackArt, BiasAlignment(0f, -0.45f), describe = false)
++            Text(
++                tile.title,
++                Modifier.weight(1f).padding(end = 8.dp),
++                color = colors.onSurface,
++                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold),
++                maxLines = 2,
++                overflow = TextOverflow.Ellipsis,
++            )
++        }
++        tile.progress?.let { SkinProgress(it, Modifier.align(Alignment.BottomStart).fillMaxWidth()) }
++    }
++}
++
++@Composable
++private fun Cover(tile: SkinTile, state: SkinHomeState, side: Dp) {
++    val colors = MaterialTheme.colorScheme
++    Column(Modifier.width(side), Arrangement.spacedBy(3.dp)) {
++        TileFace(tile, state, Modifier.size(side), LocalSkin.current.skin.posterCorner)
++        Text(tile.title, Modifier.padding(top = 5.dp), color = colors.onBackground, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++        tile.detail?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
++    }
++}
++
++/** A title with its words beside the picture, a plus and a round button. */
++@Composable
++private fun MixCard(item: MetaPreview, state: SkinHomeState, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    Row(
++        modifier.clip(RoundedCornerShape(LocalSkin.current.skin.cardCorner)).background(colors.surface).clickable(enabled = state.onTitle != null) { state.onTitle?.invoke(item) },
++    ) {
++        SkinArt(item.poster, item.name, Modifier.size(132.dp, 176.dp), item.banner, BiasAlignment(0f, -0.4f), describe = false)
++        Column(Modifier.weight(1f).height(176.dp).padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 10.dp), Arrangement.spacedBy(3.dp)) {
++            Text(item.name, color = colors.onSurface, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++            item.factLine()?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
++            item.description?.let { Text(it, Modifier.padding(top = 2.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
++            Spacer(Modifier.weight(1f))
++            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
++                SkinSaveButton(item, fill = colors.surfaceVariant, shape = CircleShape)
++                RoundOpen(item, state)
++            }
++        }
++    }
++}
++
++@Composable
++private fun RoundOpen(item: MetaPreview, state: SkinHomeState) {
++    val colors = MaterialTheme.colorScheme
++    val label = stringResource(Res.string.home_view_details)
++    Box(
++        Modifier.size(48.dp).clip(CircleShape).background(colors.primary).clickable(enabled = state.onTitle != null, role = Role.Button) { state.onTitle?.invoke(item) }.semantics { contentDescription = label },
++        Alignment.Center,
++    ) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(30.dp), colors.onPrimary) }
++}
++
++/** The same card grown to a whole pane. */
++@Composable
++private fun MixPoster(item: MetaPreview, state: SkinHomeState) {
++    Box(
++        Modifier.fillMaxSize().clip(RoundedCornerShape(LocalSkin.current.skin.cardCorner)).background(MaterialTheme.colorScheme.surface)
++            .clickable(enabled = state.onTitle != null) { state.onTitle?.invoke(item) },
++    ) {
++        SkinArt(item.banner ?: item.landscapePoster, item.name, Modifier.fillMaxSize(), item.poster, BiasAlignment(0f, -0.3f))
++        Box(Modifier.fillMaxSize().skinScrim(MaterialTheme.colorScheme.background, 0.35f))
++        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(18.dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
++            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
++                Text(item.name, color = Color.White, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
++                item.factLine()?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++            }
++            SkinSaveButton(item, shape = CircleShape)
++            RoundOpen(item, state)
++        }
++    }
++}
++
++// Rewind
++
++private val TapeLabel = Color(0xFFF6EFD9)
++private val TapeInk = Color(0xFF1B1A17)
++private val TapeStripes = listOf(
++    listOf(Color(0xFFE4432D), Color(0xFFF2A33A), Color(0xFF3FA39A)),
++    listOf(Color(0xFF2D6FB3), Color(0xFF63C1C9), Color(0xFFF2C84B)),
++    listOf(Color(0xFF3D8B47), Color(0xFFF2C84B), Color(0xFFE4432D)),
++    listOf(Color(0xFF7B3F98), Color(0xFFE0669E), Color(0xFFF2A33A)),
++)
++
++/** A video shop: the tape you started on the counter, boxes on shelves and tapes in piles. */
++@Composable
++internal fun RewindHome(state: SkinHomeState, posture: SkinPosture, scroll: SkinHomeScroll) {
++    val palette = LocalSkin.current.palette ?: return
++    val groups = rememberTileGroups(state)
++    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(palette.background, palette.backgroundEnd)))) {
++        val width = maxWidth
++        val top = skinTopInset() + 12.dp
++        val bottom = skinBottomInset()
++        val margin = skinMargin(width)
++        val split = posture != SkinPosture.Flat && state.heroes.isNotEmpty()
++        val counter: @Composable (Modifier) -> Unit = { modifier -> HeroPager(state, modifier) { CounterDisplay(it, state) } }
++        val shop: @Composable (Dp, Dp) -> Unit = { room, start ->
++            LazyColumn(Modifier.fillMaxSize(), scroll.list, PaddingValues(top = start, bottom = bottom), verticalArrangement = Arrangement.spacedBy(16.dp)) {
++                state.resume.firstOrNull()?.takeIf { !split }?.let { first ->
++                    item("tape", "tape") {
++                        Row(Modifier.padding(horizontal = margin), Arrangement.spacedBy(margin * 2)) {
++                            StartedTape(first, state, Modifier.weight(1f))
++                            if (room >= 600.dp) state.resume.getOrNull(1)?.let { StartedTape(it, state, Modifier.weight(1f)) } ?: Spacer(Modifier.weight(1f))
++                        }
++                    }
++                }
++                if (!split && state.heroes.isNotEmpty()) item("counter", "counter") { counter(Modifier.padding(horizontal = margin).fillMaxWidth().height(if (room < 600.dp) 252.dp else 330.dp)) }
++                // The first tapes lie on the counter already.
++                val shelves = groups.filter { it.key == "resume" && it.tiles.size > 1 } + groups.browse()
++                shelves.forEachIndexed { index, group ->
++                    item(group.key, if (index % 3 == 1) "pile" else "boxes") {
++                        Column {
++                            SkinHeading(group.title, Modifier.padding(horizontal = margin), 23, stringResource(Res.string.home_view_all), group.opensAll())
++                            if (index % 3 == 1) TapePiles(group, room, margin) else BoxShelf(group, state, margin, if (room < 600.dp) 112.dp else 128.dp)
++                        }
++                    }
++                }
++            }
++        }
++        if (split) {
++            SkinPanes(
++                posture,
++                width / 2,
++                lead = {
++                    Column(Modifier.fillMaxSize().padding(start = margin, end = margin, top = top, bottom = if (posture == SkinPosture.Book) bottom else 12.dp), Arrangement.spacedBy(14.dp)) {
++                        counter(Modifier.fillMaxWidth().weight(1f))
++                        if (posture == SkinPosture.Book) state.resume.take(2).forEach { StartedTape(it, state, Modifier.fillMaxWidth()) }
++                    }
++                },
++                rest = { shop(if (posture == SkinPosture.Book) width / 2 else width, if (posture == SkinPosture.Book) top else 10.dp) },
++            )
++        } else {
++            shop(width, top)
++        }
++    }
++}
++
++/** A cassette lying flat: stripes, a paper label and [end]. */
++@Composable
++private fun Cassette(title: String, modifier: Modifier, height: Dp, onClick: (() -> Unit)?, onLongClick: (() -> Unit)?, end: @Composable () -> Unit) {
++    val stripes = TapeStripes[(title.hashCode() and Int.MAX_VALUE) % TapeStripes.size]
++    Row(
++        modifier.height(height).shadow(3.dp, RoundedCornerShape(5.dp)).clip(RoundedCornerShape(5.dp)).background(Color(0xFF16161A))
++            .combinedClickable(enabled = onClick != null, role = Role.Button, onLongClick = onLongClick) { onClick?.invoke() }
++            .padding(horizontal = 10.dp, vertical = 5.dp).background(TapeLabel, RoundedCornerShape(2.dp))
++            .drawBehind { stripes.forEachIndexed { index, color -> drawRect(color, Offset(index * 7.dp.toPx(), 0f), Size(7.dp.toPx(), size.height)) } }
++            .padding(start = 32.dp, end = 10.dp),
++        Arrangement.spacedBy(10.dp),
++        Alignment.CenterVertically,
++    ) {
++        Text(title, Modifier.weight(1f), color = TapeInk, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++        end()
++    }
++}
++
++/** What was watched last, with its reels as full as it is far. A tap goes on. */
++@Composable
++private fun StartedTape(item: ContinueWatchingItem, state: SkinHomeState, modifier: Modifier) {
++    val colors = MaterialTheme.colorScheme
++    val seen = item.skinProgress() ?: 0f
++    Column(modifier, Arrangement.spacedBy(5.dp)) {
++        Cassette(item.title, Modifier.fillMaxWidth(), 66.dp, state.onResume?.let { { it(item) } }, state.onResumeMenu?.let { { it(item) } }) {
++            Row(Modifier.background(Color(0xFF16161A), RoundedCornerShape(4.dp)).padding(6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
++                listOf(1f - seen, seen).forEach { full ->
++                    Box(
++                        Modifier.size(28.dp).drawBehind {
++                            drawCircle(Color(0xFF6B4A35), size.minDimension / 2 * (0.5f + 0.5f * full))
++                            drawCircle(Color.White, size.minDimension * 0.16f)
++                        },
++                    )
++                }
++            }
++            Box(Modifier.size(38.dp).background(colors.primary, CircleShape), Alignment.Center) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(26.dp), colors.onPrimary) }
++        }
++        Text(item.skinDetail(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++    }
++}
++
++/** A title on show in the shop, under the sign. */
++@Composable
++private fun CounterDisplay(item: MetaPreview, state: SkinHomeState) {
++    val colors = MaterialTheme.colorScheme
++    Box(
++        Modifier.fillMaxSize().clip(RoundedCornerShape(LocalSkin.current.skin.cardCorner)).background(colors.surface).border(4.dp, colors.primary, RoundedCornerShape(LocalSkin.current.skin.cardCorner))
++            .clickable(enabled = state.onTitle != null) { state.onTitle?.invoke(item) },
++    ) {
++        SkinArt(item.banner ?: item.landscapePoster, item.name, Modifier.fillMaxSize().padding(4.dp), item.poster, BiasAlignment(0f, -0.3f))
++        Box(Modifier.fillMaxSize().padding(4.dp).skinScrim(MaterialTheme.colorScheme.background, 0.3f))
++        Text(
++            stringResource(Res.string.skin_staff_picks),
++            Modifier.background(colors.primary, RoundedCornerShape(bottomEnd = 10.dp)).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp),
++            color = colors.onPrimary,
++            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
++        )
++        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), Arrangement.spacedBy(8.dp)) {
++            Text(item.name, color = Color.White, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
++            item.factLine()?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                SkinDetailsButton(item, state)
++                SkinSaveButton(item, fill = colors.surfaceVariant)
++            }
++        }
++    }
++}
++
++/** Boxes standing on a shelf, with a sticker for the rating. */
++@Composable
++private fun BoxShelf(group: SkinTileGroup, state: SkinHomeState, margin: Dp, width: Dp) {
++    val palette = LocalSkin.current.palette ?: return
++    Column {
++        LazyRow(contentPadding = PaddingValues(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
++            items(group.titles(), key = { it.key }, contentType = { "box" }) { tile ->
++                Box(Modifier.padding(top = 8.dp)) {
++                    Row(Modifier.width(width).aspectRatio(0.62f).shadow(4.dp).background(Color(0xFF101014))) {
++                        Spacer(Modifier.width(8.dp))
++                        TileFace(tile, state, Modifier.weight(1f).fillMaxHeight(), 0.dp)
++                    }
++                    if (state.showRatings) tile.meta?.imdbRating?.takeIf { it.isNotBlank() }?.let { rating ->
++                        Text(
++                            rating,
++                            Modifier.align(Alignment.TopEnd).padding(top = 10.dp).rotate(5f).background(palette.accent, RoundedCornerShape(3.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
++                            color = palette.onAccent,
++                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
++                        )
++                    }
++                }
++            }
++        }
++        Box(Modifier.fillMaxWidth().height(12.dp).background(Brush.verticalGradient(listOf(Color(0xFFF4F6FB), Color(0xFFB9C4DE)))))
++        Box(Modifier.fillMaxWidth().height(4.dp).background(palette.accent))
++    }
++}
++
++/** Tapes lying on each other, four to a pile. */
++@Composable
++private fun TapePiles(group: SkinTileGroup, room: Dp, margin: Dp) {
++    val pile = if (room < 600.dp) room - margin * 2 - 28.dp else room / 2 - margin * 1.5f
++    LazyRow(contentPadding = PaddingValues(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(margin)) {
++        items(group.titles().chunked(4), key = { it.first().key }) { tapes ->
++            Column(Modifier.width(pile), Arrangement.spacedBy(5.dp)) {
++                tapes.forEach { tile ->
++                    Cassette(tile.title, Modifier.fillMaxWidth(), 48.dp, tile.open, tile.menu) {
++                        (tile.meta?.releaseInfo ?: tile.detail?.takeIf { tile.meta == null })?.let {
++                            Text(it, Modifier.widthIn(max = 120.dp), color = Color(0xFF55503F), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                        }
++                    }
++                }
++            }
++        }
++    }
 +}
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/ThemeStorePage.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/themestore/ThemeStorePage.kt
 new file mode 100644
