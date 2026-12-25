@@ -1,0 +1,15 @@
+[package]
+name = "nuvio-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What the phone app calls."
+
+[lib]
+crate-type = ["cdylib"]
+name = "nuvio_rust"
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+nuvio-core = { path = "../core" }
