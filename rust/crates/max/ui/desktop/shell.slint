@@ -177,7 +177,7 @@ export component DeskSettings inherits Rectangle {
             width: 19 * Ui.u;
             height: 19 * Ui.u;
             colorize: parent.focused ? Ink.ink : Ink.text;
-            source: name == "Account" ? @image-url("../icons/user.svg") : name == "Look" ? @image-url("../icons/palette.svg")
+            source: name == "Account" ? @image-url("../icons/user.svg") : name == "Look" || name == "Your own theme" ? @image-url("../icons/palette.svg")
                 : name == "Home" ? @image-url("../icons/home.svg") : name == "Playback" ? @image-url("../icons/play.svg")
                 : name == "Streams" ? @image-url("../icons/streams.svg") : name == "Sound and subtitles" ? @image-url("../icons/subs.svg")
                 : name == "Services" ? @image-url("../icons/link.svg") : name == "Privacy" ? @image-url("../icons/shield.svg")
@@ -223,6 +223,7 @@ export component DeskSettings inherits Rectangle {
                 }
                 if row.toggle: Switch { x: parent.width - self.width - 14 * Ui.u; on: row.on; transform-scale: 0.86; }
                 if !row.toggle && row.value != "": Rectangle {
+                    if row.swatch.alpha > 0: Rectangle { x: -32 * Ui.u; width: 22 * Ui.u; height: 22 * Ui.u; border-radius: 11 * Ui.u; background: row.swatch; border-width: 1.5 * Ui.u; border-color: Ink.veil(0.5); }
                     x: parent.width - self.width - 14 * Ui.u;
                     width: min(222 * Ui.u, value.preferred-width + (row.choices ? 50 : 30) * Ui.u);
                     height: 36 * Ui.u;

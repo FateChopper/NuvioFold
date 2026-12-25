@@ -25,6 +25,7 @@ mod manage;
 #[cfg(not(target_os = "android"))]
 mod media_keys;
 mod nuvio;
+mod own_theme;
 mod page;
 mod panels;
 mod pictures;

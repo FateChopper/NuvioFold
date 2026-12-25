@@ -2,6 +2,7 @@
 
 use crate::SettingRow;
 use crate::loading::Kind;
+use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
 use crate::upscale::Mode;
 
@@ -42,6 +43,17 @@ pub enum Setting {
     SyncNow,
     SignOut,
     Theme,
+    OwnBackground,
+    OwnBackgroundEnd,
+    OwnAccent,
+    OwnAccentAlt,
+    OwnLetters,
+    OwnCorners,
+    OwnNavigation,
+    OwnTop,
+    OwnCovers,
+    OwnGlass,
+    OwnRanks,
     Moving,
     ReduceMotion,
     Clock,
@@ -90,8 +102,18 @@ pub enum Setting {
     Licences,
 }
 
-pub const SECTIONS: &[&str] =
-    &["Account", "Look", "Home", "Playback", "Streams", "Sound and subtitles", "Services", "Privacy", "About"];
+pub const SECTIONS: &[&str] = &[
+    "Account",
+    "Look",
+    "Your own theme",
+    "Home",
+    "Playback",
+    "Streams",
+    "Sound and subtitles",
+    "Services",
+    "Privacy",
+    "About",
+];
 
 /// What the rows depend on besides the settings themselves.
 pub struct Around<'a> {
@@ -114,6 +136,19 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, SignOut],
         "Account" => vec![Account],
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
+        "Your own theme" => vec![
+            OwnBackground,
+            OwnBackgroundEnd,
+            OwnAccent,
+            OwnAccentAlt,
+            OwnLetters,
+            OwnCorners,
+            OwnNavigation,
+            OwnTop,
+            OwnCovers,
+            OwnGlass,
+            OwnRanks,
+        ],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
         "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling],
         "Streams" => vec![MaxQuality, MaxSize, FitSpeed, SortBySize, HidePoor, Torrents],
@@ -164,6 +199,15 @@ pub fn has_choices(setting: Setting) -> bool {
             | SubtitleSize
             | SubtitleColour
             | SubtitleLift
+            | OwnBackground
+            | OwnBackgroundEnd
+            | OwnAccent
+            | OwnAccentAlt
+            | OwnLetters
+            | OwnCorners
+            | OwnNavigation
+            | OwnTop
+            | OwnCovers
     )
 }
 
@@ -190,6 +234,12 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         value: value.into(),
         ..SettingRow::default()
     };
+    let own = &settings.own_theme;
+    let pick = |names: &[&'static str], at: usize| names.get(at).copied().unwrap_or(names[0]);
+    let colour = |title: &str, detail: &str, colours: &[(&str, u32)], now: u32| SettingRow {
+        swatch: slint::Color::from_argb_encoded(0xFF00_0000 | now),
+        ..value(title, detail, colours.iter().find(|known| known.1 == now).map_or("Another", |known| known.0))
+    };
     let amount = |count: usize| if count == 0 { "Empty".to_owned() } else { "Clear".to_owned() };
     match setting {
         Setting::Account => match around.account {
@@ -204,8 +254,19 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
         Setting::SignOut => value("Sign out", "What is only on this device stays here", "Sign out"),
         Setting::Theme => {
-            value("Theme", "Colours, letters, navigation and Home", &crate::look::by_id(&settings.theme).1.name)
+            value("Theme", "Colours, letters, navigation and Home", &crate::look::chosen(settings).1.name)
         }
+        Setting::OwnBackground => colour("Background", "Light ones turn the letters dark", BACKGROUNDS, own.background),
+        Setting::OwnBackgroundEnd => colour("Fades into", "Towards the bottom", BACKGROUNDS, own.background_end),
+        Setting::OwnAccent => colour("Main colour", "Buttons, bars and what you have chosen", ACCENTS, own.accent),
+        Setting::OwnAccentAlt => colour("Second colour", "The lights behind the screens", ACCENTS, own.accent_alt),
+        Setting::OwnLetters => value("Letters", "", LETTERS.get(own.letters).map_or(LETTERS[0].1, |letters| letters.1)),
+        Setting::OwnCorners => value("Corners", "Of covers, buttons and panels", pick(CORNERS, own.corners)),
+        Setting::OwnNavigation => value("Navigation", "", pick(NAVIGATION, own.navigation)),
+        Setting::OwnTop => value("Top of Home", "The picture of the title you are on", pick(TOPS, own.top)),
+        Setting::OwnCovers => value("Rows of Home", "", pick(COVERS, own.covers)),
+        Setting::OwnGlass => toggle("Glass", "Panels let the background through", own.glass),
+        Setting::OwnRanks => toggle("Big numbers", "On the first row of Home", own.ranks),
         Setting::Moving => {
             let detail = if around.tv {
                 "Slow lights behind the screens. Needs a fast TV"
@@ -351,6 +412,17 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
 pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &Around) {
     let flip = |on: &mut bool| *on = !*on;
     match setting {
+        Setting::OwnBackground => shade(&mut settings.own_theme.background, BACKGROUNDS, forward),
+        Setting::OwnBackgroundEnd => shade(&mut settings.own_theme.background_end, BACKGROUNDS, forward),
+        Setting::OwnAccent => shade(&mut settings.own_theme.accent, ACCENTS, forward),
+        Setting::OwnAccentAlt => shade(&mut settings.own_theme.accent_alt, ACCENTS, forward),
+        Setting::OwnLetters => turn(&mut settings.own_theme.letters, LETTERS.len(), forward),
+        Setting::OwnCorners => turn(&mut settings.own_theme.corners, CORNERS.len(), forward),
+        Setting::OwnNavigation => turn(&mut settings.own_theme.navigation, NAVIGATION.len(), forward),
+        Setting::OwnTop => turn(&mut settings.own_theme.top, TOPS.len(), forward),
+        Setting::OwnCovers => turn(&mut settings.own_theme.covers, COVERS.len(), forward),
+        Setting::OwnGlass => flip(&mut settings.own_theme.glass),
+        Setting::OwnRanks => flip(&mut settings.own_theme.ranks),
         Setting::AutoPick => flip(&mut settings.auto_pick),
         Setting::AutoNext => flip(&mut settings.auto_next),
         Setting::StillWatching => flip(&mut settings.still_watching),
@@ -404,6 +476,36 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
 /// Both languages' codes, the preferred one first.
 pub fn languages(first: &str, second: &str) -> String {
     [first, second].into_iter().filter(|codes| !codes.is_empty()).collect::<Vec<_>>().join(",")
+}
+
+/// The next or previous colour of a list.
+fn shade(colour: &mut u32, colours: &[(&str, u32)], forward: bool) {
+    let all: Vec<u32> = colours.iter().map(|colour| colour.1).collect();
+    *colour = cycle(&all, *colour, forward);
+}
+
+/// The next or previous place in a list of this length.
+fn turn(at: &mut usize, count: usize, forward: bool) {
+    *at = (*at + if forward { 1 } else { count - 1 }) % count;
+}
+
+/// Whether it is a part of the viewer's own theme.
+pub fn is_own_theme(setting: Setting) -> bool {
+    use Setting::*;
+    matches!(
+        setting,
+        OwnBackground
+            | OwnBackgroundEnd
+            | OwnAccent
+            | OwnAccentAlt
+            | OwnLetters
+            | OwnCorners
+            | OwnNavigation
+            | OwnTop
+            | OwnCovers
+            | OwnGlass
+            | OwnRanks
+    )
 }
 
 fn cycle<T: Copy + PartialEq>(values: &[T], current: T, forward: bool) -> T {

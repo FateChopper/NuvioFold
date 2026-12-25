@@ -78,6 +78,7 @@ pub struct Settings {
     pub fullscreen: bool,
     /// The look and its colours, such as "mixtape/Dark".
     pub theme: String,
+    pub own_theme: crate::own_theme::Own,
     /// The lights behind the screens. On by default except on a TV, which has less power.
     pub moving: Option<bool>,
     pub clock: bool,
@@ -138,6 +139,7 @@ impl Default for Settings {
             rays: true,
             bounce: true,
             zoom: 100,
+            own_theme: crate::own_theme::Own::default(),
             loading: crate::loading::Kind::Theme,
             ratings: true,
             hidden_rows: Vec::new(),

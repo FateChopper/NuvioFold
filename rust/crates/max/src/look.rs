@@ -1,5 +1,6 @@
 //! The themes. Their names and colours are in `ui/themes.json`, the file every app shares.
 
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -7,7 +8,12 @@ use slint::{Color, ComponentHandle};
 
 use crate::app::{App, model};
 use crate::art::{self, Shape, Style};
+use crate::own_theme::{Own, ink_on, is_light, mix};
+use crate::store::Settings;
 use crate::{Look, Nav, ThemeRow, Top};
+
+/// The id of the viewer's own theme.
+pub const OWN: &str = "own/";
 
 #[derive(Deserialize)]
 struct File {
@@ -51,6 +57,7 @@ struct Palette {
 }
 
 /// One look: a theme in one of its palettes.
+#[derive(Clone)]
 pub struct Theme {
     /// Such as "handheld/Black".
     pub id: String,
@@ -161,6 +168,58 @@ pub fn by_id(id: &str) -> (usize, &'static Theme) {
     (at, &all()[at])
 }
 
+/// The viewer's own theme.
+fn own(own: &Own) -> Theme {
+    use crate::own_theme::LETTERS;
+    let hex = |colour: u32| format!("#FF{colour:06X}");
+    let ink = ink_on(own.background);
+    let accent = own.readable(own.accent);
+    let corner = |sizes: [f32; 4]| sizes[own.corners.min(3)];
+    Theme {
+        id: OWN.into(),
+        name: "Your own".into(),
+        tagline: "Colours, letters and shapes that you choose".into(),
+        glass: own.glass,
+        fonts: fonts(LETTERS.get(own.letters).map_or("App", |letters| letters.0)),
+        corners: Corners {
+            card: corner([2.0, 10.0, 22.0, 34.0]),
+            button: corner([2.0, 8.0, 16.0, 40.0]),
+            poster: corner([0.0, 6.0, 14.0, 26.0]),
+        },
+        palette: Some(Palette {
+            name: String::new(),
+            background: hex(own.background),
+            background_end: Some(hex(own.end())),
+            surface: hex(mix(own.background, ink, 0.09)),
+            ink: hex(ink),
+            ink_soft: hex(mix(ink, own.background, 0.24)),
+            accent: hex(accent),
+            on_accent: hex(ink_on(accent)),
+            accent_alt: hex(own.accent_alt),
+            border: format!("#50{ink:06X}"),
+            light: is_light(own.background),
+        }),
+        nav: [Nav::Dock, Nav::Rail, Nav::Tabs, Nav::Capsule][own.navigation.min(3)],
+        top: [Top::Full, Top::Framed, Top::Compact][own.top.min(2)],
+        cards: [Shape::Poster, Shape::Wide, Shape::Square][own.covers.min(2)],
+        ranks: own.ranks,
+    }
+}
+
+/// The theme that is chosen, and its place on the page of themes.
+pub fn chosen(settings: &Settings) -> (usize, Cow<'static, Theme>) {
+    if settings.theme == OWN {
+        return (all().len(), Cow::Owned(own(&settings.own_theme)));
+    }
+    let (at, theme) = by_id(&settings.theme);
+    (at, Cow::Borrowed(theme))
+}
+
+/// How many the page of themes shows.
+pub fn count() -> usize {
+    all().len() + 1
+}
+
 /// Reads "#AARRGGBB".
 fn colour(text: &str) -> Color {
     Color::from_argb_encoded(u32::from_str_radix(text.trim_start_matches('#'), 16).unwrap_or(0xFFFF_00FF))
@@ -218,8 +277,8 @@ impl Theme {
 }
 
 impl App {
-    pub fn theme(&self) -> &'static Theme {
-        by_id(&self.store.data.settings.theme).1
+    pub fn theme(&self) -> Cow<'static, Theme> {
+        chosen(&self.store.data.settings).1
     }
 
     /// Dresses the app in the chosen theme.
@@ -280,15 +339,17 @@ impl App {
     }
 
     pub fn show_themes(&mut self) {
-        let (at, _) = by_id(&self.store.data.settings.theme);
+        let (at, _) = chosen(&self.store.data.settings);
         (self.row, self.col) = (at / 4, at % 4);
         self.theme_scroll = self.row.saturating_sub(1);
-        self.ui(|ui| ui.set_themes(model(all().iter().map(Theme::row).collect())));
+        let mine = own(&self.store.data.settings.own_theme);
+        let rows = all().iter().chain([&mine]).map(Theme::row).collect();
+        self.ui(|ui| ui.set_themes(model(rows)));
         self.show_theme_place();
     }
 
     pub fn show_theme_place(&self) {
-        let (now, scroll) = (by_id(&self.store.data.settings.theme).0, self.theme_scroll);
+        let (now, scroll) = (chosen(&self.store.data.settings).0, self.theme_scroll);
         self.ui(|ui| {
             ui.set_theme_now(now as i32);
             ui.set_theme_scroll(scroll as i32);
@@ -296,12 +357,18 @@ impl App {
     }
 
     pub fn pick_theme(&mut self, at: usize) {
-        let Some(theme) = all().get(at) else { return };
-        self.store.data.settings.theme = theme.id.clone();
+        let id = all().get(at).map_or(OWN, |theme| &theme.id);
+        self.store.data.settings.theme = id.to_owned();
         self.store.save();
         self.wear();
         self.scene_of(None, false);
         self.show_theme_place();
+        if self.store.data.settings.theme == OWN {
+            // To where it is put together.
+            self.section = crate::settings::SECTIONS.iter().position(|name| *name == "Your own theme").unwrap_or(1);
+            self.leave_a_step();
+            self.open(crate::Screen::Settings);
+        }
     }
 }
 

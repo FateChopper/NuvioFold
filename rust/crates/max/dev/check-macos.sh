@@ -17,12 +17,14 @@ for try in 1 2 3 4 5; do
     "$app/Contents/MacOS/nuvio-max" http://127.0.0.1:7010/sample.mp4 >"$2/mac-log-$try.txt" 2>&1 &
   process=$!
   # These machines draw slowly, so the picture is taken a while after the first frame.
-  for _ in $(seq 40); do
+  # The Intel ones have no graphics card at all.
+  for _ in $(seq 150); do
     if grep -q 'first video frame' "$log" 2>/dev/null || ! kill -0 $process 2>/dev/null; then break; fi
     sleep 1
   done
   sleep 5
   screencapture -x "$2/mac-$try.png" || true
+  [ -f "$log" ] || { echo "START $try: the player never started"; cat "$2/mac-log-$try.txt"; exit 1; }
   stuck=$(grep -c 'not being called or stuck' "$log" || true)
   echo "START $try: the window stopped drawing $stuck times"
   # What the app is busy with while it isn't drawing.

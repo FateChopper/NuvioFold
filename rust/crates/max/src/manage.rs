@@ -315,6 +315,13 @@ impl App {
                 self.live();
             }
             Setting::Rays | Setting::Bounce => self.apply_light(),
+            setting if settings::is_own_theme(setting) => {
+                // Changing it is choosing it.
+                self.store.data.settings.theme = crate::look::OWN.to_owned();
+                self.store.save();
+                self.wear();
+                self.scene_of(None, false);
+            }
             Setting::Zoom => self.apply_zoom(),
             Setting::Fullscreen => self.set_fullscreen(self.store.data.settings.fullscreen),
             _ => {}

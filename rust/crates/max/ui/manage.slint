@@ -181,16 +181,16 @@ export component Settings inherits Rectangle {
         x: Look.left * Ui.u;
         y: root.top;
         width: 284 * Ui.u;
-        height: Ui.sections.length * 62 * Ui.u + 20 * Ui.u;
+        height: Ui.sections.length * 52 * Ui.u + 20 * Ui.u;
         radius: max(12, Look.card-corner) * Ui.u;
         depth: 0.34;
         for name[i] in Ui.sections: Rectangle {
             property <bool> focused: root.active && Ui.zone == 0 && Ui.row == i;
             property <color> ink: self.focused ? Ink.ink : Ink.text;
             x: 10 * Ui.u;
-            y: 10 * Ui.u + i * 62 * Ui.u;
+            y: 10 * Ui.u + i * 52 * Ui.u;
             width: parent.width - 20 * Ui.u;
-            height: 58 * Ui.u;
+            height: 49 * Ui.u;
             border-radius: min(20, Look.card-corner) * Ui.u;
             background: self.focused ? Ink.focus : Ui.section == i ? Ink.veil(0.16) : transparent;
             Image {
@@ -198,7 +198,7 @@ export component Settings inherits Rectangle {
                 width: 24 * Ui.u;
                 height: 24 * Ui.u;
                 colorize: parent.ink;
-                source: name == "Account" ? @image-url("icons/user.svg") : name == "Look" ? @image-url("icons/palette.svg")
+                source: name == "Account" ? @image-url("icons/user.svg") : name == "Look" || name == "Your own theme" ? @image-url("icons/palette.svg")
                     : name == "Home" ? @image-url("icons/home.svg") : name == "Playback" ? @image-url("icons/play.svg")
                     : name == "Streams" ? @image-url("icons/streams.svg") : name == "Sound and subtitles" ? @image-url("icons/subs.svg")
                     : name == "Services" ? @image-url("icons/link.svg") : name == "Privacy" ? @image-url("icons/shield.svg")
@@ -235,8 +235,9 @@ export component Settings inherits Rectangle {
                     Label { text: row.title; font-size: 17.5 * Ui.u; font-weight: 600; }
                     if row.detail != "": Label { text: row.detail; font-size: 14 * Ui.u; color: Ink.soft; }
                 }
+                if row.swatch.alpha > 0: Rectangle { x: parent.width - 50 * Ui.u; width: 26 * Ui.u; height: 26 * Ui.u; border-radius: 13 * Ui.u; background: row.swatch; border-width: 1.5 * Ui.u; border-color: Ink.veil(0.5); }
                 if !row.toggle: Label {
-                    x: parent.width - self.width - 26 * Ui.u;
+                    x: parent.width - self.width - (row.swatch.alpha > 0 ? 62 : 26) * Ui.u;
                     width: 240 * Ui.u;
                     text: row.value;
                     horizontal-alignment: right;

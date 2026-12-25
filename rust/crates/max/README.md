@@ -13,6 +13,12 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
+| Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
+| Downloads | `src/downloads.rs` |
+| Order of the streams | `src/ranking.rs` |
+| Themes, and the viewer's own | `src/look.rs`, `src/own_theme.rs`, `ui/themes.json` |
+| New versions, from the project's website | `src/updates.rs` |
+| Media keys and the desktop's player controls | `src/media_keys.rs` |
 | Torrents, off until the user turns them on | `src/torrents.rs`, with [librqbit](https://github.com/ikatson/rqbit) |
 | Page for adding an add-on from a phone | `src/setup.rs` |
 
@@ -47,7 +53,7 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 ## Not there yet
 
 - Trakt, which needs keys for this app.
-- Live TV, the calendar, downloads, media servers and the phone app's own theme editor.
+- Media servers, several channels side by side, and downloads of torrents and of streams made of many parts.
 - Usenet streams, and debrid streams the add-on hasn't turned into a link itself.
 - On Android TV: DTS or TrueHD sound on a TV or receiver that can't decode it.
 - Torrents on a system with IPv6 switched off in the kernel.

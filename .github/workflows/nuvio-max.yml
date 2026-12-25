@@ -36,10 +36,10 @@ jobs:
         with:
           path: rust/crates/max/engine
           key: engine-${{ runner.os }}-${{ hashFiles('rust/crates/max/pack/engine.sh') }}
+      # The packing needs the libraries too, also when the engine is a kept one.
+      - run: sudo apt-get install -y --no-install-recommends $(sed -n '/^# Needs/,/^set/s/^#//p' pack/engine.sh | sed 's/.*24.04://')
       - if: steps.engine.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get install -y --no-install-recommends $(sed -n '/^# Needs/,/^set/s/^#//p' pack/engine.sh | sed 's/.*24.04://')
-          pack/engine.sh engine
+        run: pack/engine.sh engine
       - run: ENGINE=$PWD/engine/libmpv.so.2 pack/linux.sh dist
       - uses: actions/upload-artifact@v6
         with:

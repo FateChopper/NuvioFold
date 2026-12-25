@@ -367,6 +367,7 @@ impl App {
     }
 
     /// Makes the window a small one that stays on top while a video plays, or large again.
+    #[cfg(not(target_os = "android"))]
     pub fn toggle_mini(&mut self) {
         if self.tv || (self.large.is_none() && self.screen != Screen::Player) {
             return;

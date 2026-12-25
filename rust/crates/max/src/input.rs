@@ -784,7 +784,7 @@ impl App {
     }
 
     fn themes_press(&mut self, press: Press) {
-        let count = crate::look::all().len();
+        let count = crate::look::count();
         match press {
             Press::Left | Press::Right => {
                 step(&mut self.col, press == Press::Right, 4.min(count - self.row * 4));
@@ -1000,7 +1000,7 @@ impl App {
                 });
             }
             Screen::Themes => {
-                self.theme_scroll = shift(self.theme_scroll, y.signum(), crate::look::all().len().div_ceil(4), 2);
+                self.theme_scroll = shift(self.theme_scroll, y.signum(), crate::look::count().div_ceil(4), 2);
                 self.show_theme_place();
             }
             Screen::Addons => {
