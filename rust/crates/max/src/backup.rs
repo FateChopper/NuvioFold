@@ -97,6 +97,8 @@ impl Backup {
             progress: data
                 .progress
                 .iter()
+                // Those ids hold the links to the user's own files.
+                .filter(|progress| links || progress.title.kind != crate::cloud::KIND)
                 .cloned()
                 .map(|progress| Progress {
                     title: plain(progress.title),
@@ -294,11 +296,14 @@ mod tests {
         data.marks.insert("tt1".into(), 5);
         data.addons.push(Addon { url: "https://addon.example/SECRET5/manifest.json".into(), ..Addon::default() });
         data.playlists.push(Playlist { link: "http://tv.example/SECRET6".into(), ..Playlist::default() });
+        let mut cloud = title("cloud:RealDebrid:SECRET7", "");
+        cloud.kind = crate::cloud::KIND.into();
+        data.progress.push(Progress { title: cloud, ..Progress::default() });
         let text = Backup::of(&data, false).text();
         assert!(!text.contains("SECRET"), "{text}");
         assert!(text.contains("w500/y.jpg") && text.contains("poster/medium/tt1/"));
         let linked = Backup::of(&data, true).text();
-        assert!(linked.contains("SECRET5") && linked.contains("SECRET6"));
+        assert!(linked.contains("SECRET5") && linked.contains("SECRET6") && linked.contains("SECRET7"));
         assert!((1..5).all(|n| !linked.contains(&format!("SECRET{n}"))), "{linked}");
 
         let mut other = Data::default();
