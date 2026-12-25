@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn finds_what_each_pattern_finds_alone() {
         let badges = BadgePatterns::new(PATTERNS.map(str::to_owned).to_vec());
-        assert_eq!(badges.unsupported(), []);
+        assert!(badges.unsupported().is_empty());
         for text in TEXTS {
             let alone = |pattern: &&str| Regex::new(pattern).unwrap().is_match(text).unwrap();
             let expected: Vec<_> =
