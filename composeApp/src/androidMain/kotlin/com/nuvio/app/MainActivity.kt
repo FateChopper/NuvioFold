@@ -218,17 +218,14 @@ open class MainActivity : AppCompatActivity() {
         EpisodeReleaseNotificationPlatform.bindActivity(this)
         handleIncomingAppIntent(intent)
 
-        var loadingAnimation = false
         val launchIcon = AppIconOption.fromPlatformName(intent?.component?.className?.substringAfterLast('.'))
-        val bootAnimation = bootAnimation(launchIcon, fromLink = intent.appUrl().isNotBlank())
-        splashScreen.setKeepOnScreenCondition { loadingAnimation }
+        val bootAnimation = bootAnimation(launchIcon, fromLink = intent.appUrl().isNotBlank(), onFrame = adaptiveRefresh::interaction)
         splashScreen.setOnExitAnimationListener {
             it.remove()
             applyEdgeToEdge()
         }
         setContent {
             CompositionLocalProvider(
-                LocalLaunchAnimationLoading provides { loadingAnimation = it },
                 LocalLaunchIcon provides launchIcon,
                 LocalBootAnimation provides bootAnimation,
             ) {

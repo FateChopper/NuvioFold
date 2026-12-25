@@ -24,8 +24,6 @@ import nuvio.composeapp.generated.resources.app_brand_name
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-internal val LocalLaunchAnimationLoading = staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
-
 internal val LocalLaunchIcon = staticCompositionLocalOf { AppIconOption.ORIGINAL }
 
 /** The height of the logo the animation ends on. */

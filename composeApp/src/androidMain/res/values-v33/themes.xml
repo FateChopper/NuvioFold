@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The start-up animation forms the logo out of the dark here, so the system splash shows none first. -->
+<resources>
+    <style name="Theme.Nuvio.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/nuvio_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.Nuvio</item>
+    </style>
+    <style name="Theme.Nuvio.Splash.ArcticBlue" parent="@style/Theme.Nuvio.Splash">
+    </style>
+    <style name="Theme.Nuvio.Splash.Emerald" parent="@style/Theme.Nuvio.Splash">
+    </style>
+    <style name="Theme.Nuvio.Splash.RoseGold" parent="@style/Theme.Nuvio.Splash">
+    </style>
+    <style name="Theme.Nuvio.Splash.Copper" parent="@style/Theme.Nuvio.Splash">
+    </style>
+    <style name="Theme.Nuvio.Splash.Graphite" parent="@style/Theme.Nuvio.Splash">
+    </style>
+    <style name="Theme.Nuvio.Splash.Gold" parent="@style/Theme.Nuvio.Splash">
+    </style>
+</resources>

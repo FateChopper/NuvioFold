@@ -42,6 +42,8 @@ import com.nuvio.app.features.profiles.ProfileBackgroundBackdrop
 import com.nuvio.app.features.settings.AppBrandWordmark
 import com.nuvio.app.features.settings.AppIconOption
 import com.nuvio.app.foldable.BootLogoHeight
+import com.nuvio.app.foldable.BootName
+import com.nuvio.app.foldable.BootNameSpace
 import com.nuvio.app.foldable.LocalBootAnimation
 import com.nuvio.app.foldable.bootIntro
 import com.nuvio.app.foldable.foldPane
@@ -138,7 +140,7 @@ private fun LoadingContent(
     val bootAnimation = LocalBootAnimation.current.takeIf { initialLaunch }
     val wordmarkHeight = 49.dp
     val logoHeight = when {
-        bootAnimation != null -> BootLogoHeight
+        bootAnimation != null -> BootLogoHeight + BootNameSpace * 2
         initialLaunch -> LaunchLogoHeight
         else -> wordmarkHeight
     }
@@ -169,6 +171,9 @@ private fun LoadingContent(
                     modifier = Modifier.height(wordmarkHeight),
                 )
             }
+        }
+        if (bootAnimation != null) {
+            BootName(playIntro, Modifier.graphicsLayer { alpha = 1f - ramp(handoff.arrival() + leaving(), 0f, 0.3f) })
         }
         AnimatedVisibility(
             visibleState = indicatorState,

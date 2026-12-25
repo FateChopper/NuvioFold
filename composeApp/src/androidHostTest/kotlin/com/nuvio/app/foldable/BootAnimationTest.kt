@@ -1,11 +1,6 @@
 package com.nuvio.app.foldable
 
 import android.app.Application
-import android.content.res.Resources
-import android.graphics.ImageDecoder
-import android.graphics.drawable.AnimatedImageDrawable
-import android.view.ViewGroup
-import android.widget.ImageView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -24,12 +18,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.core.view.children
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import com.nuvio.app.App
 import com.nuvio.app.LaunchScreen
-import com.nuvio.app.LocalLaunchAnimationLoading
-import com.nuvio.app.R
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.features.settings.AppIconOption
 import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
@@ -41,7 +32,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,9 +39,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The rendered intro on the real launch screen. Writes `launch-boot*.png` beside the screen matrix. */
+/** The glass intro on the real launch screen, on Robolectric's sdk 36 runtime, which draws AGSL; 33's draws nothing. Writes `launch-boot*.png` beside the screen matrix. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [32], application = Application::class)
+@Config(sdk = [36], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BootAnimationTest {
     @get:Rule
@@ -63,18 +53,13 @@ class BootAnimationTest {
     private var playing by mutableStateOf(true)
     private var finishes = 0
 
-    /** What the launch asked of the system splash, in order: true holds it, false lets it go. */
-    private val splash = mutableListOf<Boolean>()
-
-    private val asset: (Resources) -> AnimatedImageDrawable = {
-        (ImageDecoder.decodeDrawable(ImageDecoder.createSource(it, R.raw.nuvio_boot)) as AnimatedImageDrawable).apply { repeatCount = 0 }
-    }
+    /** Frames the animation moved in. */
+    private var frames = 0
 
     @Composable
-    private fun Launch(decode: ((Resources) -> AnimatedImageDrawable)?, amoled: Boolean = false) = NuvioTheme(darkTheme = true, amoled = amoled) {
+    private fun Launch(animate: Boolean = true, amoled: Boolean = false, icon: AppIconOption = AppIconOption.ORIGINAL) = NuvioTheme(darkTheme = true, amoled = amoled) {
         CompositionLocalProvider(
-            LocalLaunchAnimationLoading provides { splash += it },
-            LocalBootAnimation provides { playing, onFinished -> BootLogo(playing, onFinished, decode) },
+            LocalBootAnimation provides { playing, onFinished -> BootLogo(icon, playing, onFinished, animate) { frames++ } },
         ) {
             LaunchScreen(
                 profile = null,
@@ -99,16 +84,14 @@ class BootAnimationTest {
         }
 
     @Test
-    fun `the asset is an animation that decodes`() {
-        val drawable = asset(RuntimeEnvironment.getApplication().resources)
-        assertEquals(720 to 720, drawable.intrinsicWidth to drawable.intrinsicHeight)
-    }
-
-    @Test
-    fun `it plays, finishes once and leaves the still logo`() = onWindow {
-        show { Launch(asset) }
-        advanceUntil { animationView() != null }
-        assertEquals(listOf(true, false), splash)
+    fun `it plays, finishes once and leaves the glass and the name`() = onWindow {
+        show { Launch() }
+        advanceUntil { frames > 0 }
+        assertEquals(0, finishes)
+        listOf(200, 300, 400).forEachIndexed { i, ms ->
+            advance(ms.toLong())
+            capture("launch-boot-$i")
+        }
         assertEquals(0, finishes)
 
         advanceUntil { finishes > 0 }
@@ -116,68 +99,64 @@ class BootAnimationTest {
         capture("launch-boot-done")
 
         assertEquals(1, finishes)
-        assertNull(animationView())
-        compose.onNodeWithContentDescription(LOGO).assertExists()
+        assertBlue(glass())
     }
 
     @Test
-    fun `a failed decode goes straight on with the still logo`() = onWindow {
-        show { Launch({ error("corrupt") }) }
-        advanceUntil { finishes > 0 }
-        advance(100)
-        assertEquals(listOf(true, false), splash)
-        assertNull(animationView())
-        compose.onNodeWithContentDescription(LOGO).assertExists()
+    fun `it starts out of the dark`() = onWindow {
+        show { Launch() }
+        advanceUntil { frames > 0 }
+        assertEquals(BootBackground, glass())
     }
 
     @Test
-    fun `a slow decode holds the system splash only briefly`() = onWindow {
-        val stuck = CountDownLatch(1)
-        try {
-            show { Launch({ stuck.await(); asset(it) }) }
-            advanceUntil(timeoutMs = 2_000) { finishes > 0 }
+    fun `every icon has its own glass`() = onWindow {
+        var icon by mutableStateOf(AppIconOption.ORIGINAL)
+        show { Launch(animate = false, icon = icon) }
+        advance(1_000)
+        val seen = AppIconOption.entries.map {
+            icon = it
             advance(100)
-            assertEquals(listOf(true, false), splash)
-            assertNull(animationView())
-        } finally {
-            stuck.countDown()
+            glass()
         }
+        assertEquals(AppIconOption.entries.size, seen.toSet().size, "$seen")
     }
 
     @Test
     fun `a tap anywhere skips it`() = onWindow {
-        show { Launch(asset) }
-        advanceUntil { animationView() != null }
+        show { Launch() }
+        advanceUntil { frames > 0 }
 
         compose.onRoot().performTouchInput { click(topLeft) }
         advance(2_000)
 
         assertEquals(1, finishes)
-        assertNull(animationView())
+        assertBlue(glass())
     }
 
     @Test
     fun `Back skips it`() = onWindow {
-        show { Launch(asset) }
-        advanceUntil { animationView() != null }
+        show { Launch() }
+        advanceUntil { frames > 0 }
 
         back()
 
         assertEquals(1, finishes)
-        assertNull(animationView())
+        assertBlue(glass())
     }
 
     @Test
     fun `a still launch goes straight on`() = onWindow {
-        show { Launch(decode = null) }
+        show { Launch(animate = false) }
         advanceUntil { finishes > 0 }
-        assertTrue(splash.isEmpty())
+        assertEquals(0, frames)
+        assertBlue(glass())
     }
 
     @Test
     fun `in book posture the logo sits in the start pane`() = onWindow(FoldDevice.FoldInnerBook) {
-        show { Launch(asset) }
-        advanceUntil { animationView() != null }
+        show { Launch() }
+        advanceUntil { frames > 0 }
         advance(300)
         capture("launch-boot")
         assertClearOfHinge(hasContentDescription(LOGO))
@@ -186,8 +165,8 @@ class BootAnimationTest {
 
     @Test
     fun `in tabletop the logo sits in the top pane`() = onWindow(FoldDevice.FoldInnerTabletop) {
-        show { Launch(asset) }
-        advanceUntil { animationView() != null }
+        show { Launch() }
+        advanceUntil { frames > 0 }
         advance(300)
         capture("launch-boot")
         assertClearOfHinge(hasContentDescription(LOGO))
@@ -196,8 +175,8 @@ class BootAnimationTest {
 
     @Test
     fun `on AMOLED the background fades from the splash's grey to black`() = onWindow {
-        show { Launch(asset, amoled = true) }
-        advanceUntil { animationView() != null }
+        show { Launch(amoled = true) }
+        advanceUntil { frames > 0 }
         assertEquals(BootBackground, corner())
 
         advanceUntil { finishes > 0 }
@@ -207,10 +186,8 @@ class BootAnimationTest {
     }
 
     @Test
-    fun `other icon colours keep the plain intro`() {
-        AppIconOption.entries.filter { it != AppIconOption.ORIGINAL }.forEach { assertNull(bootAnimation(it, fromLink = false), "$it") }
-        assertNotNull(bootAnimation(AppIconOption.ORIGINAL, fromLink = false))
-    }
+    fun `every icon colour gets it`() =
+        AppIconOption.entries.forEach { assertNotNull(bootAnimation(it, fromLink = false), "$it") }
 
     @Test
     fun `it moves on the first start only, and not from a link`() {
@@ -221,21 +198,17 @@ class BootAnimationTest {
     }
 
     @Test
-    @Config(sdk = [26])
-    @GraphicsMode(GraphicsMode.Mode.LEGACY)
-    fun `Android 8 keeps the plain intro`() = assertNull(bootAnimation(AppIconOption.ORIGINAL, fromLink = false))
+    @Config(sdk = [32])
+    fun `Android 12 keeps the plain intro`() = assertNull(bootAnimation(AppIconOption.ORIGINAL, fromLink = false))
 
     private fun logo() = compose.onNodeWithContentDescription(LOGO).fetchSemanticsNode().boundsInWindow
 
     private fun corner(): Color = compose.onRoot().captureToImage().toPixelMap()[4, 4]
 
-    /** The view playing the animation, if any. */
-    private fun animationView(): ImageView? {
-        val root = (compose.onRoot().fetchSemanticsNode().root as ViewRootForTest).view
-        return generateSequence(listOf(root)) { views ->
-            views.filterIsInstance<ViewGroup>().flatMap { it.children }.takeIf { it.isNotEmpty() }
-        }.flatten().filterIsInstance<ImageView>().firstOrNull { it.drawable is AnimatedImageDrawable }
-    }
+    /** The colour in the middle of the mark. */
+    private fun glass(): Color = compose.onNodeWithContentDescription(LOGO).captureToImage().toPixelMap().let { it[it.width / 2, it.height / 2] }
+
+    private fun assertBlue(color: Color) = assertTrue(color.blue > 0.8f && color.red < 0.5f, "$color")
 
     private companion object {
         const val LOGO = "NUVIO MAX"
