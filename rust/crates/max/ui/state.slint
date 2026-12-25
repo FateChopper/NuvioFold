@@ -72,6 +72,11 @@ export global Ui {
     out property <duration> fade: reduce-motion ? 0ms : 420ms;
 
     in property <Screen> screen: Screen.splash;
+    // The logo on the start screen. `boot.rs` draws it there, unless it asks for the still picture.
+    out property <length> mark-size: 170 * u;
+    out property <length> mark-top: (win-h - 238 * u) / 2;
+    in property <bool> mark-still: reduce-motion;
+    in property <float> mark-time: reduce-motion ? 9 : 0;
     // Focus: `dock` wins, then the sheet or panel that is open, then the screen's own zones.
     in property <bool> dock-focused;
     in property <int> dock-index;

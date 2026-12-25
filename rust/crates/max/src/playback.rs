@@ -4,13 +4,11 @@ use std::time::{Duration, Instant};
 
 use nuvio_core::streams::Stream;
 use slint::platform::Key;
-#[cfg(not(target_os = "android"))]
 use slint::{ComponentHandle, GraphicsAPI, RenderingState};
 use slint::{SharedString, TimerMode};
 
-#[cfg(not(target_os = "android"))]
-use crate::Ui;
 use crate::app::{App, model, post, texts, with};
+use crate::boot::Boot;
 use crate::input::{Press, follow};
 use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, intro_end};
 use crate::ranking::{self, Facts};
@@ -19,7 +17,7 @@ use crate::store::Progress;
 use crate::titles::{Episode, Title};
 use crate::torrents;
 use crate::upscale::is_anime;
-use crate::{MainWindow, Screen, StreamRow, TrackRow};
+use crate::{MainWindow, Screen, StreamRow, TrackRow, Ui};
 
 const HIDE_AFTER: Duration = Duration::from_secs(4);
 /// How long choosing by itself waits for slow add-ons.
@@ -107,16 +105,33 @@ fn shader_files(data: &std::path::Path) -> Vec<std::path::PathBuf> {
     files
 }
 
-/// Draws the video under the controls, in the window's own OpenGL context.
-#[cfg(not(target_os = "android"))]
+/// Draws the video under the controls and the logo over the start screen, in the window's own OpenGL context.
 pub fn connect(window: &MainWindow) {
-    let ui = window.global::<Ui>();
-    ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
-    ui.on_pointer_moved(|| with(App::show_controls));
+    #[cfg(not(target_os = "android"))]
+    {
+        let ui = window.global::<Ui>();
+        ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
+        ui.on_pointer_moved(|| with(App::show_controls));
+    }
     let weak = window.as_weak();
+    let mut boot = Boot::default();
     let result = window.window().set_rendering_notifier(move |state, api| {
         let Some(window) = weak.upgrade() else { return };
+        match (&state, api) {
+            (RenderingState::AfterRendering, GraphicsAPI::NativeOpenGL { get_proc_address })
+                if window.global::<Ui>().get_screen() == Screen::Splash
+                    && !window.global::<Ui>().get_reduce_motion() =>
+            {
+                if boot.draw(&window, *get_proc_address) {
+                    slint::Timer::single_shot(Duration::ZERO, || with(App::leave_splash));
+                }
+            }
+            (RenderingState::AfterRendering | RenderingState::RenderingTeardown, _) => boot.end(),
+            _ => {}
+        }
+        #[cfg(not(target_os = "android"))]
         let size = window.window().size();
+        #[cfg(not(target_os = "android"))]
         with(|app| {
             let playing = app.screen == Screen::Player;
             let Some(player) = &mut app.player else { return };
@@ -136,9 +151,6 @@ pub fn connect(window: &MainWindow) {
         eprintln!("Video can't be drawn: {error}");
     }
 }
-
-#[cfg(target_os = "android")]
-pub fn connect(_window: &MainWindow) {}
 
 impl App {
     // The stream list

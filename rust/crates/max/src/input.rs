@@ -165,7 +165,7 @@ impl App {
             return;
         }
         match self.screen {
-            Screen::Splash => return,
+            Screen::Splash => return self.leave_splash(),
             Screen::Player => return self.player_press(press, repeat),
             Screen::Details if self.sheet.is_some() => return self.sheet_press(press),
             Screen::Details => self.details_press(press),

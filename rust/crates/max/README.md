@@ -38,7 +38,7 @@ Each script takes the output folder. `.github/workflows/nuvio-max.yml` runs all 
 
 The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` and `NUVIO_MAX_KEY_ALIAS`. Without them the APK gets a test key. An update only installs over an app with the same key.
 
-`dev/icons.js` draws every icon and the TV banner from `ui/icons/mark.svg`.
+`dev/icons.js` and then `dev/icons.py` draw every icon and the TV banner from `ui/icons/logo.png` and `dev/logo/`. `src/boot.glsl` draws the same logo while the app starts.
 
 ## Not there yet
 

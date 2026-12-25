@@ -3,6 +3,7 @@
 
 mod app;
 mod art;
+mod boot;
 mod input;
 mod pictures;
 mod playback;

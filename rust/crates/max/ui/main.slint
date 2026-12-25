@@ -103,11 +103,18 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.details: StreamSheet { }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen != Screen.player && Ui.screen != Screen.details && Ui.screen != Screen.splash: Dock { }
-        if Ui.screen == Screen.splash: VerticalLayout {
-            alignment: center;
-            spacing: 18 * Ui.u;
-            Image { source: @image-url("icons/logo.png"); height: 170 * Ui.u; image-fit: contain; }
-            Label { text: "NUVIO MAX"; font-size: 40 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; horizontal-alignment: center; }
+        if Ui.screen == Screen.splash: Rectangle {
+            property <float> shown: max(0, min(1, (Ui.mark-time - 0.62) / 0.55));
+            if Ui.mark-still: Image { source: @image-url("icons/logo.png"); y: Ui.mark-top; height: Ui.mark-size; image-fit: contain; }
+            Label {
+                text: "NUVIO MAX";
+                y: Ui.mark-top + Ui.mark-size + (18 + 10 * (1 - parent.shown) * (1 - parent.shown)) * Ui.u;
+                opacity: parent.shown;
+                font-size: 40 * Ui.u;
+                font-weight: 700;
+                letter-spacing: -0.4 * Ui.u;
+                horizontal-alignment: center;
+            }
         }
         if Ui.toast != "": Rectangle {
             y: Ui.win-h - 96 * Ui.u;

@@ -268,17 +268,13 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.scene_of(None, false);
         app.reload_sources();
     });
-    Timer::single_shot(Duration::from_millis(if reduce_motion { 100 } else { 900 }), move || {
-        with(|app| {
-            #[cfg(not(target_os = "android"))]
-            if let Some(link) = link.take() {
-                return app.play_link(link);
-            }
-            if app.screen == Screen::Splash {
-                app.open(if app.store.data.addons.is_empty() { Screen::Addons } else { Screen::Home });
-            }
-        });
-    });
+    #[cfg(not(target_os = "android"))]
+    if let Some(link) = link.take() {
+        return Timer::single_shot(Duration::from_millis(100), move || with(|app| app.play_link(link)));
+    }
+    // The animation ends the start screen. This is for a window that isn't drawn, such as a hidden one.
+    let longest = if reduce_motion { 0.4 } else { crate::boot::LONGEST + 1.0 };
+    Timer::single_shot(Duration::from_secs_f32(longest), || with(App::leave_splash));
 }
 
 /// Keeps the position of the video that was playing, and removes a torrent's files.
@@ -295,6 +291,12 @@ pub fn finish() {
 }
 
 impl App {
+    pub fn leave_splash(&mut self) {
+        if self.screen == Screen::Splash {
+            self.open(if self.store.data.addons.is_empty() { Screen::Addons } else { Screen::Home });
+        }
+    }
+
     pub fn ui<T>(&self, change: impl FnOnce(Ui) -> T) -> Option<T> {
         self.window.upgrade().map(|window| change(window.global::<Ui>()))
     }
