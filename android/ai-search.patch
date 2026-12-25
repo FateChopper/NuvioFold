@@ -357,10 +357,10 @@ index 2c946a6..098d63d 100644
          SyncClientIdentityStorage.initialize(applicationContext)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt
 new file mode 100644
-index 0000000..3b0b5d7
+index 0000000..a6c1256
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaAi.kt
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,224 @@
 +package com.nuvio.app.features.aisearch
 +
 +import android.annotation.SuppressLint
@@ -441,6 +441,7 @@ index 0000000..3b0b5d7
 +        withContext(thread) {
 +            unload()
 +            model.remove()
++            engineCache?.deleteRecursively()
 +            gpuCrashes = 0
 +        }
 +    }
@@ -482,6 +483,9 @@ index 0000000..3b0b5d7
 +        set(value) {
 +            preferences.edit().putInt("gpu_crashes", value).commit()
 +        }
++
++    /** The engine keeps a prepared copy of parts of the model here, up to about 800 MB. */
++    private val engineCache get() = context?.cacheDir?.resolve("ai")
 +
 +    private suspend fun FlowCollector<String>.write(
 +        onGpu: Boolean,
@@ -556,7 +560,7 @@ index 0000000..3b0b5d7
 +                modelPath = file.absolutePath,
 +                backend = if (onGpu) Backend.GPU() else Backend.CPU(),
 +                maxNumTokens = MAX_TOKENS,
-+                cacheDir = context.cacheDir.resolve("ai").apply { mkdirs() }.absolutePath,
++                cacheDir = checkNotNull(engineCache).apply { mkdirs() }.absolutePath,
 +            ),
 +        ).also {
 +            it.initialize()
@@ -583,7 +587,7 @@ index 0000000..3b0b5d7
 +}
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt
 new file mode 100644
-index 0000000..51dffa0
+index 0000000..55e6c6c
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/aisearch/GemmaModel.kt
 @@ -0,0 +1,133 @@
@@ -713,8 +717,8 @@ index 0000000..51dffa0
 +            "6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm"
 +        const val SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
 +
-+        /** Approximate: for the percentage and the space check. The checksum decides whether the file is whole. */
-+        const val SIZE = 2_590_000_000L
++        /** For the percentage and the space check. */
++        const val SIZE = 2_588_147_712L
 +
 +        /** For what the engine prepares on first use, and so that the phone isn't left full. */
 +        const val SPARE_SPACE = 1_500_000_000L
