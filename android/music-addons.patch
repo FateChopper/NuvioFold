@@ -1,0 +1,1052 @@
+From c8c226bc52a16f24b30395a1e324139587bdd576 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 14:31:16 +0000
+Subject: [PATCH] Media: play music and audiobooks from Eclipse addons
+
+An addon is added by its address in Music > Addons. Its lists show there, and a search asks every addon beside the free
+songs. A song's address is asked for when it plays. None is bundled.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4TdW2dvmncDqgna26c5mj
+---
+ .../foldable/screens/FoldMediaMatrixTest.kt   |  54 ++++
+ .../features/media/AudioPlaybackService.kt    |  10 +-
+ .../composeResources/values/strings_media.xml |  12 +
+ .../nuvio/app/features/media/AddonScreens.kt  | 169 +++++++++++++
+ .../nuvio/app/features/media/EclipseAddons.kt | 232 ++++++++++++++++++
+ .../nuvio/app/features/media/MediaCatalog.kt  |  10 +-
+ .../nuvio/app/features/media/MediaModels.kt   |  16 ++
+ .../app/features/media/MediaRepository.kt     |   6 +
+ .../nuvio/app/features/media/MediaScreen.kt   |  48 +++-
+ .../nuvio/app/features/media/MusicAddon.kt    |  49 ++++
+ .../app/features/media/EclipseAddonsTest.kt   | 167 +++++++++++++
+ 11 files changed, 761 insertions(+), 12 deletions(-)
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AddonScreens.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/EclipseAddons.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MusicAddon.kt
+ create mode 100644 composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/EclipseAddonsTest.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+index 05dbb15..1838c62 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+@@ -3,10 +3,13 @@ package com.nuvio.app.foldable.screens
+ import android.app.Application
+ import androidx.compose.ui.test.hasContentDescription
+ import androidx.compose.ui.test.hasSetTextAction
++import androidx.compose.ui.test.hasText as hasTextMatcher
+ import androidx.compose.ui.test.junit4.createEmptyComposeRule
+ import androidx.compose.ui.test.performTextInput
++import androidx.compose.ui.test.performTextReplacement
+ import androidx.window.layout.FoldingFeature.Orientation
+ import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
++import com.nuvio.app.features.addons.RawHttpResponse
+ import com.nuvio.app.features.media.ArchiveCatalog
+ import com.nuvio.app.features.media.AudioCollection
+ import com.nuvio.app.features.media.AudioKind
+@@ -14,6 +17,7 @@ import com.nuvio.app.features.media.AudioPlayer
+ import com.nuvio.app.features.media.AudioQueue
+ import com.nuvio.app.features.media.AudioTrack
+ import com.nuvio.app.features.media.AudiusCatalog
++import com.nuvio.app.features.media.EclipseAddons
+ import com.nuvio.app.features.media.MediaCatalog
+ import com.nuvio.app.features.media.MediaRepository
+ import com.nuvio.app.features.media.MediaSection
+@@ -32,6 +36,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+ import org.robolectric.annotation.GraphicsMode
++import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+@@ -65,6 +70,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         MediaRepository.clearLocalState()
+         MediaCatalog.archive = ArchiveCatalog()
+         MediaCatalog.audius = AudiusCatalog()
++        MediaCatalog.addons = EclipseAddons()
+         MediaCatalog.forget()
+     }
+ 
+@@ -84,6 +90,51 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         capture("media-music-search")
+     }
+ 
++    /** An addon is added by its address, shows its list, answers a search beside the free songs, and goes again. */
++    @Test
++    fun addons() = onDevice {
++        MediaCatalog.addons = EclipseAddons { url ->
++            val body = when {
++                "/manifest.json" in url -> Manifest
++                "/catalog/" in url -> """{"items":[{"id":"1","type":"track","title":"Foghorn","artist":"Pier Nine","durationMs":190000},{"id":"2","type":"album","title":"Tide Tables","artist":"Pier Nine"}]}"""
++                else -> """{"tracks":[{"id":"3","title":"Harbour Bells","artist":"Pier Nine","duration":201}]}"""
++            }
++            RawHttpResponse(if ("pier.test" in url) 200 else 404, "", url, body, emptyMap())
++        }
++        showApp(tab = Media)
++        scrollTo("Addons")
++        tapText("Addons")
++        advance(1_500)
++        scrollTo("Add an addon")
++        capture("media-addons-none")
++        tapText("Add an addon")
++        advance(1_500)
++        compose.onNode(hasSetTextAction() and hasTextMatcher("Addon address")).performTextInput("nothing.test")
++        advance(300)
++        tapText("Add")
++        advance(1_500)
++        assertTrue(hasText("There is no music addon at this address."))
++        capture("media-addon-add")
++        compose.onNode(hasSetTextAction() and hasTextMatcher("nothing.test")).performTextReplacement("https://pier.test/manifest.json")
++        advance(300)
++        tapText("Add")
++        advance(2_000)
++        scrollTo("Foghorn")
++        capture("media-addons")
++        scrollTo("Pier Nine Radio")
++        tapText("Pier Nine Radio")
++        advance(1_500)
++        assertTrue(hasText("Quality"))
++        capture("media-addon-settings")
++        tapText("Low")
++        advance(300)
++        assertEquals("low", MediaRepository.library.value.addons.single().settings.single().value)
++        tapText("Remove Pier Nine Radio")
++        advance(1_500)
++        assertTrue(MediaRepository.library.value.addons.isEmpty())
++        assertFalse(hasText("Foghorn"))
++    }
++
+     @Test
+     fun youTube() {
+         MediaRepository.show(MediaSection.YouTube)
+@@ -176,6 +227,9 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+ 
+     companion object {
+         private const val Media = "Media"
++        private const val Manifest = """{"id":"test.pier","name":"Pier Nine Radio","version":"1.0.0","description":"Songs by the sea.","resources":["search","stream","catalog"],
++            "catalogs":[{"id":"top","type":"track","name":"New from the pier"}],
++            "settings":[{"key":"quality","type":"select","label":"Quality","default":"high","options":[{"value":"high","label":"High"},{"value":"low","label":"Low"}]}]}"""
+         private val Book = AudioCollection("lamp", AudioKind.Book, "The Lamp Keeper", "E. Marsh", durationMs = 18_000_000)
+ 
+         @JvmStatic
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+index b3cc45d..0a2c570 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+@@ -67,12 +67,18 @@ class AudioPlaybackService : MediaSessionService() {
+ 
+     /** Runs on the player's loading thread, which may wait. */
+     private fun playable(request: DataSpec): DataSpec {
+-        if (request.uri.scheme != CloudAudio.Scheme) return request
++        val find: suspend (String) -> String = when (request.uri.scheme) {
++            CloudAudio.Scheme -> CloudAudio::link
++            EclipseAddons.Scheme -> MediaCatalog.addons::link
++            else -> return request
++        }
+         val link = try {
+-            runBlocking { CloudAudio.link(request.uri.toString()) }
++            runBlocking { find(request.uri.toString()) }
+         } catch (error: CloudFileMissing) {
+             // As for a song that is gone from the web: the queue goes on with the next one.
+             throw DataSourceException(error, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
++        } catch (error: TrackUnavailable) {
++            throw DataSourceException(error, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
+         } catch (error: IllegalStateException) {
+             throw IOException(error)
+         }
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_media.xml b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+index b27c442..0ffaac7 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_media.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+@@ -71,6 +71,18 @@
+     <string name="media_youtube_empty">Tap the star while you watch to keep a video or channel here.</string>
+     <string name="media_site_open_app">Open in the %1$s app</string>
+     <string name="media_site_close">Close %1$s</string>
++    <string name="media_addons">Addons</string>
++    <string name="media_addons_yours">Your addons</string>
++    <string name="media_addons_about">Addons made for the Eclipse music app bring more music here. NUVIO MAX comes with none: paste the address of one you trust. It sees what you search for.</string>
++    <string name="media_addon_add">Add an addon</string>
++    <string name="media_addon_add_about">Paste the address its maker gives, often ending in manifest.json. Audiobook addons show under Audiobooks.</string>
++    <string name="media_addon_address">Addon address</string>
++    <string name="media_addon_install">Add</string>
++    <string name="media_addon_asking">Asking the addon…</string>
++    <string name="media_addon_none">There is no music addon at this address.</string>
++    <string name="media_addon_unreachable">The addon does not answer. Check the address and your connection.</string>
++    <string name="media_addon_remove">Remove %1$s</string>
++    <string name="media_addon_shelf_empty">This list is empty now.</string>
+     <string name="media_streams">Live streams</string>
+     <string name="media_streams_search">Search channels or paste a link</string>
+     <string name="media_streams_browse">See who is live on %1$s</string>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AddonScreens.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AddonScreens.kt
+new file mode 100644
+index 0000000..752d12a
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AddonScreens.kt
+@@ -0,0 +1,169 @@
++package com.nuvio.app.features.media
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyListScope
++import androidx.compose.foundation.lazy.items
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material.icons.rounded.Delete
++import androidx.compose.material.icons.rounded.Extension
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.unit.dp
++import com.nuvio.app.core.ui.Chip
++import com.nuvio.app.core.ui.NuvioInputField
++import com.nuvio.app.core.ui.NuvioModalBottomSheet
++import com.nuvio.app.core.ui.NuvioPrimaryButton
++import com.nuvio.app.features.settings.SettingsSwitchRow
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import nuvio.composeapp.generated.resources.*
++import org.jetbrains.compose.resources.StringResource
++import org.jetbrains.compose.resources.stringResource
++
++/** What one question to one addon gave. */
++internal class AddonFind(val key: String, val name: String, val answer: Load<AddonResults>)
++
++/** Each addon answers in its own time: a search for [words], or without any its own lists. */
++@Composable
++internal fun rememberAddonFinds(addons: List<MusicAddon>, words: String): List<AddonFind> = addons.flatMap { addon ->
++    key(addon.id) {
++        if (words.isNotEmpty()) {
++            listOf(AddonFind(addon.id, addon.name, rememberLoad(addon to words, settle = true) { MediaCatalog.search(addon, words) }))
++        } else addon.shelves.map { shelf ->
++            key(shelf.id) { AddonFind("${addon.id}/${shelf.id}", shelf.name, rememberLoad(addon to shelf) { MediaCatalog.shelf(addon, shelf) }) }
++        }
++    }
++}
++
++internal fun LazyListScope.addonFinds(
++    finds: List<AddonFind>,
++    words: String,
++    songs: LazyListScope.(key: String, List<AudioTrack>) -> Unit,
++    covers: LazyListScope.(key: String, List<AudioCollection>) -> Unit,
++) {
++    finds.forEach { find ->
++        item(key = "find|${find.key}") { SectionTitle(find.name) }
++        when (val answer = find.answer) {
++            Load.Loading -> item(key = "find-loading|${find.key}") { MediaLoading() }
++            is Load.Failed -> item(key = "find-failed|${find.key}") { MediaFailed(answer.retry) }
++            is Load.Ready -> {
++                val results = answer.items.first()
++                if (results.songs.isEmpty() && results.collections.isEmpty()) {
++                    item(key = "find-empty|${find.key}") { SourceNote(stringResource(if (words.isEmpty()) Res.string.media_addon_shelf_empty else Res.string.media_empty_search)) }
++                }
++                songs(find.key, results.songs)
++                covers(find.key, results.collections)
++            }
++        }
++    }
++}
++
++/** The addons themselves, and the way to add one. */
++@Composable
++internal fun rememberAddonList(addons: List<MusicAddon>): LazyListScope.() -> Unit {
++    var adding by rememberSaveable { mutableStateOf(false) }
++    var openId by rememberSaveable { mutableStateOf<String?>(null) }
++    if (adding) AddAddonSheet(onDismiss = { adding = false })
++    addons.firstOrNull { it.id == openId }?.let { AddonSheet(it, onDismiss = { openId = null }) }
++    return {
++        item(key = "addons-title") { SectionTitle(stringResource(Res.string.media_addons_yours)) }
++        if (addons.isEmpty()) item(key = "addons-about") { SourceNote(stringResource(Res.string.media_addons_about)) }
++        items(addons, key = { "addon|${it.id}" }) { addon -> MediaActionRow(Icons.Rounded.Extension, addon.name) { openId = addon.id } }
++        item(key = "addons-add") { MediaActionRow(Icons.Rounded.Add, stringResource(Res.string.media_addon_add)) { adding = true } }
++    }
++}
++
++private val SheetPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
++
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++private fun AddAddonSheet(onDismiss: () -> Unit) {
++    NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { AddAddon(onDismiss) }
++}
++
++@Composable
++internal fun AddAddon(onDone: () -> Unit) {
++    var address by rememberSaveable { mutableStateOf("") }
++    var problem by remember { mutableStateOf<StringResource?>(null) }
++    var asking by remember { mutableStateOf(false) }
++    val scope = rememberCoroutineScope()
++    val add = {
++        if (address.isNotBlank() && !asking) scope.launch {
++            asking = true
++            problem = null
++            try {
++                MediaRepository.install(MediaCatalog.addons.read(address))
++                onDone()
++            } catch (cancelled: CancellationException) {
++                throw cancelled
++            } catch (_: NotAnAddon) {
++                problem = Res.string.media_addon_none
++            } catch (_: Exception) {
++                problem = Res.string.media_addon_unreachable
++            } finally {
++                asking = false
++            }
++        }
++        Unit
++    }
++    LazyColumn(contentPadding = SheetPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        item { SectionTitle(stringResource(Res.string.media_addon_add)) }
++        item { SourceNote(stringResource(Res.string.media_addon_add_about)) }
++        item { NuvioInputField(address, { address = it; problem = null }, stringResource(Res.string.media_addon_address), onSearch = add) }
++        problem?.let { item { SourceNote(stringResource(it)) } }
++        item { NuvioPrimaryButton(stringResource(if (asking) Res.string.media_addon_asking else Res.string.media_addon_install), enabled = address.isNotBlank() && !asking, onClick = add) }
++    }
++}
++
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++private fun AddonSheet(addon: MusicAddon, onDismiss: () -> Unit) {
++    NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
++        LazyColumn(contentPadding = SheetPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
++            item { SectionTitle(addon.name) }
++            if (addon.about.isNotEmpty()) item { SourceNote(addon.about) }
++            items(addon.settings, key = { it.key }) { setting -> AddonSettingRow(setting) { MediaRepository.setAddon(addon.id, setting.key, it) } }
++            item {
++                MediaActionRow(Icons.Rounded.Delete, stringResource(Res.string.media_addon_remove, addon.name)) {
++                    MediaRepository.removeAddon(addon.id)
++                    onDismiss()
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun AddonSettingRow(setting: AddonSetting, onChange: (String) -> Unit) {
++    if (setting.type == AddonSetting.Type.Toggle) {
++        return SettingsSwitchRow(setting.label, setting.help, checked = setting.value == "true", isTablet = false, onCheckedChange = { onChange(it.toString()) })
++    }
++    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        SectionTitle(setting.label)
++        if (setting.help.isNotEmpty()) SourceNote(setting.help)
++        if (setting.type == AddonSetting.Type.Select) {
++            ChipRow { items(setting.options) { Chip(it.label, it.value == setting.value, onClick = { onChange(it.value) }) } }
++        } else {
++            var typed by remember(setting.key) { mutableStateOf(setting.value) }
++            LaunchedEffect(typed) {
++                delay(300)
++                onChange(typed.trim())
++            }
++            NuvioInputField(typed, { typed = it }, setting.label)
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/EclipseAddons.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/EclipseAddons.kt
+new file mode 100644
+index 0000000..d7bdc58
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/EclipseAddons.kt
+@@ -0,0 +1,232 @@
++package com.nuvio.app.features.media
++
++import com.nuvio.app.features.addons.RawHttpResponse
++import com.nuvio.app.features.addons.httpRequestRaw
++import com.nuvio.app.features.watchprogress.WatchProgressClock
++import io.ktor.http.decodeURLPart
++import io.ktor.http.encodeURLParameter
++import io.ktor.http.encodeURLPathPart
++import kotlinx.coroutines.async
++import kotlinx.coroutines.awaitAll
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.delay
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonNull
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++
++/** Asks addons made for the Eclipse music app, as https://eclipsemusic.app/docs describes them. */
++internal class EclipseAddons(
++    private val addon: (id: String) -> MusicAddon? = { id -> MediaRepository.library.value.addons.firstOrNull { it.id == id } },
++    private val now: () -> Long = WatchProgressClock::nowEpochMs,
++    private val fetch: suspend (url: String) -> RawHttpResponse = ::get,
++) {
++    /**
++     * Until when a song plays from which address. Such an address can be short-lived, so it is only kept in memory. It is the
++     * addon's with its settings, so another quality is asked for anew.
++     */
++    private var links = mapOf<Pair<MusicAddon, String>, Pair<Long, String>>()
++
++    /** What the user typed or pasted, asked for its manifest. */
++    suspend fun read(typed: String): MusicAddon {
++        val address = manifestAddress(typed) ?: throw NotAnAddon()
++        val manifest = runCatching { ask(address) }.getOrElse { if (it is AddonAnswer) throw NotAnAddon() else throw it }
++        val resources = manifest.list("resources").mapNotNull { it.text ?: (it as? JsonObject)?.text("name") }
++        val id = manifest.text("id")
++        val name = manifest.text("name")
++        // An addon for films has a manifest too, but nothing that could be asked for a song.
++        if (id == null || name == null || "search" !in resources && "catalog" !in resources || manifest.isForVideo()) throw NotAnAddon()
++        return MusicAddon(
++            id = id,
++            name = name,
++            base = address.substringBefore('?').removeSuffix("/manifest.json"),
++            query = address.substringAfter('?', ""),
++            about = manifest.text("description").orEmpty(),
++            streams = "stream" in resources,
++            books = manifest.text("contentType") == "audiobook",
++            shelves = manifest.objects("catalogs").mapNotNull { shelf -> shelf.text("id")?.let { AddonShelf(it, shelf.text("name") ?: name) } }.distinctBy { it.id },
++            settings = manifest.objects("settings").mapNotNull(::setting).distinctBy { it.key },
++        )
++    }
++
++    suspend fun search(addon: MusicAddon, words: String): AddonResults {
++        val answer = ask(addon.request("search", "q" to words))
++        val collections = answer.collections(addon, Album) + answer.collections(addon, Artist) + answer.collections(addon, List)
++        return AddonResults(addon, addon.name, answer.objects("tracks").tracks(addon), collections.distinctBy { it.id })
++    }
++
++    suspend fun shelf(addon: MusicAddon, shelf: AddonShelf): AddonResults {
++        val items = ask(addon.request("catalog/${shelf.id.encodeURLPathPart()}", "skip" to "0")).objects("items")
++        val (songs, others) = items.partition { (it.text("type") ?: "track") !in setOf(Album, Artist, List) }
++        return AddonResults(
++            addon,
++            shelf.name,
++            songs.tracks(addon),
++            others.mapNotNull { it.collection(addon, it.text("type")!!) }.distinctBy { it.id },
++        )
++    }
++
++    /** The songs of an album, an artist or a playlist. */
++    suspend fun tracks(collection: AudioCollection): List<AudioTrack> {
++        val (addonId, type, id) = collection.id.removePrefix(IdPrefix).split('/').map { it.decodeURLPart() }.takeIf { it.size == 3 } ?: return emptyList()
++        val addon = addon(addonId) ?: throw IllegalStateException("The addon is gone")
++        val answer = ask(addon.request("$type/${id.encodeURLPathPart()}"))
++        val songs = answer.objects(if (type == Artist) "topTracks" else "tracks").tracks(addon, collection)
++        if (songs.isNotEmpty() || type != Artist) return songs
++        // An artist can come with albums alone.
++        return coroutineScope {
++            answer.objects("albums").mapNotNull { it.collection(addon, Album) }.take(AlbumsOfArtist).map { async { tracks(it) } }.awaitAll()
++        }.flatten().distinctBy { it.id }
++    }
++
++    /** Where the song behind [url] can be played now. */
++    suspend fun link(url: String): String {
++        val (addonId, id) = url.removePrefix("$Scheme://").split('/').map { it.decodeURLPart() }.takeIf { it.size == 2 } ?: throw TrackUnavailable("Not a song")
++        val addon = addon(addonId) ?: throw TrackUnavailable("The addon is gone")
++        links[addon to url]?.let { (until, link) -> if (now() < until) return link }
++        val answer = try {
++            ask(addon.request("stream/${id.encodeURLPathPart()}"))
++        } catch (error: AddonAnswer) {
++            throw TrackUnavailable(error.message.orEmpty())
++        }
++        val link = answer.webAddress("url") ?: throw TrackUnavailable("No address")
++        // Songs in pieces, or locked ones, are nothing this player can open.
++        if (answer.text("encrypted") == "true" || answer.text("manifest") in setOf("hls", "dash")) throw TrackUnavailable("Not a plain audio file")
++        val until = answer.text("expiresAt")?.toDoubleOrNull()?.toLong()?.let { if (it < 100_000_000_000) it * 1000 else it }
++        keep(addon, url, link, minOf(until?.minus(LinkMarginMs) ?: Long.MAX_VALUE, now() + LinkLifeMs))
++        return link
++    }
++
++    private fun keep(addon: MusicAddon, url: String, link: String, until: Long) {
++        links = links.filterValues { now() < it.first } + ((addon to url) to (until to link))
++    }
++
++    private suspend fun ask(url: String): JsonObject {
++        repeat(Tries - 1) {
++            val answer = fetch(url)
++            // It is still getting the song ready, and says so.
++            if (answer.status != 503) return answer.json()
++            val seconds = answer.headers.entries.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }?.value?.trim()?.toLongOrNull()
++            delay((seconds ?: 1).coerceIn(1, 5) * 1000)
++        }
++        return fetch(url).json()
++    }
++
++    private fun RawHttpResponse.json(): JsonObject {
++        if (status !in 200..299) throw AddonAnswer("The addon answered $status")
++        return runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: throw AddonAnswer("The addon's answer is not readable")
++    }
++
++    private fun List<JsonObject>.tracks(addon: MusicAddon, album: AudioCollection? = null): List<AudioTrack> = mapNotNull { song ->
++        val id = song.text("id") ?: return@mapNotNull null
++        val address = song.webAddress("streamURL")
++        if (address == null && !addon.streams) return@mapNotNull null
++        val url = if (addon.streams) "$Scheme://${addon.id.encodeURLPathPart()}/${id.encodeURLPathPart()}" else address!!
++        // The addon has already said where it plays; asked again, some do not know their own search results.
++        if (addon.streams && address != null) keep(addon, url, address, now() + LinkLifeMs)
++        AudioTrack(
++            id = "$IdPrefix${addon.id}/$id",
++            title = song.text("title") ?: return@mapNotNull null,
++            artist = song.text("artist") ?: album?.creator.orEmpty(),
++            url = url,
++            artworkUrl = song.artwork() ?: album?.artworkUrl,
++            durationMs = song.number("durationMs")?.toLong() ?: ((song.number("duration") ?: 0.0) * 1000).toLong(),
++        )
++    }.distinctBy { it.id }
++
++    private fun JsonObject.collections(addon: MusicAddon, type: String) = objects("${type}s").mapNotNull { it.collection(addon, type) }
++
++    private fun JsonObject.collection(addon: MusicAddon, type: String): AudioCollection? {
++        val id = text("id") ?: return null
++        return AudioCollection(
++            id = IdPrefix + listOf(addon.id, type, id).joinToString("/") { it.encodeURLPathPart() },
++            kind = addon.kind,
++            title = text("title") ?: text("name") ?: return null,
++            creator = text("artist") ?: text("creator") ?: "",
++            artworkUrl = artwork(),
++        )
++    }
++
++    private fun setting(from: JsonObject): AddonSetting? {
++        val type = AddonSetting.Type.entries.firstOrNull { it.name.equals(from.text("type"), ignoreCase = true) } ?: return null
++        val key = from.text("key") ?: return null
++        val options = from.list("options").mapNotNull { option ->
++            val value = option.text ?: (option as? JsonObject)?.text("value") ?: return@mapNotNull null
++            AddonSetting.Option(value, (option as? JsonObject)?.text("label") ?: value)
++        }
++        return AddonSetting(key, type, from.text("label") ?: key, from.text("help").orEmpty(), from.text("default").orEmpty(), options)
++    }
++
++    companion object {
++        const val IdPrefix = "addon:"
++
++        /** The address of an addon's song until it plays. */
++        const val Scheme = "nuvio-addon"
++        private const val Album = "album"
++        private const val Artist = "artist"
++        private const val List = "playlist"
++        private const val AlbumsOfArtist = 5
++        private const val Tries = 3
++        private const val LinkLifeMs = 20 * 60_000L
++        private const val LinkMarginMs = 30_000L
++
++        /** The full address of the manifest [typed] stands for; null when it is no address. Outside the home it is always https. */
++        fun manifestAddress(typed: String): String? {
++            val words = typed.trim()
++            if (words.isEmpty() || words.any(Char::isWhitespace)) return null
++            val address = when {
++                words.startsWith("http://", ignoreCase = true) && words.isAtHome() -> words
++                // Links that open another app, such as eclipse://host/manifest.json.
++                "://" in words -> "https://" + words.substringAfter("://")
++                else -> "https://$words"
++            }.substringBefore('#')
++            val path = address.substringBefore('?').trimEnd('/')
++            if ('.' !in path.substringAfter("://").substringBefore('/') && !path.substringAfter("://").startsWith("localhost")) return null
++            val query = address.substringAfter('?', "")
++            return (if (path.endsWith("/manifest.json")) path else "$path/manifest.json") + if (query.isEmpty()) "" else "?$query"
++        }
++    }
++}
++
++/** A song its addon does not have, or not in a form that plays here. The next one may well play. */
++internal class TrackUnavailable(message: String) : IllegalStateException(message)
++
++/** There is no music addon at the address. */
++internal class NotAnAddon : IllegalStateException("Not a music addon")
++
++private class AddonAnswer(message: String) : IllegalStateException(message)
++
++private suspend fun get(url: String): RawHttpResponse =
++    httpRequestRaw("GET", url, mapOf("Accept" to "application/json"), "", maxResponseBodyBytes = 4 * 1024 * 1024)
++
++private fun MusicAddon.request(path: String, vararg params: Pair<String, String>): String {
++    val chosen = settings.filter { it.value.isNotEmpty() }.map { it.key to it.value }
++    val asked = (params.toList() + chosen).map { (key, value) -> "${key.encodeURLParameter()}=${value.encodeURLParameter()}" } + listOf(query).filter { it.isNotEmpty() }
++    return "$base/$path" + if (asked.isEmpty()) "" else asked.joinToString("&", prefix = "?")
++}
++
++private val HomeHost = Regex("""(localhost|[^.]+\.local|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|127\..*)""", RegexOption.IGNORE_CASE)
++
++/** An addon that runs on the user's own computer has no certificate. */
++private fun String.isAtHome() = HomeHost.matches(substringAfter("://").substringBefore('/').substringBefore('?').substringBefore(':'))
++
++private fun JsonObject.isForVideo() = "idPrefixes" in this || list("types").any { it.text in setOf("movie", "series", "tv", "channel") }
++
++private fun String.isWeb() = startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
++
++private val JsonElement.text: String? get() = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.takeIf { it.isNotBlank() }
++
++private fun JsonObject.text(key: String): String? = get(key)?.text
++
++private fun JsonObject.number(key: String): Double? = text(key)?.toDoubleOrNull()?.takeIf { it > 0 }
++
++/** Only the web: an addon must not name a file of this phone. */
++private fun JsonObject.webAddress(key: String): String? = text(key)?.takeIf { it.isWeb() }
++
++private fun JsonObject.artwork() = webAddress("artworkURL") ?: webAddress("artworkUrl") ?: webAddress("image") ?: webAddress("cover")
++
++private fun JsonObject.list(key: String): List<JsonElement> = (get(key) as? JsonArray).orEmpty()
++
++private fun JsonObject.objects(key: String): List<JsonObject> = list(key).filterIsInstance<JsonObject>()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+index 40dc849..72cffbb 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+@@ -17,6 +17,7 @@ import kotlin.time.TimeSource
+ internal object MediaCatalog {
+     var archive = ArchiveCatalog()
+     var audius = AudiusCatalog()
++    var addons = EclipseAddons()
+     private val answers = LinkedHashMap<String, Pair<TimeMark, List<*>>>()
+ 
+     suspend fun songs(query: String, genre: String?): List<AudioTrack> = remembered("songs|$genre|$query") {
+@@ -28,9 +29,16 @@ internal object MediaCatalog {
+     suspend fun books(query: String, subject: String?): List<AudioCollection> =
+         remembered("books|$subject|$query") { archive.books(query, subject) }
+ 
++    /** The settings are part of what is asked, so a change of them asks anew. */
++    suspend fun search(addon: MusicAddon, words: String): List<AddonResults> = remembered("addon|$addon|$words") { listOf(addons.search(addon, words)) }
++
++    suspend fun shelf(addon: MusicAddon, shelf: AddonShelf): List<AddonResults> = remembered("shelf|$addon|${shelf.id}") { listOf(addons.shelf(addon, shelf)) }
++
+     suspend fun tracks(collection: AudioCollection): List<AudioTrack> = if (collection.id.startsWith(CloudAudio.IdPrefix)) {
+         CloudAudio.tracks(collection.id)
+-    } else remembered("tracks|${collection.id}") { archive.tracks(collection) }
++    } else remembered("tracks|${collection.id}") {
++        if (collection.id.startsWith(EclipseAddons.IdPrefix)) addons.tracks(collection) else archive.tracks(collection)
++    }
+ 
+     fun forget() = answers.clear()
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+index c8be086..d63e359 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+@@ -74,7 +74,23 @@ internal data class MediaLibrary(
+     val pages: List<SavedPage> = emptyList(),
+     val blockAds: Boolean = true,
+     val playlists: List<Playlist> = emptyList(),
++    val addons: List<MusicAddon> = emptyList(),
+ ) {
++    /** The same addon again takes the place of the old one, and keeps its settings while it is at the same address. */
++    fun installed(addon: MusicAddon): MediaLibrary {
++        val old = addons.firstOrNull { it.id == addon.id } ?: return copy(addons = addons + addon)
++        val kept = if (old.base != addon.base) addon else addon.copy(
++            settings = addon.settings.map { new -> old.settings.firstOrNull { it.key == new.key && it.type == new.type }?.let { new.copy(value = it.value) } ?: new },
++        )
++        return copy(addons = addons.map { if (it.id == addon.id) kept else it })
++    }
++
++    fun withSetting(addonId: String, key: String, value: String): MediaLibrary = copy(
++        addons = addons.map { addon ->
++            if (addon.id != addonId) addon else addon.copy(settings = addon.settings.map { if (it.key == key) it.copy(value = value) else it })
++        },
++    )
++
+     fun hasSong(id: String): Boolean = songs.any { it.id == id }
+ 
+     fun hasCollection(id: String): Boolean = collections.any { it.id == id }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+index d398c25..4323377 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+@@ -46,6 +46,12 @@ internal object MediaRepository {
+ 
+     fun deletePlaylist(playlistId: String) = change { library -> library.copy(playlists = library.playlists.filter { it.id != playlistId }) }
+ 
++    fun install(addon: MusicAddon) = change { it.installed(addon) }
++
++    fun removeAddon(addonId: String) = change { library -> library.copy(addons = library.addons.filter { it.id != addonId }) }
++
++    fun setAddon(addonId: String, key: String, value: String) = change { it.withSetting(addonId, key, value) }
++
+     fun setBookSpeed(speed: Float) = change { it.copy(bookSpeed = speed) }
+ 
+     fun saveProgress(book: AudioCollection, chapter: Int, positionMs: Long, chapters: Int) =
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+index 58b0653..751ce7b 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.emptyFlow
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.compose_search_clear
++import nuvio.composeapp.generated.resources.media_addons
+ import nuvio.composeapp.generated.resources.media_audiobooks
+ import nuvio.composeapp.generated.resources.media_books_source
+ import nuvio.composeapp.generated.resources.media_cloud
+@@ -99,7 +100,10 @@ import org.jetbrains.compose.resources.StringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+ /** What the list of a section shows. [term] is the genre or subject as its catalogue calls it. */
+-private data class MediaFilter(val key: String, val label: StringResource, val term: String? = null)
++private data class MediaFilter(val key: String, val label: StringResource, val term: String? = null) {
++    /** Whether a search in it goes out to the web, and so to the addons too. */
++    val isWeb: Boolean get() = key == Popular || term != null
++}
+ 
+ private const val Popular = "popular"
+ private const val Saved = "saved"
+@@ -107,9 +111,11 @@ private const val Phone = "phone"
+ private const val Cloud = "cloud"
+ private const val Playlists = "playlists"
+ private const val Concerts = "concerts"
++private const val Addons = "addons"
+ 
+ private val MusicFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
++    MediaFilter(Addons, Res.string.media_addons),
+     MediaFilter(Saved, Res.string.media_saved),
+     MediaFilter(Playlists, Res.string.media_playlists),
+     MediaFilter(Cloud, Res.string.media_cloud),
+@@ -129,6 +135,7 @@ private val MusicFilters = listOf(
+ 
+ private val BookFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
++    MediaFilter(Addons, Res.string.media_addons),
+     MediaFilter(Saved, Res.string.media_saved),
+     MediaFilter(Cloud, Res.string.media_cloud),
+     MediaFilter(Phone, Res.string.media_on_phone),
+@@ -214,7 +221,7 @@ private fun musicSection(
+     val songs: Load<AudioTrack> = when (filterKey) {
+         Saved -> Load.Ready(library.songs.filter { it.matches(words) })
+         Phone -> rememberPhoneSongs(phone, words)
+-        Concerts, Cloud, Playlists -> Load.Ready(emptyList())
++        Concerts, Cloud, Playlists, Addons -> Load.Ready(emptyList())
+         else -> rememberLoad("songs" to (words to filter.term.takeIf { words.isEmpty() }), settle = words.isNotEmpty()) {
+             MediaCatalog.songs(words, filter.term)
+         }
+@@ -224,6 +231,9 @@ private fun musicSection(
+         Concerts -> rememberLoad("concerts" to words, settle = words.isNotEmpty()) { MediaCatalog.concerts(words) }
+         else -> Load.Ready(if (filterKey == Saved) library.collections.filter { it.kind == AudioKind.Music && it.matches(words) } else emptyList())
+     }
++    val addons = library.addons.filter { !it.books }
++    val found = if (filterKey == Addons || words.isNotEmpty() && filter.isWeb) rememberAddonFinds(addons, words) else emptyList()
++    val addonList = rememberAddonList(addons)
+     return {
+         item(key = "music-search") {
+             SearchField(
+@@ -236,7 +246,12 @@ private fun musicSection(
+         if (words.isNotEmpty()) item(key = "music-youtube") {
+             MediaActionRow(Icons.Rounded.SmartDisplay, stringResource(Res.string.media_find_on_youtube, words)) { onVideoSite(YouTube.search(words)) }
+         }
++        val finds = { addonFinds(found, words, songs = { key, list -> songs(list, layout, library, playing, key) { adding = it } }, covers = { key, list -> covers(list, layout, library, onOpen, key) }) }
+         when {
++            filterKey == Addons -> {
++                finds()
++                addonList()
++            }
+             filterKey == Phone && !phone.allowed -> item(key = "music-allow") { PhoneQuestion(phone.ask) }
+             cloud != null -> cloudShelf(cloud, words, Res.string.media_empty_cloud_music, onConnectCloud) { albums, loose ->
+                 covers(albums, layout, library, onOpen)
+@@ -263,6 +278,7 @@ private fun musicSection(
+                 covers(saved, layout, library, onOpen)
+             }
+             else -> {
++                finds()
+                 if (filterKey != Phone) item(key = "songs-source") { SourceNote(stringResource(Res.string.media_music_source)) }
+                 val empty = if (filterKey == Phone && words.isEmpty()) Res.string.media_empty_phone_music else Res.string.media_empty_search
+                 loaded(songs, empty) { list -> songs(list, layout, library, playing) { adding = it } }
+@@ -285,11 +301,15 @@ private fun bookSection(
+     val words = query.trim()
+     val cloud = if (filterKey == Cloud) rememberCloudShelf(AudioKind.Book) else null
+     val books: Load<AudioCollection> = when (filterKey) {
+-        Cloud -> Load.Ready(emptyList())
++        Cloud, Addons -> Load.Ready(emptyList())
+         Saved -> Load.Ready(library.collections.filter { it.kind == AudioKind.Book && it.matches(words) })
+         Phone -> rememberPhoneBooks(phone, words)
+         else -> rememberLoad("books" to (words to filter.term), settle = words.isNotEmpty()) { MediaCatalog.books(words, filter.term) }
+     }
++    val addons = library.addons.filter { it.books }
++    val found = if (filterKey == Addons || words.isNotEmpty() && filter.isWeb) rememberAddonFinds(addons, words) else emptyList()
++    val addonList = rememberAddonList(addons)
++    val playing = playingId()
+     return {
+         item(key = "books-search") { SearchField(query, { query = it }, stringResource(Res.string.media_search_books)) }
+         item(key = "books-filters") { Filters(BookFilters, filterKey, onSelect = { filterKey = it }) }
+@@ -303,7 +323,10 @@ private fun bookSection(
+                 }
+             }
+         }
+-        if (filterKey == Phone && !phone.allowed) {
++        addonFinds(found, words, songs = { key, list -> songs(list, layout, library, playing, key, onAdd = null) }, covers = { key, list -> covers(list, layout, library, onOpen, key) })
++        if (filterKey == Addons) {
++            addonList()
++        } else if (filterKey == Phone && !phone.allowed) {
+             item(key = "books-allow") { PhoneQuestion(phone.ask) }
+         } else if (cloud != null) {
+             cloudShelf(cloud, words, Res.string.media_empty_cloud_books, onConnectCloud) { books, _ -> covers(books, layout, library, onOpen) }
+@@ -406,9 +429,16 @@ private fun LazyListScope.cloudShelf(
+ }
+ 
+ /** Songs that play on from the one tapped. */
+-private fun LazyListScope.songs(songs: List<AudioTrack>, layout: MediaLayout, library: MediaLibrary, playing: String?, onAdd: (AudioTrack) -> Unit) {
++private fun LazyListScope.songs(
++    songs: List<AudioTrack>,
++    layout: MediaLayout,
++    library: MediaLibrary,
++    playing: String?,
++    group: String = "",
++    onAdd: ((AudioTrack) -> Unit)?,
++) {
+     val perRow = if (layout.twoColumns) 2 else 1
+-    items((songs.size + perRow - 1) / perRow, key = { "song|${songs[it * perRow].id}" }) { row ->
++    items((songs.size + perRow - 1) / perRow, key = { "song|$group|${songs[it * perRow].id}" }) { row ->
+         val cells = @Composable {
+             for (index in row * perRow until minOf((row + 1) * perRow, songs.size)) {
+                 val song = songs[index]
+@@ -417,7 +447,7 @@ private fun LazyListScope.songs(songs: List<AudioTrack>, layout: MediaLayout, li
+                     playing = song.id == playing,
+                     saved = library.hasSong(song.id),
+                     onSave = { MediaRepository.toggle(song) },
+-                    onAddToPlaylist = { onAdd(song) },
++                    onAddToPlaylist = onAdd?.let { { it(song) } },
+                     onClick = { AudioPlayer.play(AudioQueue(songs), index) },
+                 )
+             }
+@@ -426,9 +456,9 @@ private fun LazyListScope.songs(songs: List<AudioTrack>, layout: MediaLayout, li
+     }
+ }
+ 
+-private fun LazyListScope.covers(items: List<AudioCollection>, layout: MediaLayout, library: MediaLibrary, onOpen: (AudioCollection) -> Unit) {
++private fun LazyListScope.covers(items: List<AudioCollection>, layout: MediaLayout, library: MediaLibrary, onOpen: (AudioCollection) -> Unit, group: String = "") {
+     val columns = layout.grid.columns
+-    items((items.size + columns - 1) / columns, key = { "cover|${items[it * columns].id}" }) { row ->
++    items((items.size + columns - 1) / columns, key = { "cover|$group|${items[it * columns].id}" }) { row ->
+         FoldGridRow(columns, spacing = 14.dp, state = layout.grid, modifier = Modifier.fillMaxWidth()) { cell ->
+             repeat(columns) { column ->
+                 val item = items.getOrNull(row * columns + column)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MusicAddon.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MusicAddon.kt
+new file mode 100644
+index 0000000..0f6aea7
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MusicAddon.kt
+@@ -0,0 +1,49 @@
++package com.nuvio.app.features.media
++
++import kotlinx.serialization.Serializable
++
++/**
++ * An addon as made for the Eclipse music app: a web address that answers searches and says where a song can be played. The
++ * user brings it; the app comes with none.
++ */
++@Serializable
++internal data class MusicAddon(
++    /** As its maker calls it. Installing the same one again replaces it. */
++    val id: String,
++    val name: String,
++    /** The address without /manifest.json. It can hold the user's own key, so it is never shown or logged. */
++    val base: String,
++    /** What came after the question mark, which every request repeats. */
++    val query: String = "",
++    val about: String = "",
++    /** Whether it knows more of a song than the address its search gave. */
++    val streams: Boolean = true,
++    val books: Boolean = false,
++    val shelves: List<AddonShelf> = emptyList(),
++    val settings: List<AddonSetting> = emptyList(),
++) {
++    val kind: AudioKind get() = if (books) AudioKind.Book else AudioKind.Music
++}
++
++/** A list the addon makes by itself, such as this week's best. */
++@Serializable
++internal data class AddonShelf(val id: String, val name: String)
++
++@Serializable
++internal data class AddonSetting(
++    val key: String,
++    val type: Type,
++    val label: String,
++    val help: String = "",
++    val value: String = "",
++    val options: List<Option> = emptyList(),
++) {
++    @Serializable
++    enum class Type { Select, Toggle, Text, Number }
++
++    @Serializable
++    data class Option(val value: String, val label: String)
++}
++
++/** What an addon found. */
++internal data class AddonResults(val addon: MusicAddon, val title: String, val songs: List<AudioTrack>, val collections: List<AudioCollection>)
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/EclipseAddonsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/EclipseAddonsTest.kt
+new file mode 100644
+index 0000000..ab001ce
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/EclipseAddonsTest.kt
+@@ -0,0 +1,167 @@
++package com.nuvio.app.features.media
++
++import com.nuvio.app.features.addons.RawHttpResponse
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++class EclipseAddonsTest {
++    private var installed = listOf<MusicAddon>()
++    private val asked = mutableListOf<String>()
++    private var time = 1_000_000L
++
++    private fun addons(vararg answers: Pair<String, Any>): EclipseAddons {
++        val left = answers.toMutableList()
++        return EclipseAddons({ id -> installed.firstOrNull { it.id == id } }, { time }) { url ->
++            asked += url
++            val index = left.indexOfFirst { it.first == url }
++            // The last answer for an address is repeated.
++            val answer = left.getOrNull(index)?.second ?: 404
++            if (index >= 0 && left.count { it.first == url } > 1) left.removeAt(index)
++            when (answer) {
++                is Int -> RawHttpResponse(answer, "", url, "{}", if (answer == 503) mapOf("retry-after" to "2") else emptyMap())
++                else -> RawHttpResponse(200, "OK", url, answer as String, emptyMap())
++            }
++        }
++    }
++
++    private val harbour = MusicAddon("com.test/harbour", "Harbour", "https://harbour.test/key 1")
++
++    @Test
++    fun addresses() {
++        fun address(typed: String) = EclipseAddons.manifestAddress(typed)
++        assertEquals("https://a.test/manifest.json", address(" a.test "))
++        assertEquals("https://a.test/key/manifest.json?lang=en", address("https://a.test/key/?lang=en"))
++        assertEquals("https://a.test/manifest.json", address("eclipse://a.test/manifest.json"))
++        assertEquals("https://a.test/manifest.json", address("http://a.test/manifest.json"))
++        assertEquals("http://192.168.1.4:7000/manifest.json", address("http://192.168.1.4:7000"))
++        assertEquals("http://localhost:7000/manifest.json", address("http://localhost:7000"))
++        assertNull(address("my music"))
++        assertNull(address("music"))
++        assertNull(address(""))
++    }
++
++    @Test
++    fun manifest() = runTest {
++        val addon = addons(
++            "https://a.test/key/manifest.json?lang=en" to """{"id":"a","name":"A","version":"1","resources":["search","stream","catalog"],
++                "catalogs":[{"id":"top","type":"track","name":"Top"}],
++                "settings":[{"key":"quality","type":"select","label":"Quality","default":"high","options":[{"value":"high","label":"High"},{"value":"low","label":"Low"}]},
++                {"key":"clean","type":"toggle","label":"Clean","default":false},{"key":"x","type":"later","label":"X"}]}""",
++        ).read("https://a.test/key/manifest.json?lang=en")
++        assertEquals("https://a.test/key", addon.base)
++        assertEquals("lang=en", addon.query)
++        assertEquals(listOf(AddonShelf("top", "Top")), addon.shelves)
++        assertEquals(listOf("quality" to "high", "clean" to "false"), addon.settings.map { it.key to it.value })
++        assertEquals(AudioKind.Music, addon.kind)
++    }
++
++    @Test
++    fun otherManifests() = runTest {
++        val video = """{"id":"v","name":"V","version":"1","resources":["catalog","stream"],"types":["movie"]}"""
++        val addons = addons("https://v.test/manifest.json" to video, "https://web.test/manifest.json" to "<html>", "https://list.test/manifest.json" to "[]")
++        for (typed in listOf("v.test", "web.test", "list.test", "gone.test", "no address")) assertFailsWith<NotAnAddon>(typed) { addons.read(typed) }
++    }
++
++    @Test
++    fun search() = runTest {
++        val setting = AddonSetting("quality", AddonSetting.Type.Select, "Quality", value = "very high")
++        val addon = harbour.copy(base = "https://h.test", query = "lang=en", settings = listOf(setting, setting.copy(key = "empty", value = "")))
++        val results = addons(
++            "https://h.test/search?q=salt%20%26%20sea&quality=very%20high&lang=en" to """{"tracks":[
++                {"id":7,"title":"Salt","artist":"Kestrel","duration":187.5,"image":"https://i.test/7.jpg"},
++                {"id":7,"title":"Salt again","artist":"Kestrel"},{"title":"No id"},null,
++                {"id":"a/b?c","title":"Sea","artist":null,"artworkURL":"file:///data/secret"}],
++                "albums":[{"id":"al","title":"Tides","artist":"Kestrel","year":1999}],"artists":[{"id":"ar","name":"Kestrel"}],"playlists":null}""",
++        ).search(addon, "salt & sea")
++        assertEquals(listOf("Salt", "Sea"), results.songs.map { it.title })
++        assertEquals(187_500, results.songs[0].durationMs)
++        assertEquals("https://i.test/7.jpg", results.songs[0].artworkUrl)
++        assertNull(results.songs[1].artworkUrl)
++        assertEquals("nuvio-addon://com.test%2Fharbour/a%2Fb%3Fc", results.songs[1].url)
++        assertEquals(listOf("Tides", "Kestrel"), results.collections.map { it.title })
++    }
++
++    @Test
++    fun collections() = runTest {
++        installed = listOf(harbour.copy(base = "https://h.test"))
++        val client = addons(
++            "https://h.test/search?q=k" to """{"albums":[{"id":"a/1","title":"Tides","artist":"Kestrel","artworkURL":"https://i.test/a.jpg"}],"artists":[{"id":"ar","name":"Kestrel"}]}""",
++            "https://h.test/album/a%2F1" to """{"tracks":[{"id":"1","title":"Salt"}]}""",
++            "https://h.test/artist/ar" to """{"name":"Kestrel","albums":[{"id":"a/1","title":"Tides"}]}""",
++        )
++        val (album, artist) = client.search(installed.single(), "k").collections
++        val salt = client.tracks(album).single()
++        assertEquals("Kestrel", salt.artist)
++        assertEquals("https://i.test/a.jpg", salt.artworkUrl)
++        assertEquals(listOf("Salt"), client.tracks(artist).map { it.title })
++        installed = emptyList()
++        assertFailsWith<IllegalStateException> { client.tracks(album) }
++    }
++
++    @Test
++    fun shelf() = runTest {
++        val results = addons(
++            "https://h.test/catalog/top?skip=0" to """{"items":[{"id":"1","type":"track","title":"Salt","artist":"K","durationMs":1000},{"id":"2","type":"album","title":"Tides","artist":"K"}]}""",
++        ).shelf(harbour.copy(base = "https://h.test"), AddonShelf("top", "Top"))
++        assertEquals("Top", results.title)
++        assertEquals(1_000, results.songs.single().durationMs)
++        assertEquals("Tides", results.collections.single().title)
++    }
++
++    @Test
++    fun links() = runTest {
++        installed = listOf(harbour.copy(base = "https://h.test"))
++        val song = "nuvio-addon://com.test%2Fharbour/1"
++        val client = addons(
++            "https://h.test/stream/1" to 503,
++            "https://h.test/stream/1" to """{"url":"https://cdn.test/1","expiresAt":1120}""",
++            "https://h.test/stream/1" to """{"url":"https://cdn.test/2"}""",
++        )
++        assertEquals("https://cdn.test/1", client.link(song))
++        assertEquals("https://cdn.test/1", client.link(song))
++        assertEquals(2, asked.size)
++        // Half a minute before it ends it is asked again.
++        time = 1_091_000
++        assertEquals("https://cdn.test/2", client.link(song))
++        assertEquals(3, asked.size)
++        // Other settings can mean another file.
++        installed = installed.map { it.copy(settings = listOf(AddonSetting("quality", AddonSetting.Type.Text, "Quality", value = "low"))) }
++        assertFailsWith<TrackUnavailable> { client.link(song) }
++        assertEquals("https://h.test/stream/1?quality=low", asked.last())
++    }
++
++    @Test
++    fun noLink() = runTest {
++        installed = listOf(harbour.copy(base = "https://h.test"))
++        val client = addons(
++            "https://h.test/stream/refused" to 403,
++            "https://h.test/stream/pieces" to """{"url":"https://cdn.test/1.m3u8","manifest":"hls"}""",
++            "https://h.test/stream/file" to """{"url":"file:///data/data/x"}""",
++        )
++        for (id in listOf("refused", "pieces", "file", "gone")) assertFailsWith<TrackUnavailable>(id) { client.link("nuvio-addon://com.test%2Fharbour/$id") }
++        assertFailsWith<TrackUnavailable> { client.link("nuvio-addon://removed/1") }
++    }
++
++    @Test
++    fun directAddresses() = runTest {
++        val addon = harbour.copy(base = "https://h.test", streams = false)
++        val songs = addons("https://h.test/search?q=k" to """{"tracks":[{"id":"1","title":"A","streamURL":"https://cdn.test/a.mp3"},{"id":"2","title":"B"}]}""").search(addon, "k").songs
++        assertEquals(listOf("https://cdn.test/a.mp3"), songs.map { it.url })
++    }
++
++    @Test
++    fun library() {
++        val setting = AddonSetting("quality", AddonSetting.Type.Text, "Quality", value = "high")
++        val addon = harbour.copy(settings = listOf(setting))
++        val library = MediaLibrary().installed(addon).withSetting(addon.id, "quality", "low")
++        val again = library.installed(addon.copy(name = "Harbour 2")).addons.single()
++        assertEquals("Harbour 2", again.name)
++        assertEquals("low", again.settings.single().value)
++        assertEquals("high", library.installed(addon.copy(base = "https://other.test")).addons.single().settings.single().value)
++        assertTrue(library.installed(harbour.copy(id = "b")).addons.size == 2)
++    }
++}
+-- 
+2.43.0
+
