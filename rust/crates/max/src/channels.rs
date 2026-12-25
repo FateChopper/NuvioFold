@@ -205,6 +205,7 @@ impl App {
             let saved = saved.await.ok().flatten().unwrap_or_default();
             post(move |app| {
                 app.live.saved = saved;
+                app.forget_removed_lists();
                 app.channels_changed();
                 app.renew_live(false);
             });
@@ -298,12 +299,24 @@ impl App {
     /// The playlists themselves changed: one was added, removed, moved or switched.
     pub fn playlists_changed(&mut self) {
         self.store.save();
-        let known: Vec<_> =
-            self.store.data.playlists.iter().map(|playlist| live::fingerprint(&playlist.link)).collect();
-        self.live.saved.lists.retain(|key, _| known.contains(key));
+        self.forget_removed_lists();
         self.live.saved.guide_read = 0;
         self.channels_changed();
         self.load_live();
+    }
+
+    /// Drops the channels of playlists that are gone, also from the disk, because their links hold logins.
+    fn forget_removed_lists(&mut self) {
+        let playlists = &self.store.data.playlists;
+        let known: Vec<_> = playlists.iter().map(|playlist| live::fingerprint(&playlist.link)).collect();
+        let lists = &mut self.live.saved.lists;
+        let before = lists.len();
+        lists.retain(|key, _| known.contains(key));
+        // Until the file was read there is nothing here to compare with. Without a playlist it is never read.
+        if lists.len() < before || known.is_empty() {
+            let (folder, saved) = (self.data_folder.clone(), self.live.saved.clone());
+            self.runtime.spawn_blocking(move || write(&folder, &saved));
+        }
     }
 
     /// How many channels a playlist has, once it was read.
