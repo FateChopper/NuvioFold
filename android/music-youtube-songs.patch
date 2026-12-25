@@ -1,0 +1,1017 @@
+From e859ca4d6195766034a131c25717444f14ab6cde Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 18:27:26 +0000
+Subject: [PATCH] Media: YouTube songs in our own Music screens
+
+The app no longer opens YouTube Music. A search in Music shows songs of YouTube beside the other sources, and they play in
+YouTube's own player on a screen with our title, buttons and queue. They can be saved and put in playlists. What was kept from
+YouTube Music in beta.6 becomes a saved song.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4TdW2dvmncDqgna26c5mj
+---
+ .../foldable/screens/FoldMediaMatrixTest.kt   |  45 +++---
+ .../app/features/media/SiteBrowser.android.kt |  99 ++++++++++++-
+ .../composeResources/values/strings_media.xml |   9 +-
+ .../kotlin/com/nuvio/app/MainAppContent.kt    |   2 +-
+ .../features/media/AudioCollectionScreen.kt   |   6 +-
+ .../nuvio/app/features/media/MediaCatalog.kt  |   3 +
+ .../app/features/media/MediaRepository.kt     |   1 +
+ .../nuvio/app/features/media/MediaScreen.kt   |  48 ++++--
+ .../nuvio/app/features/media/SiteBrowser.kt   |   7 -
+ .../nuvio/app/features/media/SiteScreen.kt    |  43 +-----
+ .../app/features/media/SongVideoScreen.kt     | 138 ++++++++++++++++++
+ .../com/nuvio/app/features/media/VideoSite.kt |  24 ++-
+ .../nuvio/app/features/media/YouTubeSongs.kt  | 109 ++++++++++++++
+ .../app/features/media/MediaCatalogTest.kt    |  15 +-
+ .../app/features/media/YouTubeSongsTest.kt    |  45 ++++++
+ .../com/nuvio/app/features/media/Media.ios.kt |   3 +
+ 16 files changed, 482 insertions(+), 115 deletions(-)
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/YouTubeSongs.kt
+ create mode 100644 composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/YouTubeSongsTest.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+index dc087eb..ac29c1b 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+@@ -38,6 +38,7 @@ import com.nuvio.app.features.media.MediaRepository
+ import com.nuvio.app.features.media.MediaSection
+ import com.nuvio.app.features.media.SavedPage
+ import com.nuvio.app.features.media.SleepTimer
++import com.nuvio.app.features.media.YouTubeSongs
+ import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.foldable.FoldProfileStorage
+ import com.nuvio.app.navigation.AudioCollectionRoute
+@@ -77,6 +78,13 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         FoldProfileStorage.initialize(RuntimeEnvironment.getApplication())
+         MediaCatalog.archive = ArchiveCatalog("https://archive.test") { url -> if ("/metadata/" in url) Chapters else Books }
+         MediaCatalog.audius = AudiusCatalog("https://audius.test") { url -> if ("/search" in url) FoundSongs else Songs }
++        MediaCatalog.youTube = YouTubeSongs { url ->
++            val words = url.substringAfter("search_query=").substringBefore('&').replace("%20", " ")
++            val videos = listOf("Tidal $words" to "aaaaaaaaaaa", "Second Song" to "bbbbbbbbbbb", "Third Song" to "ccccccccccc").joinToString(",") { (title, id) ->
++                """{"videoRenderer":{"videoId":"$id","title":{"simpleText":"$title"},"ownerText":{"simpleText":"Mira Vale"},"lengthText":{"simpleText":"3:07"}}}"""
++            }
++            """<script>var ytInitialData = {"a":[$videos]};</script>"""
++        }
+         MediaCatalog.forget()
+         MediaRepository.forgetProfile(profile)
+         MediaRepository.activate(profile)
+@@ -90,6 +98,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         MediaCatalog.archive = ArchiveCatalog()
+         MediaCatalog.audius = AudiusCatalog()
+         MediaCatalog.addons = EclipseAddons()
++        MediaCatalog.youTube = YouTubeSongs()
+         MediaCatalog.forget()
+     }
+ 
+@@ -103,7 +112,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         if (device.window.hinge == Orientation.VERTICAL) assertClearOfHinge("Paper Lanterns", "Slow Tide")
+         compose.onAllNodes(hasSetTextAction())[0].performTextInput("harbour")
+         advance(1_500)
+-        assertTrue(hasText("Find “harbour” on YouTube"))
++        assertTrue(hasText("Tidal harbour"))
+         assertFalse(hasText("Slow Tide"))
+         scrollTo("Harbour Lights")
+         capture("media-music-search")
+@@ -154,26 +163,22 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         assertFalse(hasText("Foghorn"))
+     }
+ 
++    /** YouTube's songs are in our own lists, and play on our own screen. */
+     @Test
+-    fun youTubeMusic() {
+-        MediaRepository.toggle(SavedPage("https://music.youtube.com/watch?v=abcdefghijk", "Kites and Cliffs"))
+-        onDevice {
+-            showApp(tab = Media)
+-            // The upper one is the section.
+-            val chips = compose.onAllNodes(hasTextMatcher("YouTube"))
+-            val lower = chips.fetchSemanticsNodes().withIndex().maxBy { it.value.boundsInWindow.top }.index
+-            chips[lower].performClick()
+-            advance(1_500)
+-            assertTrue(hasText("Open YouTube Music"))
+-            capture("media-music-youtube")
+-            scrollTo("Kites and Cliffs")
+-            scrollTo("Search songs and artists")
+-            compose.onAllNodes(hasSetTextAction())[0].performTextInput("harbour")
+-            advance(1_000)
+-            assertTrue(hasText("Find “harbour” on YouTube Music"))
+-            assertTrue(hasText("Find “harbour” on YouTube"))
+-            assertFalse(hasText("Kites and Cliffs"))
+-        }
++    fun youTubeSongs() = onDevice {
++        showApp(tab = Media)
++        // The upper one is the section.
++        val chips = compose.onAllNodes(hasTextMatcher("YouTube"))
++        val lower = chips.fetchSemanticsNodes().withIndex().maxBy { it.value.boundsInWindow.top }.index
++        chips[lower].performClick()
++        advance(1_500)
++        assertTrue(hasText("Tidal Pop songs"))
++        capture("media-music-youtube")
++        tapText("Tidal Pop songs")
++        advance(1_500)
++        assertTrue(hasText("Second Song"))
++        assertTrue(compose.onAllNodes(hasContentDescription("Next")).fetchSemanticsNodes().isNotEmpty())
++        capture("media-song-video")
+     }
+ 
+     @Test
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
+index 7435a09..f082811 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteBrowser.android.kt
+@@ -7,6 +7,7 @@ import android.content.pm.ActivityInfo
+ import android.graphics.Bitmap
+ import android.view.View
+ import android.view.ViewGroup
++import android.webkit.JavascriptInterface
+ import android.webkit.RenderProcessGoneDetail
+ import android.webkit.WebChromeClient
+ import android.webkit.WebResourceError
+@@ -22,7 +23,9 @@ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
+@@ -35,7 +38,6 @@ import androidx.webkit.WebViewCompat
+ import androidx.webkit.WebViewFeature
+ import com.nuvio.app.core.ui.PlatformBackHandler
+ import java.io.ByteArrayInputStream
+-import kotlinx.serialization.json.Json
+ 
+ @Composable
+ internal actual fun SiteBrowser(state: SiteBrowserState, modifier: Modifier) {
+@@ -80,12 +82,7 @@ private fun SitePage(state: SiteBrowserState, modifier: Modifier, onGone: () ->
+             state.failed = false
+             page.reload()
+         }
+-        // The answer is written as JSON.
+-        state.onSongName = { found ->
+-            page.evaluateJavascript(YouTube.SongName) { answer -> found(runCatching { Json.decodeFromString<String>(answer) }.getOrDefault("")) }
+-        }
+         onDispose {
+-            state.onSongName = { it("") }
+             state.onBack = {}
+             state.onReload = {}
+             fullscreen.leave()
+@@ -100,6 +97,92 @@ private fun SitePage(state: SiteBrowserState, modifier: Modifier, onGone: () ->
+     PlatformBackHandler(enabled = state.fullscreen, onBack = fullscreen::leave)
+ }
+ 
++@SuppressLint("AddJavascriptInterface") // It hears two numbers and does nothing else.
++@Composable
++internal actual fun SongVideo(videoId: String, blockAds: Boolean, onEnded: () -> Unit, onRefused: () -> Unit, modifier: Modifier) {
++    val context = LocalContext.current
++    val activity = LocalActivity.current
++    val state = remember { SiteBrowserState(VideoSite.YouTube, YouTube.Home, blockAds) }
++    val fullscreen = remember(activity) { VideoFullscreen(activity, state) }
++    val ended by rememberUpdatedState(onEnded)
++    val refused by rememberUpdatedState(onRefused)
++    val page = remember {
++        runCatching { WebView(context) }.getOrNull()?.apply {
++            setUp()
++            settings.mediaPlaybackRequiresUserGesture = false
++            setBackgroundColor(android.graphics.Color.BLACK)
++            webChromeClient = PageChrome(state, fullscreen)
++            webViewClient = PlayerLinks(state)
++            addJavascriptInterface(PlayerEvents(onEnded = { post { ended() } }, onRefused = { post { refused() } }), "nuvio")
++            if (blockAds) blockAds(VideoSite.YouTube)
++            // YouTube wants to know which app its player is in, and goes by this address.
++            loadDataWithBaseURL("https://${context.packageName.lowercase()}/", playerPage(videoId), "text/html", "utf-8", null)
++        }
++    }
++    if (page == null) {
++        LaunchedEffect(Unit) { refused() }
++        return
++    }
++    var playing by remember { mutableStateOf(videoId) }
++    LaunchedEffect(videoId) {
++        if (playing != videoId) page.evaluateJavascript("play('$videoId')", null)
++        playing = videoId
++    }
++    DisposableEffect(page) { onDispose(fullscreen::leave) }
++    LifecycleResumeEffect(page) {
++        page.onResume()
++        onPauseOrDispose { page.onPause() }
++    }
++    AndroidView(factory = { page }, modifier = modifier, onRelease = WebView::destroy)
++    PlatformBackHandler(enabled = state.fullscreen, onBack = fullscreen::leave)
++}
++
++private class PlayerEvents(private val onEnded: () -> Unit, private val onRefused: () -> Unit) {
++    @JavascriptInterface
++    fun state(state: Int) {
++        if (state == 0) onEnded()
++    }
++
++    @JavascriptInterface
++    fun error(@Suppress("UNUSED_PARAMETER") code: Int) = onRefused()
++}
++
++/** YouTube's player for other pages, as https://developers.google.com/youtube/iframe_api_reference describes it. */
++private fun playerPage(videoId: String) = """
++<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
++<meta name="referrer" content="strict-origin-when-cross-origin">
++<style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden;border:0}</style></head><body><div id="player"></div><script>
++var player, ready = false, wanted = '$videoId';
++function play(id) { wanted = id; if (ready) player.loadVideoById(id); }
++function onYouTubeIframeAPIReady() {
++  player = new YT.Player('player', { width: '100%', height: '100%', videoId: wanted,
++    playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin },
++    events: {
++      onReady: function () { ready = true; if (player.getVideoData().video_id !== wanted) player.loadVideoById(wanted); else player.playVideo(); },
++      onStateChange: function (event) { nuvio.state(event.data); },
++      onError: function (event) { nuvio.error(event.data); }
++    } });
++}
++</script><script src="https://www.youtube.com/iframe_api" onerror="nuvio.error(0)"></script></body></html>
++"""
++
++/** The player stays where it is. A link that is tapped in it opens in the browser, or in YouTube's app. */
++private class PlayerLinks(private val state: SiteBrowserState) : WebViewClient() {
++    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
++        if (!request.isForMainFrame) return false
++        if (request.hasGesture() && request.url.scheme == "https") {
++            val link = android.net.Uri.parse(YouTube.plain(request.url.toString()))
++            runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
++        }
++        return true
++    }
++
++    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
++        if (!state.blockAds || !SiteAds.isAd(request.url.host, request.url.path)) return null
++        return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
++    }
++}
++
+ @SuppressLint("SetJavaScriptEnabled") // These sites are nothing without it, and no other site is opened here.
+ private fun WebView.setUp() {
+     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+@@ -120,6 +203,10 @@ private fun runsScriptsFirst() = WebViewFeature.isFeatureSupported(WebViewFeatur
+ private class PageLinks(private val state: SiteBrowserState, private val onGone: () -> Unit) : WebViewClient() {
+     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+         val url = request.url.toString()
++        if (YouTube.isMusic(url)) {
++            view.loadUrl(YouTube.plain(url))
++            return true
++        }
+         if (state.site.staysInApp(url)) return false
+         // Only what the user tapped leaves the app, never what a page opens by itself.
+         if (request.hasGesture() && request.url.scheme in setOf("http", "https")) {
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_media.xml b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+index 4e816fb..80b3f9a 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_media.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+@@ -71,16 +71,15 @@
+     <string name="media_youtube_empty">Tap the star while you watch to keep a video or channel here.</string>
+     <string name="media_site_open_app">Open in the %1$s app</string>
+     <string name="media_site_close">Close %1$s</string>
+-    <string name="media_youtube_music_open">Open YouTube Music</string>
+-    <string name="media_youtube_music_find">Find “%1$s” on YouTube Music</string>
+-    <string name="media_youtube_music_videos_of">%1$s music</string>
+-    <string name="media_youtube_music_empty">Tap the star while you listen to keep a song, video, playlist or artist here.</string>
+-    <string name="media_youtube_music_about">This opens YouTube’s own site inside the app. It stops when you leave it or turn the screen off.</string>
+     <string name="media_cloud_free">Free audiobooks and concerts through my cloud</string>
+     <string name="media_cloud_free_about">What you play from the Internet Archive is also saved to your cloud, and plays from there once it is ready.</string>
+     <string name="media_cloud_copy_ready">Plays from %1$s</string>
+     <string name="media_cloud_copy_fetching">%1$s is fetching this. Until it is ready, it plays from the Internet Archive.</string>
+     <string name="media_cloud_copy_none">The Internet Archive has nothing here that %1$s can fetch.</string>
++    <string name="media_youtube_songs_of">%1$s songs</string>
++    <string name="media_youtube_songs_about">Songs play in YouTube’s player inside the app. YouTube does not let them go on with the screen off or in another app.</string>
++    <string name="media_youtube_song_refused">This song does not play here. Its owner may only allow it on YouTube itself.</string>
++    <string name="media_youtube_song_open">Open this video on YouTube</string>
+     <string name="media_addons">Addons</string>
+     <string name="media_addons_yours">Your addons</string>
+     <string name="media_addons_about">Addons made for the Eclipse music app bring more music here. NUVIO MAX comes with none: paste the address of one you trust. It sees what you search for.</string>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index eaf0dc8..036bf65 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -1923,7 +1923,7 @@ internal fun MainAppContent(
+                     }
+                 }
+                 entry<AudioCollectionRoute> { route ->
+-                    FoldPageGlass { AudioCollectionScreen(route.collection, onBack = rememberGuardedPopBackStack(navController, route)) }
++                    FoldPageGlass { AudioCollectionScreen(route.collection, onVideoSite = { navController.navigate(VideoSiteRoute(it)) }, onBack = rememberGuardedPopBackStack(navController, route)) }
+                 }
+                 entry<VideoSiteRoute> { route ->
+                     SiteScreen(route.url, onClose = rememberGuardedPopBackStack(navController, route))
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+index 3a09554..9f19cb9 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+@@ -48,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
+ 
+ /** The songs of a concert, or the chapters of a book with the place it was left. */
+ @Composable
+-internal fun AudioCollectionScreen(collection: AudioCollection, onBack: () -> Unit) {
++internal fun AudioCollectionScreen(collection: AudioCollection, onVideoSite: (url: String) -> Unit, onBack: () -> Unit) {
+     val library by MediaRepository.library.collectAsStateWithLifecycle()
+     val playing = playingId()
+     val phone = rememberPhoneAudio()
+@@ -129,7 +129,7 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onBack: () -> Un
+                             text = stringResource(if (progress == null) Res.string.media_play else Res.string.media_resume),
+                             onClick = {
+                                 CloudCopies.onPlay(collection)
+-                                if (collection.kind == AudioKind.Book) AudioPlayer.resume(collection, items) else AudioPlayer.play(AudioQueue(items, collection))
++                                if (collection.kind == AudioKind.Book) AudioPlayer.resume(collection, items) else playSongs(AudioQueue(items, collection), 0, onVideoSite)
+                             },
+                         )
+                     }
+@@ -145,7 +145,7 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onBack: () -> Un
+                                     onAddToPlaylist = if (collection.kind == AudioKind.Book) null else ({ adding = items[index] }),
+                                     onClick = {
+                                         CloudCopies.onPlay(collection)
+-                                        AudioPlayer.play(AudioQueue(items, collection), index)
++                                        playSongs(AudioQueue(items, collection), index, onVideoSite)
+                                     },
+                                 )
+                             }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+index 72cffbb..97a405c 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+@@ -18,12 +18,15 @@ internal object MediaCatalog {
+     var archive = ArchiveCatalog()
+     var audius = AudiusCatalog()
+     var addons = EclipseAddons()
++    var youTube = YouTubeSongs()
+     private val answers = LinkedHashMap<String, Pair<TimeMark, List<*>>>()
+ 
+     suspend fun songs(query: String, genre: String?): List<AudioTrack> = remembered("songs|$genre|$query") {
+         if (query.isBlank()) audius.trending(genre) else audius.search(query)
+     }
+ 
++    suspend fun youTube(words: String): List<AudioTrack> = remembered("youtube|$words") { youTube.search(words) }
++
+     suspend fun concerts(query: String): List<AudioCollection> = remembered("concerts|$query") { archive.concerts(query) }
+ 
+     suspend fun books(query: String, subject: String?): List<AudioCollection> =
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+index eeac4a1..e82be2a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+@@ -24,6 +24,7 @@ internal object MediaRepository {
+         this.profileId = profileId
+         mutableLibrary.value = FoldProfileStorage.load(ProfileScopedKey.of(BaseKey, profileId))
+             ?.let { runCatching { json.decodeFromString(MediaLibrary.serializer(), it) }.getOrNull() }
++            ?.withoutYouTubeMusic()
+             ?: MediaLibrary()
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+index 4338817..40b7bac 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+@@ -96,6 +96,8 @@ import nuvio.composeapp.generated.resources.media_subject_romance
+ import nuvio.composeapp.generated.resources.media_subject_scifi
+ import nuvio.composeapp.generated.resources.media_title
+ import nuvio.composeapp.generated.resources.media_youtube
++import nuvio.composeapp.generated.resources.media_youtube_songs_about
++import nuvio.composeapp.generated.resources.media_youtube_songs_of
+ import org.jetbrains.compose.resources.StringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+@@ -114,6 +116,9 @@ private const val Concerts = "concerts"
+ private const val Addons = "addons"
+ private const val OnYouTube = "youtube"
+ 
++/** How many songs of YouTube a search over everything shows. */
++private const val FirstSongs = 6
++
+ /** Who has a cloud account starts with what is in it, unless that is nothing. A search goes over everything. */
+ private fun startFilter(connected: Boolean, shelf: CloudShelf, words: String): String = when {
+     !connected || words.isNotEmpty() || shelf is CloudShelf.Failed -> Popular
+@@ -148,6 +153,8 @@ private val MusicFilters = listOf(
+     MediaFilter("classical", Res.string.media_genre_classical, "Classical"),
+ )
+ 
++private val Genres = MusicFilters.filter { it.term != null }
++
+ private val BookFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
+     MediaFilter(Addons, Res.string.media_addons),
+@@ -238,11 +245,19 @@ private fun musicSection(
+     // A search of the web looks in the user's own cloud first.
+     val own = (shelf as? CloudShelf.Ready)?.takeIf { connected && words.isNotEmpty() && filter.isWeb }?.matching(words)
+     val playing = playingId()
++    var genre by rememberSaveable { mutableStateOf(Genres.first().key) }
+     // On the web a search goes over all songs, whatever the genre.
+     val songs: Load<AudioTrack> = when (filterKey) {
+         Saved -> Load.Ready(library.songs.filter { it.matches(words) })
+         Phone -> rememberPhoneSongs(phone, words)
+-        Concerts, Cloud, Playlists, Addons, OnYouTube -> Load.Ready(emptyList())
++        Concerts, Cloud, Playlists, Addons -> Load.Ready(emptyList())
++        OnYouTube -> {
++            val genreWords = stringResource(Res.string.media_youtube_songs_of, stringResource(Genres.first { it.key == genre }.label))
++            rememberLoad("youtube" to words.ifEmpty { genreWords }, settle = words.isNotEmpty()) {
++                val pasted = YouTube.videoId(words)
++                if (pasted == null) MediaCatalog.youTube(words.ifEmpty { genreWords }) else listOf(youTubeSong(pasted, words))
++            }
++        }
+         else -> rememberLoad("songs" to (words to filter.term.takeIf { words.isEmpty() }), settle = words.isNotEmpty()) {
+             MediaCatalog.songs(words, filter.term)
+         }
+@@ -251,6 +266,7 @@ private fun musicSection(
+         Concerts -> rememberLoad("concerts" to words, settle = words.isNotEmpty()) { MediaCatalog.concerts(words) }
+         else -> Load.Ready(if (filterKey == Saved) library.collections.filter { it.kind == AudioKind.Music && it.matches(words) } else emptyList())
+     }
++    val fromYouTube = if (words.isNotEmpty() && filter.isWeb) rememberLoad("youtube" to words, settle = true) { MediaCatalog.youTube(words) } else null
+     val addons = library.addons.filter { !it.books }
+     val found = if (filterKey == Addons || words.isNotEmpty() && filter.isWeb) rememberAddonFinds(addons, words) else emptyList()
+     val addonList = rememberAddonList(addons)
+@@ -260,22 +276,22 @@ private fun musicSection(
+                 query,
+                 { query = it },
+                 stringResource(if (filterKey == Concerts) Res.string.media_search_concerts else Res.string.media_search_songs),
+-                onSearch = if (filterKey != OnYouTube) null else {
+-                    { if (words.isNotEmpty()) onVideoSite(words.takeIf { VideoSite.of(it) == VideoSite.YouTube } ?: YouTube.searchMusic(words)) }
+-                },
+             )
+         }
+         item(key = "music-filters") { Filters(MusicFilters.cloudFirst(connected), filterKey, onSelect = { chosen = it }) }
+-        if (words.isNotEmpty()) item(key = "music-youtube") {
+-            MediaActionRow(Icons.Rounded.SmartDisplay, stringResource(Res.string.media_find_on_youtube, words)) { onVideoSite(YouTube.search(words)) }
+-        }
+         val finds = { addonFinds(found, words, songs = { key, list -> songs(list, layout, library, playing, key) { adding = it } }, covers = { key, list -> covers(list, layout, library, onOpen, key) }) }
+         when {
+             filterKey == Addons -> {
+                 finds()
+                 addonList()
+             }
+-            filterKey == OnYouTube -> youTubeMusic(words, MusicFilters.filter { it.term != null }.map { it.label }, library, layout, onVideoSite)
++            filterKey == OnYouTube -> {
++                if (words.isEmpty()) item(key = "youtube-genres") {
++                    ChipRow { items(Genres, key = { it.key }) { Chip(stringResource(it.label), it.key == genre, onClick = { genre = it.key }) } }
++                }
++                loaded(songs, Res.string.media_empty_search) { list -> songs(list, layout, library, playing, onVideo = onVideoSite) { adding = it } }
++                item(key = "youtube-about") { SourceNote(stringResource(Res.string.media_youtube_songs_about)) }
++            }
+             filterKey == Phone && !phone.allowed -> item(key = "music-allow") { PhoneQuestion(phone.ask) }
+             cloud != null -> cloudShelf(cloud, words, library, Res.string.media_empty_cloud_music, onConnectCloud) { albums, loose ->
+                 covers(albums, layout, library, onOpen)
+@@ -298,7 +314,7 @@ private fun musicSection(
+                 if (saved.isEmpty() && kept.isEmpty()) {
+                     item(key = "music-empty") { MediaNote(stringResource(if (words.isEmpty()) Res.string.media_empty_saved else Res.string.media_empty_search)) }
+                 }
+-                songs(kept, layout, library, playing) { adding = it }
++                songs(kept, layout, library, playing, onVideo = onVideoSite) { adding = it }
+                 covers(saved, layout, library, onOpen)
+             }
+             else -> {
+@@ -308,6 +324,17 @@ private fun musicSection(
+                     songs(found.songs, layout, library, playing, "own") { adding = it }
+                 }
+                 finds()
++                fromYouTube?.let { found ->
++                    item(key = "youtube-title") { SectionTitle(stringResource(Res.string.media_youtube)) }
++                    when (found) {
++                        Load.Loading -> item(key = "youtube-loading") { MediaLoading() }
++                        is Load.Failed -> item(key = "youtube-failed") { MediaFailed(found.retry) }
++                        is Load.Ready -> songs(found.items.take(FirstSongs), layout, library, playing, "youtube", onVideoSite) { adding = it }
++                    }
++                    item(key = "youtube-more") {
++                        MediaActionRow(Icons.Rounded.SmartDisplay, stringResource(Res.string.media_find_on_youtube, words)) { chosen = OnYouTube }
++                    }
++                }
+                 if (filterKey != Phone) item(key = "songs-source") { SourceNote(stringResource(Res.string.media_music_source)) }
+                 val empty = if (filterKey == Phone && words.isEmpty()) Res.string.media_empty_phone_music else Res.string.media_empty_search
+                 loaded(songs, empty) { list -> songs(list, layout, library, playing) { adding = it } }
+@@ -475,6 +502,7 @@ private fun LazyListScope.songs(
+     library: MediaLibrary,
+     playing: String?,
+     group: String = "",
++    onVideo: (String) -> Unit = {},
+     onAdd: ((AudioTrack) -> Unit)?,
+ ) {
+     val perRow = if (layout.twoColumns) 2 else 1
+@@ -488,7 +516,7 @@ private fun LazyListScope.songs(
+                     saved = library.hasSong(song.id),
+                     onSave = { MediaRepository.toggle(song) },
+                     onAddToPlaylist = onAdd?.let { { it(song) } },
+-                    onClick = { AudioPlayer.play(AudioQueue(songs), index) },
++                    onClick = { playSongs(AudioQueue(songs), index, onVideo) },
+                 )
+             }
+         }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteBrowser.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteBrowser.kt
+index 2b04a13..ecffd27 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteBrowser.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteBrowser.kt
+@@ -21,17 +21,10 @@ internal class SiteBrowserState(val site: VideoSite, val startUrl: String, val b
+ 
+     internal var onBack: () -> Unit = {}
+     internal var onReload: () -> Unit = {}
+-    internal var onSongName: (found: (String) -> Unit) -> Unit = { it("") }
+ 
+     fun back() = onBack()
+ 
+     fun reload() = onReload()
+-
+-    /** What to call the page when it is kept. YouTube Music does not name the song in its title, only in its player. */
+-    fun name(found: (String) -> Unit) {
+-        val shown = title.ifEmpty { site.label }
+-        if (YouTube.isMusic(url) && YouTube.videoId(url) != null) onSongName { found(it.trim().ifEmpty { shown }) } else found(shown)
+-    }
+ }
+ 
+ /** The page itself. It is paused while this screen is not in front. */
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+index 683be91..220b339 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+ import androidx.compose.material.icons.rounded.Close
+ import androidx.compose.material.icons.rounded.LiveTv
+-import androidx.compose.material.icons.rounded.MusicNote
+ import androidx.compose.material.icons.rounded.Search
+ import androidx.compose.material.icons.rounded.SmartDisplay
+ import androidx.compose.material.icons.rounded.Star
+@@ -78,13 +77,7 @@ import nuvio.composeapp.generated.resources.media_youtube_idea_gaming
+ import nuvio.composeapp.generated.resources.media_youtube_idea_music
+ import nuvio.composeapp.generated.resources.media_youtube_idea_trailers
+ import nuvio.composeapp.generated.resources.media_youtube_ideas
+-import nuvio.composeapp.generated.resources.media_youtube_music_about
+-import nuvio.composeapp.generated.resources.media_youtube_music_empty
+-import nuvio.composeapp.generated.resources.media_youtube_music_find
+-import nuvio.composeapp.generated.resources.media_youtube_music_open
+-import nuvio.composeapp.generated.resources.media_youtube_music_videos_of
+ import nuvio.composeapp.generated.resources.media_youtube_saved
+-import org.jetbrains.compose.resources.StringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+ private val Ideas = listOf(
+@@ -126,35 +119,6 @@ internal fun LazyListScope.youTubeStart(query: String, library: MediaLibrary, la
+     item(key = "youtube-about") { SourceNote(stringResource(Res.string.media_youtube_about)) }
+ }
+ 
+-/** YouTube as a place for music: YouTube Music, videos of each genre, and what the user keeps. */
+-@OptIn(ExperimentalLayoutApi::class)
+-internal fun LazyListScope.youTubeMusic(query: String, genres: List<StringResource>, library: MediaLibrary, layout: MediaLayout, onOpen: (String) -> Unit) {
+-    item(key = "youtube-music") {
+-        if (query.isEmpty()) {
+-            MediaActionRow(Icons.Rounded.MusicNote, stringResource(Res.string.media_youtube_music_open)) { onOpen(YouTube.MusicHome) }
+-        } else {
+-            MediaActionRow(Icons.Rounded.MusicNote, stringResource(Res.string.media_youtube_music_find, query)) { onOpen(YouTube.searchMusic(query)) }
+-        }
+-    }
+-    if (query.isEmpty()) item(key = "youtube-genres") {
+-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+-            SectionTitle(stringResource(Res.string.media_youtube_idea_music))
+-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-                genres.forEach { genre ->
+-                    val name = stringResource(genre)
+-                    val words = stringResource(Res.string.media_youtube_music_videos_of, name)
+-                    Chip(name, selected = false, onClick = { onOpen(YouTube.search(words)) })
+-                }
+-            }
+-        }
+-    }
+-    val saved = library.pages.filter { VideoSite.of(it.url) == VideoSite.YouTube && it.title.contains(query, ignoreCase = true) }
+-    if (saved.isNotEmpty() || query.isEmpty()) item(key = "youtube-saved") { SectionTitle(stringResource(Res.string.media_youtube_saved)) }
+-    if (saved.isEmpty() && query.isEmpty()) item(key = "youtube-empty") { MediaNote(stringResource(Res.string.media_youtube_music_empty)) }
+-    savedPages(saved, layout, onOpen)
+-    item(key = "youtube-about") { SourceNote(stringResource(Res.string.media_youtube_music_about)) }
+-}
+-
+ /** Below the search field of the live streams: the sites, some busy categories, and the channels the user keeps. */
+ @OptIn(ExperimentalLayoutApi::class)
+ internal fun LazyListScope.streamsStart(query: String, site: VideoSite, library: MediaLibrary, layout: MediaLayout, onOpen: (String) -> Unit) {
+@@ -217,6 +181,11 @@ private fun AdSwitch(library: MediaLibrary, about: String) {
+ /** The site's own page under a bar of ours. The page has all the room below it, and nothing is laid over it. */
+ @Composable
+ internal fun SiteScreen(startUrl: String, onClose: () -> Unit) {
++    if (startUrl.startsWith("$YouTubeSongScheme://")) SongVideoScreen(startUrl, onClose) else SitePage(YouTube.plain(startUrl), onClose)
++}
++
++@Composable
++internal fun SitePage(startUrl: String, onClose: () -> Unit) {
+     val library by MediaRepository.library.collectAsStateWithLifecycle()
+     // Turning the text larger, or a while in the background, builds this screen anew: on the page it was on.
+     var address by rememberSaveable(startUrl) { mutableStateOf(startUrl) }
+@@ -251,7 +220,7 @@ internal fun SiteScreen(startUrl: String, onClose: () -> Unit) {
+             )
+             state.site.saveable(state.url)?.let { url ->
+                 val saved = library.pages.any { it.url == url }
+-                IconButton(onClick = { state.name { MediaRepository.toggle(SavedPage(url, it)) } }) {
++                IconButton(onClick = { MediaRepository.toggle(SavedPage(url, title)) }) {
+                     Icon(
+                         if (saved) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                         stringResource(if (saved) Res.string.media_unsave else Res.string.media_save, title),
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
+new file mode 100644
+index 0000000..e59a07b
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
+@@ -0,0 +1,138 @@
++package com.nuvio.app.features.media
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.safeDrawing
++import androidx.compose.foundation.layout.windowInsetsPadding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
++import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material.icons.rounded.SkipNext
++import androidx.compose.material.icons.rounded.SkipPrevious
++import androidx.compose.material.icons.rounded.SmartDisplay
++import androidx.compose.material.icons.rounded.Star
++import androidx.compose.material.icons.rounded.StarBorder
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.nuvio
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.media_next
++import nuvio.composeapp.generated.resources.media_playlist_add
++import nuvio.composeapp.generated.resources.media_previous
++import nuvio.composeapp.generated.resources.media_save
++import nuvio.composeapp.generated.resources.media_site_close
++import nuvio.composeapp.generated.resources.media_unsave
++import nuvio.composeapp.generated.resources.media_up_next
++import nuvio.composeapp.generated.resources.media_youtube_song_open
++import nuvio.composeapp.generated.resources.media_youtube_song_refused
++import org.jetbrains.compose.resources.stringResource
++
++/** YouTube's own player with our title, buttons and list around it. Nothing is laid over the video. */
++@Composable
++internal fun SongVideoScreen(startUrl: String, onClose: () -> Unit) {
++    val library by MediaRepository.library.collectAsStateWithLifecycle()
++    val songs = remember(startUrl) {
++        val id = startUrl.removePrefix("$YouTubeSongScheme://")
++        // Android may have ended the app since. The song itself is still known then.
++        YouTubeQueue.songs.takeIf { all -> all.any { it.youTubeId == id } } ?: listOf(library.songs.firstOrNull { it.youTubeId == id } ?: youTubeSong(id, "YouTube"))
++    }
++    var current by rememberSaveable(startUrl) { mutableStateOf(startUrl) }
++    val index = songs.indexOfFirst { it.url == current }.coerceAtLeast(0)
++    val song = songs[index]
++    var refused by remember(song.id) { mutableStateOf(false) }
++    // The site's own page, for a song whose owner lets it play only there.
++    var onSite by rememberSaveable(song.id) { mutableStateOf(false) }
++    if (onSite) return SitePage("${YouTube.Home}watch?v=${song.youTubeId}", onClose = { onSite = false })
++    var adding by remember { mutableStateOf<AudioTrack?>(null) }
++    adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
++    val open = { to: Int -> songs.getOrNull(to)?.let { current = it.url } }
++    val tokens = MaterialTheme.nuvio
++    val video = @Composable { modifier: Modifier ->
++        Box(modifier.background(Color.Black)) {
++            if (refused) {
++                Column(Modifier.align(Alignment.Center).padding(12.dp), Arrangement.spacedBy(10.dp)) {
++                    Text(stringResource(Res.string.media_youtube_song_refused), color = Color.White, style = MaterialTheme.typography.bodyMedium)
++                    MediaActionRow(Icons.Rounded.SmartDisplay, stringResource(Res.string.media_youtube_song_open)) { onSite = true }
++                }
++            } else {
++                SongVideo(song.youTubeId.orEmpty(), library.blockAds, onEnded = { open(index + 1) }, onRefused = { refused = true }, Modifier.fillMaxSize())
++            }
++        }
++    }
++    val list = @Composable { modifier: Modifier ->
++        LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
++            item(key = "song") {
++                Text(song.title, color = tokens.colors.textPrimary, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
++                if (song.artist.isNotEmpty()) SourceNote(song.artist)
++            }
++            item(key = "buttons") {
++                val saved = library.hasSong(song.id)
++                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
++                    SongButton(Icons.Rounded.SkipPrevious, stringResource(Res.string.media_previous), index > 0) { open(index - 1) }
++                    SongButton(if (saved) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(if (saved) Res.string.media_unsave else Res.string.media_save, song.title)) {
++                        MediaRepository.toggle(song)
++                    }
++                    SongButton(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(Res.string.media_playlist_add)) { adding = song }
++                    SongButton(Icons.Rounded.SkipNext, stringResource(Res.string.media_next), index < songs.lastIndex) { open(index + 1) }
++                }
++            }
++            if (songs.size > 1) {
++                item(key = "up-next") { SectionTitle(stringResource(Res.string.media_up_next)) }
++                itemsIndexed(songs, key = { _, it -> it.id }) { place, it -> TrackRow(it, playing = place == index, onClick = { open(place) }) }
++            }
++        }
++    }
++    BoxWithConstraints(Modifier.fillMaxSize().background(tokens.colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
++        val wide = maxWidth >= 600.dp && maxWidth > maxHeight * 0.9f
++        Column(Modifier.fillMaxSize()) {
++            IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(Res.string.media_site_close, "YouTube"), tint = tokens.colors.textPrimary) }
++            if (wide) {
++                // Halves, so that a fold in the middle runs between them.
++                Row(Modifier.weight(1f)) {
++                    Box(Modifier.weight(1f).padding(16.dp)) { video(Modifier.fillMaxWidth().aspectRatio(16f / 9)) }
++                    list(Modifier.weight(1f))
++                }
++            } else {
++                video(Modifier.fillMaxWidth().aspectRatio(16f / 9))
++                list(Modifier.weight(1f))
++            }
++        }
++    }
++}
++
++@Composable
++private fun SongButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
++    val colors = MaterialTheme.nuvio.colors
++    IconButton(onClick, enabled = enabled) { Icon(icon, label, tint = if (enabled) colors.textPrimary else colors.textMuted) }
++}
++
++/** YouTube's player for [videoId]. It stops while the app is not in front, as YouTube asks of apps. */
++@Composable
++internal expect fun SongVideo(videoId: String, blockAds: Boolean, onEnded: () -> Unit, onRefused: () -> Unit, modifier: Modifier)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/VideoSite.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/VideoSite.kt
+index 4cae3e2..b59ee4c 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/VideoSite.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/VideoSite.kt
+@@ -17,7 +17,7 @@ internal enum class VideoSite(val label: String, val home: String, private varar
+     fun staysInApp(url: String): Boolean = of(url) == this || this == YouTube && host(url)?.startsWith("consent.google.") == true
+ 
+     /** The page behind what was typed when it is a link to one of these sites, else a search for it. */
+-    fun open(typed: String): String = typed.trim().takeIf { it.startsWith("https://") && of(it) != null } ?: search(typed.trim())
++    fun open(typed: String): String = typed.trim().takeIf { it.startsWith("https://") && of(it) != null }?.let(com.nuvio.app.features.media.YouTube::plain) ?: search(typed.trim())
+ 
+     fun search(words: String): String = when (this) {
+         YouTube -> com.nuvio.app.features.media.YouTube.search(words)
+@@ -63,18 +63,15 @@ private fun String.isWithin(domain: String) = this == domain || endsWith(".$doma
+ internal object YouTube {
+     const val Home = "https://m.youtube.com/"
+ 
+-    /** YouTube Music: the same songs, with a player made for them. */
+-    const val MusicHome = "https://music.youtube.com/"
++    fun search(query: String): String = "${Home}results?search_query=${words(query)}"
+ 
+-    fun search(query: String): String = "${Home}results?search_query=${query.trim().encodeURLParameter()}"
++    fun words(query: String): String = query.trim().encodeURLParameter()
+ 
+     /** The page behind what was typed when it is a YouTube link, else a search for it. */
+-    fun open(typed: String): String = typed.trim().takeIf { it.startsWith("https://") && isYouTube(it) } ?: search(typed)
++    fun open(typed: String): String = typed.trim().takeIf { it.startsWith("https://") && isYouTube(it) }?.let(::plain) ?: search(typed)
+ 
+-    fun searchMusic(query: String): String = "${MusicHome}search?q=${query.trim().encodeURLParameter()}"
+-
+-    /** Gives the name of the song in YouTube Music's player. */
+-    const val SongName = "(document.querySelector('ytmusic-player-bar .title') || {}).textContent || ''"
++    /** The same page on YouTube itself. YouTube Music is never opened. */
++    fun plain(url: String): String = if (isMusic(url)) Home + url.substringAfter("://").substringAfter('/', "") else url
+ 
+     fun isMusic(url: String): Boolean = parsed(url)?.host?.lowercase() == "music.youtube.com"
+ 
+@@ -101,15 +98,14 @@ internal object YouTube {
+         return path.startsWith("@") || path.startsWith("%40") || path in setOf("channel", "c", "user")
+     }
+ 
+-    /** [url] as it is kept: the video, playlist or channel alone, without a place or tab. A song of YouTube Music stays there. Null when it is none. */
++    /** [url] as it is kept: the video, playlist or channel alone, without a place or tab. Null when it is none. */
+     fun saveable(url: String): String? {
+-        val home = if (isMusic(url)) MusicHome else Home
+-        videoId(url)?.let { return "${home}watch?v=$it" }
+-        playlistId(url)?.let { return "${home}playlist?list=$it" }
++        videoId(url)?.let { return "${Home}watch?v=$it" }
++        playlistId(url)?.let { return "${Home}playlist?list=$it" }
+         if (!isChannel(url)) return null
+         val path = parsed(url)?.rawSegments.orEmpty().filter(String::isNotEmpty)
+         val named = path.first().let { it.startsWith("@") || it.startsWith("%40") }
+-        return home + path.take(if (named) 1 else 2).joinToString("/")
++        return Home + path.take(if (named) 1 else 2).joinToString("/")
+     }
+ 
+     private fun playlistId(url: String): String? =
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/YouTubeSongs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/YouTubeSongs.kt
+new file mode 100644
+index 0000000..2602d05
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/YouTubeSongs.kt
+@@ -0,0 +1,109 @@
++package com.nuvio.app.features.media
++
++import com.nuvio.app.features.addons.httpGetTextWithHeaders
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.contentOrNull
++
++/** Finds songs on YouTube's own results page. They play in YouTube's own player, on a screen of ours. */
++internal class YouTubeSongs(
++    private val fetch: suspend (url: String) -> String = { httpGetTextWithHeaders(it, Headers) },
++) {
++    suspend fun search(words: String): List<AudioTrack> {
++        // Videos only: no channels, lists or Shorts.
++        val page = fetch("https://www.youtube.com/results?search_query=${YouTube.words(words)}&sp=EgIQAQ%253D%253D")
++        return withContext(Dispatchers.Default) { results(page) }
++    }
++
++    private fun results(page: String): List<AudioTrack> {
++        val start = page.indexOf(DataStart)
++        check(start >= 0) { "No results on the page" }
++        val data = Json.parseToJsonElement(page.substring(start + DataStart.length).substringBefore(";</script>"))
++        val videos = mutableListOf<JsonObject>()
++        data.collect("videoRenderer", videos)
++        return videos.mapNotNull { video ->
++            // Without a length it is live, or not out yet.
++            val length = video["lengthText"].words() ?: return@mapNotNull null
++            youTubeSong(
++                videoId = (video["videoId"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null,
++                title = video["title"].words() ?: return@mapNotNull null,
++                // A channel that YouTube makes for an artist is called "Artist - Topic".
++                artist = (video["ownerText"] ?: video["longBylineText"]).words().orEmpty().removeSuffix(" - Topic"),
++                durationMs = mediaDurationMs(length),
++            )
++        }.distinctBy { it.id }
++    }
++
++    private fun JsonElement.collect(name: String, into: MutableList<JsonObject>) {
++        when (this) {
++            is JsonObject -> forEach { (key, value) -> if (key == name && value is JsonObject) into += value else value.collect(name, into) }
++            is JsonArray -> forEach { it.collect(name, into) }
++            else -> Unit
++        }
++    }
++
++    /** YouTube writes a text as one string, or in pieces. */
++    private fun JsonElement?.words(): String? {
++        val text = this as? JsonObject ?: return null
++        val whole = (text["simpleText"] as? JsonPrimitive)?.contentOrNull
++            ?: (text["runs"] as? JsonArray)?.joinToString("") { ((it as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
++        return whole?.trim()?.takeIf(String::isNotEmpty)
++    }
++
++    private companion object {
++        const val DataStart = "var ytInitialData = "
++
++        /** The page as a computer gets it, which carries its data as plain JSON, and without the question about cookies. */
++        val Headers = mapOf(
++            "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
++            "Accept" to "text/html",
++            "Accept-Language" to "en",
++            "Cookie" to "SOCS=CAI",
++        )
++    }
++}
++
++private const val SongPrefix = "youtube:"
++
++/** The address of a song that plays on [SongVideoScreen]. */
++internal const val YouTubeSongScheme = "nuvio-youtube"
++
++internal fun youTubeSong(videoId: String, title: String, artist: String = "", durationMs: Long = 0) = AudioTrack(
++    id = SongPrefix + videoId,
++    title = title,
++    artist = artist,
++    url = "$YouTubeSongScheme://$videoId",
++    artworkUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
++    durationMs = durationMs,
++)
++
++internal val AudioTrack.youTubeId: String? get() = id.takeIf { it.startsWith(SongPrefix) }?.removePrefix(SongPrefix)
++
++/** The songs that the screen with YouTube's player goes through. */
++internal object YouTubeQueue {
++    var songs: List<AudioTrack> = emptyList()
++}
++
++/** Plays on from [index]. YouTube's songs have a screen of their own, so each kind of player gets the songs that are its own. */
++internal fun playSongs(queue: AudioQueue, index: Int, onVideo: (url: String) -> Unit) {
++    val song = queue.tracks.getOrNull(index) ?: return
++    val same = queue.tracks.filter { (it.youTubeId == null) == (song.youTubeId == null) }
++    if (song.youTubeId == null) return AudioPlayer.play(queue.copy(tracks = same), queue.tracks.take(index).count { it.youTubeId == null })
++    AudioPlayer.stop()
++    YouTubeQueue.songs = same
++    onVideo(song.url)
++}
++
++/** Beta 6 opened YouTube Music's site and kept its pages. What was a song there is a song here now. */
++internal fun MediaLibrary.withoutYouTubeMusic(): MediaLibrary {
++    val (old, others) = pages.partition { YouTube.isMusic(it.url) }
++    if (old.isEmpty()) return this
++    val kept = old.mapNotNull { page -> YouTube.videoId(page.url)?.let { youTubeSong(it, page.title) } }.filterNot { hasSong(it.id) }
++    val lists = old.filter { YouTube.videoId(it.url) == null }.map { it.copy(url = YouTube.plain(it.url)) }
++    return copy(songs = kept + songs, pages = (lists + others).distinctBy { it.url })
++}
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/MediaCatalogTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/MediaCatalogTest.kt
+index 42d8250..0c3ecfb 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/MediaCatalogTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/MediaCatalogTest.kt
+@@ -126,22 +126,13 @@ class MediaCatalogTest {
+         assertNull(VideoSite.YouTube.saveable("https://m.youtube.com/results?search_query=x"))
+         assertNull(VideoSite.YouTube.saveable("https://m.youtube.com/"))
+         assertEquals("Some video", VideoSite.YouTube.title("(3) Some video - YouTube"))
+-        assertEquals("https://music.youtube.com/watch?v=abcdefghijk", VideoSite.YouTube.saveable("https://music.youtube.com/watch?v=abcdefghijk&list=RDAMVM1"))
+-        assertEquals("https://music.youtube.com/playlist?list=PL_1-a", VideoSite.YouTube.saveable("https://music.youtube.com/playlist?list=PL_1-a&si=x"))
++        assertEquals(video, VideoSite.YouTube.saveable("https://music.youtube.com/watch?v=abcdefghijk&list=RDAMVM1"))
++        assertEquals("https://m.youtube.com/watch?v=abcdefghijk", VideoSite.YouTube.open("https://music.youtube.com/watch?v=abcdefghijk"))
++        assertEquals("https://m.youtube.com/", YouTube.plain("https://music.youtube.com"))
+         assertEquals("https://m.youtube.com/playlist?list=PL1", VideoSite.YouTube.saveable("https://m.youtube.com/playlist?list=PL1"))
+         assertNull(VideoSite.YouTube.saveable("https://m.youtube.com/playlist"))
+         assertNull(VideoSite.YouTube.saveable("https://music.youtube.com/"))
+         assertEquals("Some song", VideoSite.YouTube.title("Some song | YouTube Music"))
+-        val page = SiteBrowserState(VideoSite.YouTube, "https://music.youtube.com/watch?v=abcdefghijk", blockAds = true).apply { title = "YouTube Music" }
+-        val names = mutableListOf<String>()
+-        page.name(names::add)
+-        page.onSongName = { it(" Slow Tide ") }
+-        page.name(names::add)
+-        page.url = "https://m.youtube.com/watch?v=abcdefghijk"
+-        page.name(names::add)
+-        assertEquals(listOf("YouTube Music", "Slow Tide", "YouTube Music"), names)
+-        assertTrue(VideoSite.YouTube.staysInApp("https://music.youtube.com/"))
+-        assertEquals("https://music.youtube.com/search?q=salt%20%26%20sea", YouTube.searchMusic(" salt & sea "))
+     }
+ 
+     @Test
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/YouTubeSongsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/YouTubeSongsTest.kt
+new file mode 100644
+index 0000000..c23a406
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/YouTubeSongsTest.kt
+@@ -0,0 +1,45 @@
++package com.nuvio.app.features.media
++
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++
++class YouTubeSongsTest {
++    @Test
++    fun theResultsPageIsRead() = runTest {
++        var asked = ""
++        val page = """<html><script>var ytInitialData = {"contents":[{"list":{"contents":[
++            {"videoRenderer":{"videoId":"abcdefghijk","title":{"runs":[{"text":"Slow "},{"text":"Tide"}]},"ownerText":{"runs":[{"text":"Mira Vale - Topic"}]},"lengthText":{"simpleText":"3:07"}}},
++            {"videoRenderer":{"videoId":"abcdefghijk","title":{"simpleText":"Slow Tide"},"lengthText":{"simpleText":"3:07"}}},
++            {"videoRenderer":{"videoId":"livelivelive","title":{"simpleText":"Radio"}}},
++            {"channelRenderer":{"title":{"simpleText":"Mira Vale"}}}]}}]};</script><script>x</script></html>"""
++        val song = YouTubeSongs { asked = it; page }.search(" slow & tide ").single()
++        assertEquals("https://www.youtube.com/results?search_query=slow%20%26%20tide&sp=EgIQAQ%253D%253D", asked)
++        assertEquals(listOf("Slow Tide", "Mira Vale", "abcdefghijk"), listOf(song.title, song.artist, song.youTubeId))
++        assertEquals(187_000, song.durationMs)
++        assertFailsWith<IllegalStateException> { YouTubeSongs { "<html>" }.search("x") }
++    }
++
++    @Test
++    fun eachPlayerGetsItsOwnSongs() {
++        val songs = listOf(youTubeSong("aaaaaaaaaaa", "A"), AudioTrack("b", "B", url = "https://b.test"), youTubeSong("ccccccccccc", "C"))
++        val opened = mutableListOf<String>()
++        playSongs(AudioQueue(songs), 2, opened::add)
++        assertEquals(listOf("nuvio-youtube://ccccccccccc"), opened)
++        assertEquals(listOf("A", "C"), YouTubeQueue.songs.map { it.title })
++    }
++
++    @Test
++    fun pagesOfYouTubeMusicBecomeSongs() {
++        val library = MediaLibrary(
++            pages = listOf(
++                SavedPage("https://music.youtube.com/watch?v=abcdefghijk", "Slow Tide"),
++                SavedPage("https://music.youtube.com/playlist?list=PL1", "Evening"),
++                SavedPage("https://m.twitch.tv/x", "X"),
++            ),
++        ).withoutYouTubeMusic()
++        assertEquals(listOf("Slow Tide" to "abcdefghijk"), library.songs.map { it.title to it.youTubeId })
++        assertEquals(listOf("https://m.youtube.com/playlist?list=PL1", "https://m.twitch.tv/x"), library.pages.map { it.url })
++    }
++}
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+index c16f98d..c4b73f7 100644
+--- a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+@@ -23,3 +23,6 @@ internal actual fun SiteBrowser(state: SiteBrowserState, modifier: Modifier) = U
+ internal actual suspend fun clearSites() = true
+ 
+ internal actual fun startClearingSites() = Unit
++
++@Composable
++internal actual fun SongVideo(videoId: String, blockAds: Boolean, onEnded: () -> Unit, onRefused: () -> Unit, modifier: Modifier) = Unit
+-- 
+2.43.0
+
