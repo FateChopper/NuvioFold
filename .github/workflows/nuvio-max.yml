@@ -30,7 +30,17 @@ jobs:
           workspaces: rust
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmpv2 libfontconfig-dev
       - run: cargo test --locked --release
-      - run: pack/linux.sh dist
+      # The app's own mpv and FFmpeg. They take some minutes, so they are kept until the script changes.
+      - uses: actions/cache@v5
+        id: engine
+        with:
+          path: rust/crates/max/engine
+          key: engine-${{ runner.os }}-${{ hashFiles('rust/crates/max/pack/engine.sh') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends $(sed -n '/^# Needs/,/^set/s/^#//p' pack/engine.sh | sed 's/.*24.04://')
+          pack/engine.sh engine
+      - run: ENGINE=$PWD/engine/libmpv.so.2 pack/linux.sh dist
       - uses: actions/upload-artifact@v6
         with:
           name: NUVIO MAX for Linux

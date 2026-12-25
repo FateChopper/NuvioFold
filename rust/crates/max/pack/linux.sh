@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds NUVIO-MAX-x86_64.AppImage. Needs libmpv 2, FUSE is not needed.
 # Build it on the oldest system it should run on: it needs that system's glibc or newer.
-# Usage: pack/linux.sh OUTPUT_FOLDER
+# Usage: [ENGINE=path/to/libmpv.so.2] pack/linux.sh OUTPUT_FOLDER
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 out=$(mkdir -p "$1" && cd "$1" && pwd)
@@ -19,7 +19,8 @@ chmod +x "$work/linuxdeploy" "$work/appimagetool"
 export APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1
 
 (cd "$here" && cargo build --release --bin nuvio-max)
-mpv=$(ldconfig -p | awk '/libmpv\.so\.2 / {print $NF; exit}')
+# The engine from pack/engine.sh, or the system's.
+mpv=${ENGINE:-$(ldconfig -p | awk '/libmpv\.so\.2 / {print $NF; exit}')}
 app="$work/AppDir"
 mkdir -p "$work/icon"
 cp "$here/pack/icons/icon-256.png" "$work/icon/nuvio-max.png"
