@@ -162,9 +162,9 @@ export component DeskGrid inherits Rectangle {
                 height: parent.art-w * 9 / 16;
                 spacing: 10 * Ui.u;
                 alignment: center;
-                Label { text: Ui.picked.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; wrap: word-wrap; max-height: 80 * Ui.u; }
+                Label { text: Ui.picked.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 80 * Ui.u; }
                 if Ui.picked.facts != "": Label { text: Ui.picked.facts; font-size: 14 * Ui.u; font-weight: 600; color: Ink.soft; }
-                Label { text: Ui.picked.overview; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 82 * Ui.u; }
+                Label { text: Ui.picked.overview; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 82 * Ui.u; }
                 HorizontalLayout {
                     padding-top: 6 * Ui.u;
                     spacing: 10 * Ui.u;

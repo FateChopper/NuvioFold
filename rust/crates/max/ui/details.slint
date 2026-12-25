@@ -137,7 +137,7 @@ export component Recap inherits Rectangle {
             for episode in Ui.recap: VerticalLayout {
                 spacing: 4 * Ui.u;
                 Label { text: episode.name; font-size: 18 * Ui.u; font-weight: 600; }
-                Label { text: episode.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 88 * Ui.u; }
+                Label { text: episode.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 88 * Ui.u; }
             }
             HorizontalLayout {
                 alignment: start;

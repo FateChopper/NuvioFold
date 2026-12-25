@@ -82,7 +82,7 @@ export component ChannelStory inherits Rectangle {
             Label { width: root.width - 2 * root.pad - (Ui.channel.has-logo ? 106 * Ui.u : 0px); text: Ui.channel.name; font-size: 18 * Ui.u; font-weight: 600; color: Ink.soft; vertical-alignment: center; wrap: word-wrap; }
         }
         Rectangle { height: 4 * Ui.u; }
-        Label { text: Ui.channel-known ? Ui.channel.now : "Live"; font-size: 25 * Ui.u; font-weight: 700; wrap: word-wrap; max-height: 64 * Ui.u; }
+        Label { text: Ui.channel-known ? Ui.channel.now : "Live"; font-size: 25 * Ui.u; font-weight: 700; wrap: word-wrap; min-height: 0px; max-height: 64 * Ui.u; }
         if Ui.channel-time != "": Label { text: Ui.channel-time; font-size: 14 * Ui.u; color: Ink.soft; }
         if Ui.channel-known: Rectangle {
             height: 14 * Ui.u;
@@ -93,7 +93,7 @@ export component ChannelStory inherits Rectangle {
                 Rectangle { x: 0; width: parent.width * Ui.channel.progress; border-radius: 2 * Ui.u; background: Look.accent; }
             }
         }
-        if Ui.channel-about != "": Label { text: Ui.channel-about; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 78 * Ui.u; }
+        if Ui.channel-about != "": Label { text: Ui.channel-about; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 78 * Ui.u; }
         if !Ui.channel-known: Label { text: "This playlist has no guide for this channel."; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     }
     if Ui.programmes.length > 0: VerticalLayout {

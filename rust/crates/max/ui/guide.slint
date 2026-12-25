@@ -161,5 +161,5 @@ export component GuideStory inherits VerticalLayout {
         alignment: start;
         for item in Ui.guide-meta: Label { text: item; font-size: max(13.5, root.size * 0.44) * Ui.u; font-weight: 600; color: Ink.soft; }
     }
-    if Ui.guide-about != "": Label { text: Ui.guide-about; font-size: max(13.5, root.size * 0.42) * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: root.story-lines * max(18, root.size * 0.56) * Ui.u; }
+    if Ui.guide-about != "": Label { text: Ui.guide-about; font-size: max(13.5, root.size * 0.42) * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: root.story-lines * max(18, root.size * 0.56) * Ui.u; }
 }
