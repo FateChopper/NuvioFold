@@ -428,6 +428,8 @@ impl App {
     pub fn player_extra(&self, asks: bool) -> serde_json::Map<String, serde_json::Value> {
         use serde_json::json;
         let next = self.playing.as_ref().and_then(|playing| playing.next.as_ref());
+        let film = self.playing.as_ref().and_then(|playing| playing.suggestion.as_ref()).filter(|_| next.is_none());
+        let suggest = film.map(crate::playback::suggest_line).unwrap_or_default();
         let live = self.is_live();
         let rows = if live {
             self.channel_rows()
@@ -447,6 +449,7 @@ impl App {
         };
         let all = [
             ("next", json!(next.map(Episode::code).unwrap_or_default())),
+            ("suggest", json!(suggest)),
             ("episodes", json!(episodes)),
             ("live", json!(live)),
             ("programme", json!(self.on_now().filter(|_| live))),

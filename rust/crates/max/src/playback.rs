@@ -32,8 +32,23 @@ const PICK_AFTER: Duration = Duration::from_secs(7);
 const TOOLS: usize = 12;
 /// How many episodes start by themselves before it asks whether someone still watches.
 const UNATTENDED: u32 = 3;
-/// How long before the end the next episode is offered, in seconds.
+/// How long before the end the next episode is offered at least, in seconds.
 const OFFER_NEXT: f64 = 40.0;
+
+/// How long the credits take when nothing says so. Those of a film are longer.
+fn credits_length(duration: f64, film: bool) -> f64 {
+    if film { (duration * 0.025).clamp(OFFER_NEXT, 180.0) } else { OFFER_NEXT }
+}
+
+/// The button for a similar film.
+pub fn suggest_line(film: &Title) -> String {
+    const MOST: usize = 30;
+    if film.name.chars().count() <= MOST {
+        return format!("Try next: {}", film.name);
+    }
+    let short: String = film.name.chars().take(MOST - 1).collect();
+    format!("Try next: {}…", short.trim_end())
+}
 #[cfg(not(target_os = "android"))]
 const UPSCALE_EVERY: Duration = Duration::from_secs(1);
 
@@ -138,6 +153,8 @@ pub struct Playing {
     /// Friends may hear of it.
     pub shares: bool,
     pub next: Option<Episode>,
+    /// A similar film the viewer hasn't seen, to offer during the credits.
+    pub suggestion: Option<Title>,
     group: Option<String>,
     request: PlayRequest,
     pub state: State,
@@ -767,6 +784,7 @@ impl App {
             .cloned()
             // Without a connection the next one is among the downloads.
             .or_else(|| self.downloads.after(&self.title, episode.as_ref()?));
+        let suggestion = self.suggestion().filter(|_| episode.is_none());
         #[cfg(target_os = "android")]
         if let Some(player) = &mut self.player {
             player.stop();
@@ -804,6 +822,7 @@ impl App {
         self.playing = Some(Playing {
             title: self.title.clone(),
             next,
+            suggestion,
             media: media.clone(),
             shares: self.may_share(&stream),
             group: stream.behavior_hints.binge_group.clone(),
@@ -1026,7 +1045,7 @@ impl App {
             return self.leave_player();
         }
         if playing.state.next {
-            return self.play_next();
+            return self.take_offer();
         }
         if playing.state.previous {
             return self.zap(-1);
@@ -1182,15 +1201,21 @@ impl App {
         let intro = skip(&playing.chapters, &playing.spans, state.position)
             .filter(|_| playing.panel.is_none() && !self.is_live());
         let (panel, rows) = self.panel_rows();
-        let offer = playing.next.as_ref().filter(|_| intro.is_none() && playing.panel.is_none()).filter(|_| {
+        let offer = match (&playing.next, &playing.suggestion) {
+            (Some(next), _) => Some(format!("Next: {}", next.code())),
+            (None, Some(film)) => Some(suggest_line(film)),
+            _ => None,
+        };
+        let offer = offer.filter(|_| intro.is_none() && playing.panel.is_none()).filter(|_| {
             let last = playing.chapters.iter().rfind(|chapter| chapter.start <= state.position);
-            let near = state.duration > 300.0 && state.duration - state.position < OFFER_NEXT;
+            let near = state.duration > 300.0
+                && state.duration - state.position < credits_length(state.duration, playing.episode.is_none());
             near || in_credits(&playing.spans, state.position)
                 || last.is_some_and(|chapter| is_credits(&chapter.title) && state.position > state.duration * 0.7)
         });
         let button = match (intro, offer) {
             (Some(intro), _) => intro.label.to_owned(),
-            (_, Some(next)) => format!("Next: {}", next.code()),
+            (_, Some(offer)) => offer,
             _ => String::new(),
         };
         let none = button.is_empty();
@@ -1321,6 +1346,42 @@ impl App {
         if let Some(next) = self.playing.as_ref().and_then(|playing| playing.next.clone()) {
             self.play_other(next);
         }
+    }
+
+    /// What the button during the credits does.
+    fn take_offer(&mut self) {
+        let suggestion = self.playing.as_ref().filter(|playing| playing.next.is_none());
+        match suggestion.and_then(|playing| playing.suggestion.clone()) {
+            Some(film) => {
+                self.leave_player();
+                self.open_title(film);
+            }
+            None => self.play_next(),
+        }
+    }
+
+    /// The first similar film that wasn't watched yet.
+    fn suggestion(&self) -> Option<Title> {
+        let data = &self.store.data;
+        let details = self.details.as_ref().filter(|details| details.title.id == self.title.id)?;
+        if !data.settings.suggest_film || self.title.kind != "movie" {
+            return None;
+        }
+        let new = |film: &&Title| film.kind == "movie" && film.id != self.title.id && !data.is_watched(&film.id, None);
+        details
+            .similar
+            .iter()
+            .find(new)
+            .or_else(|| {
+                // Or the film on Home that has the most in common with it.
+                let shared =
+                    |film: &Title| film.genres.iter().filter(|genre| details.title.genres.contains(genre)).count();
+                let all = self.catalogs.iter().filter_map(|(_, titles)| titles.as_ref()).flatten();
+                let near = all.filter(new).map(|film| (shared(film), film)).filter(|(shared, _)| *shared > 0);
+                // Of equal ones the first, which its row shows first too.
+                near.rev().max_by_key(|(shared, _)| *shared).map(|(_, film)| film)
+            })
+            .cloned()
     }
 
     /// Goes on with another episode of the same series.
@@ -1631,7 +1692,7 @@ impl App {
                             player.seek(end);
                         }
                     }
-                    None => return self.play_next(),
+                    None => return self.take_offer(),
                 }
                 (self.zone, self.col) = (1, 1);
             }

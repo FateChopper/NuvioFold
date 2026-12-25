@@ -111,6 +111,8 @@ pub struct Settings {
     /// The share of a video, in percent, after which it counts as watched.
     pub watched_at: u32,
     pub still_watching: bool,
+    /// Offer a similar film during the credits of one.
+    pub suggest_film: bool,
     pub audio_language_2: String,
     pub subtitle_language_2: String,
     pub subtitle_colour: String,
@@ -162,6 +164,7 @@ impl Default for Settings {
             seek: 10,
             watched_at: 90,
             still_watching: true,
+            suggest_film: true,
             audio_language_2: String::new(),
             subtitle_language_2: String::new(),
             subtitle_colour: "White".into(),

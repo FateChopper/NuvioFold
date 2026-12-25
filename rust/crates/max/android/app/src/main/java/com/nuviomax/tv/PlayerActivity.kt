@@ -159,12 +159,20 @@ class PlayerActivity : Activity(), Stage {
             loading.covers || live -> ""
             intro() != null -> "Skip intro"
             marked() != null -> if (marked()?.kind == "recap") "Skip recap" else "Skip intro"
-            request.optString("next").isEmpty() -> ""
-            spans.any { it.kind == "credits" && position in it.start until it.end } -> "Next: " + request.optString("next")
-            duration > 300_000 && duration - position < 40_000 -> "Next: " + request.optString("next")
-            choices.chapters.getOrNull(chapter())?.kind == "credits" && position > duration * 0.7 -> "Next: " + request.optString("next")
+            coming.isEmpty() -> ""
+            spans.any { it.kind == "credits" && position in it.start until it.end } -> coming
+            duration > 300_000 && duration - position < credits -> coming
+            choices.chapters.getOrNull(chapter())?.kind == "credits" && position > duration * 0.7 -> coming
             else -> ""
         }
+
+    /** The next episode, or after a film a similar one. */
+    private val coming: String
+        get() = request.optString("next").let { if (it.isEmpty()) request.optString("suggest") else "Next: $it" }
+
+    /** How long the credits take when nothing says so, as `credits_length` in playback.rs. */
+    private val credits: Long
+        get() = if (request.optString("suggest").isEmpty()) 40_000 else (duration / 40).coerceIn(40_000, 180_000)
 
     override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 

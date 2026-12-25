@@ -75,6 +75,7 @@ pub enum Setting {
     AutoPick,
     AutoNext,
     StillWatching,
+    SuggestFilm,
     SkipIntros,
     FindIntros,
     Seek,
@@ -162,7 +163,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             OwnRanks,
         ],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
-        "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling],
+        "Playback" => {
+            vec![AutoPick, AutoNext, StillWatching, SuggestFilm, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling]
+        }
         "Streams" => vec![MaxQuality, MaxSize, FitSpeed, SortBySize, HidePoor, Torrents],
         "Sound and subtitles" => vec![
             AudioLanguage,
@@ -332,6 +335,9 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "After three episodes without a button pressed",
             settings.still_watching,
         ),
+        Setting::SuggestFilm => {
+            toggle("Suggest a film", "A similar one you haven't seen, during the credits", settings.suggest_film)
+        }
         Setting::SkipIntros => toggle("Skip intros by themselves", "Off shows a button instead", settings.skip_intros),
         Setting::FindIntros => {
             toggle("Look up intros and credits", "Asks IntroDB and AniSkip which part to skip", settings.find_intros)
@@ -479,6 +485,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::AutoPick => flip(&mut settings.auto_pick),
         Setting::AutoNext => flip(&mut settings.auto_next),
         Setting::StillWatching => flip(&mut settings.still_watching),
+        Setting::SuggestFilm => flip(&mut settings.suggest_film),
         Setting::Torrents => flip(&mut settings.torrents),
         Setting::SkipIntros => flip(&mut settings.skip_intros),
         Setting::FindIntros => flip(&mut settings.find_intros),
