@@ -531,6 +531,10 @@ impl App {
                     ui.set_drift(drift);
                 }
             });
+            // The wallpaper reads no property, so on a slow card nothing else asks for its next frame.
+            if let Some(window) = app.window.upgrade().filter(|_| alive) {
+                window.window().request_redraw();
+            }
         };
         tell(self);
         self.ui(|ui| ui.set_alive(alive));
