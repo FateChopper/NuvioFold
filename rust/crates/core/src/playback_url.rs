@@ -47,11 +47,6 @@ pub fn has_expiring_credentials(url: &str) -> bool {
     )
 }
 
-/// The URL without its query and fragment, which can hold credentials.
-pub fn redacted(url: &str) -> &str {
-    crate::text::before(crate::text::before(url, '?'), '#')
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,10 +63,5 @@ mod tests {
         assert!(!has_expiring_credentials("https://example.com/proxy?ext=m3u8"));
         assert!(!has_expiring_credentials("https://example.com/video.mp4?quality=1080p&format=mp4"));
         assert!(!has_expiring_credentials("https://example.com/video.mkv?api_key=static"));
-    }
-
-    #[test]
-    fn redacts_the_query() {
-        assert_eq!(redacted("https://a.test/v.mp4?token=x#t=1"), "https://a.test/v.mp4");
     }
 }
