@@ -15,6 +15,7 @@ mod coming;
 mod debrid;
 mod desktop;
 mod downloads;
+mod guide;
 mod home;
 mod input;
 mod intros;

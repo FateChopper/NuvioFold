@@ -17,6 +17,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Ratings of several sites | `src/mdblist.rs` |
 | Debrid services for torrents | `src/debrid.rs`. `dev/debrid.py` pretends to be them |
 | Jellyfin, Emby and Plex, as add-ons | `src/servers.rs`. `dev/servers.py` pretends to be them |
+| The TV guide and reminders | `src/guide.rs`, `ui/guide.slint` |
 | Downloads | `src/downloads.rs` |
 | Order of the streams | `src/ranking.rs` |
 | Themes, and the viewer's own | `src/look.rs`, `src/own_theme.rs`, `ui/themes.json` |

@@ -85,6 +85,17 @@ export struct ChannelRow {
     playing: bool,
 }
 
+// A programme in the guide. Its place and length are minutes after the start of the guide.
+export struct GuideBlock {
+    row: int,
+    at: int,
+    length: float,
+    title: string,
+    time: string,
+    on: bool,
+    reminded: bool,
+}
+
 export struct ProgrammeRow {
     time: string,
     title: string,
@@ -286,6 +297,23 @@ export global Ui {
     in property <string> channel-time;
     in property <string> channel-about;
     in property <[ProgrammeRow]> programmes;
+    in property <bool> guide-can;
+    in property <bool> guide-open;
+    in property <[GuideBlock]> guide-blocks;
+    // The name of each half hour.
+    in property <[string]> guide-hours;
+    // All in minutes: the left edge, the present, and the part with the focus.
+    in property <float> guide-from;
+    in property <float> guide-now;
+    in property <int> guide-row;
+    in property <int> guide-at;
+    in property <float> guide-length;
+    in property <string> guide-title;
+    in property <[string]> guide-meta;
+    in property <string> guide-about;
+    // What the screen has room for.
+    in-out property <float> guide-span: 150;
+    in-out property <int> guide-rows: 8;
     in property <string> live-note;
     in property <bool> live-button;
 

@@ -2,6 +2,7 @@ import { Ui, Look, ChannelRow } from "../state.slint";
 import { Ink, Label, Glass } from "../widgets.slint";
 import { ChannelLine, ChannelStory } from "../live.slint";
 import { Spring } from "../motion.slint";
+import { GuideGrid, GuideStory } from "../guide.slint";
 import { Desk, Page, Button, Click } from "parts.slint";
 
 // Live TV for a mouse: every part scrolls by itself, and the panel tells about the channel under the pointer.
@@ -14,9 +15,38 @@ export component DeskLive inherits Rectangle {
     private property <length> middle-x: Desk.left + (root.names > 0 ? root.names + 14 * Ui.u : 0px);
     private property <length> middle: root.width - root.middle-x - Desk.right - (root.wide ? root.story + 18 * Ui.u : 0px);
     private property <length> corner: min(16, max(4, Look.card-corner)) * Ui.u;
-    Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Live TV"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+    private property <bool> guide: Ui.guide-open && Ui.live-note == "";
+    if Ui.guide-can: HorizontalLayout {
+        x: root.width - self.preferred-width - Desk.right;
+        y: Desk.top + 10 * Ui.u;
+        width: self.preferred-width;
+        height: 40 * Ui.u;
+        spacing: 8 * Ui.u;
+        if root.guide && Ui.guide-from > 0: Button { text: "Now"; quiet: true; zone: 7; }
+        Button { text: "Channels"; icon: @image-url("../icons/live.svg"); primary: !Ui.guide-open; ring: Ui.by-keys && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
+        Button { text: "Guide"; icon: @image-url("../icons/guide.svg"); primary: Ui.guide-open; ring: Ui.by-keys && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+    }
+    if root.guide: GuideStory {
+        x: Desk.left;
+        y: Desk.top + 8 * Ui.u;
+        width: root.width - self.x - Desk.right - 330 * Ui.u;
+        height: 100 * Ui.u;
+        size: 27;
+    }
+    if root.guide: GuideGrid {
+        x: Desk.left;
+        y: Desk.top + 118 * Ui.u;
+        width: root.width - self.x - Desk.right;
+        height: root.height - self.y - 14 * Ui.u;
+        active: true;
+        side: (Desk.slim ? 176 : 204) * Ui.u;
+        line: 54 * Ui.u;
+        letters: 14;
+        minute: 6 * Ui.u;
+    }
+    if !root.guide: Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Live TV"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
 
-    if root.names > 0: Page {
+    if !root.guide && root.names > 0: Page {
         x: Desk.left - 10 * Ui.u;
         y: root.top;
         width: root.names + 10 * Ui.u;
@@ -41,7 +71,7 @@ export component DeskLive inherits Rectangle {
             over := Click { zone: 0; at-row: i; }
         }
     }
-    if Ui.live-note == "": lines := Page {
+    if !root.guide && Ui.live-note == "": lines := Page {
         x: root.middle-x;
         y: root.top;
         width: root.middle;
@@ -94,7 +124,7 @@ export component DeskLive inherits Rectangle {
             }
         }
     }
-    if Ui.live-note == "" && root.wide: Glass {
+    if !root.guide && Ui.live-note == "" && root.wide: Glass {
         x: root.width - root.story - Desk.right;
         y: root.top;
         width: root.story;

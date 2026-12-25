@@ -120,7 +120,7 @@ impl App {
                 }
                 self.leave_search_field();
                 if press != Press::Back && self.screen == Screen::Live {
-                    self.zone = 1;
+                    self.zone = self.channel_zone();
                     self.live_press(Press::Up);
                     self.dock_focused = false;
                     self.show_focus();
@@ -875,6 +875,9 @@ impl App {
         if !self.tv && self.screen == Screen::Live && zone == 1 {
             return self.over_channel(row);
         }
+        if self.screen == Screen::Live && zone == 6 {
+            return self.guide_point(row, col, false);
+        }
         if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Welcome) {
             return;
         }
@@ -938,6 +941,11 @@ impl App {
                     self.toggle_favourite(at);
                 }
             }
+            (Screen::Live, 6) => {
+                self.guide_point(row, col, true);
+                self.show_focus();
+            }
+            (Screen::Live, 7) => self.guide_now(),
             (Screen::Live, 2) if col == 1 => self.press(Press::Ok, false),
             (Screen::Live, 0) => {
                 self.pick_group(row);
@@ -963,6 +971,9 @@ impl App {
         let (x, y) = (take(&mut self.wheel.0), take(&mut self.wheel.1));
         if self.screen == Screen::Player {
             return self.player_wheel(y);
+        }
+        if self.screen == Screen::Live && self.guide_is_open() {
+            return self.guide_wheel(x, y);
         }
         if !self.tv {
             return;

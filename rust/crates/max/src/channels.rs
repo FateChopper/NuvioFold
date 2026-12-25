@@ -30,11 +30,11 @@ const TRIES: u32 = 3;
 
 /// The channels on the screen. Only the ones that are drawn are ever made into rows.
 #[derive(Default)]
-struct Rows {
-    channels: RefCell<Rc<Vec<Channel>>>,
+pub struct Rows {
+    pub channels: RefCell<Rc<Vec<Channel>>>,
     /// Which channels are shown, as places in `channels`.
-    list: RefCell<Vec<usize>>,
-    guide: RefCell<Rc<Guide>>,
+    pub list: RefCell<Vec<usize>>,
+    pub guide: RefCell<Rc<Guide>>,
     logos: RefCell<HashMap<usize, Image>>,
     favourites: RefCell<Vec<String>>,
     on: Cell<Option<usize>>,
@@ -43,7 +43,7 @@ struct Rows {
 }
 
 impl Rows {
-    fn row(&self, at: usize) -> Option<ChannelRow> {
+    pub fn row(&self, at: usize) -> Option<ChannelRow> {
         let channels = self.channels.borrow();
         let channel = channels.get(at)?;
         let guide = self.guide.borrow();
@@ -96,7 +96,10 @@ struct Saved {
 
 #[derive(Default)]
 pub struct Live {
-    rows: Rc<Rows>,
+    pub rows: Rc<Rows>,
+    pub view: crate::guide::View,
+    /// Looks whether a reminder is due.
+    pub bell: Timer,
     saved: Saved,
     /// The kept lists were read from the disk.
     opened: bool,
@@ -336,6 +339,18 @@ impl App {
 
     fn guide_changed(&mut self) {
         *self.live.rows.guide.borrow_mut() = Rc::new(self.live.saved.guide.clone());
+        if self.screen == Screen::Live {
+            // The guide that was open last time opens once it is there.
+            if self.store.data.live_guide && !self.live.view.open && matches!(self.zone, 1 | 3) {
+                self.live.view.open = true;
+                self.start_guide();
+                if self.zone == 1 {
+                    self.zone = self.channel_zone();
+                }
+                self.show_focus();
+            }
+            self.show_live_note();
+        }
         self.live_clock();
     }
 
@@ -344,6 +359,7 @@ impl App {
         self.live.rows.notify.reset();
         if self.screen == Screen::Live {
             self.show_channel();
+            self.guide_clock();
         }
     }
 
@@ -357,6 +373,8 @@ impl App {
         self.load_live();
         self.group_again();
         self.live.rows.now.set(now() as i64);
+        self.live.view.open = self.store.data.live_guide;
+        self.start_guide();
         let rows = self.live.rows.clone();
         self.ui(|ui| ui.set_channels(slint::ModelRc::from(rows)));
         self.live.clock.start(TimerMode::Repeated, Duration::from_secs(20), || {
@@ -376,7 +394,7 @@ impl App {
         let at = self.live.rows.on.get().and_then(|on| list.iter().position(|at| *at == on)).unwrap_or(0);
         let none = list.is_empty();
         drop(list);
-        (self.zone, self.row, self.col) = if none { (3, 0, 0) } else { (1, at, 0) };
+        (self.zone, self.row, self.col) = if none { (3, 0, 0) } else { (self.channel_zone(), at, 0) };
         self.live_moved();
     }
 
@@ -401,6 +419,7 @@ impl App {
         };
         *self.live.rows.list.borrow_mut() = list;
         self.live.scroll = 0;
+        self.live.view.made = None;
         self.live.rows.notify.reset();
         let rows = self.live.groups.iter().enumerate().map(|(at, group)| TrackRow {
             title: group.name.as_str().into(),
@@ -416,9 +435,9 @@ impl App {
             ui.set_channel_scroll(0);
         });
         if self.screen == Screen::Live {
-            if self.zone == 1 || self.zone == 3 {
+            if matches!(self.zone, 1 | 3 | 6) {
                 let rows = self.live.rows.row_count();
-                self.zone = if rows == 0 { 3 } else { 1 };
+                self.zone = if rows == 0 { 3 } else { self.channel_zone() };
                 self.row = self.row.min(rows.saturating_sub(1));
             }
             self.live_moved();
@@ -441,8 +460,10 @@ impl App {
             ""
         };
         let note: SharedString = note.into();
+        let guide = self.has_guide() && note.is_empty();
         let button = !self.has_playlists() || (!note.is_empty() && self.live.failed.is_some());
         self.ui(|ui| {
+            ui.set_guide_can(guide);
             ui.set_live_note(note);
             ui.set_live_button(button);
         });
@@ -456,7 +477,7 @@ impl App {
 
     /// The channel with the focus, also while the focus is on its buttons.
     fn live_row(&self) -> usize {
-        if self.zone == 2 { self.live.focus } else { self.row }
+        if matches!(self.zone, 2 | 5) { self.live.focus } else { self.row }
     }
 
     fn show_channel(&mut self) {
@@ -533,7 +554,7 @@ impl App {
         }
     }
 
-    fn live_moved(&mut self) {
+    pub fn live_moved(&mut self) {
         let theme = self.theme().heading();
         if self.zone == 0 {
             let shown = ((self.height() - theme - 100.0) / 54.0) as usize;
@@ -543,6 +564,10 @@ impl App {
             self.live.focus = self.row;
             let shown = ((self.height() - theme - 104.0) / 76.0) as usize;
             self.live.scroll = follow(self.live.scroll, self.row, shown.max(1));
+        } else if self.zone == 6 {
+            self.live.over = None;
+            self.live.focus = self.row;
+            self.follow_guide();
         }
         let (group, scroll) = (self.live.group_scroll as i32, self.live.scroll as i32);
         let focus = self.live.focus as i32;
@@ -552,11 +577,26 @@ impl App {
             ui.set_channel_scroll(scroll);
         });
         self.show_channel();
+        self.show_guide();
+    }
+
+    fn has_guide(&self) -> bool {
+        !self.live.rows.guide.borrow().is_empty()
     }
 
     pub fn live_press(&mut self, press: Press) {
         let (groups, channels) = (self.live.groups.len(), self.live.rows.row_count());
         match (self.zone, press) {
+            (6, _) => return self.guide_press(press),
+            // The switch between the list and the guide.
+            (5, Press::Left) if self.col > 0 => self.col -= 1,
+            (5, Press::Right) => self.col = (self.col + 1).min(1),
+            (5, Press::Down) if channels > 0 => {
+                (self.zone, self.row, self.col) = (self.channel_zone(), self.live.focus, 0)
+            }
+            (5, Press::Ok) => return self.open_guide(self.col == 1),
+            (5, _) => return self.press_from_dock(press),
+            (0, Press::Up) if self.row == 0 && self.has_guide() => (self.zone, self.row, self.col) = (5, 0, 0),
             (0, Press::Up | Press::Down) => {
                 let next = if press == Press::Down { self.row + 1 } else { self.row.wrapping_sub(1) };
                 if next >= groups {
@@ -569,6 +609,7 @@ impl App {
             }
             (0, Press::Left) => return self.press_from_dock(press),
             (0, Press::Right | Press::Ok) if channels > 0 => (self.zone, self.row, self.col) = (1, 0, 0),
+            (1, Press::Up) if self.row == 0 && self.has_guide() => (self.zone, self.row, self.col) = (5, 0, 0),
             (1, Press::Up) if self.row == 0 => return self.press_from_dock(press),
             (1, Press::Up) => self.row -= 1,
             (1, Press::Down) => self.row = (self.row + 1).min(channels.saturating_sub(1)),
@@ -616,7 +657,7 @@ impl App {
         self.live.over = None;
         self.live.focus = 0;
         self.query = text;
-        (self.zone, self.row, self.col) = (1, 0, 0);
+        (self.zone, self.row, self.col) = (self.channel_zone(), 0, 0);
         self.show_group();
     }
 
@@ -659,7 +700,7 @@ impl App {
         if rows > 0 {
             (self.zone, self.row, self.col, self.live.scroll, self.live.focus) = place;
             self.live.focus = self.live.focus.min(rows - 1);
-            if self.zone == 1 {
+            if matches!(self.zone, 1 | 6) {
                 self.row = self.row.min(rows - 1);
             }
         }

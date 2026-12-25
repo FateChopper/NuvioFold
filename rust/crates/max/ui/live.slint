@@ -1,6 +1,7 @@
 import { Ui, Look, ChannelRow } from "state.slint";
 import { Ink, Label, Glass, Pill, Tap } from "widgets.slint";
 import { Spring } from "motion.slint";
+import { GuideGrid, GuideStory } from "guide.slint";
 
 // A channel: its logo, its name, what is on and what follows.
 export component ChannelLine inherits Rectangle {
@@ -122,9 +123,32 @@ export component LiveTv inherits Rectangle {
     private property <length> middle: root.width - root.left - root.names - root.story - 72 * Ui.u;
     private property <bool> active: !Ui.dock-focused;
     private property <length> corner: min(18, max(4, Look.card-corner)) * Ui.u;
-    Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    private property <bool> guide: Ui.guide-open && Ui.live-note == "";
+    if !root.guide: Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    if Ui.guide-can: HorizontalLayout {
+        x: root.width - self.preferred-width - 40 * Ui.u;
+        y: (Look.heading + 8) * Ui.u;
+        width: self.preferred-width;
+        height: 50 * Ui.u;
+        spacing: 12 * Ui.u;
+        Pill { height: 50 * Ui.u; text: "Channels"; icon: @image-url("icons/live.svg"); primary: !Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
+        Pill { height: 50 * Ui.u; text: "Guide"; icon: @image-url("icons/guide.svg"); primary: Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+    }
+    if root.guide: GuideStory {
+        x: root.left;
+        y: Look.heading * Ui.u;
+        width: root.width - self.x - 400 * Ui.u;
+        height: 138 * Ui.u;
+    }
+    if root.guide: GuideGrid {
+        x: root.left;
+        y: (Look.heading + 146) * Ui.u;
+        width: root.width - self.x - 40 * Ui.u;
+        height: root.height - self.y;
+        active: root.active && Ui.zone == 6;
+    }
 
-    if Ui.groups.length > 1: Rectangle {
+    if !root.guide && Ui.groups.length > 1: Rectangle {
         x: root.left - 10 * Ui.u;
         y: root.top;
         width: root.names + 10 * Ui.u;
@@ -150,7 +174,7 @@ export component LiveTv inherits Rectangle {
             }
         }
     }
-    if Ui.live-note == "": lines := Rectangle {
+    if !root.guide && Ui.live-note == "": lines := Rectangle {
         x: root.left + root.names + 12 * Ui.u;
         y: root.top;
         width: root.middle;
@@ -183,7 +207,7 @@ export component LiveTv inherits Rectangle {
             Tap { zone: 1; at-row: parent.at; }
         }
     }
-    if Ui.live-note == "": Glass {
+    if !root.guide && Ui.live-note == "": Glass {
         x: root.width - root.story - 40 * Ui.u;
         y: root.top;
         width: root.story;

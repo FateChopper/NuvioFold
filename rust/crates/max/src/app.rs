@@ -363,6 +363,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.open_account();
         app.run_downloads();
         app.look_for_updates_soon();
+        app.watch_reminders();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
