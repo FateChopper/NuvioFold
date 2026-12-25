@@ -354,7 +354,7 @@ impl App {
 
     /// How many pictures the screen with the window shows each second.
     #[cfg(not(target_os = "android"))]
-    fn screen_rate(&self) -> Option<f64> {
+    pub fn screen_rate(&self) -> Option<f64> {
         use slint::ComponentHandle;
         use slint::winit_030::WinitWindowAccessor;
         let rate = |window: &slint::winit_030::winit::window::Window| {

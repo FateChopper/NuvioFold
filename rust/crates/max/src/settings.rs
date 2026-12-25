@@ -62,6 +62,7 @@ pub enum Setting {
     OwnGlass,
     OwnRanks,
     Moving,
+    Resting,
     ReduceMotion,
     Clock,
     Rays,
@@ -92,6 +93,8 @@ pub enum Setting {
     EvenVolume,
     NightMode,
     SmoothMotion,
+    FinePicture,
+    PauseScene,
     Loudest,
     SubtitleLanguage,
     SubtitleLanguage2,
@@ -150,7 +153,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             vec![Account, Profile, SyncNow, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone, SignOut]
         }
         "Account" => vec![Account, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone],
-        "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
+        "Look" => vec![Theme, Rays, Bounce, Moving, Resting, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Your own theme" => vec![
             OwnBackground,
             OwnBackgroundEnd,
@@ -176,7 +179,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 Seek,
                 WatchedAt,
                 Upscaling,
+                FinePicture,
                 SmoothMotion,
+                PauseScene,
             ]
         }
         "Streams" => vec![MaxQuality, MaxSize, FitSpeed, SortBySize, HidePoor, Torrents],
@@ -206,7 +211,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     };
     // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
-        Fullscreen | Zoom | Loudest => !around.tv,
+        Fullscreen | Zoom | Loudest | FinePicture => !around.tv,
         // A TV has no files to choose from, so the phone keeps the backup.
         BackupSave | BackupLinks | BackupBring => !around.tv,
         BackupPhone => around.tv,
@@ -315,6 +320,9 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Moving => {
             toggle("Living background", "The theme's moving wallpaper behind the screens", moving(settings))
         }
+        Setting::Resting => {
+            toggle("Resting screen", "Large art and a clock when nobody touches the app for a while", settings.resting)
+        }
         Setting::ReduceMotion => {
             toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
         }
@@ -407,6 +415,13 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
                 "Films glide evenly on screens whose pace doesn't fit theirs"
             };
             toggle("Smooth motion", detail, settings.smooth_motion)
+        }
+        Setting::FinePicture => {
+            let detail = "Sharper edges and smoother skies, as far as the graphics card keeps up";
+            toggle("Finest picture", detail, settings.fine_picture)
+        }
+        Setting::PauseScene => {
+            toggle("Pause scene", "A paused film shows its title, its story and when it ends", settings.pause_scene)
         }
         Setting::EvenVolume => toggle(
             "Volume normalization",
@@ -514,6 +529,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::SkipIntros => flip(&mut settings.skip_intros),
         Setting::FindIntros => flip(&mut settings.find_intros),
         Setting::TellUpdates => flip(&mut settings.tell_updates),
+        Setting::Resting => flip(&mut settings.resting),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
         Setting::Clock => flip(&mut settings.clock),
@@ -528,6 +544,8 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::EvenVolume => flip(&mut settings.even_volume),
         Setting::NightMode => flip(&mut settings.night_mode),
         Setting::SmoothMotion => flip(&mut settings.smooth_motion),
+        Setting::FinePicture => flip(&mut settings.fine_picture),
+        Setting::PauseScene => flip(&mut settings.pause_scene),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
         Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),

@@ -124,6 +124,12 @@ pub struct Settings {
     pub night_mode: bool,
     /// Films keep an even pace on screens whose own pace doesn't fit theirs.
     pub smooth_motion: bool,
+    /// The finest scaling and smooth colour gradients the graphics card can manage. Computers only.
+    pub fine_picture: bool,
+    /// Large art and a clock after some minutes without a button.
+    pub resting: bool,
+    /// A paused video tells what it is, in place of the controls.
+    pub pause_scene: bool,
     pub loudest: u32,
     pub private: bool,
     /// Backups hold the links of add-ons and playlists too.
@@ -177,6 +183,9 @@ impl Default for Settings {
             even_volume: false,
             night_mode: false,
             smooth_motion: false,
+            fine_picture: true,
+            resting: true,
+            pause_scene: true,
             loudest: 130,
             private: false,
             backup_links: false,

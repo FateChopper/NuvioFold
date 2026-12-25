@@ -184,6 +184,7 @@ pub struct App {
     pub calendar: crate::coming::Calendar,
     pub together: crate::together::Together,
     pub people: crate::people::People,
+    pub resting: crate::resting::Resting,
 }
 
 /// A screen to return to, as it was left.
@@ -352,6 +353,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         calendar: crate::coming::Calendar::open(&platform.data),
         together: Default::default(),
         people: crate::people::People::open(&platform.data),
+        resting: crate::resting::Resting::new(platform.tv),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -375,6 +377,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.look_for_updates_soon();
         app.watch_reminders();
         app.watch_friends();
+        app.watch_for_rest();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
@@ -518,7 +521,8 @@ impl App {
     /// Starts or stops what moves by itself: the lights behind the screens, and the clock.
     pub fn live(&mut self) {
         let settings = &self.store.data.settings;
-        let alive = crate::settings::moving(settings) && self.screen != Screen::Player;
+        let resting = self.ui(|ui| ui.get_resting()).unwrap_or(false);
+        let alive = crate::settings::moving(settings) && self.screen != Screen::Player && !resting;
         let clock = settings.clock && self.screen != Screen::Player;
         let tell = move |app: &App| {
             let time = if clock { crate::playback::local_time() } else { String::new() };

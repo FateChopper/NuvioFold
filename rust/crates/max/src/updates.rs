@@ -24,7 +24,11 @@ const FIRST_LOOK: Duration = Duration::from_secs(12);
 #[derive(Debug, Clone, Deserialize)]
 struct Feed {
     schema: u32,
+    /// Three plain numbers, because apps before 1.0.0-beta.9 can't read more.
     version: String,
+    /// The version in full, such as `1.0.0-beta.9`.
+    #[serde(default)]
+    name: Option<String>,
     #[serde(default)]
     notes: String,
     files: std::collections::HashMap<String, Build>,
@@ -86,10 +90,15 @@ fn platform() -> &'static str {
     }
 }
 
-/// "0.3.0" as numbers. Anything else isn't a version of this app.
-fn number(version: &str) -> Option<[u32; 3]> {
-    let mut parts = version.split('.').map(|part| part.parse().ok());
-    let number = [parts.next()??, parts.next()??, parts.next()??];
+/// "1.0.0" or "1.0.0-beta.9" as numbers that sort by age. Anything else isn't a version of this app.
+fn number(version: &str) -> Option<[u32; 4]> {
+    let (plain, beta) = match version.split_once("-beta.") {
+        Some((plain, beta)) => (plain, beta.parse().ok()?),
+        // The finished version comes after all of its betas.
+        None => (version, u32::MAX),
+    };
+    let mut parts = plain.split('.').map(|part| part.parse().ok());
+    let number = [parts.next()??, parts.next()??, parts.next()??, beta];
     parts.next().is_none().then_some(number)
 }
 
@@ -97,15 +106,16 @@ fn number(version: &str) -> Option<[u32; 3]> {
 fn offered(feed: &str, platform: &str, current: &str) -> Result<Option<Update>> {
     let mut feed: Feed = serde_json::from_str(feed).context("The website's answer can't be read")?;
     ensure!(feed.schema == 1, "The website's answer is made for a newer app");
-    let version = number(&feed.version).context("The website's answer can't be read")?;
-    let Some(build) = feed.files.remove(platform).filter(|_| Some(version) > number(current)) else { return Ok(None) };
+    let version = feed.name.unwrap_or(feed.version);
+    let offered = number(&version).context("The website's answer can't be read")?;
+    let Some(build) = feed.files.remove(platform).filter(|_| Some(offered) > number(current)) else { return Ok(None) };
     let fine = |c: char| c.is_ascii_alphanumeric() || "-_./".contains(c);
     ensure!(
         build.file.chars().all(fine) && !build.file.contains("..") && !build.file.starts_with('/'),
         "The website's answer names another place"
     );
     ensure!(build.size > 0 && build.size <= LARGEST, "The new version is larger than expected");
-    Ok(Some(Update { version: feed.version, notes: feed.notes.chars().take(160).collect(), build }))
+    Ok(Some(Update { version, notes: feed.notes.chars().take(160).collect(), build }))
 }
 
 /// Where the new file goes, when this copy of the app can replace itself.
@@ -270,6 +280,19 @@ mod tests {
         format!(
             r#"{{"schema":1,"version":"{version}","files":{{"linux":{{"file":"{file}","size":5,"sha256":"ab"}}}}}}"#
         )
+    }
+
+    #[test]
+    fn a_beta_comes_before_the_finished_version() {
+        let order = ["0.9.0", "0.10.0", "1.0.0-beta.9", "1.0.0-beta.10", "1.0.0", "1.0.1-beta.1"].map(number);
+        assert!(order.iter().all(Option::is_some) && order.is_sorted());
+        assert_eq!(["1.0", "1.0.0-beta", "1.0.0-rc.1", "1.0.0.0", "1.0.0-beta.x"].map(number), [None; 5]);
+
+        let file = "downloads/NUVIO-MAX-x86_64.AppImage";
+        let named = feed("1.0.0", file).replace("\"files\"", "\"name\":\"1.0.0-beta.9\",\"files\"");
+        assert_eq!(offered(&named, "linux", "0.9.0").unwrap().unwrap().version, "1.0.0-beta.9");
+        assert!(offered(&named, "linux", "1.0.0-beta.9").unwrap().is_none());
+        assert!(offered(&feed("1.0.0", file), "linux", "1.0.0-beta.9").unwrap().is_some());
     }
 
     #[test]

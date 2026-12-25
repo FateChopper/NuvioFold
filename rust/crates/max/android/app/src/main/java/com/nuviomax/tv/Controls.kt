@@ -2,6 +2,7 @@ package com.nuviomax.tv
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -57,6 +58,8 @@ interface Stage {
     val marks: List<Long>
     /** The button above the bar, or nothing. */
     val offer: String
+    /** Whether a pause shows [Controls.scene] once the controls are gone. */
+    val tellsPause: Boolean
     fun toggle()
     fun seek(position: Long)
     /** Plays at another speed. False when that isn't allowed. */
@@ -127,6 +130,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     var panel: Panel? = null
         private set
     var onShown: (Boolean) -> Unit = {}
+    private val scene = PauseScene(this)
 
     private var zone = Zone.Tools
     private var tool = 1
@@ -160,6 +164,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     private var heardUntil = 0L
     private var pill = ""
     private val pillFade = Glide()
+    private val sceneFade = Glide(4f)
     private var last = 0L
 
     private val tools = listOf(
@@ -171,8 +176,10 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glyphs = Paint(Paint.ANTI_ALIAS_FLAG)
     private val words = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-    private var plain: Typeface = Typeface.DEFAULT
-    private var bold: Typeface = Typeface.DEFAULT_BOLD
+    var plain: Typeface = Typeface.DEFAULT
+        private set
+    var bold: Typeface = Typeface.DEFAULT_BOLD
+        private set
     private val box = RectF()
     private var shadeTop: Shader? = null
     private var shadeBottom: Shader? = null
@@ -187,6 +194,9 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         bold = load(strong, Typeface.DEFAULT_BOLD)
     }
 
+    /** What a pause tells about the video. */
+    fun describe(logo: Bitmap?, facts: String, about: String) = scene.describe(logo, title, subtitle.ifEmpty { facts }, about)
+
     /** For a new video. */
     fun reset() {
         shown = false
@@ -195,7 +205,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         zone = Zone.Tools
         tool = 1
         offered = ""
-        for (glide in listOf(fade, slide, button, noteFade, pillFade)) glide.jump(0f)
+        for (glide in listOf(fade, slide, button, noteFade, pillFade, sceneFade)) glide.jump(0f)
         knob.jump(0f)
         invalidate()
     }
@@ -274,7 +284,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             row = row.coerceIn(0, max(0, rows.size - 1))
             follow()
         }
-        if (shown && panel == null && stage.running && target < 0 && now - active > HIDE_AFTER) hide()
+        val givesWay = stage.running || stage.tellsPause
+        if (shown && panel == null && givesWay && target < 0 && now - active > HIDE_AFTER) hide()
         val offer = stage.offer
         if (offer != offered && offer.isNotEmpty() && panel == null && !shown) zone = Zone.Offer
         if (offer.isEmpty() && zone == Zone.Offer) zone = Zone.Tools
@@ -484,6 +495,10 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         button.to = if (offered.isNotEmpty() && panel == null) 1f else 0f
         buttonFocus.to = if (zone == Zone.Offer) 1f else 0f
         noteFade.to = if (now < noteUntil) 1f else 0f
+        val tells = !shown && panel == null && !stage.running && stage.tellsPause
+        sceneFade.to = if (tells) 1f else 0f
+        // It comes slowly and leaves at once.
+        if (!tells && sceneFade.at > 0.5f) sceneFade.jump(0.5f)
         val told = if (now < heardUntil) heard else party
         if (told.isNotEmpty()) pill = told
         pillFade.to = if (told.isEmpty()) 0f else 1f
@@ -502,10 +517,11 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         if (fade.at < 0.05f) knob.jump(place)
 
         var moving = false
-        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, pillFade, discFade, highlight, scroll, tall)) moving = glide.move(seconds, 0.002f) || moving
+        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, pillFade, discFade, highlight, scroll, tall, sceneFade)) moving = glide.move(seconds, 0.002f) || moving
         moving = knob.move(seconds, 0.0002f) || moving
         for (glide in listOf(disc, discSize)) moving = glide.move(seconds, 0.05f) || moving
 
+        if (sceneFade.at > 0) scene.draw(canvas, sceneFade.at)
         if (fade.at > 0) drawBar(canvas, fade.at)
         if (button.at > 0) drawOffer(canvas, button.at)
         if (slide.at > 0) drawPanel(canvas, slide.at)
@@ -518,6 +534,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             note.isNotEmpty() && now < noteUntil -> postInvalidateDelayed(noteUntil - now + 1)
             now < heardUntil -> postInvalidateDelayed(min(heardUntil - now + 1, if (shown) 200L else 5000L))
             shown -> postInvalidateDelayed(if (stage.running) 200 else 1000)
+            // The time on its clock.
+            tells -> postInvalidateDelayed(5000)
         }
     }
 

@@ -75,6 +75,72 @@ component Small inherits Rectangle {
     }
 }
 
+// What is playing, large enough to be read from the sofa, over the paused picture.
+component PauseScene inherits Rectangle {
+    // A window's controls keep their size when it grows. This fills it, like a page of a cinema's programme.
+    private property <length> m: Ui.tv ? Ui.u : max(Ui.u, min(Ui.win-h / 820, Ui.win-w / 1400));
+    private property <bool> shown: Ui.player-scene && !Ui.mini;
+    private property <bool> has-logo: Ui.hero.has-logo && Ui.hero.title == Ui.player-title;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Ui.reduce-motion ? 0ms : root.shown ? 700ms : 220ms; easing: ease-in-out; }
+    Rectangle { background: @linear-gradient(90deg, #000000e0 0%, #000000a8 42%, #0000004d 78%, #00000066 100%); }
+    Rectangle { background: @linear-gradient(0deg, #000000a6 0%, #00000000 46%); }
+    VerticalLayout {
+        x: 72 * root.m + (root.shown || Ui.reduce-motion ? 0px : -26 * root.m);
+        animate x { duration: 700ms; easing: ease-out; }
+        width: min(620 * root.m, Ui.win-w - 144 * root.m);
+        y: 0;
+        height: Ui.win-h - 84 * root.m;
+        alignment: end;
+        spacing: 14 * root.m;
+        Label { text: "Paused"; font-size: 16 * root.m; font-weight: 600; color: Look.accent; }
+        if root.has-logo: HorizontalLayout {
+            alignment: start;
+            Image {
+                source: Ui.hero.logo;
+                height: min(140 * root.m, 460 * root.m * self.source.height / max(1, self.source.width));
+                width: self.height * self.source.width / max(1, self.source.height);
+                image-fit: contain;
+            }
+        }
+        if !root.has-logo: Label {
+            text: Ui.player-title;
+            font-size: (self.text.character-count > 28 ? 40 : 56) * root.m;
+            font-weight: 700;
+            letter-spacing: -1.2 * root.m;
+            wrap: word-wrap;
+            min-height: 0px;
+            max-height: 136 * root.m;
+        }
+        if Ui.player-subtitle != "" || Ui.player-facts != "": Label {
+            text: Ui.player-subtitle != "" ? Ui.player-subtitle : Ui.player-facts;
+            font-size: 20 * root.m;
+            font-weight: 600;
+        }
+        if Ui.player-about != "": Label {
+            text: Ui.player-about;
+            font-size: 18 * root.m;
+            color: Ink.soft;
+            wrap: word-wrap;
+            min-height: 0px;
+            max-height: 100 * root.m;
+        }
+        if !Ui.player-live: VerticalLayout {
+            padding-top: 12 * root.m;
+            spacing: 12 * root.m;
+            Rectangle {
+                height: 4 * root.m;
+                border-radius: self.height / 2;
+                background: #ffffff38;
+                Rectangle { x: 0; width: parent.width * max(0, min(1, Ui.player-position)); border-radius: self.height / 2; background: Look.accent; }
+            }
+            Label { text: Ui.player-remains == "" ? "" : Ui.player-remains + "  ·  " + Ui.player-ends; font-size: 16 * root.m; font-weight: 600; color: Ink.soft; }
+        }
+    }
+    Label { x: Ui.win-w - self.width - 72 * root.m; y: 56 * root.m; text: Ui.player-clock; font-size: 34 * root.m; font-weight: 600; }
+}
+
 export component Player inherits Rectangle {
     private property <bool> shown: Ui.player-controls;
     TouchArea {
@@ -85,6 +151,7 @@ export component Player inherits Rectangle {
         double-clicked => { Ui.click(9, 1, 0); }
         scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept }
     }
+    PauseScene { }
     if Ui.buffering && Ui.loading-plain: Dots { }
     if Ui.player-status != "": Rectangle {
         width: status.preferred-width + 56 * Ui.u;
@@ -143,7 +210,8 @@ export component Player inherits Rectangle {
                 Label { text: Ui.player-title; font-size: 24 * Ui.u; font-weight: 700; }
                 if Ui.player-subtitle != "": Label { text: Ui.player-subtitle; font-size: 15 * Ui.u; color: Ink.soft; }
             }
-            Label { x: Ui.win-w - self.width - 56 * Ui.u; y: 54 * Ui.u; text: Ui.player-clock; font-size: 18 * Ui.u; font-weight: 600; }
+            Label { x: Ui.win-w - self.width - 56 * Ui.u; y: (Ui.player-ends == "" ? 54 : 42) * Ui.u; text: Ui.player-clock; font-size: 18 * Ui.u; font-weight: 600; }
+            Label { x: Ui.win-w - self.width - 56 * Ui.u; y: 68 * Ui.u; text: Ui.player-ends; font-size: 14 * Ui.u; color: Ink.soft; }
             Rectangle {
                 x: 48 * Ui.u;
                 y: Ui.win-h - 172 * Ui.u;

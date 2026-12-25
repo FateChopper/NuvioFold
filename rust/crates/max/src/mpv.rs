@@ -17,6 +17,7 @@ use serde_json::Value;
 
 use crate::boot::gl;
 use crate::panels::{Picture as Fitting, Tuning};
+use crate::scaling::Scaling;
 use crate::store::Settings;
 
 use super::{Chapter, PlayRequest, State, Track};
@@ -182,6 +183,11 @@ pub struct Player {
     frame_times: RefCell<VecDeque<f64>>,
     timed: Cell<Instant>,
     has_shaders: Cell<bool>,
+    /// The processor draws, which is too slow for any of the finer scalers.
+    software: Cell<bool>,
+    scaling: Cell<Option<Scaling>>,
+    /// The graphics card was too slow for a finer step.
+    stepped_back: Cell<bool>,
     /// What the sound goes through now.
     sound_filters: RefCell<String>,
 }
@@ -261,6 +267,9 @@ impl Player {
             frame_times: RefCell::default(),
             timed: Cell::new(Instant::now()),
             has_shaders: Cell::new(false),
+            software: Cell::new(false),
+            scaling: Cell::new(None),
+            stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
         };
         for (name, value) in [
@@ -308,7 +317,8 @@ impl Player {
         if let Some(gl) = &self.gl {
             gl.reset();
             // mpv's better scalers are slow there, and draw black with some versions of Mesa.
-            if gl.is_software() {
+            self.software.set(gl.is_software());
+            if self.software.get() {
                 for option in ["scale", "cscale", "dscale"] {
                     self.set(option, "bilinear");
                 }
@@ -368,7 +378,8 @@ impl Player {
             let new_frame = (self.api.mpv_render_context_update)(self.render) & UPDATE_FRAME != 0;
             // Waiting for the graphics card is the one way to time it that works everywhere, so only
             // a few frames do.
-            let due = new_frame && self.has_shaders.get() && self.timed.get().elapsed() > TIME_EVERY;
+            let asked = self.has_shaders.get() || self.scaling.get().is_some();
+            let due = new_frame && asked && self.timed.get().elapsed() > TIME_EVERY;
             let timer = self.gl.as_ref().filter(|_| due).map(|gl| {
                 (gl.finish)();
                 (gl, Instant::now())
@@ -522,6 +533,7 @@ impl Player {
         add("Sound format", text("audio-codec-name").map(|name| name.to_uppercase()));
         add("Sound channels", text("audio-params/channel-count"));
         add("Loaded ahead", rate("demuxer-cache-duration").map(|seconds| format!("{seconds:.0} seconds")));
+        add("Scaling", self.scaling.get().map(|scaling| scaling.name().to_owned()));
         add("Frames left out", text("frame-drop-count"));
         facts
     }
@@ -539,6 +551,41 @@ impl Player {
         self.set("glsl-shaders", &files.join(separator));
         self.has_shaders.set(!files.is_empty());
         self.frame_times.borrow_mut().clear();
+    }
+
+    /// Stretches the picture as finely as the graphics card can in time, or as mpv does by itself. Called again
+    /// and again while a video plays. `frame` is the time for each picture in milliseconds.
+    pub fn scale_finely(&self, on: bool, frame: f64) {
+        if self.software.get() {
+            return;
+        }
+        let now = self.scaling.get();
+        // The upscaler's models take most of the time that is measured then, and look after it themselves.
+        let next = match (now, self.frame_time()) {
+            _ if !on => None,
+            (None, _) => Some(Scaling::default()),
+            (Some(now), Some(spent)) if !self.has_shaders.get() => {
+                Some(now.next(spent, frame, self.stepped_back.get()))
+            }
+            (now, _) => now,
+        };
+        if next == now {
+            return;
+        }
+        self.stepped_back.set(self.stepped_back.get() || (next.is_some() && next < now));
+        self.scaling.set(next);
+        self.frame_times.borrow_mut().clear();
+        match next {
+            Some(scaling) => scaling.options().iter().for_each(|(name, value)| self.set(name, value)),
+            None => Scaling::default().options().iter().for_each(|(name, _)| self.reset(name)),
+        }
+    }
+
+    /// Gives an option the value mpv has by itself.
+    fn reset(&self, name: &str) {
+        if let Some(value) = self.get(&format!("option-info/{name}/default-value")) {
+            self.set(name, &value);
+        }
     }
 
     /// Picture shaders need frames they can read. Some systems decode straight to finished RGB.

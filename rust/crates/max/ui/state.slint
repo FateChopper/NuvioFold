@@ -18,6 +18,16 @@ export struct Card {
     person: bool,
 }
 
+// A title on the resting screen. The words lie in the corner: 0 bottom left, 1 bottom right, 2 top right, 3 top left.
+export struct Rest {
+    title: string,
+    facts: string,
+    logo: image,
+    has-logo: bool,
+    art: image,
+    corner: int,
+}
+
 // What the library picked to watch.
 export struct Picked {
     title: string,
@@ -454,6 +464,14 @@ export global Ui {
     in property <string> player-time;
     in property <string> player-left;
     in property <string> player-clock;
+    // When the video ends, such as "Ends at 22:41".
+    in property <string> player-ends;
+    // Such as "1h 5m left".
+    in property <string> player-remains;
+    // It is paused, and says what it is in place of the controls.
+    in property <bool> player-scene;
+    in property <string> player-about;
+    in property <string> player-facts;
     in property <string> player-skip;
     in property <string> player-panel-title;
     in property <[TrackRow]> player-tracks;
@@ -492,6 +510,12 @@ export global Ui {
     callback back();
     callback seek(float);
     callback pointer-moved();
+    in property <bool> resting;
+    in property <Rest> rest-a;
+    in property <Rest> rest-b;
+    in property <bool> rest-front;
+    in property <string> rest-clock;
+    callback rest-pointer();
     callback edited(string);
     callback resized();
 }

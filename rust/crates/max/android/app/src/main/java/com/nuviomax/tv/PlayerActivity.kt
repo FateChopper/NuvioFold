@@ -2,6 +2,7 @@ package com.nuviomax.tv
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
@@ -171,6 +172,8 @@ class PlayerActivity : Activity(), Stage {
             else -> ""
         }
 
+    override val tellsPause get() = choices.flag("pause_scene") && !rests && !loading.covers
+
     /** As `credits_run` in playback.rs: only what is marked or named, never a guess from the time that is left. */
     private fun creditsRun() = position > duration / 2 &&
         (spans.any { it.kind == "credits" && position in it.start until it.end } ||
@@ -302,6 +305,7 @@ class PlayerActivity : Activity(), Stage {
         controls.accent = look.optInt("first", 0x46E0F5) or (0xFF shl 24)
         controls.fonts(look.optString("font"), look.optString("bold"))
         controls.reset()
+        controls.describe(BitmapFactory.decodeFile(look.optString("logo")), request.optString("facts"), request.optString("about"))
         choices.read(request)
         choices.style(false)
         ask = request.optBoolean("ask")

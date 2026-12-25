@@ -57,6 +57,8 @@ impl Player {
             "start": request.start.max(0.0),
             "title": request.title,
             "subtitle": request.subtitle,
+            "about": request.about,
+            "facts": request.facts,
             "subtitles": subtitles,
             "audioLanguage": request.audio_language,
             "subtitleLanguage": request.subtitle_language,

@@ -27,6 +27,7 @@ import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
 import { DeskLive } from "desktop/live.slint";
+import { Resting } from "resting.slint";
 import { Downloads } from "downloads.slint";
 import { DeskDownloads } from "desktop/downloads.slint";
 import { Menu } from "desktop/parts.slint";
@@ -160,6 +161,7 @@ export component MainWindow inherits Window {
                 horizontal-alignment: center;
             }
         }
+        Resting { }
         if Ui.toast != "": Rectangle {
             y: Ui.win-h - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
             width: toast.preferred-width + 52 * Ui.u;

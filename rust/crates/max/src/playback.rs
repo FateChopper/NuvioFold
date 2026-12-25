@@ -228,6 +228,12 @@ impl App {
                 None if self.is_live() => self.on_now().map(|on| on.title).unwrap_or_default(),
                 None => String::new(),
             },
+            about: match &episode {
+                Some(episode) if !episode.overview.trim().is_empty() => episode.overview.trim().to_owned(),
+                _ if self.is_live() => String::new(),
+                _ => self.title.overview.trim().to_owned(),
+            },
+            facts: if episode.is_none() { self.title.facts().join("  ·  ") } else { String::new() },
             subtitles: stream.subtitles.iter().map(subtitle).collect(),
             audio_language: languages(&settings.audio_language, &settings.audio_language_2),
             subtitle_language: languages(&settings.subtitle_language, &settings.subtitle_language_2),
@@ -347,6 +353,7 @@ impl App {
     fn enter_player(&mut self) {
         let Some(playing) = &self.playing else { return };
         let (title, subtitle) = (playing.request.title.clone(), playing.request.subtitle.clone());
+        let (about, facts) = (playing.request.about.clone(), playing.request.facts.clone());
         let live = self.is_live();
         let (next, episodes) = (live || playing.next.is_some(), live || playing.episode.is_some());
         self.show_loading(subtitle.clone());
@@ -355,6 +362,10 @@ impl App {
         self.ui(|ui| {
             ui.set_player_title(title.into());
             ui.set_player_subtitle(subtitle.into());
+            ui.set_player_about(about.into());
+            ui.set_player_facts(facts.into());
+            ui.set_player_scene(false);
+            ui.set_player_ends("".into());
             ui.set_player_status("".into());
             ui.set_player_live(live);
             ui.set_player_has_next(next);
@@ -532,7 +543,9 @@ impl App {
             party::act(playing.state.paused, intro.to, player.speed());
         }
         let idle = playing.active.elapsed() > HIDE_AFTER;
-        if playing.controls && idle && !playing.state.paused && playing.panel.is_none() && playing.started {
+        // Paused, the scene takes the place of the controls.
+        let gives_way = !playing.state.paused || self.store.data.settings.pause_scene;
+        if playing.controls && idle && gives_way && playing.panel.is_none() && playing.started {
             playing.controls = false;
         }
         if let Some(Sleep::At(when)) = self.sleep
@@ -568,12 +581,17 @@ impl App {
     /// Keeps the upscaler's model right for the video, the window and the computer's speed.
     #[cfg(not(target_os = "android"))]
     fn upscale(&mut self) {
+        let screen = self.screen_rate();
         let (Some(player), Some(playing)) = (&self.player, &mut self.playing) else { return };
         if !playing.opened || playing.state.paused || playing.upscaled.elapsed() < UPSCALE_EVERY {
             return;
         }
         playing.upscaled = Instant::now();
         let Some(picture) = player.picture() else { return };
+        let settings = &self.store.data.settings;
+        // With smooth motion every picture of the screen is drawn, not only every frame of the film.
+        let rate = screen.filter(|_| settings.smooth_motion).unwrap_or(picture.frame_rate.max(24.0));
+        player.scale_finely(settings.fine_picture, 1000.0 / rate);
         let (mode, anime) = (self.store.data.settings.upscaling, playing.request.anime);
         let was_on = self.upscaler.on();
         if self.upscaler.choose(mode, anime, picture, player.frame_time()) {
@@ -658,6 +676,18 @@ impl App {
             _ => Default::default(),
         };
         let line = on.map(|on| on.title);
+        let scene = self.store.data.settings.pause_scene
+            && state.paused
+            && !loading
+            && !playing.controls
+            && playing.panel.is_none()
+            && playing.rests.is_none();
+        let (remains, ends) = if known {
+            let left = (state.duration - position) / self.player.as_ref().map_or(1.0, Player::speed).max(0.1);
+            (format!("{} left", minutes(left)), format!("Ends at {}", clock_in(left)))
+        } else {
+            Default::default()
+        };
         let now = local_time();
         self.ui(|ui| {
             ui.set_player_status(status.into());
@@ -674,6 +704,9 @@ impl App {
                 ui.set_player_subtitle(line.into());
             }
             ui.set_player_clock(now.into());
+            ui.set_player_ends(ends.into());
+            ui.set_player_remains(remains.into());
+            ui.set_player_scene(scene);
             ui.set_player_skip(button.into());
             ui.set_player_panel_title(panel.into());
             ui.set_track_scroll(playing.track_scroll as i32);
@@ -1002,7 +1035,13 @@ pub fn open_outside(url: &str) {
 }
 
 pub fn local_time() -> String {
-    chrono::Local::now().format("%H:%M").to_string()
+    clock_in(0.0)
+}
+
+/// What the clock on the wall shows that many seconds from now.
+fn clock_in(seconds: f64) -> String {
+    let later = chrono::Local::now() + chrono::Duration::seconds(seconds as i64);
+    later.format("%H:%M").to_string()
 }
 
 #[cfg(test)]

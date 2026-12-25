@@ -26,6 +26,9 @@ pub struct PlayRequest {
     pub start: f64,
     pub title: String,
     pub subtitle: String,
+    /// What the film or the episode is about, and the film's year and length, for the pause scene.
+    pub about: String,
+    pub facts: String,
     pub subtitles: Vec<Subtitle>,
     pub audio_language: String,
     pub subtitle_language: String,

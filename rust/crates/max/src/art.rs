@@ -180,6 +180,15 @@ pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
     Ok(finish(art.as_ref(), &field, width, height))
 }
 
+/// The art alone, filling a wide screen, for when nothing lies on it.
+pub fn whole(bytes: &[u8], width: u32) -> Result<Backdrop> {
+    let height = width * 9 / 16;
+    let source = decode(bytes)?.into_rgb8();
+    let wide = source.width() > source.height();
+    let art = if wide { cover(&source, width, height) } else { poster_side(&source, &ambient(&source), width, height) };
+    Ok(Backdrop::clone_from_slice(art.as_raw(), width, height))
+}
+
 /// The scene shown before any art, in the app's own colours.
 pub fn brand_scene(width: u32) -> Scene {
     let field = themed_field().unwrap_or_else(brand_field);
