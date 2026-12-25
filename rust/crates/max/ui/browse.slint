@@ -1,6 +1,6 @@
 import { Ui, Look, Chip } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Glass, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
+import { Ink, Label, Glass, Poster, KeyGrid, Pill, Heading2 } from "widgets.slint";
 
 export component Grid inherits Rectangle {
     in property <int> zone;
@@ -33,7 +33,7 @@ export component Grid inherits Rectangle {
 export component Search inherits Rectangle {
     private property <length> left: Look.left * Ui.u;
     private property <length> below: (Look.heading + 104) * Ui.u;
-    private property <length> side: Ui.tv ? root.left + 382 * Ui.u : root.left;
+    private property <length> side: root.left + 382 * Ui.u;
     Rectangle {
         x: root.left;
         y: (Look.heading + 4) * Ui.u;
@@ -47,26 +47,9 @@ export component Search inherits Rectangle {
             letter-spacing: -1.2 * Ui.u;
             color: Ink.veil(0.55);
         }
-        if Ui.tv: Label { x: 0; text: Ui.query; font-size: 50 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; }
-        if !Ui.tv: input := TextInput {
-            x: 0;
-            width: 100%;
-            text <=> Ui.query;
-            color: Ink.text;
-            font-size: 50 * Ui.u;
-            font-weight: 700;
-            font-family: Look.font-bold;
-            letter-spacing: -1.2 * Ui.u;
-            single-line: true;
-            vertical-alignment: center;
-            init => { if (Ui.typing) { self.focus(); } }
-            property <bool> wanted: Ui.typing;
-            changed wanted => { if (self.wanted) { self.focus(); } else { self.clear-focus(); } }
-            edited => { Ui.edited(self.text); }
-        }
-        if !Ui.tv && !Ui.typing: Tap { zone: 0; }
+        Label { x: 0; text: Ui.query; font-size: 50 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; }
     }
-    if Ui.tv: KeyGrid { x: root.left; y: root.below; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
+    KeyGrid { x: root.left; y: root.below; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
     if Ui.grid-note != "": Label {
         x: root.side;
         y: root.below;
