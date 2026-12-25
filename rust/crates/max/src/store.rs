@@ -119,6 +119,8 @@ pub struct Settings {
     pub subtitle_box: bool,
     /// How far subtitles are lifted from the bottom, in percent of the height.
     pub subtitle_lift: u32,
+    /// Films and channels at about the same loudness.
+    pub even_volume: bool,
     pub night_mode: bool,
     /// Films keep an even pace on screens whose own pace doesn't fit theirs.
     pub smooth_motion: bool,
@@ -172,6 +174,7 @@ impl Default for Settings {
             subtitle_colour: "White".into(),
             subtitle_box: false,
             subtitle_lift: 0,
+            even_volume: false,
             night_mode: false,
             smooth_motion: false,
             loudest: 130,

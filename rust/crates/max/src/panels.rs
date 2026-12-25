@@ -39,6 +39,7 @@ pub enum More {
     SubtitleBox,
     SubtitleLift,
     AudioDelay,
+    EvenVolume,
     Night,
     Party,
     Chapters,
@@ -54,6 +55,7 @@ const MORE: &[More] = &[
     More::SubtitleLift,
     More::SubtitleDelay,
     More::AudioDelay,
+    More::EvenVolume,
     More::Night,
     More::Party,
     More::Chapters,
@@ -229,6 +231,7 @@ impl App {
                     }
                     More::SubtitleDelay => row("Subtitle delay", &delay(tuning.subtitle_delay), false),
                     More::AudioDelay => row("Audio delay", &delay(tuning.audio_delay), false),
+                    More::EvenVolume => row("Volume normalization", on(settings.even_volume), false),
                     More::Night => row("Night mode", on(settings.night_mode), false),
                     More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
@@ -311,6 +314,7 @@ impl App {
             More::SubtitleColour => Some(Setting::SubtitleColour),
             More::SubtitleBox => Some(Setting::SubtitleBox),
             More::SubtitleLift => Some(Setting::SubtitleLift),
+            More::EvenVolume => Some(Setting::EvenVolume),
             More::Night => Some(Setting::NightMode),
             _ => None,
         };
@@ -473,7 +477,8 @@ impl App {
     }
 
     pub fn take_changes(&mut self) {
-        const SETTINGS: &[&str] = &["subtitle_size", "subtitle_colour", "subtitle_box", "subtitle_lift", "night_mode"];
+        const SETTINGS: &[&str] =
+            &["subtitle_size", "subtitle_colour", "subtitle_box", "subtitle_lift", "even_volume", "night_mode"];
         for (name, value) in self.player.as_ref().map(Player::take_changes).unwrap_or_default() {
             match name.as_str() {
                 "touched" => self.unattended = 0,

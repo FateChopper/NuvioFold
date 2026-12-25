@@ -8,6 +8,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | State, focus, keys and remote | `src/app.rs`, `src/input.rs` |
 | Player | `src/mpv.rs` on desktop (libmpv drawn with OpenGL), `src/media3.rs` and `PlayerActivity.kt` on Android TV (ExoPlayer) |
 | Panels in the player | `src/panels.rs` on desktop, `Controls.kt` and `Choices.kt` on Android TV |
+| Volume normalization | mpv's `dynaudnorm` filter in `src/mpv.rs` on desktop, `LoudnessLeveler.kt` on Android TV |
 | Window on Android TV | `src/tv_window.rs` |
 | Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
 | Watching together, with the phone app too | `src/party.rs` keeps the player in step, `src/together.rs` is the screen and the player's panel. `dev/party.py`, part of `dev/account.py`, pretends to be the service and a friend named Sam: open `/sam?do=pause` and the like there |

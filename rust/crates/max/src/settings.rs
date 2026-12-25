@@ -89,6 +89,7 @@ pub enum Setting {
     Torrents,
     AudioLanguage,
     AudioLanguage2,
+    EvenVolume,
     NightMode,
     SmoothMotion,
     Loudest,
@@ -182,6 +183,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Sound and subtitles" => vec![
             AudioLanguage,
             AudioLanguage2,
+            EvenVolume,
             NightMode,
             Loudest,
             SubtitleLanguage,
@@ -406,6 +408,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             };
             toggle("Smooth motion", detail, settings.smooth_motion)
         }
+        Setting::EvenVolume => toggle(
+            "Volume normalization",
+            "Brings films and channels to about the same loudness while they play",
+            settings.even_volume,
+        ),
         Setting::NightMode => {
             toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode)
         }
@@ -518,6 +525,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::SortBySize => flip(&mut settings.sort_by_size),
         Setting::FitSpeed => flip(&mut settings.fit_speed),
         Setting::HidePoor => flip(&mut settings.hide_poor),
+        Setting::EvenVolume => flip(&mut settings.even_volume),
         Setting::NightMode => flip(&mut settings.night_mode),
         Setting::SmoothMotion => flip(&mut settings.smooth_motion),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),

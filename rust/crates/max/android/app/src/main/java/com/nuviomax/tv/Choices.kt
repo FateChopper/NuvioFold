@@ -52,6 +52,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         frames = 0
         delays.sound = 0
         delays.words = 0
+        delays.evenVolume = flag("even_volume")
         val left = request.optLong("sleep")
         sleep = if (left > 0) SystemClock.elapsedRealtime() + left * 1000 else left
         view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -236,6 +237,10 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             }),
             Row("Subtitle delay", later(delays.words), step = { delays.words = (delays.words + if (it) 100_000 else -100_000).coerceIn(-60_000_000, 60_000_000) }),
             Row("Audio delay", later(delays.sound), step = { delays.sound = (delays.sound + if (it) 50_000 else -50_000).coerceIn(-10_000_000, 10_000_000) }),
+            Row("Volume normalization", onOff(flag("even_volume")), step = {
+                keep("even_volume", !flag("even_volume"))
+                delays.evenVolume = flag("even_volume")
+            }),
             Row("Night mode", onOff(flag("night_mode")), step = {
                 keep("night_mode", !flag("night_mode"))
                 listen(player.audioSessionId)

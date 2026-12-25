@@ -182,6 +182,8 @@ pub struct Player {
     frame_times: RefCell<VecDeque<f64>>,
     timed: Cell<Instant>,
     has_shaders: Cell<bool>,
+    /// What the sound goes through now.
+    sound_filters: RefCell<String>,
 }
 
 fn libraries() -> Vec<PathBuf> {
@@ -259,6 +261,7 @@ impl Player {
             frame_times: RefCell::default(),
             timed: Cell::new(Instant::now()),
             has_shaders: Cell::new(false),
+            sound_filters: RefCell::default(),
         };
         for (name, value) in [
             ("vo", "libmpv"),
@@ -471,11 +474,11 @@ impl Player {
         );
         self.set("sub-back-color", if settings.subtitle_box { "#B0000000" } else { "#00000000" });
         self.set("sub-border-style", if settings.subtitle_box { "background-box" } else { "outline-and-shadow" });
-        // Lifts quiet voices and holds loud scenes back.
-        let night = "lavfi=[acompressor=threshold=0.06:ratio=5:attack=8:release=260:makeup=3.2,alimiter=limit=0.9]";
-        let filter = if settings.night_mode { night } else { "" };
-        if self.get("af").unwrap_or_default().is_empty() == settings.night_mode {
-            self.set("af", filter);
+        // Setting the same filters again would interrupt the sound.
+        let filters = sound_filters(settings);
+        if *self.sound_filters.borrow() != filters {
+            self.set("af", &filters);
+            *self.sound_filters.borrow_mut() = filters;
         }
     }
 
@@ -701,9 +704,36 @@ impl Drop for Player {
     }
 }
 
+/// The filters for the sound, as mpv's `af`. Each comes with FFmpeg.
+fn sound_filters(settings: &Settings) -> String {
+    // About -16 LUFS, as `LoudnessLeveler.kt` on Android TV: at most 12 dB louder, and room noise stays. It looks
+    // 1.4 seconds ahead, which mpv makes up for.
+    let even = "lavfi=[dynaudnorm=f=250:g=11:r=0.12:p=0.89:m=4:t=0.004]";
+    // Lifts quiet voices and holds loud scenes back.
+    let night = "lavfi=[acompressor=threshold=0.06:ratio=5:attack=8:release=260:makeup=3.2,alimiter=limit=0.9]";
+    let wanted = [(settings.even_volume, even), (settings.night_mode, night)];
+    let filters: Vec<&str> = wanted.into_iter().filter_map(|(on, filter)| on.then_some(filter)).collect();
+    filters.join(",")
+}
+
 fn language_name(code: &str) -> String {
     crate::settings::LANGUAGES
         .iter()
         .find(|(_, codes)| codes.split(',').any(|known| known.eq_ignore_ascii_case(code)))
         .map_or_else(|| code.to_uppercase(), |(name, _)| (*name).to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_volume_is_evened_out_before_night_mode_works_on_it() {
+        let with =
+            |even_volume, night_mode| sound_filters(&Settings { even_volume, night_mode, ..Settings::default() });
+        assert_eq!(with(false, false), "");
+        assert!(with(true, false).starts_with("lavfi=[dynaudnorm"));
+        assert!(with(false, true).starts_with("lavfi=[acompressor"));
+        assert_eq!(with(true, true), format!("{},{}", with(true, false), with(false, true)));
+    }
 }
