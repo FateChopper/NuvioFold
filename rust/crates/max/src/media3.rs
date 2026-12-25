@@ -2,11 +2,12 @@
 //! starts it and listens.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::Result;
 use jni::EnvUnowned;
 use jni::objects::{JObject, JString};
-use jni::sys::{jint, jlong};
+use jni::sys::{jboolean, jfloat, jint, jlong};
 use serde_json::json;
 
 use crate::panels::Tuning;
@@ -15,6 +16,9 @@ use crate::store::Settings;
 
 use crate::intros::Span;
 
+use crate::party;
+use crate::together;
+
 use super::{Chapter, PlayRequest, State, Track};
 
 static REPORT: Mutex<Option<State>> = Mutex::new(None);
@@ -22,6 +26,8 @@ static REPORT: Mutex<Option<State>> = Mutex::new(None);
 static CHANGES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 /// The parts that can be skipped, as JSON.
 static SPANS: Mutex<String> = Mutex::new(String::new());
+/// The party went on to another video.
+static CLOSE: AtomicBool = AtomicBool::new(false);
 static CHAPTERS: Mutex<Vec<Chapter>> = Mutex::new(Vec::new());
 
 pub struct Player;
@@ -33,6 +39,7 @@ impl Player {
 
     pub fn play(&mut self, request: &PlayRequest) {
         *report() = None;
+        CLOSE.store(false, Ordering::Relaxed);
         lock(&CHAPTERS).clear();
         lock(&SPANS).clear();
         let headers: serde_json::Map<_, _> =
@@ -75,6 +82,11 @@ impl Player {
     /// Forgets how the last video ended, or the next one would seem to end the same way at once.
     pub fn stop(&mut self) {
         *report() = None;
+    }
+
+    /// Asks the player to close, which `state` then reports.
+    pub fn close() {
+        CLOSE.store(true, Ordering::Relaxed);
     }
 
     // Android's player does these itself.
@@ -198,4 +210,75 @@ pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_report<'local>(
         error: (how == 4).then_some(error),
         ..State::default()
     });
+}
+
+/// `PlayerActivity.party`, a few times a second: how the player stands, and what it has to do to stay with the others.
+/// The flags are paused, waiting, started and ended.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_party<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+    position: jlong,
+    duration: jlong,
+    flags: jint,
+    speed: jfloat,
+) -> JString<'local> {
+    let orders = party::follow(party::Shown {
+        position: position as f64 / 1000.0,
+        duration: duration as f64 / 1000.0,
+        paused: flags & 1 != 0,
+        waiting: flags & 2 != 0,
+        started: flags & 4 != 0,
+        ended: flags & 8 != 0,
+        speed: f64::from(speed),
+    });
+    let text = json!({
+        "seek": orders.seek.map(|seconds| (seconds * 1000.0) as i64),
+        "paused": orders.paused,
+        "speed": orders.speed,
+        "close": CLOSE.swap(false, Ordering::Relaxed),
+        "guest": party::seen().is_some_and(|seen| seen.in_step && !seen.host),
+        "line": party::line(),
+        "note": party::take_note(),
+        "summary": together::summary(),
+    })
+    .to_string();
+    env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `PlayerActivity.act`: someone paused, started or moved the video. False when only the host may.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_act<'local>(
+    _env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+    paused: jboolean,
+    position: jlong,
+    speed: jfloat,
+) -> jboolean {
+    let allowed = party::act(paused, position as f64 / 1000.0, f64::from(speed));
+    if !allowed {
+        party::note(party::HOST_ONLY.into());
+    }
+    allowed
+}
+
+/// `PlayerActivity.lines`: the lines of the panel for watching together.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_lines<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+) -> JString<'local> {
+    let lines: Vec<_> = together::lines()
+        .into_iter()
+        .map(|(title, value, line)| {
+            let (press, stay) = match line {
+                together::Line::Tell => (false, true),
+                together::Line::Say(_) | together::Line::Leave => (true, false),
+                _ => (true, true),
+            };
+            json!({ "title": title, "value": value, "press": press, "stay": stay })
+        })
+        .collect();
+    let text = json!(lines).to_string();
+    env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }

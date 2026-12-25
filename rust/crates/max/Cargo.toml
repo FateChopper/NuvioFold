@@ -1,6 +1,6 @@
 [package]
 name = "nuvio-max"
-version = "0.3.0"
+version = "0.4.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -21,6 +21,7 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
 fs4 = "0.13"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
 quick-xml = "0.41"
@@ -34,6 +35,7 @@ serde_json = "1"
 sha2 = "0.10"
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
 tokio-util = { version = "0.7", features = ["io"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]

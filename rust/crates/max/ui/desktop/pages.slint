@@ -223,6 +223,7 @@ export component DeskTitle inherits Rectangle {
                     : action == "Surprise me" ? @image-url("../icons/shuffle.svg")
                     : action.starts-with("Download") ? @image-url("../icons/download.svg")
                     : action == "Start over" ? @image-url("../icons/replay.svg")
+                    : action == "Watch together" ? @image-url("../icons/together.svg")
                     : @image-url("../icons/play.svg");
                 zone: 0;
                 at-col: i;

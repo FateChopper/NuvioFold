@@ -18,6 +18,7 @@ pub enum Action {
     Watched,
     Surprise,
     Download,
+    Party,
 }
 
 fn place(episode: &Episode) -> Option<(i64, i64)> {
@@ -154,6 +155,9 @@ impl App {
         }
         if std::mem::take(&mut self.play_when_known) && !self.actions.is_empty() {
             self.play_title(false);
+        }
+        if self.together.wanted.as_ref().is_some_and(|wanted| wanted.meta_id == asked.id) {
+            self.play_wanted();
         }
         self.look_further(asked.clone(), details);
     }
@@ -335,6 +339,7 @@ impl App {
         }
         add(Action::Save, if data.is_saved(&self.title) { "Saved".into() } else { "Save".into() });
         add(Action::Watched, if self.is_all_watched() { "Watched".into() } else { "Mark watched".into() });
+        add(Action::Party, "Watch together".into());
         if self.catalogs.iter().any(|(_, titles)| titles.as_ref().is_some_and(|titles| titles.len() > 5)) {
             add(Action::Surprise, "Surprise me".into());
         }
@@ -394,6 +399,7 @@ impl App {
                 self.open(Screen::Downloads);
             }
             Some(Action::Download) => self.open_downloads_sheet(None),
+            Some(Action::Party) => self.offer_party(),
             Some(Action::Surprise) => self.surprise(),
             None => {}
         }

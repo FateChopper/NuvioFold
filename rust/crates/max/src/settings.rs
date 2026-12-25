@@ -42,6 +42,7 @@ pub enum Setting {
     Account,
     Profile,
     SyncNow,
+    Party,
     SignOut,
     Theme,
     OwnBackground,
@@ -136,8 +137,8 @@ pub struct Around<'a> {
 pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     use Setting::*;
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
-        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, SignOut],
-        "Account" => vec![Account],
+        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, Party, SignOut],
+        "Account" => vec![Account, Party],
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Your own theme" => vec![
             OwnBackground,
@@ -262,6 +263,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         },
         Setting::Profile => value("Profile", "Who is watching", around.profile),
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
+        Setting::Party => value(
+            "Watch together",
+            "The same video at the same time as others, each on their own device",
+            if crate::party::seen().is_some() { "In a party" } else { "Join" },
+        ),
         Setting::SignOut => value("Sign out", "What is only on this device stays here", "Sign out"),
         Setting::Theme => {
             value("Theme", "Colours, letters, navigation and Home", &crate::look::chosen(settings).1.name)

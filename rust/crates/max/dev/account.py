@@ -4,13 +4,15 @@
     python3 account.py [PORT] [SECONDS_UNTIL_APPROVED]
     NUVIO_MAX_API=http://127.0.0.1:PORT cargo build
 
-GET /state shows what the account has. Profile 2 has the PIN 1234.
+GET /state shows what the account has. Profile 2 has the PIN 1234. Watch parties are in party.py.
 """
 import json
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+import party
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7020
 APPROVED = float(sys.argv[2]) if len(sys.argv) > 2 else 4
@@ -45,6 +47,8 @@ def mark(item):
 
 
 def rpc(name, body):
+    if name.startswith("watch_party_"):
+        return party.rpc(name, body)
     if name == "start_device_login_session":
         STATE["started"] = time.time()
         return [{"device_code": "device", "user_code": "ABC123", "verification_uri_complete": "https://nuvio.tv/link?code=ABC123", "poll_interval_seconds": 2}]
@@ -97,6 +101,13 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/state":
             return self.answer(200, STATE)
+        words = {name: values[0] for name, values in parse_qs(url.query).items()}
+        if url.path == "/party":
+            return self.answer(200, {"party": party.PARTY, "log": party.LOG[-30:]})
+        if url.path == "/sam":
+            return self.answer(200, party.sam(words["do"], words))
+        if url.path == "/realtime/v1/websocket":
+            return party.Line(self).run()
         if not self.signed():
             return self.answer(401, {"message": "JWT expired"})
         if url.path == "/rest/v1/addons":
@@ -126,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             self.answer(400, {"message": repr(error)})
 
     def signed(self):
-        return self.headers.get("Authorization") == f"Bearer access-{STATE['refresh']}"
+        return self.headers.get("Authorization") in (f"Bearer access-{STATE['refresh']}", "Bearer access-friend")
 
     def answer(self, status, body):
         data = b"" if status == 204 else json.dumps(body).encode()

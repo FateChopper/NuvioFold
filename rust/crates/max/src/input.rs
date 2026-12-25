@@ -68,7 +68,7 @@ pub fn connect(window: &MainWindow) {
 }
 
 /// Moves `value` by one within `count`, and says whether it moved.
-fn step(value: &mut usize, forward: bool, count: usize) -> bool {
+pub fn step(value: &mut usize, forward: bool, count: usize) -> bool {
     let next = if forward { *value + 1 } else { value.wrapping_sub(1) };
     let moved = next < count;
     if moved {
@@ -236,6 +236,10 @@ impl App {
                 self.ui(|ui| ui.set_field_text(edit(ui.get_field_text().into()).into()));
                 true
             }
+            Screen::Party => {
+                self.type_in_party(if key == " " { "Space" } else { key });
+                true
+            }
             _ => false,
         }
     }
@@ -253,6 +257,12 @@ impl App {
             _ if self.dock_focused => return self.dock_press(press),
             Screen::Settings if self.typing_key => self.field_press(press),
             Screen::Account => self.account_press(press),
+            Screen::Party => {
+                self.party_press(press);
+                if self.screen != Screen::Party {
+                    return;
+                }
+            }
             _ if press == Press::Back => self.leave(),
             Screen::Home => self.home_press(press),
             Screen::Search | Screen::Library | Screen::Folder => self.grid_press(press),
@@ -533,7 +543,7 @@ impl App {
         }
     }
 
-    fn keyboard_move(&mut self, press: Press, columns: usize, rows: usize, count: usize) {
+    pub fn keyboard_move(&mut self, press: Press, columns: usize, rows: usize, count: usize) {
         match press {
             Press::Left | Press::Right => {
                 step(&mut self.col, press == Press::Right, columns);
@@ -878,7 +888,7 @@ impl App {
         if self.screen == Screen::Live && zone == 6 {
             return self.guide_point(row, col, false);
         }
-        if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Welcome) {
+        if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Party | Screen::Welcome) {
             return;
         }
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
@@ -946,6 +956,7 @@ impl App {
                 self.show_focus();
             }
             (Screen::Live, 7) => self.guide_now(),
+            (Screen::Party, zone) => self.party_click(zone),
             (Screen::Live, 2) if col == 1 => self.press(Press::Ok, false),
             (Screen::Live, 0) => {
                 self.pick_group(row);

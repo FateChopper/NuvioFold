@@ -396,6 +396,7 @@ impl App {
     }
 
     /// Shows the window above the others.
+    #[cfg(not(target_os = "android"))]
     pub fn raise(&mut self) {
         if let Some(window) = self.window.upgrade() {
             window.window().set_minimized(false);

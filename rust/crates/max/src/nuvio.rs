@@ -16,7 +16,7 @@ pub const SERVER: &str = match option_env!("NUVIO_MAX_API") {
     None => "https://api.nuvio.tv",
 };
 /// Names the app to the server. It is public and opens nothing by itself.
-const KEY: &str = "sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN";
+pub const KEY: &str = "sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN";
 pub const LINK_PAGE: &str = "https://nuvio.tv/link";
 const LARGEST: usize = 32 * 1024 * 1024;
 /// How many entries a pull asks for at once.
@@ -215,6 +215,11 @@ impl Nuvio {
         take_tokens(&mut session, &answer)?;
         self.save(&session);
         Ok(session.access.clone())
+    }
+
+    /// A token for the server's other doors.
+    pub async fn access(&self) -> Answer<String> {
+        self.token(None).await
     }
 
     async fn signed(&self, path: &str, body: Option<&Value>) -> Answer<Value> {

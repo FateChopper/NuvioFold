@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, unquote
 
 ART, VIDEO = map(os.path.abspath, sys.argv[1:3])
 PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 7000
+HLS = os.environ.get("ADDON_HLS")
 RATE = float(os.environ.get("ADDON_RATE", 0))
 HOST = f"http://{os.environ.get('ADDON_HOST', '127.0.0.1')}:{PORT}"
 
@@ -107,6 +108,9 @@ def answer(path):
                 stream("Pretend\n4K HDR", "Test.Film.2160p.DV.HDR10.HEVC.Atmos\n14.2 GB", "web-4k"),
                 stream("Pretend\n720p", "Test.Film.720p.x264\n900 MB", "web-720"),
                 {"name": "Pretend torrent\n1080p", "title": "Test.Film.1080p.BluRay\n👤 34 💾 8.4 GB", "infoHash": "0" * 40},
+                # In pieces: with ADDON_HLS=FOLDER, which holds a list.m3u8.
+                *([{"name": "Pretend\n1080p in pieces", "title": "Test.Film.1080p", "url": f"{HOST}/hls/list.m3u8"},
+                   {"name": "Pretend\n720p in pieces", "title": "Test.Film.720p", "url": f"{HOST}/hls/list"}] if HLS else []),
             ]}
         case [path] if path.startswith("segments"):
             # As IntroDB answers: build the app with NUVIO_MAX_INTRODB=http://127.0.0.1:PORT.
@@ -124,6 +128,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_file(os.path.join(ART, os.path.basename(self.path)), "image/png")
         if self.path == "/video" or self.path.startswith("/stream/"):
             time.sleep(float(os.environ.get("ADDON_WAIT", 0)))
+        if HLS and self.path.startswith("/hls/"):
+            name = os.path.basename(self.path)
+            name = "list.m3u8" if name == "list" else name
+            return self.send_file(os.path.join(HLS, name), "application/vnd.apple.mpegurl" if name.endswith("m3u8") else "video/mp2t")
         if self.path == "/video":
             return self.send_file(VIDEO, "video/x-matroska")
         if self.path == "/subtitles.srt":

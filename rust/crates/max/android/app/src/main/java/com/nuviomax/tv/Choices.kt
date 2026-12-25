@@ -61,6 +61,11 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
 
     fun number(name: String, other: Int) = settings.optInt(name, other)
 
+    /** The others play at this speed. Smaller differences only bring this player back to them. */
+    fun keptUp(at: Float) {
+        SPEEDS.firstOrNull { abs(it - at) < 0.01f }?.let { speed = it }
+    }
+
     /** Whether it is time to sleep. It says so once. */
     fun sleeps(): Boolean {
         if (sleep <= 0 || SystemClock.elapsedRealtime() < sleep) return false
@@ -126,8 +131,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             }
             Panel.Speed -> SPEEDS.map { value ->
                 Row("${value.toString().removeSuffix(".0")}×", chosen = abs(value - speed) < 0.01f) {
-                    speed = value
-                    player.setPlaybackSpeed(value)
+                    if (stage.hurry(value)) speed = value
                     controls.close()
                 }
             }
@@ -146,7 +150,15 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             }
             Panel.Info -> facts(player).map { (name, value) -> Row(name, value) }
             Panel.Still -> listOf(Row("Yes, play the next episode") { stage.next() }, Row("No, stop here") { stage.leave() })
-            Panel.More -> more(controls, player)
+            Panel.More -> more(controls, player, stage)
+            Panel.Party -> stage.people().map { line ->
+                val title = line.optString("title")
+                val press = {
+                    change("party", title)
+                    if (!line.optBoolean("stay")) controls.dismiss()
+                }
+                Row(title, line.optString("value"), press = press.takeIf { line.optBoolean("press") })
+            }
         }
     }
 
@@ -181,7 +193,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         controls.close()
     }
 
-    private fun more(controls: Controls, player: ExoPlayer): List<Row> {
+    private fun more(controls: Controls, player: ExoPlayer, stage: Stage): List<Row> {
         val pictures = listOf(AspectRatioFrameLayout.RESIZE_MODE_FIT to "Fit", AspectRatioFrameLayout.RESIZE_MODE_ZOOM to "Fill the screen", AspectRatioFrameLayout.RESIZE_MODE_FILL to "Stretch")
         fun onOff(on: Boolean) = if (on) "On" else "Off"
         fun later(microseconds: Long) = if (microseconds == 0L) "None" else "%+.2f s".format(microseconds / 1e6)
@@ -225,6 +237,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
                 keep("night_mode", !flag("night_mode"))
                 listen(player.audioSessionId)
             }).takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P },
+            stage.company?.let { Row("Watch together", it) { controls.open(Panel.Party) } },
             Row("Chapters", "${chapters.size}") { controls.open(Panel.Chapters) }.takeIf { chapters.size > 1 },
             Row("About this video") { controls.open(Panel.Info) },
         )

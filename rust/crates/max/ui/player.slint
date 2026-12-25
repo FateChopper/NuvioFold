@@ -93,6 +93,17 @@ export component Player inherits Rectangle {
         background: #0c0a12cc;
         status := Label { text: Ui.player-status; font-size: 18 * Ui.u; font-weight: 600; }
     }
+    if Ui.party-line != "" && !Ui.opening: Rectangle {
+        y: 40 * Ui.u;
+        width: party.preferred-width + 92 * Ui.u;
+        height: 52 * Ui.u;
+        border-radius: self.height / 2;
+        background: #0c0a12cc;
+        border-width: max(1px, 1 * Ui.u);
+        border-color: #ffffff4a;
+        Image { x: 22 * Ui.u; width: 24 * Ui.u; source: @image-url("icons/together.svg"); colorize: #ffffff; }
+        party := Label { x: 60 * Ui.u; text: Ui.party-line; font-size: 17 * Ui.u; font-weight: 600; color: #ffffff; }
+    }
     if Ui.mini: Small { shown: root.shown; }
     if Ui.player-skip != "" && !Ui.mini: Rectangle {
         x: Ui.win-w - self.width - 56 * Ui.u;

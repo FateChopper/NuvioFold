@@ -77,6 +77,15 @@ class PlayerActivity : Activity(), Stage {
         }
     }
 
+    /** Keeps this player with the others who watch together. */
+    private val together = object : Runnable {
+        override fun run() {
+            clock.postDelayed(this, 250)
+            keepUp()
+        }
+    }
+    private var party = JSONObject()
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setContentView(R.layout.player)
@@ -160,11 +169,52 @@ class PlayerActivity : Activity(), Stage {
     override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 
     override fun toggle() {
-        player?.let { it.playWhenReady = !it.playWhenReady }
+        player?.let { if (steer(paused = it.playWhenReady)) it.playWhenReady = !it.playWhenReady }
     }
 
     override fun seek(position: Long) {
-        player?.seekTo(position)
+        if (steer(position = position)) player?.seekTo(position)
+    }
+
+    override fun hurry(speed: Float): Boolean {
+        if (!steer(speed = speed)) return false
+        player?.setPlaybackSpeed(speed)
+        return true
+    }
+
+    override val company: String? get() = if (live) null else party.optString("summary")
+
+    override fun people() = JSONArray(lines()).objects()
+
+    /** Tells the others what the viewer does here. False when only the host may. */
+    private fun steer(paused: Boolean = !running, position: Long = this.position, speed: Float = pace) =
+        live || act(paused, position, speed).also { if (!it) keepUp() }
+
+    private val pace get() = player?.playbackParameters?.speed ?: 1f
+
+    private fun keepUp() {
+        val now = player ?: return
+        if (live) return
+        val state = now.playbackState
+        val flags = (if (now.playWhenReady) 0 else 1) or
+            (if (state == Player.STATE_BUFFERING && now.playWhenReady) 2 else 0) or
+            (if (loading.covers) 0 else 4) or
+            (if (state == Player.STATE_ENDED) 8 else 0)
+        party = JSONObject(party(now.currentPosition, duration, flags, pace))
+        if (party.optBoolean("close")) return leave(CLOSED)
+        if (!party.isNull("seek")) now.seekTo(party.getLong("seek"))
+        if (!party.isNull("speed")) party.getDouble("speed").toFloat().let {
+            now.setPlaybackSpeed(it)
+            choices.keptUp(it)
+        }
+        if (!party.isNull("paused")) {
+            val pause = party.getBoolean("paused")
+            val new = now.playWhenReady == pause
+            now.playWhenReady = !pause
+            if (new && !loading.covers) controls.show()
+        }
+        controls.party = party.optString("line")
+        if (!party.isNull("note")) controls.hear(party.getString("note"))
     }
 
     override fun next() = leave(NEXT)
@@ -196,7 +246,7 @@ class PlayerActivity : Activity(), Stage {
         }
         val end = intro() ?: marked()?.end
         // Only once, so that going back to an intro still works.
-        if (choices.flag("skip_intros") && end != null && end != skipped) {
+        if (choices.flag("skip_intros") && !party.optBoolean("guest") && end != null && end != skipped) {
             skipped = end
             seek(end)
         }
@@ -229,6 +279,8 @@ class PlayerActivity : Activity(), Stage {
         choices.style(false)
         ask = request.optBoolean("ask")
         untouched = true
+        party = JSONObject()
+        controls.party = ""
         skipped = -1
         playing = true
         tracks = null
@@ -348,6 +400,7 @@ class PlayerActivity : Activity(), Stage {
         choices.upscaled = upscaler?.on == true
         choices.listen(sound)
         clock.post(tick)
+        clock.post(together)
     }
 
     private fun begin() {
@@ -388,6 +441,7 @@ class PlayerActivity : Activity(), Stage {
 
     private fun close() {
         clock.removeCallbacks(tick)
+        clock.removeCallbacks(together)
         val old = player ?: return
         saved = old.currentPosition
         playing = old.playWhenReady
@@ -418,6 +472,9 @@ class PlayerActivity : Activity(), Stage {
     private external fun change(name: String, value: String)
     private external fun chapters(): String
     private external fun spans(): String
+    private external fun party(position: Long, duration: Long, flags: Int, speed: Float): String
+    private external fun act(paused: Boolean, position: Long, speed: Float): Boolean
+    private external fun lines(): String
 
     private class Span(val kind: String, val start: Long, val end: Long)
 

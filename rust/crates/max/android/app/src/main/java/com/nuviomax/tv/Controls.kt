@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import java.util.Date
+import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -40,6 +41,7 @@ enum class Panel(val title: String, val tool: Int) {
     More("Playback", 9),
     Chapters("Chapters", 9),
     Info("About this video", 9),
+    Party("Watch together", 9),
     Still("Are you still watching?", 1),
 }
 
@@ -57,6 +59,11 @@ interface Stage {
     val offer: String
     fun toggle()
     fun seek(position: Long)
+    /** Plays at another speed. False when that isn't allowed. */
+    fun hurry(speed: Float): Boolean
+    /** Who watches along, in a few words, or null where nobody can. */
+    val company: String?
+    fun people(): List<JSONObject>
     fun accept()
     fun next()
     /** The channel before this one. */
@@ -147,6 +154,12 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     private val button = Glide(13f)
     private val buttonFocus = Glide()
     private val noteFade = Glide()
+    /** What the party says all the time, such as whom it waits for. */
+    var party = ""
+    private var heard = ""
+    private var heardUntil = 0L
+    private var pill = ""
+    private val pillFade = Glide()
     private var last = 0L
 
     private val tools = listOf(
@@ -182,7 +195,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         zone = Zone.Tools
         tool = 1
         offered = ""
-        for (glide in listOf(fade, slide, button, noteFade)) glide.jump(0f)
+        for (glide in listOf(fade, slide, button, noteFade, pillFade)) glide.jump(0f)
         knob.jump(0f)
         invalidate()
     }
@@ -209,6 +222,13 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         invalidate()
     }
 
+    /** A message from the others, at the top. */
+    fun hear(text: String) {
+        heard = text
+        heardUntil = SystemClock.uptimeMillis() + 3500
+        invalidate()
+    }
+
     fun open(next: Panel) {
         panel = next
         rows = stage.rows(next)
@@ -225,7 +245,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     fun close() {
         val was = panel ?: return
         if (was == Panel.Still) return stage.leave()
-        if (was == Panel.Chapters || was == Panel.Info) {
+        if (was in listOf(Panel.Chapters, Panel.Info, Panel.Party)) {
             open(Panel.More)
             row = rows.indexOfFirst { it.title == was.title }.coerceAtLeast(0)
             follow()
@@ -464,6 +484,9 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         button.to = if (offered.isNotEmpty() && panel == null) 1f else 0f
         buttonFocus.to = if (zone == Zone.Offer) 1f else 0f
         noteFade.to = if (now < noteUntil) 1f else 0f
+        val told = if (now < heardUntil) heard else party
+        if (told.isNotEmpty()) pill = told
+        pillFade.to = if (told.isEmpty()) 0f else 1f
         discFade.to = if (zone == Zone.Tools) 1f else 0f
         disc.to = toolAt(tool)
         discSize.to = if (tool == 1) 60f else 50f
@@ -479,19 +502,21 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         if (fade.at < 0.05f) knob.jump(place)
 
         var moving = false
-        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, discFade, highlight, scroll, tall)) moving = glide.move(seconds, 0.002f) || moving
+        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, pillFade, discFade, highlight, scroll, tall)) moving = glide.move(seconds, 0.002f) || moving
         moving = knob.move(seconds, 0.0002f) || moving
         for (glide in listOf(disc, discSize)) moving = glide.move(seconds, 0.05f) || moving
 
         if (fade.at > 0) drawBar(canvas, fade.at)
         if (button.at > 0) drawOffer(canvas, button.at)
         if (slide.at > 0) drawPanel(canvas, slide.at)
-        if (noteFade.at > 0) drawNote(canvas, noteFade.at)
+        if (noteFade.at > 0) drawNote(canvas, note, 330f, noteFade.at)
+        if (pillFade.at > 0) drawNote(canvas, pill, 28f - 20 * (1 - pillFade.at), pillFade.at)
         // The bar creeps on by itself, which needs far fewer pictures.
         when {
             moving -> postInvalidateOnAnimation()
             target >= 0 -> postInvalidateDelayed(max(1L, pressed + 460 - now))
             note.isNotEmpty() && now < noteUntil -> postInvalidateDelayed(noteUntil - now + 1)
+            now < heardUntil -> postInvalidateDelayed(min(heardUntil - now + 1, if (shown) 200L else 5000L))
             shown -> postInvalidateDelayed(if (stage.running) 200 else 1000)
         }
     }
@@ -702,11 +727,11 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
 
     private var lastTitle = ""
 
-    private fun drawNote(canvas: Canvas, alpha: Float) {
-        val half = wide(note, 19f, true) / 2 + 30
+    private fun drawNote(canvas: Canvas, note: String, top: Float, alpha: Float) {
+        val half = min(wide(note, 19f, true) / 2, 330f) + 30
         val x = width / u / 2
-        glass(canvas, x - half, 330f, x + half, 390f, 30f, alpha)
-        text(canvas, note, x, 367f, 19f, Color.WHITE, alpha, true, Paint.Align.CENTER)
+        glass(canvas, x - half, top, x + half, top + 60, 30f, alpha)
+        text(canvas, note, x, top + 37, 19f, Color.WHITE, alpha, true, Paint.Align.CENTER, room = 660f)
     }
 
     companion object {

@@ -112,6 +112,11 @@ impl App {
         }
     }
 
+    /// The account's server, for watching together.
+    pub fn party_server(&self) -> Option<Arc<Nuvio>> {
+        self.account.server.clone().filter(|_| self.account.signed_in())
+    }
+
     pub fn trakt_name(&self) -> Option<String> {
         None
     }
@@ -484,6 +489,7 @@ impl App {
     }
 
     fn leave_account(&mut self) {
+        crate::party::leave(false);
         self.account.after = None;
         if let Some(common) = self.store.data.synced.clone() {
             sync::forget(&mut self.store.data, &common);

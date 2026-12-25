@@ -174,6 +174,7 @@ pub struct App {
     pub account: crate::account::Account,
     pub live: crate::channels::Live,
     pub calendar: crate::coming::Calendar,
+    pub together: crate::together::Together,
 }
 
 /// A screen to return to, as it was left.
@@ -342,6 +343,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         account: crate::account::Account::default(),
         live: crate::channels::Live::default(),
         calendar: crate::coming::Calendar::open(&platform.data),
+        together: Default::default(),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -490,6 +492,7 @@ impl App {
             Screen::Settings => self.show_settings(),
             Screen::Themes => self.show_themes(),
             Screen::Account => self.show_account(),
+            Screen::Party => self.show_party(),
             Screen::Welcome => self.scene_of(None, false),
             _ => {}
         }
@@ -546,6 +549,7 @@ impl App {
         let typing = !self.tv
             && !self.dock_focused
             && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0)
+                || (self.screen == Screen::Party && self.zone == 2)
                 || (self.typing_key && self.screen != Screen::Account));
         let back = !self.trail.is_empty();
         self.ui(|ui| {

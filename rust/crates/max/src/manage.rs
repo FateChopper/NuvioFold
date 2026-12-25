@@ -370,6 +370,7 @@ impl App {
                 return self.open(Screen::Account);
             }
             Setting::SyncNow | Setting::Account => return self.sync_now(true),
+            Setting::Party => return self.open_party(None),
             Setting::SignOut => return self.sign_out(),
             Setting::Theme => {
                 self.leave_a_step();

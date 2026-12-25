@@ -14,12 +14,14 @@ use crate::debrid;
 use crate::input::{Press, follow};
 use crate::intros::{Span, in_credits};
 use crate::panels::{Panel, ROWS, Sleep, Tuning, is_credits};
+use crate::party;
 use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, skip};
 use crate::ranking::{self, Facts};
 use crate::settings::languages;
 use crate::sources;
 use crate::store::Progress;
 use crate::titles::{Episode, Title};
+use crate::together::media_of;
 use crate::torrents;
 use crate::upscale::is_anime;
 use crate::{MainWindow, Screen, StreamRow, Ui};
@@ -70,6 +72,8 @@ impl Playing {
 pub struct Playing {
     pub title: Title,
     pub episode: Option<Episode>,
+    /// The same, as a party knows it.
+    pub media: crate::party::Media,
     pub next: Option<Episode>,
     group: Option<String>,
     request: PlayRequest,
@@ -83,7 +87,7 @@ pub struct Playing {
     /// Its length is known.
     opened: bool,
     /// Its first picture is there.
-    started: bool,
+    pub started: bool,
     pub panel: Option<Panel>,
     pub track_scroll: usize,
     seek: Option<(f64, Instant)>,
@@ -212,6 +216,15 @@ impl App {
         }
         let pick = self.store.data.settings.auto_pick.then_some(None);
         self.show_streams(episode, start_over, pick);
+    }
+
+    /// Plays the best stream, one of `group` if there is one, unless the viewer wants to choose.
+    pub fn open_sheet_like(&mut self, episode: Option<Episode>, group: Option<String>) {
+        let video = episode.as_ref().map_or(&self.title.id, |episode| &episode.id).clone();
+        if !self.play_kept(&video, false) {
+            let pick = self.store.data.settings.auto_pick.then_some(group);
+            self.show_streams(episode, false, pick);
+        }
     }
 
     /// Shows the streams to keep one of them on this device.
@@ -519,15 +532,6 @@ impl App {
                 if sheet.keep && debrid && stream.is_unresolved_torrent() {
                     return self.keep_from_debrid(stream);
                 }
-                if sheet.keep {
-                    let episode = sheet.episode.clone();
-                    if self.download(self.title.clone(), episode, &stream) {
-                        self.close_sheet();
-                        self.show_actions();
-                        self.toast("Added to your downloads");
-                    }
-                    return;
-                }
                 if stream.is_unresolved_torrent() && !debrid && !self.store.data.settings.torrents {
                     if !sheet.asked_torrent {
                         sheet.asked_torrent = true;
@@ -537,6 +541,15 @@ impl App {
                     }
                     self.store.data.settings.torrents = true;
                     self.store.save();
+                }
+                if sheet.keep {
+                    let episode = sheet.episode.clone();
+                    if self.download(self.title.clone(), episode, &stream) {
+                        self.close_sheet();
+                        self.show_actions();
+                        self.toast("Added to your downloads");
+                    }
+                    return;
                 }
                 return self.start(stream);
             }
@@ -628,6 +641,8 @@ impl App {
             .progress_of(video)
             .filter(|progress| !progress.watched && !start_over)
             .map_or(0.0, |progress| progress.position - 4.0);
+        let media = media_of(&self.title, episode.as_ref(), Some(&stream));
+        let resume = party::position(&media).unwrap_or(resume);
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         let next = episode
             .as_ref()
@@ -673,6 +688,7 @@ impl App {
         self.playing = Some(Playing {
             title: self.title.clone(),
             next,
+            media: media.clone(),
             group: stream.behavior_hints.binge_group.clone(),
             state: State::default(),
             chapters: Vec::new(),
@@ -703,6 +719,10 @@ impl App {
                 .create()
                 .ok(),
         });
+        if !self.is_live() {
+            party::playing(Some(&media));
+            self.together.follow = party::seen().is_some_and(|seen| seen.in_step);
+        }
         self.enter_player();
 
         // Subtitles and torrents both take a moment, so they are looked up side by side.
@@ -881,6 +901,11 @@ impl App {
             return self.play_failed(&error);
         }
         if playing.state.closed {
+            #[cfg(target_os = "android")]
+            if std::mem::take(&mut self.together.moving) {
+                self.leave_player();
+                return self.watch_party();
+            }
             return self.leave_player();
         }
         if playing.state.next {
@@ -921,17 +946,27 @@ impl App {
         if let Some((target, pressed)) = playing.seek
             && pressed.elapsed() > Duration::from_millis(400)
         {
-            player.seek(target);
-            playing.state.position = target;
             playing.seek = None;
+            if self.tell_party(None, Some(target), None)
+                && let (Some(player), Some(playing)) = (&self.player, &mut self.playing)
+            {
+                player.seek(target);
+                playing.state.position = target;
+            }
         }
+        #[cfg(not(target_os = "android"))]
+        self.keep_up();
+        let leads = party::seen().is_none_or(|seen| seen.host || !seen.in_step);
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
         if self.store.data.settings.skip_intros
+            && leads
             && self.title.kind != crate::channels::KIND
             && let Some(intro) = skip(&playing.chapters, &playing.spans, playing.state.position)
             && playing.skipped != Some(intro.to)
         {
             playing.skipped = Some(intro.to);
             player.seek(intro.to);
+            party::act(playing.state.paused, intro.to, player.speed());
         }
         let idle = playing.active.elapsed() > HIDE_AFTER;
         if playing.controls && idle && !playing.state.paused && playing.panel.is_none() && playing.started {
@@ -1061,6 +1096,7 @@ impl App {
         let now = local_time();
         self.ui(|ui| {
             ui.set_player_status(status.into());
+            ui.set_party_line(party::line().into());
             ui.set_opening(loading);
             ui.set_buffering(!loading && state.waiting && !state.paused);
             ui.set_player_controls(playing.controls && !loading);
@@ -1139,6 +1175,12 @@ impl App {
             self.sleep = None;
             return self.leave_player();
         }
+        if party::seen().is_some_and(|seen| seen.in_step && !seen.host) {
+            // The host chooses what comes after it.
+            self.leave_player();
+            self.together.follow = true;
+            return self.toast("Waiting for the host to go on");
+        }
         let settings = &self.store.data.settings;
         if next && settings.auto_next {
             if settings.still_watching && self.unattended >= UNATTENDED {
@@ -1215,6 +1257,8 @@ impl App {
         if let Some(player) = &mut self.player {
             player.stop();
         }
+        party::playing(None);
+        self.together.follow = false;
         let last = self.playing.take().and_then(|playing| playing.episode);
         #[cfg(not(target_os = "android"))]
         {
@@ -1267,6 +1311,9 @@ impl App {
 
     pub fn seek_by(&mut self, seconds: f64) {
         let live = self.is_live();
+        if !self.may_steer() {
+            return;
+        }
         if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0 && !live) {
             let from = playing.seek.map_or(playing.state.position, |(target, _)| target);
             playing.seek = Some(((from + seconds).clamp(0.0, playing.state.duration - 1.0), Instant::now()));
@@ -1278,6 +1325,9 @@ impl App {
     #[cfg(not(target_os = "android"))]
     fn seek_to_share(&mut self, share: f64) {
         let live = self.is_live();
+        if !self.may_steer() {
+            return;
+        }
         if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0 && !live) {
             playing.seek = Some((share.clamp(0.0, 1.0) * (playing.state.duration - 1.0), Instant::now()));
             self.show_controls();
@@ -1285,7 +1335,20 @@ impl App {
         }
     }
 
+    /// Whether the party lets this device pause and seek. It says so if not.
+    fn may_steer(&mut self) -> bool {
+        let locked = party::seen().is_some_and(|seen| seen.in_step && !seen.in_control);
+        if locked {
+            self.player_notice(party::HOST_ONLY);
+        }
+        !locked
+    }
+
     pub fn toggle_pause(&mut self) {
+        let paused = self.playing.as_ref().is_some_and(|playing| !playing.state.paused);
+        if !self.tell_party(Some(paused), None, None) {
+            return;
+        }
         if let (Some(player), Some(playing)) = (&self.player, &mut self.playing) {
             playing.state.paused = !playing.state.paused;
             player.set_paused(playing.state.paused);
@@ -1444,7 +1507,9 @@ impl App {
             (3, Press::Ok) => {
                 match skip.flatten() {
                     Some(end) => {
-                        if let Some(player) = &self.player {
+                        if self.tell_party(None, Some(end), None)
+                            && let Some(player) = &self.player
+                        {
                             player.seek(end);
                         }
                     }
@@ -1500,7 +1565,7 @@ impl App {
         true
     }
 
-    fn player_notice(&mut self, text: &str) {
+    pub fn player_notice(&mut self, text: &str) {
         if let Some(playing) = &mut self.playing {
             playing.volume = Some((text.to_owned(), Instant::now()));
         }
@@ -1566,7 +1631,7 @@ fn torrent_hash(stream: &Stream) -> Option<String> {
     Some(hash.to_lowercase())
 }
 
-fn torrent_request(stream: &Stream, episode: Option<&Episode>) -> torrents::Request {
+pub fn torrent_request(stream: &Stream, episode: Option<&Episode>) -> torrents::Request {
     torrents::Request {
         hash: stream.torrent_info_hash().unwrap_or_default().to_owned(),
         file: stream.torrent_file_idx().and_then(|index| usize::try_from(index).ok()),

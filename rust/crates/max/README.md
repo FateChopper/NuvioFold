@@ -10,6 +10,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Panels in the player | `src/panels.rs` on desktop, `Controls.kt` and `Choices.kt` on Android TV |
 | Window on Android TV | `src/tv_window.rs` |
 | Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
+| Watching together, with the phone app too | `src/party.rs` keeps the player in step, `src/together.rs` is the screen and the player's panel. `dev/party.py`, part of `dev/account.py`, pretends to be the service and a friend named Sam: open `/sam?do=pause` and the like there |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
@@ -18,7 +19,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Debrid services for torrents | `src/debrid.rs`. `dev/debrid.py` pretends to be them |
 | Jellyfin, Emby and Plex, as add-ons | `src/servers.rs`. `dev/servers.py` pretends to be them |
 | The TV guide and reminders | `src/guide.rs`, `ui/guide.slint` |
-| Downloads | `src/downloads.rs` |
+| Downloads | `src/downloads.rs`, `src/pieces.rs` for streams made of many small files, `src/torrents.rs` for torrents |
 | Order of the streams | `src/ranking.rs` |
 | Themes, and the viewer's own | `src/look.rs`, `src/own_theme.rs`, `ui/themes.json` |
 | New versions, from the project's website | `src/updates.rs` |
@@ -57,7 +58,7 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 ## Not there yet
 
 - Trakt, which needs keys for this app.
-- Several channels side by side, and downloads of torrents and of streams made of many parts.
+- Several channels side by side.
 - Usenet streams.
 - On Android TV: DTS or TrueHD sound on a TV or receiver that can't decode it.
 - Torrents on a system with IPv6 switched off in the kernel.

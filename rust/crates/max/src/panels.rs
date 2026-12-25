@@ -24,6 +24,7 @@ pub enum Panel {
     More,
     Chapters,
     Info,
+    Party,
     /// Whether someone still watches, before another episode starts by itself.
     Still,
 }
@@ -39,6 +40,7 @@ pub enum More {
     SubtitleLift,
     AudioDelay,
     Night,
+    Party,
     Chapters,
     Info,
 }
@@ -53,6 +55,7 @@ const MORE: &[More] = &[
     More::SubtitleDelay,
     More::AudioDelay,
     More::Night,
+    More::Party,
     More::Chapters,
     More::Info,
 ];
@@ -132,7 +135,9 @@ impl App {
 
     fn more_rows(&self) -> Vec<More> {
         let chapters = self.playing.as_ref().is_some_and(|playing| playing.chapters.len() > 1);
-        MORE.iter().copied().filter(|row| *row != More::Chapters || chapters).collect()
+        let live = self.is_live();
+        let there = |row: &More| (*row != More::Chapters || chapters) && (*row != More::Party || !live);
+        MORE.iter().copied().filter(there).collect()
     }
 
     /// The episodes that are out, for the list in the player.
@@ -195,6 +200,10 @@ impl App {
                 let facts = self.player.as_ref().map(Player::facts).unwrap_or_default();
                 ("About this video", facts.iter().map(|(name, value)| row(name, value, false)).collect())
             }
+            Panel::Party => {
+                let lines = crate::together::lines();
+                ("Watch together", lines.iter().map(|(name, value, _)| row(name, value, false)).collect())
+            }
             Panel::Still => {
                 let next = playing.next.as_ref().map(|next| format!("Yes, play {}", next.code())).unwrap_or_default();
                 ("Are you still watching?", vec![row(&next, "", false), row("No, stop here", "", false)])
@@ -221,6 +230,7 @@ impl App {
                     More::SubtitleDelay => row("Subtitle delay", &delay(tuning.subtitle_delay), false),
                     More::AudioDelay => row("Audio delay", &delay(tuning.audio_delay), false),
                     More::Night => row("Night mode", on(settings.night_mode), false),
+                    More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
                     More::Info => row("About this video", "", false),
                 });
@@ -251,9 +261,13 @@ impl App {
         let Some(panel) = self.playing.as_mut().and_then(|playing| playing.panel.take()) else { return };
         match panel {
             Panel::Still => return self.leave_player(),
-            Panel::Chapters | Panel::Info => {
+            Panel::Chapters | Panel::Info | Panel::Party => {
                 self.open_panel(Panel::More);
-                let from = if panel == Panel::Info { More::Info } else { More::Chapters };
+                let from = match panel {
+                    Panel::Info => More::Info,
+                    Panel::Party => More::Party,
+                    _ => More::Chapters,
+                };
                 self.row = self.more_rows().iter().position(|more| *more == from).unwrap_or(0);
                 if let Some(playing) = &mut self.playing {
                     playing.track_scroll = follow(0, self.row, ROWS);
@@ -282,7 +296,7 @@ impl App {
         let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else {
             return false;
         };
-        if matches!(more, More::Chapters | More::Info) {
+        if matches!(more, More::Chapters | More::Info | More::Party) {
             return false;
         }
         self.step_more(more, forward);
@@ -339,8 +353,11 @@ impl App {
         let player = self.player.as_ref();
         match playing.panel {
             Some(Panel::Speed) => {
-                if let Some(player) = player {
-                    player.set_speed(SPEEDS[self.row.min(SPEEDS.len() - 1)]);
+                let speed = SPEEDS[self.row.min(SPEEDS.len() - 1)];
+                if self.tell_party(None, None, Some(speed))
+                    && let Some(player) = &self.player
+                {
+                    player.set_speed(speed);
                 }
             }
             Some(Panel::Audio) => {
@@ -367,8 +384,11 @@ impl App {
                 return self.play_other(episode);
             }
             Some(Panel::Chapters) => {
-                if let (Some(player), Some(chapter)) = (player, playing.chapters.get(self.row)) {
-                    player.seek(chapter.start);
+                let start = playing.chapters.get(self.row).map(|chapter| chapter.start);
+                if let Some(start) = start.filter(|start| self.tell_party(None, Some(*start), None))
+                    && let Some(player) = &self.player
+                {
+                    player.seek(start);
                 }
                 if let Some(playing) = &mut self.playing {
                     playing.panel = None;
@@ -381,12 +401,14 @@ impl App {
                 match self.more_rows().get(self.row).copied() {
                     Some(More::Chapters) => self.open_panel(Panel::Chapters),
                     Some(More::Info) => self.open_panel(Panel::Info),
+                    Some(More::Party) => self.open_panel(Panel::Party),
                     Some(more) => self.step_more(more, true),
                     None => {}
                 }
                 return;
             }
             Some(Panel::Info) => return,
+            Some(Panel::Party) => return self.use_party_line(self.row),
             Some(Panel::Still) => {
                 if self.row == 0 {
                     self.unattended = 0;
@@ -451,6 +473,7 @@ impl App {
                         seconds => Some(Sleep::At(Instant::now() + Duration::from_secs(seconds as u64))),
                     };
                 }
+                "party" => self.use_party_line_named(&value),
                 name if SETTINGS.contains(&name) => {
                     let value = serde_json::from_str(&value).unwrap_or(serde_json::Value::String(value));
                     let Ok(mut all) = serde_json::to_value(&self.store.data.settings) else { continue };

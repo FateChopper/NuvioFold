@@ -14,10 +14,12 @@ use tokio::task::JoinHandle;
 use crate::app::{App, Place, post};
 use crate::art::Shape;
 use crate::input::{Press, follow};
+use crate::playback::torrent_request;
 use crate::ranking::{self, Facts};
 use crate::sources;
 use crate::titles::{Episode, Title};
 use crate::{DownloadRow, Screen};
+use crate::{debrid, pieces, torrents};
 
 /// How many run side by side. More would only slow each other down.
 const AT_ONCE: usize = 2;
@@ -45,6 +47,7 @@ pub struct Download {
     headers: Vec<(String, String)>,
     quality: String,
     pub file: PathBuf,
+    torrent: Option<torrents::Request>,
     pub done: u64,
     /// 0 while nobody knows.
     pub size: u64,
@@ -67,6 +70,38 @@ impl Download {
         let mut name = self.file.clone().into_os_string();
         name.push(".part");
         name.into()
+    }
+
+    /// Where a torrent gathers its file.
+    fn bits(&self) -> PathBuf {
+        let mut name = self.file.clone().into_os_string();
+        name.push(".torrent");
+        name.into()
+    }
+
+    /// The folder of a stream that comes in pieces.
+    fn pieces(&self) -> Option<&Path> {
+        self.file.parent().filter(|_| self.file.file_name().is_some_and(|name| name == pieces::INDEX))
+    }
+
+    /// The folder it is in, for a series the series' own.
+    fn shelf(&self) -> Option<&Path> {
+        self.pieces().unwrap_or(&self.file).parent()
+    }
+
+    fn remove_part(&self) {
+        let _ = std::fs::remove_file(self.part());
+        let _ = std::fs::remove_dir_all(self.bits());
+        if let Some(folder) = self.pieces().filter(|_| self.state != State::Done) {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+
+    fn remove_file(&self) {
+        let _ = match self.pieces() {
+            Some(folder) => std::fs::remove_dir_all(folder),
+            None => std::fs::remove_file(&self.file),
+        };
     }
 
     fn share(&self) -> f32 {
@@ -179,16 +214,29 @@ fn extension(stream: &Stream) -> &'static str {
     names.into_iter().find_map(end).unwrap_or("mkv")
 }
 
+/// The path of an address, without what comes after it.
+fn path(stream: &Stream) -> String {
+    stream.playable_url().unwrap_or_default().split(['?', '#']).next().unwrap_or_default().to_lowercase()
+}
+
+fn in_pieces(stream: &Stream) -> bool {
+    path(stream).ends_with(".m3u8")
+}
+
+/// The file a video goes into.
+fn place(folder: &Path, name: &str, ending: &str, in_pieces: bool) -> PathBuf {
+    if in_pieces { folder.join(name).join(pieces::INDEX) } else { folder.join(format!("{name}.{ending}")) }
+}
+
 /// Why a stream can't be kept, if so.
-fn refusal(stream: &Stream) -> Option<&'static str> {
+fn refusal(stream: &Stream, torrents: bool) -> Option<&'static str> {
     let url = stream.playable_url().unwrap_or_default();
-    let path = url.split(['?', '#']).next().unwrap_or_default().to_lowercase();
     if stream.is_unresolved_torrent() {
-        Some("Torrents can't be downloaded yet. Choose another stream.")
+        (!torrents).then_some("Torrents are off. You can turn them on in Settings.")
     } else if stream.opens_externally() || !(url.starts_with("http://") || url.starts_with("https://")) {
         Some("This stream can't be downloaded. Choose another one.")
-    } else if path.ends_with(".m3u8") || path.ends_with(".mpd") {
-        Some("This stream comes in pieces and can't be downloaded. Choose another one.")
+    } else if path(stream).ends_with(".mpd") {
+        Some("This kind of stream can't be downloaded. Choose another one.")
     } else {
         None
     }
@@ -202,7 +250,7 @@ fn size(bytes: u64) -> String {
 
 /// Something another try can't mend.
 #[derive(Debug)]
-struct Final(&'static str);
+pub struct Final(pub &'static str);
 
 impl std::fmt::Display for Final {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -211,6 +259,49 @@ impl std::fmt::Display for Final {
 }
 
 impl std::error::Error for Final {}
+
+/// Its address didn't say that it comes in pieces.
+#[derive(Debug)]
+struct InPieces;
+
+impl std::fmt::Display for InPieces {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("The stream comes in pieces")
+    }
+}
+
+impl std::error::Error for InPieces {}
+
+/// Gets a video in whichever way it comes, and puts it into its place.
+async fn get(
+    client: &Client,
+    torrents: &torrents::Torrents,
+    (accounts, allowed): &(Vec<debrid::Account>, bool),
+    download: &mut Download,
+    tell: &impl Fn(u64, u64),
+) -> Result<()> {
+    if let Some(folder) = download.pieces() {
+        return pieces::fetch(client, &download.url, &download.headers, folder, tell).await;
+    }
+    let mut part = download.part();
+    if let Some(wanted) = &download.torrent {
+        let link = if accounts.is_empty() { None } else { Some(debrid::link(client, accounts, wanted).await) };
+        match link {
+            Some(Ok(link)) => {
+                download.url = link;
+                fetch(client, download, tell).await?;
+            }
+            Some(Err(error)) if !allowed => return Err(error),
+            None if !allowed => bail!(Final("Torrents are off. You can turn them on in Settings.")),
+            _ => part = torrents.keep(wanted, &download.bits(), tell).await?,
+        }
+    } else {
+        fetch(client, download, tell).await?;
+    }
+    tokio::fs::rename(&part, &download.file).await.context("The finished file can't be put in its place")?;
+    let _ = tokio::fs::remove_dir_all(download.bits()).await;
+    Ok(())
+}
 
 /// Downloads what is missing of a file and tells how far it is.
 async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -> Result<()> {
@@ -254,7 +345,10 @@ async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -
     }
     let kind = answer.headers().get(header::CONTENT_TYPE).and_then(|kind| kind.to_str().ok()).unwrap_or_default();
     let kind = kind.to_lowercase();
-    if kind.contains("mpegurl") || kind.contains("dash+xml") || kind.starts_with("text/") || kind.contains("json") {
+    if kind.contains("mpegurl") {
+        bail!(InPieces);
+    }
+    if kind.contains("dash+xml") || kind.starts_with("text/") || kind.contains("json") {
         bail!(Final("This stream can't be downloaded. Choose another one."));
     }
     let size = answer.content_length().map_or(0, |left| left + have);
@@ -298,7 +392,7 @@ fn free_space(folder: &Path) -> Option<u64> {
 impl App {
     /// Keeps a video on this device. False when it can't be, after saying why.
     pub fn download(&mut self, title: Title, episode: Option<Episode>, stream: &Stream) -> bool {
-        if let Some(problem) = refusal(stream) {
+        if let Some(problem) = refusal(stream, self.may_use_torrents()) {
             self.toast(problem);
             return false;
         }
@@ -312,8 +406,10 @@ impl App {
             self.downloads.folder.clone()
         };
         let facts = Facts::read(stream);
+        let (name, ending, in_pieces) = (clean(&name), extension(stream), in_pieces(stream));
         let mut download = Download {
-            file: folder.join(format!("{}.{}", clean(&name), extension(stream))),
+            file: place(&folder, &name, ending, in_pieces),
+            torrent: stream.is_unresolved_torrent().then(|| torrent_request(stream, episode.as_ref())),
             title,
             episode,
             url: stream.playable_url().unwrap_or_default().to_owned(),
@@ -331,19 +427,24 @@ impl App {
             let old = self.downloads.list.remove(known);
             self.stop_download(&video);
             if old.size != download.size || old.file != download.file {
-                let _ = std::fs::remove_file(old.part());
+                old.remove_part();
             }
         }
         // Two titles can have the same name.
         let mut number = 2;
         while self.downloads.list.iter().any(|known| known.file == download.file) || download.file.exists() {
-            download.file.set_file_name(format!("{} ({number}).{}", clean(&name), extension(stream)));
+            download.file = place(&folder, &format!("{name} ({number})"), ending, in_pieces);
             number += 1;
         }
         self.downloads.list.insert(0, download);
         self.downloads.save();
         self.run_downloads();
         true
+    }
+
+    pub fn may_use_torrents(&self) -> bool {
+        let settings = &self.store.data.settings;
+        settings.torrents || !debrid::accounts(settings).is_empty()
     }
 
     fn stop_download(&mut self, video: &str) {
@@ -362,6 +463,8 @@ impl App {
             next.problem.clear();
             let (download, client, video) = (next.clone(), self.client.clone(), next.video().to_owned());
             let id = video.clone();
+            let settings = &self.store.data.settings;
+            let (torrents, ways) = (self.torrents.clone(), (debrid::accounts(settings), settings.torrents));
             let task = self.runtime.spawn(async move {
                 let tell = |done, size| {
                     let video = video.clone();
@@ -374,21 +477,19 @@ impl App {
                         tokio::time::sleep(Duration::from_secs(2 << attempt)).await;
                     }
                     let before = tokio::fs::metadata(download.part()).await.map_or(0, |file| file.len());
-                    result = fetch(&client, &download, &tell).await;
+                    result = get(&client, &torrents, &ways, &mut download, &tell).await;
                     let now = tokio::fs::metadata(download.part()).await.map_or(0, |file| file.len());
                     download.size = download.size.max(now);
                     match &result {
                         Ok(()) => break,
-                        Err(error) if error.is::<Final>() => break,
+                        Err(error) if error.is::<Final>() || error.is::<InPieces>() => break,
                         // Whatever arrived counts as a new start.
                         Err(_) if now > before + (32 << 20) => {}
                         Err(_) => {}
                     }
                 }
-                if result.is_ok() {
-                    result = tokio::fs::rename(download.part(), &download.file)
-                        .await
-                        .context("The finished file can't be put in its place");
+                if result.as_ref().is_err_and(|error| error.is::<InPieces>()) {
+                    return post(move |app| app.download_in_pieces(&video));
                 }
                 let problem = result.err().map(|error| error.to_string());
                 post(move |app| app.download_ended(&video, problem));
@@ -396,6 +497,19 @@ impl App {
             self.downloads.running.insert(id, task);
         }
         self.show_downloads_again();
+    }
+
+    /// Starts again, now that the server told what kind of stream it is.
+    fn download_in_pieces(&mut self, video: &str) {
+        self.downloads.running.remove(video);
+        if let Some(download) = self.downloads.at(video) {
+            download.remove_part();
+            let name = download.file.with_extension("");
+            download.file = name.join(pieces::INDEX);
+            (download.state, download.size, download.done) = (State::Waiting, 0, 0);
+        }
+        self.downloads.save();
+        self.run_downloads();
     }
 
     fn download_moved(&mut self, video: &str, done: u64, size: u64) {
@@ -460,6 +574,7 @@ impl App {
         self.toast(&format!("Looking for {} episodes…", episodes.len()));
         let (client, all, title) = (self.client.clone(), self.sources.clone(), self.title.clone());
         let limit = self.store.data.settings.max_quality;
+        let torrents = self.may_use_torrents();
         self.spawn(async move {
             let mut missing = 0;
             let mut group: Option<String> = None;
@@ -469,10 +584,12 @@ impl App {
                     all.iter().filter(|source| source.manifest.supports_resource("stream", &title.kind, &episode.id))
                 {
                     let streams = sources::streams(&client, source, &title.kind, &episode.id).await.unwrap_or_default();
-                    found.extend(streams.into_iter().filter(|stream| refusal(stream).is_none()).map(|stream| {
-                        let facts = Facts::read(&stream);
-                        (stream, facts)
-                    }));
+                    found.extend(streams.into_iter().filter(|stream| refusal(stream, torrents).is_none()).map(
+                        |stream| {
+                            let facts = Facts::read(&stream);
+                            (stream, facts)
+                        },
+                    ));
                 }
                 ranking::sort(&mut found, limit, 0);
                 // The same release for the whole season, if there is one.
@@ -628,12 +745,12 @@ impl App {
                 self.confirm = false;
                 self.stop_download(&video);
                 let old = self.downloads.list.remove(self.row);
-                let _ = std::fs::remove_file(old.part());
+                old.remove_part();
                 if old.state == State::Done {
-                    let _ = std::fs::remove_file(&old.file);
+                    old.remove_file();
                 }
                 // The folder of a series goes with its last episode. Other files in it keep it.
-                if let Some(folder) = old.file.parent().filter(|folder| *folder != self.downloads.folder) {
+                if let Some(folder) = old.shelf().filter(|folder| *folder != self.downloads.folder) {
                     let _ = std::fs::remove_dir(folder);
                 }
                 self.show_downloads();
@@ -692,9 +809,14 @@ mod tests {
     #[test]
     fn knows_what_can_be_kept() {
         let stream = |url: &str| Stream { url: Some(url.into()), ..Stream::default() };
-        assert_eq!(refusal(&stream("https://a.test/film.mkv?x=1")), None);
-        assert!(refusal(&stream("https://a.test/list.m3u8?x=1")).is_some());
-        assert!(refusal(&stream("rtmp://a.test/live")).is_some());
+        let refusal = |url: &str| refusal(&stream(url), false);
+        assert_eq!(refusal("https://a.test/film.mkv?x=1"), None);
+        assert_eq!(refusal("https://a.test/list.m3u8?x=1"), None);
+        assert!(refusal("https://a.test/list.mpd?x=1").is_some());
+        assert!(refusal("rtmp://a.test/live").is_some());
+        let torrent = Stream { info_hash: Some("a".repeat(40)), ..Stream::default() };
+        assert!(super::refusal(&torrent, false).is_some());
+        assert_eq!(super::refusal(&torrent, true), None);
         assert_eq!(extension(&stream("https://a.test/Film.MP4?x=1.avi")), "mp4");
         assert_eq!(extension(&stream("https://a.test/play")), "mkv");
     }

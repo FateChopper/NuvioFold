@@ -20,6 +20,7 @@ import { Search, Library } from "browse.slint";
 import { LiveTv } from "live.slint";
 import { Details, StreamSheet } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
+import { Party } from "party.slint";
 import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
@@ -269,6 +270,7 @@ export component MainWindow inherits Window {
         if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.account: Account { }
+        if Ui.screen == Screen.party: Party { }
         if Ui.screen == Screen.welcome: Welcome { }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
@@ -287,7 +289,7 @@ export component MainWindow inherits Window {
             }
         }
         if Ui.toast != "": Rectangle {
-            y: Ui.win-h - 96 * Ui.u;
+            y: Ui.win-h - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
             width: toast.preferred-width + 52 * Ui.u;
             height: 52 * Ui.u;
             border-radius: self.height / 2;

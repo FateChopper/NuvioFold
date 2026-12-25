@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, themes, player }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, themes, player }
 
 export struct Card {
     id: string,
@@ -337,6 +337,19 @@ export global Ui {
     in property <[Card]> profiles;
     in property <int> profile-now: -1;
     in property <string> version;
+
+    // Watching together. `party-state`: 0 needs an account, 1 is in no party, 2 is in one.
+    in property <int> party-state;
+    in property <string> party-note;
+    in property <[string]> party-actions;
+    in property <[string]> party-quick;
+    in property <string> party-code;
+    in property <image> party-qr;
+    in property <string> party-room;
+    in property <[Fact]> party-members;
+    in property <[Fact]> party-said;
+    // What the player says about it.
+    in property <string> party-line;
 
     // While a video loads: the title's art, its name and an animation `loading.rs` draws over the frame.
     in property <bool> opening;

@@ -1,10 +1,12 @@
 //! Plays torrents while they download, through a small server that only this device can reach.
 
+use std::collections::HashSet;
 use std::io::SeekFrom;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
+use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use axum::Router;
@@ -13,6 +15,7 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, Response, StatusCode, header};
 use axum::routing::get;
 use librqbit::{AddTorrent, AddTorrentOptions, ManagedTorrent, Session, SessionOptions};
+use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio::net::TcpListener;
 use tokio::sync::Mutex;
@@ -29,11 +32,14 @@ struct Running {
     session: Arc<Session>,
     address: String,
     playing: Playing,
+    keeping: Keeping,
 }
 
+/// The torrents that are being kept, which nothing else may delete.
+type Keeping = Arc<std::sync::Mutex<HashSet<String>>>;
 type Playing = Arc<Mutex<Option<(Arc<ManagedTorrent>, usize)>>>;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Request {
     pub hash: String,
     pub file: Option<usize>,
@@ -71,13 +77,99 @@ impl Torrents {
             names.map(|file| (file.relative_filename.to_string_lossy().into_owned(), file.len)).collect::<Vec<_>>()
         })?;
         let Some(file) = choose_file(&files, &request) else {
-            running.session.delete(torrent.info_hash().into(), true).await?;
+            if !is_kept(&running.keeping, &request.hash) {
+                running.session.delete(torrent.info_hash().into(), true).await?;
+            }
             bail!("This torrent has no video");
         };
-        running.session.update_only_files(&torrent, &[file].into()).await?;
-        running.session.unpause(&torrent).await?;
+        let mut wanted = HashSet::from([file]);
+        // It may be on its way into the downloads already.
+        if is_kept(&running.keeping, &request.hash) {
+            wanted.extend(torrent.only_files().into_iter().flatten());
+        }
+        running.session.update_only_files(&torrent, &wanted).await?;
+        if torrent.is_paused() {
+            running.session.unpause(&torrent).await?;
+        }
         *running.playing.lock().await = Some((torrent, file));
         Ok(format!("{}/{file}", running.address))
+    }
+
+    /// Downloads one video of a torrent into a folder, goes on where an earlier try stopped, and returns the file.
+    pub async fn keep(&self, request: &Request, folder: &std::path::Path, tell: &impl Fn(u64, u64)) -> Result<PathBuf> {
+        self.keep_from((AddTorrent::from_url(magnet(request)), None), request, folder, tell).await
+    }
+
+    async fn keep_from(
+        &self,
+        (torrent, initial_peers): (AddTorrent<'_>, Option<Vec<SocketAddr>>),
+        request: &Request,
+        folder: &std::path::Path,
+        tell: &impl Fn(u64, u64),
+    ) -> Result<PathBuf> {
+        let (session, keeping, playing) = {
+            let mut running = self.running.lock().await;
+            if running.is_none() {
+                *running = Some(start(&self.folder).await?);
+            }
+            let running = running.as_ref().expect("started above");
+            (running.session.clone(), running.keeping.clone(), running.playing.clone())
+        };
+        let is_playing = async || {
+            let playing = playing.lock().await;
+            playing
+                .as_ref()
+                .is_some_and(|(torrent, _)| torrent.info_hash().as_string().eq_ignore_ascii_case(&request.hash))
+        };
+        // Another episode of the same torrent has its turn first, and so has the player.
+        while is_kept(&keeping, &request.hash) || is_playing().await {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+        hold(&keeping).insert(request.hash.to_lowercase());
+        let mut kept = Kept { session: session.clone(), keeping, hash: request.hash.to_lowercase(), torrent: None };
+        let options = AddTorrentOptions {
+            paused: true,
+            overwrite: true,
+            output_folder: Some(folder.to_string_lossy().into_owned()),
+            initial_peers,
+            ..AddTorrentOptions::default()
+        };
+        let adding = session.add_torrent(torrent, Some(options));
+        let torrent = tokio::time::timeout(Duration::from_secs(90), adding)
+            .await
+            .context("Nobody is sharing this torrent right now")??
+            .into_handle()
+            .context("The torrent has no files")?;
+        kept.torrent = Some(torrent.clone());
+        let files = torrent.with_metadata(|metadata| {
+            let names = metadata.file_infos.iter();
+            names.map(|file| (file.relative_filename.to_string_lossy().into_owned(), file.len)).collect::<Vec<_>>()
+        })?;
+        let file = choose_file(&files, request).context("This torrent has no video")?;
+        let size = files[file].1;
+        session.update_only_files(&torrent, &[file].into()).await?;
+        // What an earlier try left is checked first.
+        torrent.wait_until_initialized().await?;
+        session.unpause(&torrent).await?;
+        let (mut best, mut moved) = (0, Instant::now());
+        loop {
+            let stats = torrent.stats();
+            if let Some(error) = stats.error {
+                bail!("The torrent stopped: {error}");
+            }
+            let done = stats.file_progress.get(file).copied().unwrap_or(0);
+            if done > best {
+                (best, moved) = (done, Instant::now());
+            }
+            tell(done, size);
+            if done >= size && !is_playing().await {
+                return Ok(folder.join(&files[file].0));
+            }
+            if done < size && moved.elapsed() > Duration::from_secs(600) {
+                bail!("Nobody is sharing this torrent right now");
+            }
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
     }
 
     /// Stops the download and removes its files.
@@ -100,8 +192,41 @@ pub fn magnet(request: &Request) -> String {
     magnet
 }
 
+fn hold(keeping: &Keeping) -> std::sync::MutexGuard<'_, HashSet<String>> {
+    keeping.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn is_kept(keeping: &Keeping, hash: &str) -> bool {
+    hold(keeping).contains(&hash.to_lowercase())
+}
+
+/// A torrent on its way into the downloads. When this ends, also halfway, the torrent stops and its files stay.
+struct Kept {
+    session: Arc<Session>,
+    keeping: Keeping,
+    hash: String,
+    torrent: Option<Arc<ManagedTorrent>>,
+}
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        let (session, keeping, hash) = (self.session.clone(), self.keeping.clone(), std::mem::take(&mut self.hash));
+        let torrent = self.torrent.take();
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
+        runtime.spawn(async move {
+            if let Some(torrent) = torrent {
+                let _ = session.delete(torrent.info_hash().into(), false).await;
+            }
+            hold(&keeping).remove(&hash);
+        });
+    }
+}
+
 async fn stop_playing(running: &Running) {
-    if let Some((torrent, _)) = running.playing.lock().await.take() {
+    let playing = running.playing.lock().await.take();
+    if let Some((torrent, _)) =
+        playing.filter(|(torrent, _)| !is_kept(&running.keeping, &torrent.info_hash().as_string()))
+    {
         let _ = running.session.delete(torrent.info_hash().into(), true).await;
     }
 }
@@ -119,7 +244,7 @@ async fn start(folder: &PathBuf) -> Result<Running> {
     let state = Arc::new((secret, playing.clone()));
     let router = Router::new().route("/{secret}/{file}", get(serve)).with_state(state);
     tokio::spawn(async move { axum::serve(listener, router).await });
-    Ok(Running { session, address, playing })
+    Ok(Running { session, address, playing, keeping: Keeping::default() })
 }
 
 async fn serve(
@@ -274,7 +399,7 @@ mod tests {
         let torrent = running
             .session
             .add_torrent(
-                AddTorrent::from_bytes(bytes),
+                AddTorrent::from_bytes(bytes.clone()),
                 Some(AddTorrentOptions { initial_peers: Some(vec![port]), ..options() }),
             )
             .await
@@ -309,6 +434,24 @@ mod tests {
                 .status(),
             404
         );
+
+        // The same torrent into the downloads: it waits for the player, and leaves the file behind.
+        let request = Request { hash: made.info_hash().as_string(), ..Request::default() };
+        let torrents = Torrents { folder: root.join("unused"), running: Mutex::new(Some(running)) };
+        let told = std::sync::atomic::AtomicU64::new(0);
+        let tell = |done, _| told.store(done, std::sync::atomic::Ordering::Relaxed);
+        let kept = root.join("kept");
+        let source = |bytes| (AddTorrent::from_bytes(bytes), Some(vec![port]));
+        let keep = torrents.keep_from(source(bytes.clone()), &request, &kept, &tell);
+        assert!(tokio::time::timeout(Duration::from_secs(3), keep).await.is_err());
+        torrents.stop().await;
+        for _ in 0..2 {
+            // The second time everything is there already.
+            let keep = torrents.keep_from(source(bytes.clone()), &request, &kept, &tell);
+            let file = tokio::time::timeout(Duration::from_secs(40), keep).await.unwrap().unwrap();
+            assert_eq!(std::fs::read(file).unwrap(), film);
+            assert_eq!(told.load(std::sync::atomic::Ordering::Relaxed), 3_000_000);
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 }
