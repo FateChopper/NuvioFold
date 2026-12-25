@@ -123,7 +123,8 @@ fn first(value: Value) -> Value {
     }
 }
 
-fn text(value: &Value, name: &str) -> String {
+/// A text in an answer, or an empty one.
+pub fn word(value: &Value, name: &str) -> String {
     value.get(name).and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
@@ -241,11 +242,11 @@ impl Nuvio {
             return Err(Self::refusal(status, &answer));
         }
         let answer = first(answer);
-        let (code, user) = (text(&answer, "device_code"), text(&answer, "user_code"));
+        let (code, user) = (word(&answer, "device_code"), word(&answer, "user_code"));
         if code.is_empty() || user.is_empty() {
             return Err(Problem::Refused("it sent no code".into()));
         }
-        let page = text(&answer, "verification_uri_complete");
+        let page = word(&answer, "verification_uri_complete");
         let every = answer.get("poll_interval_seconds").and_then(Value::as_u64).unwrap_or(3).clamp(2, 10);
         Ok(Link {
             page: if page.starts_with("https://") { page } else { format!("{LINK_PAGE}?code={user}") },
@@ -263,7 +264,7 @@ impl Nuvio {
         if !status.is_success() {
             return Err(Self::refusal(status, &answer));
         }
-        match text(&first(answer), "status").as_str() {
+        match word(&first(answer), "status").as_str() {
             "pending" => return Ok(Asked::Waiting),
             "approved" => {}
             _ => return Ok(Asked::Expired),
@@ -275,13 +276,13 @@ impl Nuvio {
         }
         let mut session = self.session.lock().await;
         take_tokens(&mut session, &answer)?;
-        session.email = answer.get("user").map(|user| text(user, "email")).unwrap_or_default();
+        session.email = answer.get("user").map(|user| word(user, "email")).unwrap_or_default();
         (session.profile, session.profiles) = (0, Vec::new());
         if session.email.is_empty()
             && let Ok((status, user)) = self.send("/auth/v1/user", &session.access, None).await
             && status.is_success()
         {
-            session.email = text(&user, "email");
+            session.email = word(&user, "email");
         }
         self.save(&session);
         Ok(Asked::SignedIn)
@@ -347,7 +348,7 @@ impl Nuvio {
 }
 
 fn take_tokens(session: &mut Session, answer: &Value) -> Answer<()> {
-    let (access, refresh) = (text(answer, "access_token"), text(answer, "refresh_token"));
+    let (access, refresh) = (word(answer, "access_token"), word(answer, "refresh_token"));
     if access.is_empty() || refresh.is_empty() {
         return Err(Problem::Refused("it sent no session".into()));
     }

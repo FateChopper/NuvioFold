@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::party::{LETTERS, Media};
-use crate::sources::body;
+use crate::sources::{body, imdb_poster};
 
 /// The project behind the phone app's friends. The key only names it, and is public.
 const SERVER: &str = match option_env!("NUVIO_MAX_FRIENDS") {
@@ -154,10 +154,8 @@ impl Watched {
 
     /// The poster to show: the one sent along, or the public one for an IMDb number.
     pub fn picture(&self) -> Option<String> {
-        poster(self.poster.as_deref()).or_else(|| {
-            (self.id.starts_with("tt") && is_public(&self.id))
-                .then(|| format!("https://images.metahub.space/poster/medium/{}/img", self.id))
-        })
+        poster(self.poster.as_deref())
+            .or_else(|| (self.id.starts_with("tt") && is_public(&self.id)).then(|| imdb_poster(&self.id)))
     }
 }
 

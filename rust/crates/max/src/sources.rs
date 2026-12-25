@@ -41,6 +41,11 @@ impl CatalogRequest {
     }
 }
 
+/// The public poster of the title with this IMDb id.
+pub fn imdb_poster(id: &str) -> String {
+    format!("https://images.metahub.space/poster/medium/{id}/img")
+}
+
 pub fn client() -> Client {
     Client::builder()
         .user_agent(concat!("NuvioMax/", env!("CARGO_PKG_VERSION")))

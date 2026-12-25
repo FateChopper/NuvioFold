@@ -62,7 +62,7 @@ fn plain(mut title: Title) -> Title {
         *picture = picture.take().filter(|address| harmless(address));
     }
     if title.poster.is_none() && title.id.starts_with("tt") && !title.id.contains(':') {
-        title.poster = Some(format!("https://images.metahub.space/poster/medium/{}/img", title.id));
+        title.poster = Some(crate::sources::imdb_poster(&title.id));
     }
     title
 }

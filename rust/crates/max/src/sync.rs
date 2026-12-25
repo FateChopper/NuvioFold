@@ -93,7 +93,7 @@ pub fn key(title: &Title) -> String {
 }
 
 /// Such as "tt123_s1e4".
-pub fn progress_key(id: &str, place: Option<(i64, i64)>) -> String {
+fn progress_key(id: &str, place: Option<(i64, i64)>) -> String {
     place.map_or_else(|| id.to_owned(), |(season, number)| format!("{id}_s{season}e{number}"))
 }
 
@@ -177,6 +177,12 @@ fn merge_library(data: &mut Data, common: &Common, remote: &Remote, now: u64, se
     data.saved.splice(0..0, new.cloned().collect::<Vec<_>>());
 }
 
+/// Whether the account is told of this. An episode that waits its turn was never watched, short clips stand in for
+/// missing videos, and a cloud is this user's own.
+fn is_told(row: &Progress) -> bool {
+    row.updated > 0 && row.duration >= 121.0 && row.position >= 1.0 && row.title.kind != crate::cloud::KIND
+}
+
 fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut Send) {
     let theirs: BTreeMap<String, u64> = match &remote.progress {
         Some(list) if suspicious(list.len(), common.progress.len()) => return,
@@ -233,11 +239,7 @@ fn merge_progress(data: &mut Data, common: &Common, remote: &Remote, send: &mut 
     }
     data.progress.truncate(MAX_HISTORY);
     for row in &data.progress {
-        // An episode that waits its turn was never watched. Short clips stand in for missing videos.
-        if row.updated == 0 || row.duration < 121.0 || row.position < 1.0 || row.title.kind == crate::cloud::KIND {
-            continue;
-        }
-        if theirs.get(&row.mark()).is_none_or(|theirs| row.updated > *theirs) {
+        if is_told(row) && theirs.get(&row.mark()).is_none_or(|theirs| row.updated > *theirs) {
             let place = place_in(&row.code);
             send.progress.push(json!({
                 "content_id": row.title.id,
@@ -353,10 +355,7 @@ pub fn agreed(data: &Data, common: &Common, remote: &Remote) -> Common {
         next.library_cursor = remote.library_cursor;
     }
     if shared(remote.progress.as_ref().map(Vec::len), common.progress.len()) {
-        let real = data.progress.iter().filter(|row| {
-            row.updated > 0 && row.duration >= 121.0 && row.position >= 1.0 && row.title.kind != crate::cloud::KIND
-        });
-        next.progress = real.map(|row| (row.mark(), row.updated)).collect();
+        next.progress = data.progress.iter().filter(|row| is_told(row)).map(|row| (row.mark(), row.updated)).collect();
         next.progress_cursor = remote.progress_cursor;
     }
     if shared(remote.marks.as_ref().map(BTreeMap::len), common.marks.len()) {

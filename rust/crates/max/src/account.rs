@@ -12,11 +12,11 @@ use tokio::sync::Semaphore;
 
 use crate::app::{App, Place, post, qr, texts};
 use crate::art::Shape;
-use crate::nuvio::{Asked, Link, Nuvio, PAGE, Problem, Profile, Session, read_session};
+use crate::nuvio::{Asked, Link, Nuvio, PAGE, Problem, Profile, Session, read_session, word};
 use crate::sources::{self, Source};
 use crate::store::{Addon, Progress, now};
 use crate::sync::{self, Common, Remote, RemoteAddon, Send, Sent, Watched};
-use crate::titles::{Details, Episode, Title};
+use crate::titles::{Details, Episode, Title, today};
 use crate::{Card, Screen};
 
 /// How often it looks for changes on other devices, while Home is open.
@@ -234,7 +234,7 @@ impl App {
             .eq(cards.iter().map(|card| (card.title.clone(), card.caption.clone())))
         {
             self.forget_places(|place| matches!(place, Place::Profile(_)));
-            account_cards(&self.account.cards, cards);
+            self.account.cards.set_vec(cards);
             for (index, url) in faces.into_iter().enumerate().filter(|_| signed_in) {
                 if let Some(url) = url.filter(|url| url.starts_with("https://")) {
                     self.picture((url, Shape::Face), Place::Profile(index), true);
@@ -691,10 +691,6 @@ impl App {
     }
 }
 
-fn account_cards(model: &VecModel<Card>, cards: Vec<Card>) {
-    model.set_vec(cards);
-}
-
 /// What Home and the library show of it, to tell whether they have to be drawn again.
 fn shape(data: &crate::store::Data) -> (Vec<String>, Vec<(String, u64)>) {
     (
@@ -711,10 +707,6 @@ struct Here {
     addons: Vec<Addon>,
     progress: HashSet<String>,
     titles: BTreeMap<String, Title>,
-}
-
-fn word(value: &Value, name: &str) -> String {
-    value.get(name).and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
 fn number(value: &Value, name: &str) -> Option<i64> {
@@ -810,8 +802,7 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
                 if !id.is_empty() {
                     let when = sync::seconds(number(&item, "watched_at").unwrap_or(0));
                     marks.insert(crate::store::mark(&id, place(&item)), when);
-                    let poster =
-                        id.starts_with("tt").then(|| format!("https://images.metahub.space/poster/medium/{id}/img"));
+                    let poster = id.starts_with("tt").then(|| sources::imdb_poster(&id));
                     let kind = word(&item, "content_type");
                     let title = Title { id: id.clone(), kind, name: word(&item, "title"), poster, ..Title::default() };
                     if !title.name.is_empty() {
@@ -917,7 +908,7 @@ async fn look_up(
         });
     }
     let mut all = true;
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let today = today();
     while let Some(answer) = asked.join_next().await {
         let Ok((title, details)) = answer else { continue };
         let details = match details {
