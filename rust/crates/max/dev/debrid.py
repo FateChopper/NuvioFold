@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pretend TorBox, Premiumize and Real-Debrid, and an add-on with torrents, for trying the app without an account.
+"""A pretend MDBList (NUVIO_MAX_MDBLIST=http://127.0.0.1:PORT/mdblist), TorBox, Premiumize and Real-Debrid, and an add-on with torrents, for trying the app without an account.
 
     python3 debrid.py VIDEO [PORT]
 
@@ -73,6 +73,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(streams())
         if parts.path.startswith("/video/"):
             return self.video()
+        if parts.path.startswith("/mdblist/"):
+            if parse_qs(parts.query).get("apikey") != [KEY]:
+                return self.send({}, 401)
+            names = [("imdb", 7.8, 78), ("metacritic", 74, 74), ("tomatoes", 91, 91), ("popcorn", 84, 84),
+                     ("letterboxd", 3.9, 78), ("tmdb", 77, 77), ("trakt", 80, 80)]
+            return self.send({"ratings": [{"source": name, "value": value, "score": score} for name, value, score in names]})
         _, service, path = parts.path.split("/", 2)
         if self.headers.get("Authorization") != f"Bearer {KEY}":
             return self.send({"success": False, "detail": "Bad token"}, 403)

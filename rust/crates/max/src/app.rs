@@ -613,12 +613,39 @@ impl App {
         });
     }
 
+    /// What is known of the title's ratings.
+    fn scores(&self, title: &Title) -> ModelRc<crate::Score> {
+        let known = self.known.get(&(title.kind.clone(), title.id.clone()));
+        let known = known.or(self.details.as_ref().filter(|details| details.title.id == title.id));
+        let mut scores = known.map(|details| details.scores.clone()).unwrap_or_default();
+        if !title.rating.is_empty() && !scores.iter().any(|score| score.name == "IMDb") {
+            scores.insert(0, crate::mdblist::Score::imdb(&title.rating));
+        }
+        let scores = scores.iter().map(|score| crate::Score {
+            name: score.name.into(),
+            value: score.value.as_str().into(),
+            colour: slint::Color::from_argb_encoded(0xff00_0000 | score.colour),
+            dark: score.dark,
+        });
+        model(scores.collect())
+    }
+
+    /// Shows ratings that came after the title itself.
+    pub fn show_scores(&self, title: &Title) {
+        let scores = self.scores(title);
+        self.ui(|ui| {
+            let mut hero = ui.get_hero();
+            hero.scores = scores;
+            ui.set_hero(hero);
+        });
+    }
+
     pub fn set_hero(&mut self, title: &Title) {
         self.forget_places(|place| *place == Place::Logo);
         let hero = Hero {
             title: title.name.as_str().into(),
             meta: texts(title.facts()),
-            rating: title.rating.as_str().into(),
+            scores: self.scores(title),
             overview: title.overview.as_str().into(),
             ..Hero::default()
         };

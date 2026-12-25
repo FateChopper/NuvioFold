@@ -31,12 +31,15 @@ export struct Shelf {
     cards: [Card],
 }
 
+// What a site says about a title.
+export struct Score { name: string, value: string, colour: color, dark: bool }
+
 export struct Hero {
     title: string,
     logo: image,
     has-logo: bool,
     meta: [string],
-    rating: string,
+    scores: [Score],
     overview: string,
 }
 

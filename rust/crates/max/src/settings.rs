@@ -91,6 +91,7 @@ pub enum Setting {
     SubtitleBox,
     SubtitleLift,
     TmdbKey,
+    MdbListKey,
     Debrid(Service),
     TraktSignIn,
     Private,
@@ -168,6 +169,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         ],
         "Services" => vec![
             TmdbKey,
+            MdbListKey,
             Debrid(Service::TorBox),
             Debrid(Service::Premiumize),
             Debrid(Service::RealDebrid),
@@ -392,6 +394,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "TMDB",
             "Your own free key adds cast photos, studios, decades and franchises",
             if settings.tmdb_key.is_empty() { "Add key" } else { "On" },
+        ),
+        Setting::MdbListKey => value(
+            "MDBList",
+            "Your own free key adds what critics and other sites say",
+            if settings.mdblist_key.is_empty() { "Add key" } else { "On" },
         ),
         Setting::Debrid(service) => value(
             service.name(),

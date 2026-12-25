@@ -138,6 +138,9 @@ impl App {
             ui.set_similar_scroll(0);
         });
         self.details = Some(details.clone());
+        if !first {
+            self.show_scores(&details.title);
+        }
         if first {
             self.show_season(true);
         }
@@ -162,11 +165,19 @@ impl App {
         }
         let (client, sources) = (self.client.clone(), self.sources.clone());
         let key = self.store.data.settings.tmdb_key.clone();
+        let mdblist = self.store.data.settings.mdblist_key.clone();
         self.spawn(async move {
             let mut full = details;
             if !key.is_empty() {
                 let id = asked.id.strip_prefix("tmdb:").map(str::to_owned);
                 let _ = tmdb::enrich(&client, &key, &mut full, id).await;
+            }
+            let imdb = full.title.id.split(':').next().unwrap_or_default().to_owned();
+            if !mdblist.is_empty() && imdb.starts_with("tt") {
+                match crate::mdblist::scores(&client, &mdblist, &full.title.kind, &imdb).await {
+                    Ok(scores) => full.scores = scores,
+                    Err(error) => eprintln!("MDBList has no ratings: {error}"),
+                }
             }
             if full.similar.is_empty()
                 && let Some(list) = full

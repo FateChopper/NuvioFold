@@ -50,6 +50,8 @@ pub struct Details {
     /// YouTube's id for the trailer.
     pub trailer: Option<String>,
     pub similar: Vec<Title>,
+    /// What several sites say about it.
+    pub scores: Vec<crate::mdblist::Score>,
 }
 
 impl From<MetaPreview> for Title {
@@ -132,7 +134,7 @@ impl Details {
             first.filter(|id| youtube_id(id))
         };
         let trailer = listed("trailerStreams", "ytId").or_else(|| listed("trailers", "source"));
-        Some(Self { title, cast, episodes, facts, trailer, similar: Vec::new() })
+        Some(Self { title, cast, episodes, facts, trailer, similar: Vec::new(), scores: Vec::new() })
     }
 
     pub fn seasons(&self) -> Vec<i64> {

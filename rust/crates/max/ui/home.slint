@@ -1,6 +1,19 @@
-import { Ui, Look, Top } from "state.slint";
+import { Ui, Look, Top, Score } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Poster, CardRow, Heading2 } from "widgets.slint";
+
+component ScoreChip inherits HorizontalLayout {
+    in property <Score> score;
+    spacing: 8 * Ui.u;
+    Rectangle {
+        width: name.preferred-width + 14 * Ui.u;
+        height: 21 * Ui.u;
+        border-radius: 5 * Ui.u;
+        background: root.score.colour;
+        name := Label { text: root.score.name; font-size: 13 * Ui.u; font-weight: 700; color: root.score.dark ? #000000 : #ffffff; }
+    }
+    Label { text: root.score.value; font-size: 17 * Ui.u; font-weight: 600; }
+}
 
 export component HeroText inherits Rectangle {
     in property <length> bottom;
@@ -30,20 +43,28 @@ export component HeroText inherits Rectangle {
             wrap: word-wrap;
             max-height: root.title-size * 2.3 * Ui.u;
         }
-        if Ui.hero.meta.length > 0 || Ui.hero.rating != "": HorizontalLayout {
+        if Ui.hero.meta.length > 0 || Ui.hero.scores.length > 0: HorizontalLayout {
             spacing: 20 * Ui.u;
             alignment: start;
             for item in Ui.hero.meta: Label { text: item; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
-            if Ui.hero.rating != "": HorizontalLayout {
-                spacing: 8 * Ui.u;
-                Rectangle {
-                    width: 46 * Ui.u;
-                    height: 21 * Ui.u;
-                    border-radius: 5 * Ui.u;
-                    background: #f5c518;
-                    Label { text: "IMDb"; font-size: 13 * Ui.u; font-weight: 700; color: #000000; }
+            if Ui.hero.scores.length == 1: ScoreChip { score: Ui.hero.scores[0]; }
+        }
+        // Several sites need a line of their own, which may be longer than the text.
+        if Ui.hero.scores.length > 1: Rectangle {
+            height: 22 * Ui.u;
+            HorizontalLayout {
+                x: 0;
+                width: self.preferred-width;
+                spacing: 20 * Ui.u;
+                for score in Ui.hero.scores: HorizontalLayout {
+                    spacing: 7 * Ui.u;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle { width: 9 * Ui.u; height: 9 * Ui.u; border-radius: 4.5 * Ui.u; background: score.colour; }
+                    }
+                    Label { text: score.name; font-size: 15 * Ui.u; font-weight: 500; color: Ink.soft; vertical-alignment: center; }
+                    Label { text: score.value; font-size: 16 * Ui.u; font-weight: 700; vertical-alignment: center; }
                 }
-                Label { text: Ui.hero.rating; font-size: 17 * Ui.u; font-weight: 600; }
             }
         }
         if Ui.hero.overview != "" && root.overview-lines > 0: Label {

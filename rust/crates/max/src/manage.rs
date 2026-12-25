@@ -35,7 +35,8 @@ impl App {
         if let Some((name, key)) = typed.strip_prefix(crate::debrid::KEY).and_then(|rest| rest.split_once(':')) {
             self.ui(|ui| ui.set_addon_note("".into()));
             let service = crate::debrid::Service::ALL.into_iter().find(|service| service.name() == name);
-            return self.try_key(service.map_or(Setting::TmdbKey, Setting::Debrid), key.trim().to_owned(), reply);
+            let other = if name == "MDBList" { Setting::MdbListKey } else { Setting::TmdbKey };
+            return self.try_key(service.map_or(other, Setting::Debrid), key.trim().to_owned(), reply);
         }
         if typed.starts_with(servers::PLEX_SIGN_IN) {
             return self.add_plex(reply);
@@ -374,7 +375,7 @@ impl App {
                 self.leave_a_step();
                 return self.open(Screen::Themes);
             }
-            Setting::TmdbKey | Setting::Debrid(_) => return self.ask_for_key(setting),
+            Setting::TmdbKey | Setting::MdbListKey | Setting::Debrid(_) => return self.ask_for_key(setting),
             Setting::TraktSignIn => return self.use_trakt(),
             Setting::ClearHistory => self.clear_history(),
             Setting::ClearSearches => self.store.data.recent.clear(),
@@ -416,6 +417,7 @@ impl App {
         let settings = &self.store.data.settings;
         let (key, name) = match setting {
             Setting::Debrid(service) => (service.key(settings), service.name()),
+            Setting::MdbListKey => (settings.mdblist_key.as_str(), "MDBList"),
             _ => (settings.tmdb_key.as_str(), "TMDB"),
         };
         // Those keys are long.
@@ -452,6 +454,7 @@ impl App {
         let settings = &self.store.data.settings;
         let known = match setting {
             Setting::Debrid(service) => service.key(settings),
+            Setting::MdbListKey => &settings.mdblist_key,
             _ => &settings.tmdb_key,
         };
         let known = key == known;
@@ -469,6 +472,7 @@ impl App {
         self.spawn(async move {
             let result = match setting {
                 Setting::Debrid(service) => crate::debrid::check(&client, service, &key).await,
+                Setting::MdbListKey => crate::mdblist::check(&client, &key).await,
                 _ => crate::tmdb::check(&client, &key).await,
             };
             post(move |app| {
@@ -477,6 +481,10 @@ impl App {
                     (Ok(()), Setting::Debrid(service)) => {
                         app.keep_key(setting, key);
                         format!("{} is on. Torrents now play through it", service.name())
+                    }
+                    (Ok(()), Setting::MdbListKey) => {
+                        app.keep_key(setting, key);
+                        "MDBList is on. Title pages now show more ratings".to_owned()
                     }
                     (Ok(()), _) => {
                         app.keep_key(setting, key);
@@ -495,10 +503,11 @@ impl App {
         let settings = &mut self.store.data.settings;
         match setting {
             Setting::Debrid(service) => service.set_key(settings, key),
+            Setting::MdbListKey => settings.mdblist_key = key,
             _ => settings.tmdb_key = key,
         }
         self.store.save();
-        if setting == Setting::TmdbKey {
+        if matches!(setting, Setting::TmdbKey | Setting::MdbListKey) {
             self.forget_details();
         }
         if self.screen == Screen::Settings {

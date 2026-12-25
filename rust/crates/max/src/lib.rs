@@ -23,6 +23,7 @@ mod live;
 mod loading;
 mod look;
 mod manage;
+mod mdblist;
 #[cfg(not(target_os = "android"))]
 mod media_keys;
 mod nuvio;
