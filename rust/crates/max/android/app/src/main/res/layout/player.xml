@@ -13,7 +13,7 @@
         app:buffered_color="#73FFFFFF"
         app:played_color="#46E0F5"
         app:scrubber_color="#FFFFFF"
-        app:show_buffering="when_playing"
+        app:show_buffering="never"
         app:show_subtitle_button="true"
         app:surface_type="surface_view" />
 
@@ -46,4 +46,60 @@
             android:textColor="#D6FFFFFF"
             android:textSize="15sp" />
     </LinearLayout>
+
+    <!-- What will play and an animation, until the first picture is there. See Loading.kt. -->
+    <FrameLayout
+        android:id="@+id/loading"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000">
+
+        <ImageView
+            android:id="@+id/art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/loading_shade" />
+
+        <ImageView
+            android:id="@+id/loading_logo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/loading_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingHorizontal="96dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textColor="#FFFFFF"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/loading_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center_horizontal"
+            android:maxLines="1"
+            android:paddingHorizontal="96dp"
+            android:textColor="#CCFFFFFF"
+            android:textSize="15sp" />
+    </FrameLayout>
+
+    <com.nuviomax.tv.LoadingAnimation
+        android:id="@+id/animation"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 </FrameLayout>

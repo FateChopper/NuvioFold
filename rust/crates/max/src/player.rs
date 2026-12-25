@@ -37,6 +37,9 @@ pub struct PlayRequest {
     pub upscaling: Mode,
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub anime: bool,
+    /// How Android's player shows the same loading screen.
+    #[cfg(target_os = "android")]
+    pub loading: crate::loading::Page,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

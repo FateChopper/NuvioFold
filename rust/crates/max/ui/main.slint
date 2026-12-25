@@ -19,7 +19,7 @@ import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
 import { Details, StreamSheet } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
-import { Player } from "player.slint";
+import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
 import { Menu } from "desktop/parts.slint";
@@ -260,6 +260,7 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.welcome: Welcome { }
         if Ui.screen == Screen.player: Player { }
+        if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
         if Ui.menu.length > 0: Menu { }
         if Ui.screen == Screen.splash: Rectangle {
             property <float> shown: max(0, min(1, (Ui.mark-time - 0.62) / 0.55));

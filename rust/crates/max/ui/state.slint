@@ -251,6 +251,19 @@ export global Ui {
     in property <int> profile-now: -1;
     in property <string> version;
 
+    // While a video loads: the title's art, its name and an animation `loading.rs` draws over the frame.
+    in property <bool> opening;
+    in property <int> loading-kind;
+    in property <string> loading-name;
+    in property <string> loading-line;
+    // A short wait in the middle of a video has only the animation.
+    in property <bool> buffering;
+    // This graphics card can't draw it, so something simpler moves.
+    in property <bool> loading-plain;
+    in property <float> loading-time;
+    out property <length> loading-size: 190 * u;
+    out property <length> loading-top: win-h * 0.56;
+
     in property <string> player-title;
     in property <string> player-subtitle;
     in property <string> player-status;

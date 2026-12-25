@@ -91,15 +91,6 @@ impl Torrents {
             stop_playing(running).await;
         }
     }
-
-    /// Such as "12 peers, 3.4 MiB/s", while the player waits for data.
-    pub async fn status(&self) -> Option<String> {
-        let playing = self.running.lock().await.as_ref()?.playing.clone();
-        let (torrent, _) = playing.lock().await.clone()?;
-        let live = torrent.stats().live?;
-        let peers = live.snapshot.peer_stats.live;
-        Some(format!("{peers} {}, {}", if peers == 1 { "peer" } else { "peers" }, live.download_speed))
-    }
 }
 
 async fn stop_playing(running: &Running) {

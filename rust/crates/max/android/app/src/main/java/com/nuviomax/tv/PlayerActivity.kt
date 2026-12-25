@@ -41,6 +41,7 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 class PlayerActivity : Activity() {
     private lateinit var view: PlayerView
+    private lateinit var loading: Loading
     private var player: ExoPlayer? = null
     private var request = JSONObject()
     private var position = 0L
@@ -64,6 +65,7 @@ class PlayerActivity : Activity() {
         val heading = findViewById<View>(R.id.heading)
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { heading.visibility = it })
         view.controllerShowTimeoutMs = 4000
+        loading = Loading(findViewById(android.R.id.content))
         read(intent)
         state?.let { position = it.getLong(POSITION, position) }
     }
@@ -98,6 +100,8 @@ class PlayerActivity : Activity() {
             }
             return true
         }
+        // Nothing to control yet.
+        if (loading.covers) return super.dispatchKeyEvent(event)
         return view.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
     }
 
@@ -109,6 +113,8 @@ class PlayerActivity : Activity() {
         view.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * request.optInt("subtitleSize", 100) / 100)
         playing = true
         tracks = null
+        view.useController = false
+        loading.open(request)
         prepareUpscaler()
     }
 
@@ -174,8 +180,13 @@ class PlayerActivity : Activity() {
         }.build()
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) leave(ENDED)
+                if (state == Player.STATE_ENDED) return leave(ENDED)
+                loading.wait(state == Player.STATE_BUFFERING)
+                // Sound alone has no first picture.
+                if (state == Player.STATE_READY && !exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) begin()
             }
+
+            override fun onRenderedFirstFrame() = begin()
 
             override fun onTracksChanged(tracks: Tracks) = upscaleIfUseful(tracks)
 
@@ -203,6 +214,13 @@ class PlayerActivity : Activity() {
         player = exo
         view.player = if (request.optBoolean("hasNext")) WithNext(exo) else exo
         clock.post(tick)
+    }
+
+    private fun begin() {
+        if (!loading.covers) return
+        loading.close()
+        view.useController = true
+        view.showController()
     }
 
     private fun item(): MediaItem {

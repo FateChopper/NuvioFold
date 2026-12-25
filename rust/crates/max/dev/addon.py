@@ -3,11 +3,13 @@
 
     python3 addon.py ART_FOLDER VIDEO [PORT]
 
+ADDON_WAIT=5 makes streams and the video that many seconds late, to see what the app shows meanwhile.
 ART_FOLDER holds PNG pictures named after the titles below. VIDEO is any file the player can open.
 """
 import json
 import os
 import sys
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
 
@@ -102,6 +104,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/art/"):
             return self.send_file(os.path.join(ART, os.path.basename(self.path)), "image/png")
+        if self.path == "/video" or self.path.startswith("/stream/"):
+            time.sleep(float(os.environ.get("ADDON_WAIT", 0)))
         if self.path == "/video":
             return self.send_file(VIDEO, "video/x-matroska")
         if self.path == "/subtitles.srt":

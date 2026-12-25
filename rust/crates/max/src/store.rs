@@ -76,6 +76,8 @@ pub struct Settings {
     pub bounce: bool,
     /// How large the desktop shows everything, in percent.
     pub zoom: u32,
+    /// What moves while a video loads.
+    pub loading: crate::loading::Kind,
     pub ratings: bool,
     /// Rows of Home that are switched off.
     pub hidden_rows: Vec<String>,
@@ -120,6 +122,7 @@ impl Default for Settings {
             rays: true,
             bounce: true,
             zoom: 100,
+            loading: crate::loading::Kind::Theme,
             ratings: true,
             hidden_rows: Vec::new(),
             hide_poor: false,

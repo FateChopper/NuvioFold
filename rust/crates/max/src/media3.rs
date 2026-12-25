@@ -42,6 +42,7 @@ impl Player {
             "subtitleSize": request.subtitle_size,
             "upscaling": request.upscaling,
             "anime": request.anime,
+            "loading": request.loading.describe(),
         });
         if let Err(error) = crate::android::play(&request.to_string()) {
             *report() = Some(State { error: Some(error.to_string()), ..State::default() });

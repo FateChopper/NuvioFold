@@ -127,8 +127,8 @@ pub fn first_lines(version: &str, fragment: bool) -> String {
     lines
 }
 
-/// The shader, ready to draw in the window's OpenGL context.
-struct Glass {
+/// A shader, ready to draw in the window's OpenGL context.
+pub struct Glass {
     gl: Gl,
     arrays: Option<Arrays>,
     program: u32,
@@ -139,7 +139,7 @@ struct Glass {
 const ARRAY_BUFFER: u32 = 0x8892;
 
 impl Glass {
-    fn new(loader: &dyn Fn(&CStr) -> *const c_void) -> Option<Self> {
+    pub fn new(loader: &dyn Fn(&CStr) -> *const c_void, picture: &str) -> Option<Self> {
         const VERSION: u32 = 0x1F02;
         const LINKED: u32 = 0x8B82;
         const STATIC: u32 = 0x88E4;
@@ -153,7 +153,7 @@ impl Glass {
             }
             let version = CStr::from_ptr(version).to_string_lossy();
             let program = (gl.create_program)();
-            for (kind, fragment, body) in [(0x8B31, false, VERTEX), (0x8B30, true, FRAGMENT)] {
+            for (kind, fragment, body) in [(0x8B31, false, VERTEX), (0x8B30, true, picture)] {
                 let source = first_lines(&version, fragment) + body;
                 let shader = (gl.create_shader)(kind);
                 (gl.shader_source)(shader, 1, &source.as_ptr().cast(), &(source.len() as c_int));
@@ -183,8 +183,8 @@ impl Glass {
         }
     }
 
-    /// Draws the mark in a square at `x`, `y` with sides of `side` pixels, at `time` seconds.
-    fn draw(&self, window: (f32, f32), (x, y, side): (f32, f32, f32), time: f32) {
+    /// Draws in a square at `x`, `y` with sides of `side` pixels.
+    pub fn draw(&self, window: (f32, f32), (x, y, side): (f32, f32, f32), values: &[(&CStr, &[f32])]) {
         const BLEND: u32 = 0x0BE2;
         const FRAMEBUFFER: u32 = 0x8D40;
         const FLOAT: u32 = 0x1406;
@@ -192,9 +192,6 @@ impl Glass {
         const ONE: u32 = 1;
         const ONE_MINUS_ALPHA: u32 = 0x0303;
         let gl = &self.gl;
-        let unit = side * UNITS;
-        let colors: Vec<f32> =
-            COLORS.iter().flat_map(|color| [16, 8, 0].map(|shift| (color >> shift & 0xFF) as f32 / 255.0)).collect();
         // SAFETY: the context is current, and every pointer outlives its call.
         unsafe {
             let uniform = |name: &CStr| (gl.uniform_location)(self.program, name.as_ptr());
@@ -210,10 +207,13 @@ impl Glass {
             (gl.viewport)(x as c_int, (window.1 - y - side) as c_int, side.ceil() as c_int, side.ceil() as c_int);
             (gl.use_program)(self.program);
             (gl.uniform1)(uniform(c"uHeight"), window.1);
-            (gl.uniform1)(uniform(c"uUnit"), unit);
-            (gl.uniform1)(uniform(c"uTime"), time);
-            (gl.uniform2)(uniform(c"uCenter"), x + side / 2.0 + SHIFT * unit, y + side / 2.0);
-            (gl.uniform3)(uniform(c"uColor"), COLORS.len() as c_int, colors.as_ptr());
+            for (name, value) in values {
+                match value {
+                    [one] => (gl.uniform1)(uniform(name), *one),
+                    [one, two] => (gl.uniform2)(uniform(name), *one, *two),
+                    colors => (gl.uniform3)(uniform(name), (colors.len() / 3) as c_int, colors.as_ptr()),
+                }
+            }
             if let Some(arrays) = &self.arrays {
                 (arrays.bind)(self.array);
             }
@@ -232,7 +232,7 @@ impl Glass {
         }
     }
 
-    fn delete(self) {
+    pub fn delete(self) {
         // SAFETY: the context is current, and nothing uses these any more.
         unsafe {
             (self.gl.delete_program)(self.program);
@@ -242,6 +242,11 @@ impl Glass {
             }
         }
     }
+}
+
+/// The red, green and blue of "0xRRGGBB", from 0 to 1.
+fn channels(color: u32) -> [f32; 3] {
+    [16, 8, 0].map(|shift| (color >> shift & 0xFF) as f32 / 255.0)
 }
 
 #[derive(Default)]
@@ -260,7 +265,7 @@ impl Boot {
         if let Some((_, last)) = self.frames {
             self.time += now.duration_since(last).as_secs_f32().min(LONGEST_STEP);
         } else {
-            self.glass = Glass::new(loader);
+            self.glass = Glass::new(loader, FRAGMENT);
             ui.set_mark_still(self.glass.is_none());
         }
         let first = self.frames.map_or(now, |(first, _)| first);
@@ -273,7 +278,18 @@ impl Boot {
             let (size, scale) = (window.window().size(), window.window().scale_factor());
             let side = ui.get_mark_size() * scale;
             let place = ((size.width as f32 - side) / 2.0, ui.get_mark_top() * scale, side);
-            glass.draw((size.width as f32, size.height as f32), place, self.time);
+            let unit = side * UNITS;
+            let colors: Vec<f32> = COLORS.iter().flat_map(|color| channels(*color)).collect();
+            glass.draw(
+                (size.width as f32, size.height as f32),
+                place,
+                &[
+                    (c"uUnit", &[unit]),
+                    (c"uTime", &[self.time]),
+                    (c"uCenter", &[place.0 + side / 2.0 + SHIFT * unit, place.1 + side / 2.0]),
+                    (c"uColor", &colors),
+                ],
+            );
         }
         // The name follows, and asks for the next frame.
         ui.set_mark_time(self.time);

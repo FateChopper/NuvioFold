@@ -11,6 +11,7 @@ mod desktop;
 mod home;
 mod input;
 mod light;
+mod loading;
 mod look;
 mod manage;
 mod page;

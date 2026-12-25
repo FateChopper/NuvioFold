@@ -1,6 +1,7 @@
 //! The rows of the Settings screen and what changing one does.
 
 use crate::SettingRow;
+use crate::loading::Kind;
 use crate::store::{Data, Settings};
 use crate::upscale::Mode;
 
@@ -44,6 +45,7 @@ pub enum Setting {
     Clock,
     Rays,
     Bounce,
+    Loading,
     Zoom,
     Fullscreen,
     Ratings,
@@ -103,7 +105,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
         "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, SignOut],
         "Account" => vec![Account],
-        "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Clock, Zoom, Fullscreen],
+        "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
         "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, Seek, WatchedAt, Upscaling],
         "Streams" => vec![MaxQuality, MaxSize, SortBySize, HidePoor, Torrents],
@@ -139,7 +141,9 @@ pub fn has_choices(setting: Setting) -> bool {
     use Setting::*;
     matches!(
         setting,
-        Zoom | Seek
+        Loading
+            | Zoom
+            | Seek
             | WatchedAt
             | Upscaling
             | MaxQuality
@@ -200,6 +204,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Bounce => {
             toggle("Global illumination", "Posters and lights colour everything around them", settings.bounce)
         }
+        Setting::Loading => value("Loading animation", "What moves while a video loads", settings.loading.name()),
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
         Setting::Ratings => toggle("Ratings on posters", "The IMDb score in the corner", settings.ratings),
@@ -305,6 +310,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Clock => flip(&mut settings.clock),
         Setting::Rays => flip(&mut settings.rays),
         Setting::Bounce => flip(&mut settings.bounce),
+        Setting::Loading => settings.loading = cycle(&Kind::ALL, settings.loading, forward),
         Setting::Zoom => settings.zoom = cycle(ZOOMS, settings.zoom, forward),
         Setting::Ratings => flip(&mut settings.ratings),
         Setting::SortBySize => flip(&mut settings.sort_by_size),

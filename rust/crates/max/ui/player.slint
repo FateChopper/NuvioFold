@@ -1,5 +1,21 @@
-import { Ui } from "state.slint";
+import { Ui, Look } from "state.slint";
 import { Ink, Label, Tap } from "widgets.slint";
+
+component Dots inherits HorizontalLayout {
+    width: self.preferred-width;
+    height: 30 * Ui.u;
+    spacing: 14 * Ui.u;
+    for i in 3: Rectangle {
+        width: 14 * Ui.u;
+        Rectangle {
+            width: 14 * Ui.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            y: parent.height / 2 - self.height / 2 - 8 * Ui.u * sin(Ui.loading-time * 260deg - i * 60deg);
+            background: Look.accent;
+        }
+    }
+}
 
 component Tool inherits Rectangle {
     in property <image> icon;
@@ -22,13 +38,14 @@ component Tool inherits Rectangle {
 export component Player inherits Rectangle {
     private property <bool> shown: Ui.player-controls;
     TouchArea {
-        mouse-cursor: root.shown ? default : none;
+        mouse-cursor: root.shown || Ui.opening ? default : none;
         changed mouse-x => { Ui.pointer-moved(); }
         changed mouse-y => { Ui.pointer-moved(); }
         clicked => { Ui.click(9, 0, 0); }
         double-clicked => { Ui.click(9, 1, 0); }
         scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept }
     }
+    if Ui.buffering && Ui.loading-plain: Dots { }
     if Ui.player-status != "": Rectangle {
         width: status.preferred-width + 56 * Ui.u;
         height: 60 * Ui.u;
@@ -167,5 +184,61 @@ export component Player inherits Rectangle {
                 Tap { zone: 2; at-row: i; }
             }
         }
+    }
+}
+
+// Covers everything while a video is looked for and opened. It says what will play, never where it comes from.
+export component Loading inherits Rectangle {
+    private property <float> breath: 0.5 + 0.5 * sin(Ui.loading-time * 120deg);
+    opacity: Ui.opening ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Ui.reduce-motion ? 0ms : 340ms; easing: ease-in-out; }
+    background: #000000;
+    Image {
+        // It drifts closer, very slowly.
+        width: parent.width * (1 + 0.05 * (1 - exp(-Ui.loading-time / 14)));
+        height: parent.height * (1 + 0.05 * (1 - exp(-Ui.loading-time / 14)));
+        source: Ui.scene-front ? Ui.scene-b : Ui.scene-a;
+        image-fit: cover;
+    }
+    Rectangle { background: @linear-gradient(180deg, #000000a0 0%, #00000078 45%, #000000c8 100%); }
+    TouchArea { }
+    property <bool> has-logo: Ui.hero.has-logo && Ui.hero.title == Ui.loading-name;
+    if root.has-logo: Image {
+        width: min(460 * Ui.u, Ui.win-w * 0.6);
+        height: 150 * Ui.u;
+        y: Ui.win-h * 0.47 - self.height;
+        source: Ui.hero.logo;
+        image-fit: contain;
+        opacity: Ui.loading-kind == 0 ? 0.55 + 0.45 * root.breath : 1;
+    }
+    if !root.has-logo: Label {
+        width: Ui.win-w * 0.8;
+        y: Ui.win-h * 0.46 - self.height;
+        horizontal-alignment: center;
+        text: Ui.loading-name;
+        font-size: 44 * Ui.u;
+        font-weight: 700;
+        color: #ffffff;
+        opacity: Ui.loading-kind == 0 ? 0.55 + 0.45 * root.breath : 1;
+    }
+    Label {
+        width: Ui.win-w * 0.8;
+        y: Ui.win-h * 0.50;
+        horizontal-alignment: center;
+        text: Ui.loading-line;
+        font-size: 19 * Ui.u;
+        color: #ffffffcc;
+    }
+    if Ui.loading-plain: Dots { y: Ui.loading-top + 80 * Ui.u; }
+    if !Ui.tv: Rectangle {
+        x: 48 * Ui.u;
+        y: 40 * Ui.u;
+        width: 52 * Ui.u;
+        height: 52 * Ui.u;
+        border-radius: 26 * Ui.u;
+        background: back.has-hover ? #ffffff33 : #0c0a1299;
+        Image { width: 24 * Ui.u; source: @image-url("icons/back.svg"); colorize: #ffffff; }
+        back := TouchArea { mouse-cursor: pointer; clicked => { Ui.back(); } }
     }
 }
