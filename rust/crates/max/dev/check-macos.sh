@@ -19,11 +19,18 @@ for _ in $(seq 40); do
 done
 sleep 5
 screencapture -x "$2/mac-start.png" || true
+# What the app is busy with, and a second picture to see whether it still moves.
+sample $process 3 -mayDie -file "$2/mac-sample.txt" >/dev/null 2>&1 || true
+screencapture -x "$2/mac-later.png" || true
 kill -0 $process || { cat "$2/mac-log.txt"; exit 1; }
 kill $process $server
 cat "$2/mac-log.txt"
 # A small copy in the log, for looking without downloading.
-sips -Z 1000 -s format jpeg -s formatOptions 45 "$2/mac-start.png" --out /tmp/small.jpg >/dev/null && echo "PICTURE $(base64 -i /tmp/small.jpg | tr -d '\n')"
+for picture in start later; do
+  sips -Z 1000 -s format jpeg -s formatOptions 45 "$2/mac-$picture.png" --out /tmp/small.jpg >/dev/null && echo "PICTURE $(base64 -i /tmp/small.jpg | tr -d '\n')"
+done
+sed -n '/Call graph/,/Total number/p' "$2/mac-sample.txt" | head -90 | cut -c1-170 || true
+tail -15 "$2/mac-player.log"
 hdiutil detach -quiet /tmp/nuvio-max || true
 grep -E 'VO:|\[e\]|first video frame' "$2/mac-player.log" | head -20 || tail -20 "$2/mac-player.log"
 grep -q 'first video frame' "$2/mac-player.log"
