@@ -87,6 +87,7 @@ impl Torrents {
         if is_kept(&running.keeping, &request.hash) {
             wanted.extend(torrent.only_files().into_iter().flatten());
         }
+        torrent.wait_until_initialized().await?;
         running.session.update_only_files(&torrent, &wanted).await?;
         if torrent.is_paused() {
             running.session.unpause(&torrent).await?;
@@ -147,9 +148,9 @@ impl Torrents {
         })?;
         let file = choose_file(&files, request).context("This torrent has no video")?;
         let size = files[file].1;
-        session.update_only_files(&torrent, &[file].into()).await?;
         // What an earlier try left is checked first.
         torrent.wait_until_initialized().await?;
+        session.update_only_files(&torrent, &[file].into()).await?;
         session.unpause(&torrent).await?;
         let (mut best, mut moved) = (0, Instant::now());
         loop {

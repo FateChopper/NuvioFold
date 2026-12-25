@@ -398,6 +398,7 @@ impl App {
                 app.ui(|ui| ui.set_field_text("".into()));
                 if let Some(playing) = &app.playing {
                     party::playing(Some(&playing.media));
+                    app.together.follow = party::seen().is_some_and(|seen| seen.in_step);
                     if !app.together.note.is_empty() {
                         party::note(app.together.note.clone());
                     }
