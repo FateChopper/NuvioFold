@@ -163,6 +163,9 @@ pub struct App {
     pub theme_scroll: usize,
     /// A dialog with a text field is open.
     pub typing_key: bool,
+    /// The setting whose key is being typed, and whether in capitals.
+    pub key_for: crate::settings::Setting,
+    pub capitals: bool,
     /// Moves the lights and the clock.
     life: Timer,
     born: Instant,
@@ -330,6 +333,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         setting_scroll: 0,
         theme_scroll: 0,
         typing_key: false,
+        key_for: crate::settings::Setting::TmdbKey,
+        capitals: false,
         life: Timer::default(),
         born: Instant::now(),
         confirm: false,

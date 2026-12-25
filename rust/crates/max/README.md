@@ -14,6 +14,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
+| Debrid services for torrents | `src/debrid.rs`. `dev/debrid.py` pretends to be them |
 | Jellyfin, Emby and Plex, as add-ons | `src/servers.rs`. `dev/servers.py` pretends to be them |
 | Downloads | `src/downloads.rs` |
 | Order of the streams | `src/ranking.rs` |
@@ -55,7 +56,7 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 
 - Trakt, which needs keys for this app.
 - Several channels side by side, and downloads of torrents and of streams made of many parts.
-- Usenet streams, and debrid streams the add-on hasn't turned into a link itself.
+- Usenet streams.
 - On Android TV: DTS or TrueHD sound on a TV or receiver that can't decode it.
 - Torrents on a system with IPv6 switched off in the kernel.
 

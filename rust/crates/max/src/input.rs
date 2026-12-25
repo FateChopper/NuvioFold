@@ -19,7 +19,7 @@ pub const LINK_KEYS: &[&str] = &[
 /// For keys of services.
 pub const CODE_KEYS: &[&str] = &[
     "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "-", "Del", "Clear",
+    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "-", "ABC", "Del",
 ];
 const CODE_COLUMNS: usize = 13;
 const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];
@@ -213,6 +213,26 @@ impl App {
                 true
             }
             Screen::Settings if self.typing_key => {
+                if key == "ABC" {
+                    self.capitals = !self.capitals;
+                    let shown = CODE_KEYS.iter().map(|key| match *key {
+                        "ABC" if self.capitals => "abc".to_owned(),
+                        letter if self.capitals && letter.len() == 1 => letter.to_uppercase(),
+                        key => key.to_owned(),
+                    });
+                    let shown: Vec<String> = shown.collect();
+                    self.ui(|ui| ui.set_keys(crate::app::texts(shown.iter().map(String::as_str))));
+                    return true;
+                }
+                let key = if self.capitals && key.len() == 1 { key.to_uppercase() } else { key.to_owned() };
+                let edit = |mut text: String| {
+                    if key == "Del" {
+                        text.pop();
+                    } else {
+                        text.push_str(&key);
+                    }
+                    text
+                };
                 self.ui(|ui| ui.set_field_text(edit(ui.get_field_text().into()).into()));
                 true
             }

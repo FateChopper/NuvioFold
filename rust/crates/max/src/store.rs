@@ -116,6 +116,9 @@ pub struct Settings {
     pub loudest: u32,
     pub private: bool,
     pub tmdb_key: String,
+    pub torbox_key: String,
+    pub premiumize_key: String,
+    pub real_debrid_key: String,
 }
 
 impl Default for Settings {
@@ -160,6 +163,9 @@ impl Default for Settings {
             loudest: 130,
             private: false,
             tmdb_key: String::new(),
+            torbox_key: String::new(),
+            premiumize_key: String::new(),
+            real_debrid_key: String::new(),
         }
     }
 }

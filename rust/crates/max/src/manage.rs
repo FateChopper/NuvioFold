@@ -32,6 +32,11 @@ impl App {
         if servers::is_sign_in(&typed) {
             return self.add_server(typed, reply);
         }
+        if let Some((name, key)) = typed.strip_prefix(crate::debrid::KEY).and_then(|rest| rest.split_once(':')) {
+            self.ui(|ui| ui.set_addon_note("".into()));
+            let service = crate::debrid::Service::ALL.into_iter().find(|service| service.name() == name);
+            return self.try_key(service.map_or(Setting::TmdbKey, Setting::Debrid), key.trim().to_owned(), reply);
+        }
         if typed.starts_with(servers::PLEX_SIGN_IN) {
             return self.add_plex(reply);
         }
@@ -369,7 +374,7 @@ impl App {
                 self.leave_a_step();
                 return self.open(Screen::Themes);
             }
-            Setting::TmdbKey => return self.ask_for_key(),
+            Setting::TmdbKey | Setting::Debrid(_) => return self.ask_for_key(setting),
             Setting::TraktSignIn => return self.use_trakt(),
             Setting::ClearHistory => self.clear_history(),
             Setting::ClearSearches => self.store.data.recent.clear(),
@@ -407,14 +412,25 @@ impl App {
         }
     }
 
-    fn ask_for_key(&mut self) {
-        let key = self.store.data.settings.tmdb_key.clone();
-        self.typing_key = true;
+    fn ask_for_key(&mut self, setting: Setting) {
+        let settings = &self.store.data.settings;
+        let (key, name) = match setting {
+            Setting::Debrid(service) => (service.key(settings), service.name()),
+            _ => (settings.tmdb_key.as_str(), "TMDB"),
+        };
+        // Those keys are long.
+        let title = if self.tv {
+            format!("{name} key, easier from a phone in Add-ons")
+        } else {
+            format!("Your {name} API key")
+        };
+        let key = key.to_owned();
+        (self.typing_key, self.key_for, self.capitals) = (true, setting, false);
         (self.zone, self.row, self.col) = if self.tv { (21, 0, 0) } else { (20, 0, 0) };
         self.ui(|ui| {
             ui.set_keys(texts(crate::input::CODE_KEYS));
             ui.set_field_text(key.into());
-            ui.set_field_title("Your TMDB API key".into());
+            ui.set_field_title(title.into());
         });
     }
 
@@ -424,33 +440,67 @@ impl App {
             ui.set_field_title("".into());
             ui.get_field_text()
         });
-        let at = self.settings.iter().position(|setting| *setting == Setting::TmdbKey).unwrap_or(0);
+        let at = self.settings.iter().position(|setting| *setting == self.key_for).unwrap_or(0);
         (self.zone, self.row, self.col) = (1, at, 0);
-        let key = text.unwrap_or_default().trim().to_owned();
-        if !save || key == self.store.data.settings.tmdb_key {
-            return;
+        if save {
+            self.try_key(self.key_for, text.unwrap_or_default().trim().to_owned(), None);
         }
-        if key.is_empty() {
-            return self.set_tmdb_key(key);
+    }
+
+    /// Asks the service whether it knows the key, and keeps it then. An empty key takes the old one away.
+    fn try_key(&mut self, setting: Setting, key: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        let settings = &self.store.data.settings;
+        let known = match setting {
+            Setting::Debrid(service) => service.key(settings),
+            _ => &settings.tmdb_key,
+        };
+        let known = key == known;
+        if key.is_empty() || known {
+            if !known {
+                self.keep_key(setting, key);
+            }
+            if let Some(reply) = reply {
+                let _ = reply.send(if known { "That key is in use already" } else { "The key is gone" }.to_owned());
+            }
+            return;
         }
         self.toast("Checking the key…");
         let client = self.client.clone();
         self.spawn(async move {
-            let result = crate::tmdb::check(&client, &key).await;
-            post(move |app| match result {
-                Ok(()) => {
-                    app.set_tmdb_key(key);
-                    app.toast("TMDB is on. Home has more collections now");
+            let result = match setting {
+                Setting::Debrid(service) => crate::debrid::check(&client, service, &key).await,
+                _ => crate::tmdb::check(&client, &key).await,
+            };
+            post(move |app| {
+                let text = match (result, setting) {
+                    (Err(error), _) => error.to_string(),
+                    (Ok(()), Setting::Debrid(service)) => {
+                        app.keep_key(setting, key);
+                        format!("{} is on. Torrents now play through it", service.name())
+                    }
+                    (Ok(()), _) => {
+                        app.keep_key(setting, key);
+                        "TMDB is on. Home has more collections now".to_owned()
+                    }
+                };
+                app.toast(&text);
+                if let Some(reply) = reply {
+                    let _ = reply.send(text);
                 }
-                Err(error) => app.toast(&error.to_string()),
             });
         });
     }
 
-    fn set_tmdb_key(&mut self, key: String) {
-        self.store.data.settings.tmdb_key = key;
+    fn keep_key(&mut self, setting: Setting, key: String) {
+        let settings = &mut self.store.data.settings;
+        match setting {
+            Setting::Debrid(service) => service.set_key(settings, key),
+            _ => settings.tmdb_key = key,
+        }
         self.store.save();
-        self.forget_details();
+        if setting == Setting::TmdbKey {
+            self.forget_details();
+        }
         if self.screen == Screen::Settings {
             self.show_setting_rows();
         }

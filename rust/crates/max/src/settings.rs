@@ -1,6 +1,7 @@
 //! The rows of the Settings screen and what changing one does.
 
 use crate::SettingRow;
+use crate::debrid::Service;
 use crate::loading::Kind;
 use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
@@ -90,6 +91,7 @@ pub enum Setting {
     SubtitleBox,
     SubtitleLift,
     TmdbKey,
+    Debrid(Service),
     TraktSignIn,
     Private,
     ClearHistory,
@@ -164,7 +166,13 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             SubtitleBox,
             SubtitleLift,
         ],
-        "Services" => vec![TmdbKey, TraktSignIn],
+        "Services" => vec![
+            TmdbKey,
+            Debrid(Service::TorBox),
+            Debrid(Service::Premiumize),
+            Debrid(Service::RealDebrid),
+            TraktSignIn,
+        ],
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
         _ => vec![Version, Updates, TellUpdates, Source, Licences],
     };
@@ -384,6 +392,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "TMDB",
             "Your own free key adds cast photos, studios, decades and franchises",
             if settings.tmdb_key.is_empty() { "Add key" } else { "On" },
+        ),
+        Setting::Debrid(service) => value(
+            service.name(),
+            "Your own account there makes torrents start at once",
+            if service.key(settings).is_empty() { "Add key" } else { "On" },
         ),
         Setting::TraktSignIn => value("Trakt", "Keeps what you watch on Trakt", around.trakt.unwrap_or("Sign in")),
         Setting::Private => toggle("Private viewing", "Nothing you play now is remembered", settings.private),

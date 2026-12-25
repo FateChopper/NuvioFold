@@ -37,6 +37,8 @@ type Playing = Arc<Mutex<Option<(Arc<ManagedTorrent>, usize)>>>;
 pub struct Request {
     pub hash: String,
     pub file: Option<usize>,
+    /// The file's name, when the add-on tells it.
+    pub name: Option<String>,
     pub trackers: Vec<String>,
     /// Season and episode, to find the file when the add-on doesn't name one.
     pub episode: Option<(i64, i64)>,
@@ -56,16 +58,9 @@ impl Torrents {
         let running = running.as_ref().expect("started above");
         stop_playing(running).await;
 
-        let mut magnet = format!("magnet:?xt=urn:btih:{}", request.hash);
-        for tracker in &request.trackers {
-            magnet.push_str("&tr=");
-            magnet.extend(tracker.bytes().map(|byte| {
-                if byte.is_ascii_alphanumeric() { char::from(byte).to_string() } else { format!("%{byte:02X}") }
-            }));
-        }
         // The list of files comes first, so only the video that plays is downloaded.
         let options = AddTorrentOptions { paused: true, overwrite: true, ..AddTorrentOptions::default() };
-        let adding = running.session.add_torrent(AddTorrent::from_url(magnet), Some(options));
+        let adding = running.session.add_torrent(AddTorrent::from_url(magnet(&request)), Some(options));
         let torrent = tokio::time::timeout(Duration::from_secs(60), adding)
             .await
             .context("Nobody is sharing this torrent right now")??
@@ -75,7 +70,7 @@ impl Torrents {
             let names = metadata.file_infos.iter();
             names.map(|file| (file.relative_filename.to_string_lossy().into_owned(), file.len)).collect::<Vec<_>>()
         })?;
-        let Some(file) = choose_file(&files, request.file, request.episode) else {
+        let Some(file) = choose_file(&files, &request) else {
             running.session.delete(torrent.info_hash().into(), true).await?;
             bail!("This torrent has no video");
         };
@@ -91,6 +86,18 @@ impl Torrents {
             stop_playing(running).await;
         }
     }
+}
+
+/// The address that names a torrent and who knows its sharers.
+pub fn magnet(request: &Request) -> String {
+    let mut magnet = format!("magnet:?xt=urn:btih:{}", request.hash);
+    for tracker in &request.trackers {
+        magnet.push_str("&tr=");
+        magnet.extend(tracker.bytes().map(|byte| {
+            if byte.is_ascii_alphanumeric() { char::from(byte).to_string() } else { format!("%{byte:02X}") }
+        }));
+    }
+    magnet
 }
 
 async fn stop_playing(running: &Running) {
@@ -161,31 +168,37 @@ fn byte_range(header: Option<&str>, length: u64) -> Option<(u64, u64)> {
     (from < to).then_some((from, to))
 }
 
-fn choose_file(files: &[(String, u64)], wanted: Option<usize>, episode: Option<(i64, i64)>) -> Option<usize> {
-    let is_video = |name: &str| {
-        name.rsplit_once('.').is_some_and(|(_, extension)| VIDEO.contains(&extension.to_ascii_lowercase().as_str()))
-    };
-    if let Some(index) = wanted.filter(|index| files.get(*index).is_some_and(|(name, _)| is_video(name))) {
-        return Some(index);
-    }
-    let videos = || files.iter().enumerate().filter(|(_, (name, _))| is_video(name));
-    let largest = |videos: &mut dyn Iterator<Item = (usize, &(String, u64))>| {
-        videos.max_by_key(|(_, (_, size))| *size).map(|(index, _)| index)
-    };
-    if let Some((season, number)) = episode {
+fn is_video(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, extension)| VIDEO.contains(&extension.to_ascii_lowercase().as_str()))
+}
+
+fn choose_file(files: &[(String, u64)], request: &Request) -> Option<usize> {
+    let given = request.file.filter(|index| files.get(*index).is_some_and(|(name, _)| is_video(name)));
+    given.or_else(|| named_file(files, request)).or_else(|| largest(files, |_| true))
+}
+
+/// The video that has the name the add-on gave, or else the season and number of the episode.
+pub fn named_file(files: &[(String, u64)], request: &Request) -> Option<usize> {
+    let base = |name: &str| name.rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase();
+    let given = request.name.as_deref().map(base);
+    let named = files.iter().position(|(name, _)| is_video(name) && Some(base(name)) == given);
+    named.or_else(|| {
+        let (season, number) = request.episode?;
         let marks = [format!("s{season:02}e{number:02}"), format!("{season}x{number:02}")];
-        let named = largest(&mut videos().filter(|(_, (name, _))| {
+        largest(files, |name| {
             let name = name.to_ascii_lowercase();
             marks.iter().any(|mark| {
                 // "s01e01" must not match "s01e010".
                 name.split(mark.as_str()).skip(1).any(|rest| !rest.starts_with(|c: char| c.is_ascii_digit()))
             })
-        }));
-        if named.is_some() {
-            return named;
-        }
-    }
-    largest(&mut videos())
+        })
+    })
+}
+
+/// The largest video among the files whose name fits.
+pub fn largest(files: &[(String, u64)], fits: impl Fn(&str) -> bool) -> Option<usize> {
+    let videos = files.iter().enumerate().filter(|(_, (name, _))| is_video(name) && fits(name));
+    videos.max_by_key(|(_, (_, size))| *size).map(|(index, _)| index)
 }
 
 #[cfg(test)]
@@ -198,11 +211,12 @@ mod tests {
             [("readme.txt", 1), ("Show.S01E01.mkv", 50), ("Show.S01E02.mkv", 60), ("Show.S01E02.sample.mkv", 2)]
                 .map(|(name, size)| (name.to_owned(), size))
                 .into();
-        assert_eq!(choose_file(&files, None, Some((1, 2))), Some(2));
-        assert_eq!(choose_file(&files, Some(1), Some((1, 2))), Some(1));
-        assert_eq!(choose_file(&files, Some(0), None), Some(2));
-        assert_eq!(choose_file(&files, None, Some((4, 1))), Some(2));
-        assert_eq!(choose_file(&files[..1], None, None), None);
+        let choose = |file, episode| choose_file(&files, &Request { file, episode, ..Request::default() });
+        assert_eq!(choose(None, Some((1, 2))), Some(2));
+        assert_eq!(choose(Some(1), Some((1, 2))), Some(1));
+        assert_eq!(choose(Some(0), None), Some(2));
+        assert_eq!(choose(None, Some((4, 1))), Some(2));
+        assert_eq!(choose_file(&files[..1], &Request::default()), None);
     }
 
     #[test]

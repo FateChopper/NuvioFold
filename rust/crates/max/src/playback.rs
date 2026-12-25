@@ -1,5 +1,6 @@
 //! Choosing a stream and playing it.
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use nuvio_core::streams::Stream;
@@ -9,6 +10,7 @@ use slint::{SharedString, TimerMode};
 
 use crate::app::{App, model, post, texts, with};
 use crate::boot::Boot;
+use crate::debrid;
 use crate::input::{Press, follow};
 use crate::intros::{Span, in_credits};
 use crate::panels::{Panel, ROWS, Sleep, Tuning, is_credits};
@@ -48,6 +50,9 @@ pub struct Sheet {
     pick: Option<Option<String>>,
     /// Pressed once on a torrent while torrents are off.
     asked_torrent: bool,
+    /// Torrents a debrid service was asked about, and the ones it holds.
+    checked: HashSet<String>,
+    held: HashSet<String>,
     /// Keep the chosen stream on this device instead of playing it.
     keep: bool,
     /// Larger files may stop to load on this connection. 0 when that isn't known.
@@ -251,6 +256,8 @@ impl App {
             scroll: 0,
             pick: pick.clone(),
             asked_torrent: false,
+            checked: HashSet::new(),
+            held: HashSet::new(),
             keep: false,
             most_bytes: 0,
         });
@@ -284,6 +291,27 @@ impl App {
             let facts = Facts::read(&stream);
             (stream, facts)
         }));
+        let accounts = debrid::accounts(&settings);
+        if !accounts.is_empty() {
+            let hashes = sheet.found.iter().filter_map(|(stream, _)| torrent_hash(stream));
+            let new: Vec<String> = hashes.filter(|hash| sheet.checked.insert(hash.clone())).collect();
+            if !new.is_empty() {
+                sheet.pending += 1;
+                let client = self.client.clone();
+                self.runtime.spawn(async move {
+                    let held = debrid::ready(&client, &accounts, &new).await;
+                    post(move |app| {
+                        if let Some(sheet) = app.sheet.as_mut().filter(|_| app.sheet_turn == turn) {
+                            sheet.held.extend(held);
+                            app.streams_arrived(turn, Vec::new());
+                        }
+                    });
+                });
+            }
+        }
+        for (stream, facts) in &mut sheet.found {
+            facts.cached |= torrent_hash(stream).is_some_and(|hash| sheet.held.contains(&hash));
+        }
         let most = u64::from(settings.max_size) << 30;
         sheet.found.retain(|(_, facts)| !(settings.hide_poor && facts.poor) && (most == 0 || facts.bytes <= most));
         let speed = if settings.fit_speed { self.store.data.speed } else { 0.0 };
@@ -320,15 +348,19 @@ impl App {
 
     /// Starts the best stream by itself, once every add-on answered or the wait is over.
     fn pick_stream(&mut self, turn: u64, waited: bool) {
-        let torrents = self.store.data.settings.torrents;
+        let settings = &self.store.data.settings;
+        let torrents = settings.torrents || !settings.real_debrid_key.is_empty();
+        let debrid = !debrid::accounts(settings).is_empty();
         let Some(sheet) = self.sheet.as_mut().filter(|sheet| self.sheet_turn == turn && (waited || sheet.pending == 0))
         else {
             return;
         };
         let Some(group) = sheet.pick.clone() else { return };
-        let usable = |stream: &Stream| !stream.opens_externally() && (torrents || !stream.is_unresolved_torrent());
+        let usable = |stream: &Stream, facts: &Facts| {
+            !stream.opens_externally() && (torrents || !stream.is_unresolved_torrent() || (debrid && facts.cached))
+        };
         let streams =
-            sheet.found.iter().filter(|(stream, facts)| usable(stream) && !facts.poor).map(|(stream, _)| stream);
+            sheet.found.iter().filter(|(stream, facts)| usable(stream, facts) && !facts.poor).map(|(stream, _)| stream);
         let best = best(streams, group.as_deref());
         sheet.pick = None;
         match best {
@@ -384,7 +416,7 @@ impl App {
                     .collect::<Vec<_>>()
             };
             let mut tags: Vec<String> = facts.tags.iter().map(|tag| (*tag).to_owned()).collect();
-            if stream.is_unresolved_torrent() {
+            if stream.is_unresolved_torrent() && !facts.cached {
                 tags.push(
                     facts.seeds.map_or_else(|| "Torrent".to_owned(), |seeds| format!("Torrent, {seeds} sharing")),
                 );
@@ -483,6 +515,10 @@ impl App {
             (11, Press::Left) => return self.close_sheet(),
             (11, Press::Ok) => {
                 let Some(stream) = sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()) else { return };
+                let debrid = !debrid::accounts(&self.store.data.settings).is_empty();
+                if sheet.keep && debrid && stream.is_unresolved_torrent() {
+                    return self.keep_from_debrid(stream);
+                }
                 if sheet.keep {
                     let episode = sheet.episode.clone();
                     if self.download(self.title.clone(), episode, &stream) {
@@ -492,7 +528,7 @@ impl App {
                     }
                     return;
                 }
-                if stream.is_unresolved_torrent() && !self.store.data.settings.torrents {
+                if stream.is_unresolved_torrent() && !debrid && !self.store.data.settings.torrents {
                     if !sheet.asked_torrent {
                         sheet.asked_torrent = true;
                         return self.toast(
@@ -523,6 +559,31 @@ impl App {
         }
         self.show_sheet();
         self.show_focus();
+    }
+
+    /// Gets a torrent's link from a debrid service and keeps that video on this device.
+    fn keep_from_debrid(&mut self, stream: Stream) {
+        let (title, episode) = (self.title.clone(), self.sheet.as_ref().and_then(|sheet| sheet.episode.clone()));
+        let (client, turn) = (self.client.clone(), self.sheet_turn);
+        let (accounts, wanted) =
+            (debrid::accounts(&self.store.data.settings), torrent_request(&stream, episode.as_ref()));
+        self.toast("Getting the file…");
+        self.spawn(async move {
+            let link = debrid::link(&client, &accounts, &wanted).await;
+            post(move |app| {
+                let stream = match link {
+                    Ok(link) => Stream { url: Some(link), ..stream },
+                    Err(error) => return app.toast(&error.to_string()),
+                };
+                if app.download(title, episode, &stream) {
+                    if app.sheet_turn == turn && app.sheet.is_some() {
+                        app.close_sheet();
+                        app.show_actions();
+                    }
+                    app.toast("Added to your downloads");
+                }
+            });
+        });
     }
 
     pub fn sheet_wheel(&mut self, by: isize) {
@@ -652,12 +713,9 @@ impl App {
             video_id(&self.title, episode.as_ref()),
         );
         let torrents = self.torrents.clone();
-        let wanted = torrents::Request {
-            hash: stream.torrent_info_hash().unwrap_or_default().to_owned(),
-            file: stream.torrent_file_idx().and_then(|index| usize::try_from(index).ok()),
-            trackers: stream.torrent_trackers().into_iter().map(str::to_owned).collect(),
-            episode: episode.as_ref().map(|episode| (episode.season, episode.number)),
-        };
+        let wanted = torrent_request(&stream, episode.as_ref());
+        let accounts = debrid::accounts(&self.store.data.settings);
+        let allowed = self.store.data.settings.torrents;
         #[cfg(target_os = "android")]
         let request = {
             let mut page = self.window.upgrade().map(|window| crate::loading::Page::of(&window)).unwrap_or_default();
@@ -678,7 +736,13 @@ impl App {
             let subtitles =
                 tokio::time::timeout(Duration::from_secs(6), sources::subtitles(&client, &sources, &kind, &video));
             let url = async {
-                if torrent {
+                if torrent && !accounts.is_empty() {
+                    torrents.stop().await;
+                    match debrid::link(&client, &accounts, &wanted).await {
+                        Err(_) if allowed => torrents.play(wanted).await,
+                        link => link,
+                    }
+                } else if torrent {
                     torrents.play(wanted).await
                 } else {
                     torrents.stop().await;
@@ -1497,6 +1561,21 @@ fn best<'a>(streams: impl Iterator<Item = &'a Stream>, group: Option<&str>) -> O
     first.cloned()
 }
 
+fn torrent_hash(stream: &Stream) -> Option<String> {
+    let hash = stream.torrent_info_hash().filter(|_| stream.is_unresolved_torrent())?;
+    Some(hash.to_lowercase())
+}
+
+fn torrent_request(stream: &Stream, episode: Option<&Episode>) -> torrents::Request {
+    torrents::Request {
+        hash: stream.torrent_info_hash().unwrap_or_default().to_owned(),
+        file: stream.torrent_file_idx().and_then(|index| usize::try_from(index).ok()),
+        name: stream.behavior_hints.filename.clone(),
+        trackers: stream.torrent_trackers().into_iter().map(str::to_owned).collect(),
+        episode: episode.map(|episode| (episode.season, episode.number)),
+    }
+}
+
 /// Such as "S1 E3 · Pilot".
 fn episode_line(episode: &Episode) -> String {
     if episode.name.is_empty() { episode.code() } else { format!("{} · {}", episode.code(), episode.name) }
@@ -1511,7 +1590,8 @@ fn playable(stream: &Stream) -> bool {
     stream.playable_url().is_some()
         || stream.opens_externally()
         || stream.youtube_id_to_resolve().is_some()
-        || (stream.is_unresolved_torrent() && stream.torrent_info_hash().is_some())
+        || (stream.is_unresolved_torrent()
+            && stream.torrent_info_hash().is_some_and(|hash| hash.bytes().all(|byte| byte.is_ascii_alphanumeric())))
 }
 
 fn subtitle(subtitle: &nuvio_core::streams::StreamSubtitle) -> Subtitle {

@@ -12,6 +12,7 @@ mod channels;
 mod chapters;
 mod collections;
 mod coming;
+mod debrid;
 mod desktop;
 mod downloads;
 mod home;

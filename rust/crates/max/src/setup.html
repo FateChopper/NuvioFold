@@ -8,7 +8,7 @@
   form { max-width: 460px; margin: 0 auto; padding: 48px 24px; display: grid; gap: 14px; }
   h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
   label { display: grid; gap: 6px; font-weight: 600; }
-  input { font: inherit; padding: 14px 18px; border-radius: 26px; border: 1px solid #ffffff55; background: #0006; color: #fff; }
+  input, select { font: inherit; padding: 14px 18px; border-radius: 26px; border: 1px solid #ffffff55; background: #0006; color: #fff; }
   button { font: inherit; font-weight: 600; padding: 15px; border: 0; border-radius: 28px; background: #fff; color: #0c0a12; margin-top: 8px; }
   p { margin: 0; min-height: 1.45em; }
   nav { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -23,6 +23,7 @@
     <button type="button" data-kind="" aria-pressed="true">Link</button>
     <button type="button" data-kind="media" aria-pressed="false">Jellyfin or Emby</button>
     <button type="button" data-kind="plex" aria-pressed="false">Plex</button>
+    <button type="button" data-kind="key" aria-pressed="false">Debrid or TMDB key</button>
     <button type="button" data-kind="xtream" aria-pressed="false">TV login</button>
     <button type="button" data-kind="stalker" aria-pressed="false">TV box portal</button>
   </nav>
@@ -32,6 +33,9 @@
   <label data-for="stalker" hidden>MAC address <input name="mac" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="00:1A:79:…"></label>
   <label data-for="media xtream stalker" hidden><span>User name <small data-for="stalker">only if your provider gave you one</small></span> <input name="user" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
   <label data-for="media xtream stalker" hidden>Password <input name="password" type="password" autocomplete="off"></label>
+  <label data-for="key" hidden>Service <select name="service"><option>TorBox<option>Premiumize<option>Real-Debrid<option>TMDB</select></label>
+  <label data-for="key" hidden>API key <input name="key" type="password" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+  <p data-for="key" hidden>You find it on the service's website, in your account settings.</p>
   <p data-for="plex" hidden>Press Add, and a code for plex.tv/link appears here.</p>
   <label>Code on the screen <input name="k" inputmode="numeric" autocomplete="off" value="{code}" required></label>
   <button>Add</button>

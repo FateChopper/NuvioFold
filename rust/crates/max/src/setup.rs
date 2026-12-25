@@ -17,7 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-use crate::{portal, servers};
+use crate::{debrid, portal, servers};
 
 const MAX_WRONG_CODES: u32 = 12;
 
@@ -47,6 +47,8 @@ struct Page {
     user: String,
     password: String,
     mac: String,
+    service: String,
+    key: String,
 }
 
 impl Setup {
@@ -101,6 +103,8 @@ async fn add(State(shared): State<Arc<Shared>>, Form(page): Form<Page>) -> (Stat
         "stalker" => portal::stalker(&page.server, &page.mac, &page.user, &page.password),
         "media" => servers::sign_in_link(&page.server, &page.user, &page.password),
         "plex" => Ok(servers::PLEX_SIGN_IN.to_owned()),
+        "key" if !page.key.trim().is_empty() => Ok(format!("{}{}:{}", debrid::KEY, page.service, page.key.trim())),
+        "key" => Err(anyhow::anyhow!("Paste the key first.")),
         _ => Ok(page.link),
     };
     let link = match link {
@@ -149,6 +153,8 @@ mod tests {
                 .unwrap()
                 .contains("Added &lt;server-sign-in:[&quot;attic&quot;,&quot;me&quot;,&quot;p&amp;w&quot;]")
         );
+        let key = post(format!("{}&kind=key&service=TorBox&key=+abc-1+", setup.code)).await.unwrap();
+        assert!(key.text().await.unwrap().contains("Added &lt;service-key:TorBox:abc-1&gt;"));
         for _ in 0..MAX_WRONG_CODES {
             assert_eq!(post("wrong".into()).await.unwrap().status(), 403);
         }
