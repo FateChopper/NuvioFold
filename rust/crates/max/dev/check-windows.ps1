@@ -14,7 +14,12 @@ $env:NUVIO_MAX_HOME = (Resolve-Path check).Path + '\home'
 $env:NUVIO_MAX_PLAYER_LOG = (Resolve-Path $out).Path + '\windows-player.log'
 $env:GALLIUM_DRIVER = 'llvmpipe'
 $app = Start-Process 'check/NUVIO MAX/NUVIO MAX.exe' -ArgumentList 'http://127.0.0.1:7010/sample.mp4' -PassThru -RedirectStandardError "$out/windows-log.txt"
-Start-Sleep 12
+# This machine draws slowly, so the picture is taken a while after the first frame.
+foreach ($second in 1..40) {
+    if ($app.HasExited -or (Select-String -Quiet 'first video frame' "$out/windows-player.log" -ErrorAction SilentlyContinue)) { break }
+    Start-Sleep 1
+}
+Start-Sleep 5
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height

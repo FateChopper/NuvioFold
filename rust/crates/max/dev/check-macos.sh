@@ -12,7 +12,12 @@ curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127
 NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$2/mac-player.log" \
   "$app/Contents/MacOS/nuvio-max" http://127.0.0.1:7010/sample.mp4 >"$2/mac-log.txt" 2>&1 &
 process=$!
-sleep 12
+# These machines draw slowly, so the picture is taken a while after the first frame.
+for _ in $(seq 40); do
+  if grep -q 'first video frame' "$2/mac-player.log" 2>/dev/null || ! kill -0 $process 2>/dev/null; then break; fi
+  sleep 1
+done
+sleep 5
 screencapture -x "$2/mac-start.png" || true
 kill -0 $process || { cat "$2/mac-log.txt"; exit 1; }
 kill $process $server
