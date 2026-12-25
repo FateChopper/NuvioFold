@@ -83,6 +83,18 @@ impl Service {
     }
 }
 
+/// The service didn't answer, so it may have done what was asked all the same.
+#[derive(Debug)]
+pub struct NoAnswer(String);
+
+impl std::fmt::Display for NoAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for NoAnswer {}
+
 /// What a request carries.
 pub enum Body {
     None,
@@ -121,10 +133,10 @@ impl Account {
             }
         }
         // Addresses can hold the key, so the errors of the network client are never passed on.
-        let mut answer = request.send().await.ok().with_context(|| format!("{name} can't be reached"))?;
+        let mut answer = request.send().await.map_err(|_| NoAnswer(format!("{name} can't be reached")))?;
         let status = answer.status();
         let mut bytes = Vec::new();
-        while let Some(chunk) = answer.chunk().await.ok().with_context(|| format!("{name} stopped answering"))? {
+        while let Some(chunk) = answer.chunk().await.map_err(|_| NoAnswer(format!("{name} stopped answering")))? {
             if bytes.len() + chunk.len() > LIMIT {
                 bail!("{name} sent too much");
             }
@@ -141,10 +153,12 @@ impl Account {
         if refused || !status.is_success() {
             let why = ["detail", "message", "error"].iter().find_map(|field| value[*field].as_str());
             let why = why.map(plain).filter(|why| !why.is_empty() && !why.contains(&self.key));
-            bail!(
-                "{}",
-                why.map_or_else(|| format!("{name} answered {}", status.as_u16()), |why| format!("{name}: {why}"))
-            );
+            let why =
+                why.map_or_else(|| format!("{name} answered {}", status.as_u16()), |why| format!("{name}: {why}"));
+            if status.is_server_error() {
+                return Err(NoAnswer(why).into());
+            }
+            bail!("{why}");
         }
         Ok(value)
     }
@@ -255,12 +269,22 @@ impl Account {
     }
 
     async fn real_debrid_link(&self, client: &Client, wanted: &Request) -> Result<String> {
+        // What the user has there already is used, and never added again or deleted.
+        let held = Held::read(self, client).await?;
+        for id in held.with(&wanted.hash, |status| status == "downloaded") {
+            if let Ok(link) = self.real_debrid_file(client, id, wanted).await {
+                return Ok(link);
+            }
+        }
+        if held.is_running(&wanted.hash) {
+            return Err(self.not_ready());
+        }
         let fields = Body::Form(vec![("magnet", magnet(wanted))]);
         let made = self.call(client, Method::POST, "torrents/addMagnet", fields).await?;
         let id = made["id"].as_str().filter(|id| id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
         let id = id.context("Real-Debrid didn't take this torrent")?.to_owned();
         let link = self.real_debrid_file(client, &id, wanted).await;
-        if link.is_err() {
+        if link.is_err() && !held.has(&id) {
             // It would otherwise stay in the account, downloading.
             let _ = self.call(client, Method::DELETE, &format!("torrents/delete/{id}"), Body::None).await;
         }
@@ -306,10 +330,43 @@ impl Account {
         // One link for each chosen file, in their order.
         let chosen =
             found["files"].as_array().into_iter().flatten().filter(|file| number(&file["selected"]) == Some(1));
-        let place = chosen.map(|known| number(&known["id"])).position(|known| known == Some(file)).unwrap_or(0);
+        let place = chosen.map(|known| number(&known["id"])).position(|known| known == Some(file));
+        let place = place.with_context(|| self.not_ready().to_string())?;
         let link = found["links"][place].as_str().context("Real-Debrid sent no link")?.to_owned();
         let answer = self.call(client, Method::POST, "unrestrict/link", Body::Form(vec![("link", link)])).await?;
         Ok(answer["download"].as_str().unwrap_or_default().to_owned())
+    }
+}
+
+/// The torrents in a Real-Debrid account.
+pub struct Held(Vec<Value>);
+
+impl Held {
+    /// An empty account answers with nothing at all.
+    pub async fn read(account: &Account, client: &Client) -> Result<Self> {
+        let list = account.call(client, Method::GET, "torrents?limit=1000", Body::None).await?;
+        Ok(Self(list.as_array().cloned().unwrap_or_default()))
+    }
+
+    pub fn has(&self, id: &str) -> bool {
+        self.0.iter().any(|torrent| torrent["id"] == id)
+    }
+
+    fn with<'a>(&'a self, hash: &'a str, status: impl Fn(&str) -> bool + 'a) -> impl Iterator<Item = &'a str> {
+        let same = |torrent: &&Value| torrent["hash"].as_str().is_some_and(|known| known.eq_ignore_ascii_case(hash));
+        let fits = move |torrent: &&Value| torrent["status"].as_str().is_some_and(&status);
+        self.0.iter().filter(same).filter(fits).filter_map(|torrent| torrent["id"].as_str())
+    }
+
+    /// It is on its way there, with its files chosen.
+    fn is_running(&self, hash: &str) -> bool {
+        let running = |status: &str| matches!(status, "queued" | "downloading" | "compressing" | "uploading");
+        self.with(hash, running).next().is_some()
+    }
+
+    /// There, or on its way.
+    pub fn is_saved(&self, hash: &str) -> bool {
+        self.is_running(hash) || self.with(hash, |status| status == "downloaded").next().is_some()
     }
 }
 
@@ -405,6 +462,19 @@ mod tests {
         assert_eq!(pick(&files, &wanted(None, None)).unwrap(), 13);
         assert!(pick(&files, &wanted(None, Some((1, 9)))).is_err());
         assert!(pick::<u64>(&[], &wanted(None, None)).is_err());
+    }
+
+    #[test]
+    fn knows_what_real_debrid_holds() {
+        let held = Held(vec![
+            json!({ "id": "A", "hash": "AB12", "status": "downloading" }),
+            json!({ "id": "B", "hash": "cd34", "status": "waiting_files_selection" }),
+            json!({ "id": "C", "hash": "ef56", "status": "downloaded" }),
+        ]);
+        assert!(held.is_running("ab12") && held.is_saved("ab12"));
+        assert!(!held.is_saved("cd34") && held.has("B"));
+        assert!(!held.is_running("EF56") && held.is_saved("EF56"));
+        assert!(!held.is_saved("0000") && !held.has("D"));
     }
 
     #[test]

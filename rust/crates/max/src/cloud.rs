@@ -221,6 +221,12 @@ fn real_debrid_files(torrent: &Value) -> Vec<Title> {
     sorted(videos.collect())
 }
 
+/// Every plan has torrents, so without those nothing was read. The other lists may be missing.
+fn torbox_lists([torrents, usenet, web]: [Result<Value>; 3]) -> Result<Vec<Entry>> {
+    let lists = TORBOX.into_iter().zip([torrents?, usenet.unwrap_or_default(), web.unwrap_or_default()]);
+    Ok(lists.flat_map(|(kind, list)| torbox(kind, &list)).collect())
+}
+
 impl Account {
     async fn holdings(&self, client: &Client) -> Result<Vec<Entry>> {
         let get = |path| self.call(client, Method::GET, path, Body::None);
@@ -229,13 +235,7 @@ impl Account {
                 let [torrents, usenet, web] = TORBOX.map(|kind| format!("{kind}/mylist?limit=1000"));
                 let lists = tokio::join!(get(&torrents), get(&usenet), get(&web));
                 let lists = [lists.0, lists.1, lists.2];
-                // A plan without Usenet must not hide the torrents.
-                if lists.iter().all(Result::is_err) {
-                    let [first, ..] = lists;
-                    return first.map(|_| Vec::new());
-                }
-                let lists = TORBOX.into_iter().zip(lists);
-                Ok(lists.flat_map(|(kind, list)| torbox(kind, &list.unwrap_or_default())).collect())
+                torbox_lists(lists)
             }
             Service::Premiumize => {
                 let (files, running) = tokio::join!(get("item/listall"), get("transfer/list"));
@@ -295,12 +295,16 @@ impl Account {
                 self.call(client, Method::POST, "transfer/create", fields).await?;
             }
             Service::RealDebrid => {
+                let held = debrid::Held::read(self, client).await?;
+                if held.is_saved(&wanted.hash) {
+                    return Ok(());
+                }
                 let fields = Body::Form(vec![("magnet", magnet(wanted))]);
                 let made = self.call(client, Method::POST, "torrents/addMagnet", fields).await?;
                 let id = made["id"].as_str().filter(|id| id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
                 let id = id.context("Real-Debrid didn't take this torrent")?.to_owned();
                 let chosen = self.choose_videos(client, &id).await;
-                if chosen.is_err() {
+                if chosen.is_err() && !held.has(&id) {
                     // One without chosen files would only wait in the account.
                     let _ = self.call(client, Method::DELETE, &format!("torrents/delete/{id}"), Body::None).await;
                 }
@@ -312,7 +316,8 @@ impl Account {
 
     /// Real-Debrid starts only once it knows which files are wanted.
     async fn choose_videos(&self, client: &Client, id: &str) -> Result<()> {
-        for wait in [0, 1, 2, 4, 8] {
+        // A magnet with few people sharing it can take a minute or two to give its list of files.
+        for wait in [0, 1, 2, 4, 8, 15, 15, 15, 30, 30] {
             sleep(Duration::from_secs(wait)).await;
             let found = self.call(client, Method::GET, &format!("torrents/info/{id}"), Body::None).await?;
             let files = found["files"].as_array().filter(|files| !files.is_empty());
@@ -327,13 +332,20 @@ impl Account {
     }
 }
 
-/// Puts a torrent into the first account that takes it, and says which.
+/// Puts a torrent into the first account that takes it, and says which. After one that didn't answer no
+/// other is asked, because it may have saved it all the same.
 pub async fn save(client: &Client, accounts: &[Account], wanted: &Request) -> Result<&'static str> {
     let mut first = None;
     for account in accounts {
         match account.save(client, wanted).await {
             Ok(()) => return Ok(account.service.name()),
-            Err(error) => first = first.or(Some(error)),
+            Err(error) => {
+                let unsure = error.is::<debrid::NoAnswer>();
+                first = first.or(Some(error));
+                if unsure {
+                    break;
+                }
+            }
         }
     }
     Err(first.unwrap_or_else(|| anyhow::anyhow!("Add a debrid account in Settings first")))
@@ -565,6 +577,14 @@ mod tests {
                 (entry.title.name.as_str(), entry.title.year.as_str(), ids)
             })
             .collect()
+    }
+
+    #[test]
+    fn torbox_needs_its_torrents_but_not_the_other_lists() {
+        let list = || Ok(json!({ "data": [{ "id": 8, "name": "Film", "progress": 0.5, "files": [] }] }));
+        let missing = || Err(anyhow::anyhow!("Not in your plan"));
+        assert_eq!(torbox_lists([list(), missing(), missing()]).unwrap().len(), 1);
+        assert!(torbox_lists([missing(), list(), list()]).is_err());
     }
 
     #[test]
