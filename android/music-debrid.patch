@@ -1,0 +1,742 @@
+From 7565bb680f23eb7c51cd8d0a2ba9a4bacbe28a9e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 17:46:53 +0000
+Subject: [PATCH] Media: music and audiobooks through the user's cloud account
+
+With an account connected, Music and Audiobooks start with what is in the cloud, and a search looks there first. Free
+audiobooks and concerts of the Internet Archive are fetched by the account when played, from the archive's own torrents, and
+play from there once ready; a switch turns that off. Of a song in several versions, only the largest is listed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4TdW2dvmncDqgna26c5mj
+---
+ .../foldable/screens/FoldMediaMatrixTest.kt   |  78 ++++++++
+ .../features/media/AudioPlaybackService.kt    |   1 +
+ .../composeResources/values/strings_media.xml |   5 +
+ .../app/features/media/ArchiveCatalog.kt      |  14 +-
+ .../features/media/AudioCollectionScreen.kt   |  11 +-
+ .../nuvio/app/features/media/CloudAudio.kt    |  42 +++-
+ .../nuvio/app/features/media/CloudCopies.kt   | 180 ++++++++++++++++++
+ .../nuvio/app/features/media/MediaModels.kt   |  10 +
+ .../app/features/media/MediaRepository.kt     |   4 +
+ .../nuvio/app/features/media/MediaScreen.kt   |  54 +++++-
+ .../app/features/media/CloudAudioTest.kt      |  40 ++++
+ 11 files changed, 416 insertions(+), 23 deletions(-)
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudCopies.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+index 4ae69ca..dc087eb 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+@@ -16,6 +16,15 @@ import androidx.compose.ui.test.performTextReplacement
+ import androidx.window.layout.FoldingFeature.Orientation
+ import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+ import com.nuvio.app.features.addons.RawHttpResponse
++import com.nuvio.app.features.cloud.CloudLibraryFile
++import com.nuvio.app.features.cloud.CloudLibraryItem
++import com.nuvio.app.features.cloud.CloudLibraryItemType
++import com.nuvio.app.features.cloud.CloudLibraryProviderState
++import com.nuvio.app.features.cloud.CloudLibraryRepository
++import com.nuvio.app.features.cloud.CloudLibraryUiState
++import com.nuvio.app.features.debrid.DebridProviders
++import com.nuvio.app.features.debrid.DebridSettingsRepository
++import com.nuvio.app.features.debrid.DebridSettingsStorage
+ import com.nuvio.app.features.media.ArchiveCatalog
+ import com.nuvio.app.features.media.AudioCollection
+ import com.nuvio.app.features.media.AudioKind
+@@ -32,6 +41,10 @@ import com.nuvio.app.features.media.SleepTimer
+ import com.nuvio.app.features.profiles.ProfileRepository
+ import com.nuvio.app.foldable.FoldProfileStorage
+ import com.nuvio.app.navigation.AudioCollectionRoute
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.withTimeout
+ import org.junit.After
+ import org.junit.Before
+ import org.junit.Rule
+@@ -237,6 +250,71 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         capture("media-cloud")
+     }
+ 
++    /** With an account, the tab starts with what is in the cloud, and a free book the cloud has plays from there. */
++    @Test
++    fun ownCloud() {
++        MediaRepository.sentToCloud(Book)
++        withCloud(
++            cloudItem("1", "Mira Vale - Paper Lanterns (2019) [FLAC]", "01 Copper Sky.flac", "02 Slow Tide.flac"),
++            cloudItem("2", "Kestrel - Harbour Lights.mp3", "Kestrel - Harbour Lights.mp3"),
++            cloudItem("3", "lamp", "0.mp3", "1.mp3"),
++        ) {
++            onDevice {
++                showApp(tab = Media)
++                assertTrue(hasText("Paper Lanterns (2019)"))
++                capture("media-own-cloud")
++                scrollTo("Free audiobooks and concerts through my cloud")
++                scrollTo("Search songs and artists")
++                compose.onAllNodes(hasSetTextAction())[0].performTextInput("harbour")
++                advance(1_500)
++                scrollTo("Free full songs from Audius")
++                capture("media-own-cloud-search")
++            }
++        }
++    }
++
++    @Test
++    fun bookFromCloud() = withCloud(cloudItem("3", "lamp", "0.mp3", "1.mp3")) {
++        onDevice {
++            showApp(route = AudioCollectionRoute(Book))
++            assertTrue(hasText("Plays from Torbox"))
++            capture("media-book-cloud")
++        }
++    }
++
++    @Test
++    fun bookToCloud() = withCloud {
++        onDevice {
++            showApp(route = AudioCollectionRoute(Book))
++            assertTrue(hasText("Save to Torbox"))
++            capture("media-book-to-cloud")
++        }
++    }
++
++    private fun cloudItem(id: String, name: String, vararg files: String) = CloudLibraryItem(
++        "torbox", "Torbox", id, CloudLibraryItemType.Torrent, name, files = files.mapIndexed { index, file -> CloudLibraryFile("$index", file, playable = false) },
++    )
++
++    /** Pretends that a TorBox account is connected and holds [items]. */
++    private fun withCloud(vararg items: CloudLibraryItem, block: () -> Unit) {
++        DebridSettingsStorage.initialize(RuntimeEnvironment.getApplication())
++        DebridSettingsRepository.setTorboxApiKey("test")
++        try {
++            CloudLibraryRepository.ensureLoaded()
++            // Nobody answers here, after which it does not ask again by itself.
++            runBlocking { withTimeout(60_000) { CloudLibraryRepository.uiState.first { it.isLoaded && !it.isRefreshing && it.providers.isNotEmpty() } } }
++            CloudLibraryRepository.javaClass.getDeclaredField("_uiState").apply { isAccessible = true }.get(CloudLibraryRepository).let {
++                @Suppress("UNCHECKED_CAST")
++                (it as MutableStateFlow<CloudLibraryUiState>).value =
++                    CloudLibraryUiState(isLoaded = true, providers = listOf(CloudLibraryProviderState(DebridProviders.Torbox, items = items.toList())))
++            }
++            block()
++        } finally {
++            DebridSettingsRepository.setTorboxApiKey("")
++            CloudLibraryRepository.ensureLoaded()
++        }
++    }
++
+     /** Without its service the player stays silent, but the bar and the sheet show all of it. */
+     @Test
+     fun player() = onDevice {
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+index 0a2c570..e852429 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+@@ -70,6 +70,7 @@ class AudioPlaybackService : MediaSessionService() {
+         val find: suspend (String) -> String = when (request.uri.scheme) {
+             CloudAudio.Scheme -> CloudAudio::link
+             EclipseAddons.Scheme -> MediaCatalog.addons::link
++            "https" -> CloudCopies::best
+             else -> return request
+         }
+         val link = try {
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_media.xml b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+index d48a252..4e816fb 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_media.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+@@ -76,6 +76,11 @@
+     <string name="media_youtube_music_videos_of">%1$s music</string>
+     <string name="media_youtube_music_empty">Tap the star while you listen to keep a song, video, playlist or artist here.</string>
+     <string name="media_youtube_music_about">This opens YouTube’s own site inside the app. It stops when you leave it or turn the screen off.</string>
++    <string name="media_cloud_free">Free audiobooks and concerts through my cloud</string>
++    <string name="media_cloud_free_about">What you play from the Internet Archive is also saved to your cloud, and plays from there once it is ready.</string>
++    <string name="media_cloud_copy_ready">Plays from %1$s</string>
++    <string name="media_cloud_copy_fetching">%1$s is fetching this. Until it is ready, it plays from the Internet Archive.</string>
++    <string name="media_cloud_copy_none">The Internet Archive has nothing here that %1$s can fetch.</string>
+     <string name="media_addons">Addons</string>
+     <string name="media_addons_yours">Your addons</string>
+     <string name="media_addons_about">Addons made for the Eclipse music app bring more music here. NUVIO MAX comes with none: paste the address of one you trust. It sees what you search for.</string>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/ArchiveCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/ArchiveCatalog.kt
+index 4f949cf..b8c66e8 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/ArchiveCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/ArchiveCatalog.kt
+@@ -33,12 +33,18 @@ internal class ArchiveCatalog(
+         sort = if (query.isBlank()) "week desc" else "downloads desc",
+     )
+ 
+-    suspend fun tracks(collection: AudioCollection): List<AudioTrack> {
+-        val files = Json.parseToJsonElement(fetch("$site/metadata/${collection.id.encodeURLPathPart()}/files"))
+-            .jsonObject["result"] as? JsonArray ?: return emptyList()
+-        return archiveTracks(files.mapNotNull { it as? JsonObject }, collection, site)
++    suspend fun tracks(collection: AudioCollection): List<AudioTrack> = archiveTracks(files(collection.id), collection, site)
++
++    /** The torrent the archive itself makes and shares of the item [id]; null when it has none. */
++    suspend fun magnet(id: String): String? {
++        val hash = files(id).firstOrNull { it.text("format") == "Archive BitTorrent" }?.text("btih") ?: return null
++        val trackers = listOf("bt1", "bt2").joinToString("") { "&tr=" + "http://$it.archive.org:6969/announce".encodeURLParameter() }
++        return "magnet:?xt=urn:btih:$hash&dn=${id.encodeURLParameter()}$trackers&ws=${"$site/download/".encodeURLParameter()}"
+     }
+ 
++    private suspend fun files(id: String): List<JsonObject> =
++        (Json.parseToJsonElement(fetch("$site/metadata/${id.encodeURLPathPart()}/files")).jsonObject["result"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
++
+     private suspend fun search(kind: AudioKind, clauses: List<String>, sort: String): List<AudioCollection> {
+         val query = clauses.joinToString(" AND ").encodeURLParameter()
+         val fields = listOf("identifier", "title", "creator", "runtime").joinToString("") { "&fl%5B%5D=$it" }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+index e99c6ba..3a09554 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+@@ -127,9 +127,13 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onBack: () -> Un
+                     item(key = "play") {
+                         NuvioPrimaryButton(
+                             text = stringResource(if (progress == null) Res.string.media_play else Res.string.media_resume),
+-                            onClick = { if (collection.kind == AudioKind.Book) AudioPlayer.resume(collection, items) else AudioPlayer.play(AudioQueue(items, collection)) },
++                            onClick = {
++                                CloudCopies.onPlay(collection)
++                                if (collection.kind == AudioKind.Book) AudioPlayer.resume(collection, items) else AudioPlayer.play(AudioQueue(items, collection))
++                            },
+                         )
+                     }
++                    if (collection.isFromArchive) item(key = "cloud") { CloudCopyRow(collection) }
+                     items((items.size + perRow - 1) / perRow, key = { items[it * perRow].id }) { row ->
+                         val cells = @Composable {
+                             for (index in row * perRow until minOf((row + 1) * perRow, items.size)) {
+@@ -139,7 +143,10 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onBack: () -> Un
+                                     number = index + 1,
+                                     onRemove = playlist?.let { { MediaRepository.removeFromPlaylist(it.id, items[index].id) } },
+                                     onAddToPlaylist = if (collection.kind == AudioKind.Book) null else ({ adding = items[index] }),
+-                                    onClick = { AudioPlayer.play(AudioQueue(items, collection), index) },
++                                    onClick = {
++                                        CloudCopies.onPlay(collection)
++                                        AudioPlayer.play(AudioQueue(items, collection), index)
++                                    },
+                                 )
+                             }
+                         }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
+index d5cf77f..0ad4005 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudAudio.kt
+@@ -11,7 +11,10 @@ import com.nuvio.app.features.cloud.CloudLibraryItemType
+ import com.nuvio.app.features.cloud.CloudLibraryPlaybackResult
+ import com.nuvio.app.features.cloud.CloudLibraryRepository
+ import com.nuvio.app.features.cloud.CloudLibraryUiState
++import com.nuvio.app.features.debrid.DebridProviderCapability
++import com.nuvio.app.features.debrid.DebridProviders
+ import com.nuvio.app.features.debrid.DebridSettingsRepository
++import com.nuvio.app.features.debrid.supports
+ import io.ktor.http.decodeURLPart
+ import io.ktor.http.encodeURLPathPart
+ import kotlinx.coroutines.flow.first
+@@ -78,23 +81,37 @@ internal sealed interface CloudShelf {
+ }
+ 
+ @Composable
+-internal fun rememberCloudShelf(kind: AudioKind): CloudShelf {
++internal fun rememberCloudShelf(kind: AudioKind, library: MediaLibrary): CloudShelf {
+     val cloud by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
+     val settings by remember {
+         DebridSettingsRepository.ensureLoaded()
+         DebridSettingsRepository.uiState
+     }.collectAsStateWithLifecycle()
+     LaunchedEffect(settings.cloudLibraryEnabled, settings.providerApiKeys) { CloudLibraryRepository.ensureLoaded() }
+-    return remember(cloud, kind) { cloud.shelf(kind) }
++    val known = library.archiveItems
++    return remember(cloud, kind, known) { cloud.shelf(kind, known) }
+ }
+ 
+-internal fun CloudLibraryUiState.shelf(kind: AudioKind): CloudShelf = when {
++/** Whether a cloud account is connected, known before anything of it has loaded. */
++@Composable
++internal fun rememberCloudConnected(): Boolean {
++    val settings by remember {
++        DebridSettingsRepository.ensureLoaded()
++        DebridSettingsRepository.uiState
++    }.collectAsStateWithLifecycle()
++    return settings.cloudLibraryEnabled && DebridProviders.configuredServices(settings).any { it.provider.supports(DebridProviderCapability.CloudLibrary) }
++}
++
++/** What the cloud holds of [kind]. An item that is one of [known] shows as that, with its cover and names. */
++internal fun CloudLibraryUiState.shelf(kind: AudioKind, known: List<AudioCollection> = emptyList()): CloudShelf = when {
+     !isLoaded || isRefreshing && items.isEmpty() -> CloudShelf.Loading
+     !isEnabled || !hasConnectedProvider -> CloudShelf.NotConnected
+     items.isEmpty() && providers.any { it.errorMessage != null } -> CloudShelf.Failed
+     else -> {
+-        val (single, whole) = items.filter { it.audioKind() == kind }.partition { kind == AudioKind.Music && it.audioFiles().size == 1 }
+-        CloudShelf.Ready(whole.map { it.audioCollection() }, single.flatMap { it.audioTracks() })
++        val copies = known.filter { copyOf(it.id)?.isWhole == true }
++        val names = copies.map { it.id.lowercase() }.toSet()
++        val (single, whole) = items.filter { it.name.trim().lowercase() !in names && it.audioKind() == kind }.partition { kind == AudioKind.Music && it.audioFiles().size == 1 }
++        CloudShelf.Ready(copies.filter { it.kind == kind } + whole.map { it.audioCollection() }, single.flatMap { it.audioTracks() })
+     }
+ }
+ 
+@@ -105,7 +122,17 @@ private fun CloudLibraryItem.audioKind(): AudioKind? {
+     return if (audio.any { it.extension() == "m4b" } || BookName.containsMatchIn(name)) AudioKind.Book else AudioKind.Music
+ }
+ 
+-private fun CloudLibraryItem.audioFiles() = files.filter { it.id != null && !it.playable && (it.extension() in AudioExtensions || it.mimeType?.startsWith("audio/") == true) }
++private fun CloudLibraryItem.audioFiles() =
++    files.filter { it.id != null && !it.playable && (it.extension() in AudioExtensions || it.mimeType?.startsWith("audio/") == true) }.withoutVersions()
++
++/** Of a song that is there as MP3 and as FLAC, or in two qualities, only the largest. Two files with one name are two songs. */
++private fun List<CloudLibraryFile>.withoutVersions(): List<CloudLibraryFile> {
++    val bySong = groupBy { it.name.substringBeforeLast('.').replace(Quality, "").lowercase() }
++    return filter { file ->
++        val versions = bySong.getValue(file.name.substringBeforeLast('.').replace(Quality, "").lowercase())
++        versions.distinctBy { it.name.lowercase() }.size < versions.size || file == versions.maxBy { it.sizeBytes ?: 0 }
++    }
++}
+ 
+ private fun CloudLibraryFile.extension() = name.substringAfterLast('.', "").lowercase()
+ 
+@@ -155,7 +182,8 @@ internal fun trackName(file: String): Pair<Int?, String> {
+ private fun spaced(name: String) = if (' ' in name) name else name.replace('_', ' ')
+ 
+ private val AudioExtensions = setOf("mp3", "flac", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav")
+-private val BookName = Regex("audio ?book|unabridged", RegexOption.IGNORE_CASE)
++private val BookName = Regex("audio ?book|unabridged|librivox", RegexOption.IGNORE_CASE)
++private val Quality = Regex("_(?:64kb|128kb|vbr)$", RegexOption.IGNORE_CASE)
+ private val Tags = Regex("\\[[^]]*]|\\{[^}]*\\}|\\((?:[^)]*\\b(?:flac|mp3|aac|web|cd|vinyl|320|v0|kbps|lossless)\\b[^)]*)\\)", RegexOption.IGNORE_CASE)
+ private val Spaces = Regex("\\s+")
+ private val TrackNumber = Regex("^(?:(\\d{1,2})[-.])?(\\d{1,3})(?:\\s*[-.)]\\s*|\\s+)(?=\\S)")
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudCopies.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudCopies.kt
+new file mode 100644
+index 0000000..ebaaa1f
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/CloudCopies.kt
+@@ -0,0 +1,180 @@
++package com.nuvio.app.features.media
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material.icons.rounded.CloudDownload
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.core.ui.nuvio
++import com.nuvio.app.features.cloud.CloudLibraryItem
++import com.nuvio.app.features.cloud.CloudLibraryRepository
++import com.nuvio.app.features.cloud.CloudLibraryUiState
++import com.nuvio.app.features.debrid.CloudSource
++import com.nuvio.app.features.debrid.DebridCloudSaver
++import com.nuvio.app.features.debrid.DebridSettingsRepository
++import com.nuvio.app.features.library.CloudAddLinkDialog
++import com.nuvio.app.features.settings.SettingsSwitchRow
++import io.ktor.http.decodeURLPart
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.cloud_add
++import nuvio.composeapp.generated.resources.cloud_save_to
++import nuvio.composeapp.generated.resources.media_cloud_copy_fetching
++import nuvio.composeapp.generated.resources.media_cloud_copy_none
++import nuvio.composeapp.generated.resources.media_cloud_copy_ready
++import nuvio.composeapp.generated.resources.media_cloud_free
++import nuvio.composeapp.generated.resources.media_cloud_free_about
++import org.jetbrains.compose.resources.getString
++import org.jetbrains.compose.resources.stringResource
++import kotlin.time.Duration.Companion.minutes
++import kotlin.time.Duration.Companion.seconds
++import kotlin.time.TimeMark
++import kotlin.time.TimeSource
++
++/**
++ * The free audiobooks and concerts of the Internet Archive, which shares each as a torrent of its own, by way of the user's
++ * cloud account. A copy there has the same files, so a song keeps its address and place and only plays from somewhere else.
++ */
++internal object CloudCopies {
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
++
++    /** Songs the cloud had no link for a moment ago. */
++    private var misses = mapOf<String, TimeMark>()
++
++    /** Where [url] is best played: from the copy in the cloud when there is one that answers, else as it is. */
++    suspend fun best(url: String): String {
++        if (!url.startsWith(Downloads) || misses[url]?.let { it.elapsedNow() < MissLife } == true) return url
++        val copy = CloudLibraryRepository.uiState.value.copyOfFile(url) ?: return url
++        val link = try {
++            withTimeoutOrNull(Patience) { CloudAudio.link(copy) }
++        } catch (cancelled: CancellationException) {
++            throw cancelled
++        } catch (_: Exception) {
++            null
++        }
++        if (link == null) misses = misses.filterValues { it.elapsedNow() < MissLife } + (url to TimeSource.Monotonic.markNow())
++        return link ?: url
++    }
++
++    /** The service that takes a copy; null when none is connected. */
++    fun service(): String? {
++        DebridSettingsRepository.ensureLoaded()
++        val settings = DebridSettingsRepository.snapshot()
++        return DebridCloudSaver.serviceFor(CloudSource(CloudSource.Kind.Magnet, "magnet:?"), settings)?.displayName?.takeIf { settings.cloudLibraryEnabled }
++    }
++
++    /** What the user plays goes to their cloud too, once and unless they turned that off. */
++    fun onPlay(collection: AudioCollection) {
++        val library = MediaRepository.library.value
++        val cloud = CloudLibraryRepository.uiState.value
++        if (!library.freeToCloud || !collection.isFromArchive || library.cloudCopies.any { it.id == collection.id }) return
++        // Until the list is there, nobody knows whether the cloud has it already.
++        if (service() == null || !cloud.isLoaded || cloud.providers.any { it.errorMessage != null } || cloud.copyOf(collection.id) != null) return
++        send(collection, asked = false)
++    }
++
++    fun send(collection: AudioCollection, asked: Boolean) {
++        val service = service() ?: return
++        scope.launch {
++            val magnet = try {
++                MediaCatalog.archive.magnet(collection.id)
++            } catch (cancelled: CancellationException) {
++                throw cancelled
++            } catch (_: Exception) {
++                null
++            }
++            if (magnet != null) {
++                MediaRepository.sentToCloud(collection)
++                DebridCloudSaver.save(CloudSource(CloudSource.Kind.Magnet, magnet))
++            } else if (asked) {
++                NuvioToastController.show(getString(Res.string.media_cloud_copy_none, service))
++            }
++        }
++    }
++
++    const val Downloads = "https://archive.org/download/"
++    private val MissLife = 10.minutes
++    private val Patience = 6.seconds
++}
++
++/** The other sources mark their ids with a word and a colon, which the archive does not use. */
++internal val AudioCollection.isFromArchive: Boolean get() = ':' !in id
++
++/** The torrent of an item of the archive is called after the item. */
++internal fun CloudLibraryUiState.copyOf(archiveId: String): CloudLibraryItem? =
++    items.filter { it.name.trim().equals(archiveId, ignoreCase = true) }.let { found -> found.firstOrNull { it.isWhole } ?: found.firstOrNull() }
++
++internal val CloudLibraryItem.isWhole: Boolean get() = (progressFraction ?: 1f) >= 1f && files.any { it.id != null }
++
++/** The address in the cloud of the same file as [url]; null when it is not there, or could be one of several. */
++internal fun CloudLibraryUiState.copyOfFile(url: String): String? {
++    val path = url.removePrefix(CloudCopies.Downloads).split('/').map { it.decodeURLPart() }
++    val item = copyOf(path.first())?.takeIf { it.isWhole } ?: return null
++    val file = item.files.filter { it.id != null && it.name.substringAfterLast('/') == path.last() }.singleOrNull() ?: return null
++    return CloudAudio.trackUrl(item, file)
++}
++
++/** On the page of a book or concert: where it plays from, or the way to have the cloud fetch it. */
++@Composable
++internal fun CloudCopyRow(collection: AudioCollection) {
++    val cloud by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
++    val settings by DebridSettingsRepository.uiState.collectAsStateWithLifecycle()
++    val service = remember(settings) { CloudCopies.service() } ?: return
++    LaunchedEffect(settings) { CloudLibraryRepository.ensureLoaded() }
++    if (!cloud.isLoaded) return
++    val copy = cloud.copyOf(collection.id)
++    val fetching = copy != null && !copy.isWhole
++    // A copy the cloud is still fetching gets ready at some point. Asked for a while, and less and less often.
++    if (fetching) LaunchedEffect(collection.id) {
++        for (wait in listOf(15, 30, 60, 120, 240, 480)) {
++            delay(wait.seconds)
++            CloudLibraryRepository.refresh()
++        }
++    }
++    when {
++        copy == null -> MediaActionRow(Icons.Rounded.CloudDownload, stringResource(Res.string.cloud_save_to, service)) { CloudCopies.send(collection, asked = true) }
++        fetching -> SourceNote(stringResource(Res.string.media_cloud_copy_fetching, copy.providerName))
++        else -> SourceNote(stringResource(Res.string.media_cloud_copy_ready, copy.providerName))
++    }
++}
++
++/** Below what is in the cloud: the ways to get more into it. */
++@Composable
++internal fun CloudMore(library: MediaLibrary) {
++    var adding by rememberSaveable { mutableStateOf(false) }
++    if (adding) CloudAddLinkDialog(onDismiss = { adding = false })
++    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++        MediaActionRow(Icons.Rounded.Add, stringResource(Res.string.cloud_add)) { adding = true }
++        Box(Modifier.fillMaxWidth().clip(RowShape).background(MaterialTheme.nuvio.colors.surfaceCard)) {
++            SettingsSwitchRow(
++                title = stringResource(Res.string.media_cloud_free),
++                description = stringResource(Res.string.media_cloud_free_about),
++                checked = library.freeToCloud,
++                isTablet = false,
++                onCheckedChange = MediaRepository::freeToCloud,
++            )
++        }
++    }
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+index d63e359..ba5e97a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+@@ -75,7 +75,16 @@ internal data class MediaLibrary(
+     val blockAds: Boolean = true,
+     val playlists: List<Playlist> = emptyList(),
+     val addons: List<MusicAddon> = emptyList(),
++    /** Free books and concerts the user plays are fetched by their cloud account too. */
++    val freeToCloud: Boolean = true,
++    /** Those that were sent there, as the cloud itself only knows their file names. */
++    val cloudCopies: List<AudioCollection> = emptyList(),
+ ) {
++    val archiveItems: List<AudioCollection> get() = (cloudCopies + collections + books.map { it.book }).filter { it.isFromArchive }.distinctBy { it.id }
++
++    fun withCloudCopy(collection: AudioCollection): MediaLibrary =
++        copy(cloudCopies = (listOf(collection) + cloudCopies.filter { it.id != collection.id }).take(MaxCloudCopies))
++
+     /** The same addon again takes the place of the old one, and keeps its settings while it is at the same address. */
+     fun installed(addon: MusicAddon): MediaLibrary {
+         val old = addons.firstOrNull { it.id == addon.id } ?: return copy(addons = addons + addon)
+@@ -125,6 +134,7 @@ internal data class MediaLibrary(
+ }
+ 
+ private const val MaxBooks = 50
++private const val MaxCloudCopies = 300
+ 
+ /** 3:05, or 1:02:03 from an hour on. */
+ internal fun mediaTime(ms: Long): String {
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+index 4323377..eeac4a1 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaRepository.kt
+@@ -46,6 +46,10 @@ internal object MediaRepository {
+ 
+     fun deletePlaylist(playlistId: String) = change { library -> library.copy(playlists = library.playlists.filter { it.id != playlistId }) }
+ 
++    fun freeToCloud(on: Boolean) = change { it.copy(freeToCloud = on) }
++
++    fun sentToCloud(collection: AudioCollection) = change { it.withCloudCopy(collection) }
++
+     fun install(addon: MusicAddon) = change { it.installed(addon) }
+ 
+     fun removeAddon(addonId: String) = change { library -> library.copy(addons = library.addons.filter { it.id != addonId }) }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+index a900b38..4338817 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+@@ -114,6 +114,19 @@ private const val Concerts = "concerts"
+ private const val Addons = "addons"
+ private const val OnYouTube = "youtube"
+ 
++/** Who has a cloud account starts with what is in it, unless that is nothing. A search goes over everything. */
++private fun startFilter(connected: Boolean, shelf: CloudShelf, words: String): String = when {
++    !connected || words.isNotEmpty() || shelf is CloudShelf.Failed -> Popular
++    shelf is CloudShelf.Ready && shelf.collections.isEmpty() && shelf.songs.isEmpty() -> Popular
++    else -> Cloud
++}
++
++private fun List<MediaFilter>.cloudFirst(connected: Boolean): List<MediaFilter> = if (connected) sortedBy { it.key != Cloud } else this
++
++/** Null when nothing matches. */
++private fun CloudShelf.Ready.matching(words: String): CloudShelf.Ready? =
++    CloudShelf.Ready(collections.filter { it.matches(words) }, songs.filter { it.matches(words) }).takeIf { it.collections.isNotEmpty() || it.songs.isNotEmpty() }
++
+ private val MusicFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
+     MediaFilter(OnYouTube, Res.string.media_youtube),
+@@ -214,10 +227,16 @@ private fun musicSection(
+     var adding by remember { mutableStateOf<AudioTrack?>(null) }
+     adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
+     var query by rememberSaveable { mutableStateOf("") }
+-    var filterKey by rememberSaveable { mutableStateOf(Popular) }
+-    val filter = MusicFilters.first { it.key == filterKey }
++    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+     val phone = rememberPhoneAudio()
+     val words = query.trim()
++    val shelf = rememberCloudShelf(AudioKind.Music, library)
++    val connected = rememberCloudConnected()
++    val filterKey = chosen ?: startFilter(connected, shelf, words)
++    val filter = MusicFilters.first { it.key == filterKey }
++    val cloud = shelf.takeIf { filterKey == Cloud }
++    // A search of the web looks in the user's own cloud first.
++    val own = (shelf as? CloudShelf.Ready)?.takeIf { connected && words.isNotEmpty() && filter.isWeb }?.matching(words)
+     val playing = playingId()
+     // On the web a search goes over all songs, whatever the genre.
+     val songs: Load<AudioTrack> = when (filterKey) {
+@@ -228,7 +247,6 @@ private fun musicSection(
+             MediaCatalog.songs(words, filter.term)
+         }
+     }
+-    val cloud = if (filterKey == Cloud) rememberCloudShelf(AudioKind.Music) else null
+     val concerts: Load<AudioCollection> = when (filterKey) {
+         Concerts -> rememberLoad("concerts" to words, settle = words.isNotEmpty()) { MediaCatalog.concerts(words) }
+         else -> Load.Ready(if (filterKey == Saved) library.collections.filter { it.kind == AudioKind.Music && it.matches(words) } else emptyList())
+@@ -247,7 +265,7 @@ private fun musicSection(
+                 },
+             )
+         }
+-        item(key = "music-filters") { Filters(MusicFilters, filterKey, onSelect = { filterKey = it }) }
++        item(key = "music-filters") { Filters(MusicFilters.cloudFirst(connected), filterKey, onSelect = { chosen = it }) }
+         if (words.isNotEmpty()) item(key = "music-youtube") {
+             MediaActionRow(Icons.Rounded.SmartDisplay, stringResource(Res.string.media_find_on_youtube, words)) { onVideoSite(YouTube.search(words)) }
+         }
+@@ -259,7 +277,7 @@ private fun musicSection(
+             }
+             filterKey == OnYouTube -> youTubeMusic(words, MusicFilters.filter { it.term != null }.map { it.label }, library, layout, onVideoSite)
+             filterKey == Phone && !phone.allowed -> item(key = "music-allow") { PhoneQuestion(phone.ask) }
+-            cloud != null -> cloudShelf(cloud, words, Res.string.media_empty_cloud_music, onConnectCloud) { albums, loose ->
++            cloud != null -> cloudShelf(cloud, words, library, Res.string.media_empty_cloud_music, onConnectCloud) { albums, loose ->
+                 covers(albums, layout, library, onOpen)
+                 songs(loose, layout, library, playing) { adding = it }
+             }
+@@ -284,6 +302,11 @@ private fun musicSection(
+                 covers(saved, layout, library, onOpen)
+             }
+             else -> {
++                own?.let { found ->
++                    item(key = "own-title") { SectionTitle(stringResource(Res.string.media_cloud)) }
++                    covers(found.collections, layout, library, onOpen, "own")
++                    songs(found.songs, layout, library, playing, "own") { adding = it }
++                }
+                 finds()
+                 if (filterKey != Phone) item(key = "songs-source") { SourceNote(stringResource(Res.string.media_music_source)) }
+                 val empty = if (filterKey == Phone && words.isEmpty()) Res.string.media_empty_phone_music else Res.string.media_empty_search
+@@ -301,11 +324,16 @@ private fun bookSection(
+     onConnectCloud: () -> Unit,
+ ): LazyListScope.() -> Unit {
+     var query by rememberSaveable { mutableStateOf("") }
+-    var filterKey by rememberSaveable { mutableStateOf(Popular) }
+-    val filter = BookFilters.first { it.key == filterKey }
++    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+     val phone = rememberPhoneAudio()
+     val words = query.trim()
+-    val cloud = if (filterKey == Cloud) rememberCloudShelf(AudioKind.Book) else null
++    val shelf = rememberCloudShelf(AudioKind.Book, library)
++    val connected = rememberCloudConnected()
++    val filterKey = chosen ?: startFilter(connected, shelf, words)
++    val filter = BookFilters.first { it.key == filterKey }
++    val cloud = shelf.takeIf { filterKey == Cloud }
++    // A search of the web looks in the user's own cloud first.
++    val own = (shelf as? CloudShelf.Ready)?.takeIf { connected && words.isNotEmpty() && filter.isWeb }?.matching(words)
+     val books: Load<AudioCollection> = when (filterKey) {
+         Cloud, Addons -> Load.Ready(emptyList())
+         Saved -> Load.Ready(library.collections.filter { it.kind == AudioKind.Book && it.matches(words) })
+@@ -318,7 +346,7 @@ private fun bookSection(
+     val playing = playingId()
+     return {
+         item(key = "books-search") { SearchField(query, { query = it }, stringResource(Res.string.media_search_books)) }
+-        item(key = "books-filters") { Filters(BookFilters, filterKey, onSelect = { filterKey = it }) }
++        item(key = "books-filters") { Filters(BookFilters.cloudFirst(connected), filterKey, onSelect = { chosen = it }) }
+         if (words.isEmpty() && filterKey == Popular && library.books.isNotEmpty()) {
+             item(key = "books-continue") {
+                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+@@ -329,13 +357,17 @@ private fun bookSection(
+                 }
+             }
+         }
++        own?.let { mine ->
++            item(key = "own-title") { SectionTitle(stringResource(Res.string.media_cloud)) }
++            covers(mine.collections, layout, library, onOpen, "own")
++        }
+         addonFinds(found, words, songs = { key, list -> songs(list, layout, library, playing, key, onAdd = null) }, covers = { key, list -> covers(list, layout, library, onOpen, key) })
+         if (filterKey == Addons) {
+             addonList()
+         } else if (filterKey == Phone && !phone.allowed) {
+             item(key = "books-allow") { PhoneQuestion(phone.ask) }
+         } else if (cloud != null) {
+-            cloudShelf(cloud, words, Res.string.media_empty_cloud_books, onConnectCloud) { books, _ -> covers(books, layout, library, onOpen) }
++            cloudShelf(cloud, words, library, Res.string.media_empty_cloud_books, onConnectCloud) { books, _ -> covers(books, layout, library, onOpen) }
+         } else {
+             if (filterKey != Phone && filterKey != Saved) item(key = "books-source") { SourceNote(stringResource(Res.string.media_books_source)) }
+             val empty = when {
+@@ -407,6 +439,7 @@ private fun <T> LazyListScope.loaded(load: Load<T>, empty: StringResource, items
+ private fun LazyListScope.cloudShelf(
+     shelf: CloudShelf,
+     words: String,
++    library: MediaLibrary,
+     empty: StringResource,
+     onConnect: () -> Unit,
+     items: LazyListScope.(List<AudioCollection>, List<AudioTrack>) -> Unit,
+@@ -427,6 +460,7 @@ private fun LazyListScope.cloudShelf(
+                 item(key = "cloud-empty") { MediaNote(stringResource(if (words.isEmpty()) empty else Res.string.media_empty_search)) }
+             }
+             items(collections, songs)
++            item(key = "cloud-more") { CloudMore(library) }
+             item(key = "cloud-refresh") {
+                 MediaActionRow(Icons.Rounded.Refresh, stringResource(Res.string.media_cloud_refresh), CloudLibraryRepository::refresh)
+             }
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/CloudAudioTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/CloudAudioTest.kt
+index 469ef6a..e0edc35 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/CloudAudioTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/CloudAudioTest.kt
+@@ -5,10 +5,14 @@ import com.nuvio.app.features.cloud.CloudLibraryItem
+ import com.nuvio.app.features.cloud.CloudLibraryItemType
+ import com.nuvio.app.features.cloud.CloudLibraryProviderState
+ import com.nuvio.app.features.cloud.CloudLibraryUiState
++import com.nuvio.app.features.debrid.CloudSource
+ import com.nuvio.app.features.debrid.DebridProviders
++import kotlinx.coroutines.test.runTest
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
+ 
+ class CloudAudioTest {
+     private fun item(name: String, vararg files: String, progress: Float? = null) = CloudLibraryItem(
+@@ -56,6 +60,42 @@ class CloudAudioTest {
+         assertEquals(listOf("The Lamp Keeper"), assertIs<CloudShelf.Ready>(shelf(AudioKind.Book, film, unfinished, book)).collections.map { it.title })
+     }
+ 
++    @Test
++    fun oneVersionOfASongIsEnough() {
++        fun files(vararg files: Pair<String, Long>) =
++            item("Box").copy(files = files.mapIndexed { index, (name, size) -> CloudLibraryFile("$index", name, sizeBytes = size, playable = false) }).audioTracks().map { it.url.last() }
++        assertEquals(listOf('1', '4'), files("a_01_x_64kb.mp3" to 1, "a_01_x_128kb.mp3" to 2, "a_01_x.ogg" to 1, "a_02_x.mp3" to 1, "a_02_x.flac" to 5))
++        // The first songs of two discs.
++        assertEquals(4, files("01.mp3" to 1, "01.flac" to 5, "01.mp3" to 1, "01.flac" to 5).size)
++    }
++
++    @Test
++    fun aCopyOfAFreeBookPlaysFromTheCloud() {
++        val book = AudioCollection("lamp_librivox", AudioKind.Book, "The Lamp Keeper", "E. Marsh")
++        fun cloud(vararg items: CloudLibraryItem) =
++            CloudLibraryUiState(isLoaded = true, providers = listOf(CloudLibraryProviderState(DebridProviders.Torbox, items = items.toList())))
++        val copy = item("lamp_librivox", "lamp_01 a_64kb.mp3", "lamp_01 a_128kb.mp3", "cover.jpg", progress = 1f)
++        val url = "https://archive.org/download/lamp_librivox/lamp_01%20a_128kb.mp3"
++        assertEquals("nuvio-cloud://torbox/Torrent/7/1", cloud(copy).copyOfFile(url))
++        assertNull(cloud(copy).copyOfFile("https://archive.org/download/lamp_librivox/lamp_02.mp3"))
++        assertNull(cloud(copy).copyOfFile("https://archive.org/download/other/lamp_01%20a_128kb.mp3"))
++        assertNull(cloud(copy.copy(progressFraction = 0.5f)).copyOfFile(url))
++        assertNull(cloud(copy.copy(files = copy.files + copy.files)).copyOfFile(url))
++        // It shows as the book it is, and an unknown one as its file name says.
++        assertEquals(listOf(book), assertIs<CloudShelf.Ready>(cloud(copy).shelf(AudioKind.Book, listOf(book))).collections)
++        assertEquals(emptyList(), assertIs<CloudShelf.Ready>(cloud(copy).shelf(AudioKind.Music, listOf(book))).collections)
++        assertEquals("lamp librivox", assertIs<CloudShelf.Ready>(cloud(copy).shelf(AudioKind.Book)).collections.single().title)
++    }
++
++    @Test
++    fun theArchiveSharesATorrentOfEachItem() = runTest {
++        val files = """{"result":[{"name":"x.mp3","format":"VBR MP3"},{"name":"x_archive.torrent","format":"Archive BitTorrent","btih":"f7b45761a8eec0fac8a7f5f885e38ece864ecfd9"}]}"""
++        val magnet = ArchiveCatalog { files }.magnet("a.b_c")!!
++        assertTrue(magnet.startsWith("magnet:?xt=urn:btih:f7b45761a8eec0fac8a7f5f885e38ece864ecfd9&dn=a.b_c&tr=http%3A%2F%2Fbt1.archive.org%3A6969%2Fannounce"), magnet)
++        assertEquals(CloudSource.Kind.Magnet, CloudSource.of(magnet)?.kind)
++        assertNull(ArchiveCatalog { """{"result":[]}""" }.magnet("a"))
++    }
++
+     @Test
+     fun withoutAnAccountTheUserIsAskedToConnectOne() {
+         assertEquals(CloudShelf.Loading, CloudLibraryUiState().shelf(AudioKind.Music))
+-- 
+2.43.0
+
