@@ -2,6 +2,7 @@
 //! them is Rust, and only the video player differs per platform.
 
 mod account;
+mod addons;
 mod app;
 mod art;
 mod backup;
