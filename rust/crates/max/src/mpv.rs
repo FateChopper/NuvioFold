@@ -162,7 +162,9 @@ impl Gl {
             let name = (self.get_string)(RENDERER);
             if name.is_null() { return false } else { CStr::from_ptr(name).to_string_lossy() }
         };
-        ["llvmpipe", "softpipe", "SwiftShader", "Basic Render"].iter().any(|software| name.contains(software))
+        ["llvmpipe", "softpipe", "SwiftShader", "Basic Render", crate::boot::APPLE_SOFTWARE]
+            .iter()
+            .any(|software| name.contains(software))
     }
 
     fn reset(&self) {

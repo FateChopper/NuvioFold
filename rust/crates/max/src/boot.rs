@@ -137,10 +137,13 @@ pub struct Glass {
 }
 
 const ARRAY_BUFFER: u32 = 0x8892;
+/// What macOS calls drawing with the processor.
+pub const APPLE_SOFTWARE: &str = "Apple Software Renderer";
 
 impl Glass {
     pub fn new(loader: &dyn Fn(&CStr) -> *const c_void, picture: &str) -> Option<Self> {
         const VERSION: u32 = 0x1F02;
+        const RENDERER: u32 = 0x1F01;
         const LINKED: u32 = 0x8B82;
         const STATIC: u32 = 0x88E4;
         let gl = Gl::read(loader)?;
@@ -152,6 +155,11 @@ impl Glass {
                 return None;
             }
             let version = CStr::from_ptr(version).to_string_lossy();
+            // A Mac without a graphics card needs more than a second for one of these.
+            let name = (gl.get_string)(RENDERER);
+            if !name.is_null() && CStr::from_ptr(name).to_string_lossy().contains(APPLE_SOFTWARE) {
+                return None;
+            }
             let program = (gl.create_program)();
             for (kind, fragment, body) in [(0x8B31, false, VERTEX), (0x8B30, true, picture)] {
                 let source = first_lines(&version, fragment) + body;

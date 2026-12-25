@@ -24,6 +24,8 @@ for try in 1 2 3 4 5; do
   done
   sleep 5
   screencapture -x "$2/mac-$try.png" || true
+  # Once more, to tell a slow window from one that never leaves its loading screen.
+  if [ "$try" = 1 ]; then sleep 7; screencapture -x "$2/mac-1-later.png" || true; fi
   [ -f "$log" ] || { echo "START $try: the player never started"; cat "$2/mac-log-$try.txt"; exit 1; }
   stuck=$(grep -c 'not being called or stuck' "$log" || true)
   echo "START $try: the window stopped drawing $stuck times"
