@@ -69,6 +69,8 @@ pub struct Progress {
 #[serde(default)]
 pub struct Settings {
     pub auto_pick: bool,
+    /// Go on with the next best stream when one that the app chose fails.
+    pub try_others: bool,
     pub auto_next: bool,
     /// The highest quality to prefer, as lines. 0 means the best there is.
     pub max_quality: u32,
@@ -115,6 +117,10 @@ pub struct Settings {
     pub suggest_film: bool,
     pub audio_language_2: String,
     pub subtitle_language_2: String,
+    /// The language of a second line of subtitles, at the top.
+    pub subtitle_top: String,
+    /// Show what is said after going back a little.
+    pub rewind_subtitles: bool,
     pub subtitle_colour: String,
     pub subtitle_box: bool,
     /// How far subtitles are lifted from the bottom, in percent of the height.
@@ -145,6 +151,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             auto_pick: false,
+            try_others: true,
             auto_next: true,
             max_quality: 0,
             torrents: false,
@@ -177,6 +184,8 @@ impl Default for Settings {
             suggest_film: true,
             audio_language_2: String::new(),
             subtitle_language_2: String::new(),
+            subtitle_top: String::new(),
+            rewind_subtitles: false,
             subtitle_colour: "White".into(),
             subtitle_box: false,
             subtitle_lift: 0,

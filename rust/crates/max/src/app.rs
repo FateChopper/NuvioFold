@@ -20,7 +20,7 @@ use crate::browse::Folder;
 use crate::home::{Item, ShelfData};
 use crate::page::Action;
 use crate::pictures::{self, Key, Pictures};
-use crate::playback::{Playing, Sheet};
+use crate::playback::{Ahead, Playing, Sheet};
 use crate::settings::Setting;
 use crate::setup::Setup;
 use crate::sources::{self, CatalogRequest, Source};
@@ -143,6 +143,8 @@ pub struct App {
     pub actions: Vec<Action>,
 
     pub sheet: Option<Sheet>,
+    /// The next episode's streams, asked for before it is due.
+    pub ahead: Option<Ahead>,
     pub sheet_turn: u64,
     pub playing: Option<Playing>,
     pub player: Option<crate::player::Player>,
@@ -268,7 +270,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         row: 0,
         col: 0,
         wheel: (0.0, 0.0),
-        pictures: Pictures::new(pictures_folder, if platform.tv { 160 } else { 500 }),
+        pictures: Pictures::new(pictures_folder, pictures::how_many(platform.tv)),
         arrived: VecDeque::new(),
         unpacker: Timer::default(),
         places: HashMap::new(),
@@ -318,6 +320,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         similar_scroll: 0,
         actions: Vec::new(),
         sheet: None,
+        ahead: None,
         sheet_turn: 0,
         playing: None,
         player: None,

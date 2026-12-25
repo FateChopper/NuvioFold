@@ -49,7 +49,22 @@ pub struct Track {
     pub id: i64,
     pub audio: bool,
     pub title: String,
+    /// Its code, when the video says.
+    pub language: String,
+    /// Only for signs and foreign words.
+    pub forced: bool,
     pub selected: bool,
+}
+
+#[cfg_attr(target_os = "android", allow(dead_code))]
+impl Track {
+    /// Whether it is in the language with these codes. "en-US" is English too.
+    pub fn speaks(&self, codes: &str) -> bool {
+        let short = self.language.split('-').next().unwrap_or_default();
+        codes.split(',').any(|code| {
+            !code.is_empty() && (code.eq_ignore_ascii_case(&self.language) || code.eq_ignore_ascii_case(short))
+        })
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

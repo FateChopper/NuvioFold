@@ -475,6 +475,7 @@ impl Player {
     pub fn tune(&self, tuning: &Tuning, settings: &Settings, colour: &str) {
         self.set("panscan", if tuning.picture == Fitting::Fill { "1" } else { "0" });
         self.set("keepaspect", if tuning.picture == Fitting::Stretch { "no" } else { "yes" });
+        self.set("secondary-sid", &tuning.top.map_or_else(|| "no".to_owned(), |id| id.to_string()));
         self.set("sub-delay", &format!("{:.2}", tuning.subtitle_delay));
         self.set("audio-delay", &format!("{:.2}", tuning.audio_delay));
         self.set("sub-scale", &format!("{:.2}", f64::from(settings.subtitle_size) / 100.0));
@@ -660,13 +661,16 @@ impl Player {
                     8 => "7.1".to_owned(),
                     count => format!("{count} channels"),
                 });
-                let language = text(track, "lang").map(|code| language_name(&code));
-                let parts: Vec<String> = [language, text(track, "title"), channels].into_iter().flatten().collect();
+                let language = text(track, "lang").unwrap_or_default();
+                let name = (!language.is_empty()).then(|| language_name(&language));
+                let parts: Vec<String> = [name, text(track, "title"), channels].into_iter().flatten().collect();
                 let id = track.get("id")?.as_i64()?;
                 Some(Track {
                     id,
                     audio,
                     title: if parts.is_empty() { format!("Track {id}") } else { parts.join(" · ") },
+                    language,
+                    forced: track.get("forced").and_then(Value::as_bool) == Some(true),
                     selected: track.get("selected").and_then(Value::as_bool) == Some(true),
                 })
             })

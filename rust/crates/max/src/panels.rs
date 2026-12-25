@@ -33,6 +33,7 @@ pub enum Panel {
 pub enum More {
     Sleep,
     Picture,
+    SubtitleTop,
     SubtitleDelay,
     SubtitleSize,
     SubtitleColour,
@@ -49,6 +50,7 @@ pub enum More {
 const MORE: &[More] = &[
     More::Sleep,
     More::Picture,
+    More::SubtitleTop,
     More::SubtitleSize,
     More::SubtitleColour,
     More::SubtitleBox,
@@ -96,6 +98,8 @@ pub struct Tuning {
     pub picture: Picture,
     pub subtitle_delay: f64,
     pub audio_delay: f64,
+    /// The track of the subtitles at the top.
+    pub top: Option<i64>,
     /// The controls are shown, so subtitles stay above them.
     pub raised: bool,
 }
@@ -138,7 +142,14 @@ impl App {
     fn more_rows(&self) -> Vec<More> {
         let chapters = self.playing.as_ref().is_some_and(|playing| playing.chapters.len() > 1);
         let live = self.is_live();
-        let there = |row: &More| (*row != More::Chapters || chapters) && (*row != More::Party || !live);
+        let words =
+            self.playing.as_ref().map_or(0, |playing| playing.tracks.iter().filter(|track| !track.audio).count());
+        let there = |row: &More| match row {
+            More::Chapters => chapters,
+            More::Party => !live,
+            More::SubtitleTop => words > 0,
+            _ => true,
+        };
         MORE.iter().copied().filter(there).collect()
     }
 
@@ -218,6 +229,7 @@ impl App {
                 let rows = self.more_rows().into_iter().map(|more| match more {
                     More::Sleep => row("Sleep timer", &self.sleep_name(), false),
                     More::Picture => row("Picture", tuning.picture.name(), false),
+                    More::SubtitleTop => row("Subtitles at the top", &self.top_name(), false),
                     More::SubtitleSize => row("Subtitle size", &format!("{}%", settings.subtitle_size), false),
                     More::SubtitleColour => row("Subtitle colour", &settings.subtitle_colour, false),
                     More::SubtitleBox => row("Subtitle background", on(settings.subtitle_box), false),
@@ -325,6 +337,8 @@ impl App {
             self.store.save();
         } else if more == More::Sleep {
             self.step_sleep(forward);
+        } else if more == More::SubtitleTop {
+            self.step_top(forward);
         } else if let Some(playing) = &mut self.playing {
             let tuning = &mut playing.tuning;
             match more {
@@ -472,6 +486,7 @@ impl App {
             ("programme", json!(self.on_now().filter(|_| live))),
             ("sleep", json!(sleep)),
             ("ask", json!(asks)),
+            ("others", json!(self.may_give_up())),
         ];
         all.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()
     }

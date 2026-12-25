@@ -1,7 +1,10 @@
 //! Playing a video, from the chosen stream to the end.
 
+mod ahead;
 mod keys;
 mod sheet;
+#[cfg(not(target_os = "android"))]
+mod words;
 
 use std::time::{Duration, Instant};
 
@@ -22,8 +25,11 @@ use crate::titles::{Episode, Title, today};
 use crate::together::media_of;
 use crate::torrents;
 use crate::upscale::is_anime;
+pub use ahead::Ahead;
 pub use sheet::Sheet;
 
+/// How long a stream may take to show its first picture while there are others to try.
+const SLOWEST: Duration = Duration::from_secs(30);
 const HIDE_AFTER: Duration = Duration::from_secs(4);
 /// How many episodes start by themselves before it asks whether someone still watches.
 const UNATTENDED: u32 = 3;
@@ -62,8 +68,11 @@ pub struct Playing {
     pub next: Option<Episode>,
     /// A similar film the viewer hasn't seen, to offer during the credits.
     pub suggestion: Option<Title>,
-    group: Option<String>,
+    /// What is played, to leave it out when it gives up.
+    stream: Stream,
     request: PlayRequest,
+    /// When the player got its address.
+    opening: Option<Instant>,
     pub state: State,
     pub chapters: Vec<Chapter>,
     /// The intro and the credits, as other viewers marked them.
@@ -89,6 +98,11 @@ pub struct Playing {
     /// The film is over since then, and the similar one is offered.
     rests: Option<Instant>,
     pub tuning: Tuning,
+    #[cfg(not(target_os = "android"))]
+    missed: Option<words::Missed>,
+    /// The subtitles at the top were found or chosen.
+    #[cfg(not(target_os = "android"))]
+    top_chosen: bool,
     /// The most bytes that arrived in a second.
     pub fastest: f64,
     /// When the upscaler last looked at the picture.
@@ -169,9 +183,8 @@ impl App {
             open_outside(&url);
             return;
         }
-        let (episode, start_over) =
-            self.sheet.as_ref().map(|sheet| (sheet.episode.clone(), sheet.start_over)).unwrap_or_default();
-        self.start_episode(stream, episode, start_over);
+        let (episode, from) = self.sheet.as_ref().map(|sheet| (sheet.episode.clone(), sheet.from)).unwrap_or_default();
+        self.start_episode(stream, episode, from);
     }
 
     /// Whether friends may hear of this: not from a home server, nor from an add-on that says it is for adults.
@@ -183,7 +196,8 @@ impl App {
         !self.is_live() && self.title.kind != crate::cloud::KIND && !stream.from_server && !from.any(hidden)
     }
 
-    pub fn start_episode(&mut self, stream: Stream, episode: Option<Episode>, start_over: bool) {
+    /// Plays `from` there, or where it was left.
+    pub fn start_episode(&mut self, stream: Stream, episode: Option<Episode>, from: Option<f64>) {
         self.sheet_turn += 1;
         let turn = self.sheet_turn;
         let video = episode.as_ref().map_or(&self.title.id, |episode| &episode.id);
@@ -191,8 +205,9 @@ impl App {
             .store
             .data
             .progress_of(video)
-            .filter(|progress| !progress.watched && !start_over)
+            .filter(|progress| !progress.watched)
             .map_or(0.0, |progress| progress.position - 4.0);
+        let resume = from.unwrap_or(resume);
         let media = media_of(&self.title, episode.as_ref(), Some(&stream));
         let resume = party::position(&media).unwrap_or(resume);
         let today = today();
@@ -250,7 +265,7 @@ impl App {
             suggestion,
             media: media.clone(),
             shares: self.may_share(&stream),
-            group: stream.behavior_hints.binge_group.clone(),
+            opening: None,
             state: State::default(),
             chapters: Vec::new(),
             spans: Vec::new(),
@@ -269,11 +284,16 @@ impl App {
             offered: false,
             rests: None,
             tuning: Tuning::default(),
+            #[cfg(not(target_os = "android"))]
+            missed: None,
+            #[cfg(not(target_os = "android"))]
+            top_chosen: false,
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
             episode: episode.clone(),
             request: request.clone(),
+            stream: stream.clone(),
             #[cfg(not(target_os = "android"))]
             _awake: keepawake::Builder::default()
                 .display(true)
@@ -299,6 +319,7 @@ impl App {
         let wanted = torrent_request(&stream, episode.as_ref());
         let accounts = debrid::accounts(&self.store.data.settings);
         let allowed = self.store.data.settings.torrents;
+        let early = self.ahead.take_if(|ahead| ahead.is_for(&video)).and_then(Ahead::subtitles);
         #[cfg(target_os = "android")]
         let request = {
             let mut page = self.window.upgrade().map(|window| crate::loading::Page::of(&window)).unwrap_or_default();
@@ -316,8 +337,13 @@ impl App {
                 request.loading.save(&folder);
                 request
             });
-            let subtitles =
-                tokio::time::timeout(Duration::from_secs(6), sources::subtitles(&client, &sources, &kind, &video));
+            let subtitles = async {
+                match early {
+                    Some(early) => early.await.unwrap_or_default(),
+                    None => sources::subtitles(&client, &sources, &kind, &video).await,
+                }
+            };
+            let subtitles = tokio::time::timeout(Duration::from_secs(6), subtitles);
             let url = async {
                 if torrent && !accounts.is_empty() {
                     torrents.stop().await;
@@ -438,14 +464,23 @@ impl App {
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             player.play(&request);
             playing.request = request;
+            playing.opening = Some(Instant::now());
             self.tune();
         }
     }
 
     pub fn play_failed(&mut self, reason: &str) {
         eprintln!("Playback failed: {reason}");
+        if self.another_stream() {
+            return;
+        }
         let what = if self.is_live() { "This channel" } else { "This stream" };
+        // Whoever chose it can choose again.
+        let list = self.has_sheet().then(|| self.playing.as_ref().and_then(|playing| playing.episode.clone()));
         self.leave_player();
+        if let Some(episode) = list {
+            self.show_streams(episode, false, None);
+        }
         self.toast(&format!("{what} didn't play. {reason}"));
     }
 
@@ -460,7 +495,12 @@ impl App {
         if playing.request.url.is_empty() || playing.finished {
             return self.show_player();
         }
+        let last = playing.state.position;
         playing.state = player.state();
+        if playing.state.error.is_some() && playing.state.position <= 0.0 {
+            // mpv forgets it with the video, and another stream goes on from there.
+            playing.state.position = last;
+        }
         #[cfg(not(target_os = "android"))]
         {
             playing.fastest = playing.fastest.max(player.line_speed());
@@ -468,6 +508,12 @@ impl App {
         if let Some(error) = playing.state.error.clone() {
             return self.play_failed(&error);
         }
+        // Android's player looks at the clock itself, because it alone knows when its first picture is there.
+        let slow = !playing.started && playing.opening.is_some_and(|since| since.elapsed() > SLOWEST);
+        if slow && self.may_give_up() && self.another_stream() {
+            return;
+        }
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
         if playing.state.closed {
             #[cfg(target_os = "android")]
             if std::mem::take(&mut self.together.moving) {
@@ -519,19 +565,27 @@ impl App {
                 && let (Some(player), Some(playing)) = (&self.player, &mut self.playing)
             {
                 player.seek(target);
+                #[cfg(not(target_os = "android"))]
+                let from = playing.state.position;
                 playing.state.position = target;
+                #[cfg(not(target_os = "android"))]
+                self.went(from, target);
             }
         }
         self.tell_what_plays();
         #[cfg(not(target_os = "android"))]
         self.keep_up();
         let leads = party::seen().is_none_or(|seen| seen.host || !seen.in_step);
-        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
+        let Some(playing) = &mut self.playing else { return };
         let state = &playing.state;
         playing.offered |= credits_run(&playing.chapters, &playing.spans, state.position, state.duration);
         if !state.ended {
             playing.rests = None;
         }
+        self.ask_ahead();
+        #[cfg(not(target_os = "android"))]
+        self.keep_words();
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
         if self.store.data.settings.skip_intros
             && leads
             && self.title.kind != crate::channels::KIND
@@ -769,6 +823,9 @@ impl App {
         let left = state.duration - state.position;
         if state.duration > 0.0 && left > 90.0 && left > state.duration * 0.1 {
             // The connection broke, or the file is cut. Another episode wouldn't help.
+            if self.another_stream() {
+                return;
+            }
             self.leave_player();
             return self.toast("The stream stopped before the end. Another one may work");
         }
@@ -866,7 +923,7 @@ impl App {
         playing.panel = None;
         playing.finished = true;
         let line = episode_line(&next);
-        let group = playing.group.clone();
+        let group = playing.stream.behavior_hints.binge_group.clone();
         self.tell_server();
         self.keep_position();
         if let Some(player) = &self.player {

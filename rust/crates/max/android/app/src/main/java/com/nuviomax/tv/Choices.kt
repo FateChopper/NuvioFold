@@ -10,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
@@ -40,6 +41,8 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         private set
     /** When to pause, by [SystemClock.elapsedRealtime]. 0 is never, -1 is when this ends. */
     private var sleep = 0L
+    /** Where the subtitles that came by themselves go again. 0 when there are none. */
+    private var missedUntil = 0L
     var frames = 0
     var upscaled = false
 
@@ -50,6 +53,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         chapters = emptyList()
         speed = 1f
         frames = 0
+        missedUntil = 0
         delays.sound = 0
         delays.words = 0
         delays.evenVolume = flag("even_volume")
@@ -76,6 +80,35 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         sleep = 0
         change("sleep", 0)
         return true
+    }
+
+    /** Shows what is said to someone who went back to hear it again. As in words.rs. */
+    fun went(from: Long, to: Long) {
+        val player = player ?: return
+        if (missedUntil > 0 && to < from) {
+            missedUntil = max(missedUntil, from)
+            return
+        }
+        if (!flag("rewind_subtitles") || from - to !in MISSED || to < 1000) return
+        if (player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)) return
+        val words = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.flatMap { group ->
+            (0 until group.length)
+                .filter { group.isTrackSupported(it) && group.getTrackFormat(it).selectionFlags and C.SELECTION_FLAG_FORCED == 0 }
+                .map { group.mediaTrackGroup to it }
+        }
+        val wanted = player.trackSelectionParameters.preferredTextLanguages + listOfNotNull(player.audioFormat?.language)
+        val track = wanted.firstNotNullOfOrNull { language ->
+            words.firstOrNull { (group, index) -> group.getFormat(index).language?.substringBefore('-') == Util.normalizeLanguageCode(language)?.substringBefore('-') }
+        } ?: words.firstOrNull() ?: return
+        select(player, C.TRACK_TYPE_TEXT, track)
+        missedUntil = from
+    }
+
+    /** Hides them once the viewer is back where they were. */
+    fun caughtUp(position: Long) {
+        if (missedUntil == 0L || position < missedUntil) return
+        missedUntil = 0
+        player?.let { select(it, C.TRACK_TYPE_TEXT, null) }
     }
 
     /** Subtitles as the viewer likes them, above the controls when those are up. */
@@ -189,12 +222,17 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
     }
 
     private fun choose(player: ExoPlayer, type: Int, track: Pair<TrackGroup, Int>?, controls: Controls) {
+        if (type == C.TRACK_TYPE_TEXT) missedUntil = 0
+        select(player, type, track)
+        controls.close()
+    }
+
+    private fun select(player: ExoPlayer, type: Int, track: Pair<TrackGroup, Int>?) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(type, track == null)
             .clearOverridesOfType(type)
             .apply { track?.let { (group, index) -> addOverride(TrackSelectionOverride(group, index)) } }
             .build()
-        controls.close()
     }
 
     private fun more(controls: Controls, player: ExoPlayer, stage: Stage): List<Row> {
@@ -277,6 +315,8 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
     }
 
     private companion object {
+        /** Going back this many milliseconds means that something was missed. */
+        val MISSED = 4_000L..120_000L
         val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
     }
 }

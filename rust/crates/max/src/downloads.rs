@@ -633,7 +633,7 @@ impl App {
 
     fn start_kept(&mut self, download: Download, start_over: bool) {
         let stream = Stream { url: download.link(), ..Stream::default() };
-        self.start_episode(stream, download.episode, start_over);
+        self.start_episode(stream, download.episode, start_over.then_some(0.0));
     }
 }
 

@@ -79,6 +79,26 @@ impl Pictures {
     }
 }
 
+/// How many pictures to keep. Google asks apps on a TV with 1 GB to stay under 200 MB in all, and one poster is
+/// about half a megabyte.
+pub fn how_many(tv: bool) -> usize {
+    const SMALL: u64 = 1_700_000;
+    match tv {
+        false => 500,
+        true if memory().is_some_and(|kilobytes| kilobytes < SMALL) => 90,
+        true => 160,
+    }
+}
+
+/// This device's memory in kilobytes, on Android and Linux.
+fn memory() -> Option<u64> {
+    total(&std::fs::read_to_string("/proc/meminfo").ok()?)
+}
+
+fn total(info: &str) -> Option<u64> {
+    info.lines().find_map(|line| line.strip_prefix("MemTotal:"))?.split_whitespace().next()?.parse().ok()
+}
+
 pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
     let _turn = gate.acquire().await?;
     let shape = key.1;

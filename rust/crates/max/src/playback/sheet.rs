@@ -15,10 +15,18 @@ use crate::{Screen, StreamRow, debrid, sources};
 /// How long choosing by itself waits for slow add-ons.
 const PICK_AFTER: Duration = Duration::from_secs(7);
 
+/// How many streams may fail before it asks the viewer.
+const MOST_TRIED: usize = 3;
+
 /// The list of streams for one video.
 pub struct Sheet {
     pub episode: Option<Episode>,
-    pub start_over: bool,
+    /// Where to begin, or where it was left.
+    pub from: Option<f64>,
+    /// The app chose what plays, so it may also choose another.
+    alone: bool,
+    /// What didn't play or broke off.
+    failed: Vec<Stream>,
     found: Vec<(Stream, Facts)>,
     pending: usize,
     filter: Option<String>,
@@ -160,7 +168,9 @@ impl App {
         let turn = self.sheet_turn;
         self.sheet = Some(Sheet {
             episode,
-            start_over,
+            from: start_over.then_some(0.0),
+            alone: false,
+            failed: Vec::new(),
             found: Vec::new(),
             pending: asked.len(),
             filter: None,
@@ -180,8 +190,17 @@ impl App {
         });
         for source in asked {
             let (client, kind, video) = (self.client.clone(), kind.clone(), video.clone());
+            let early = self.ahead.as_mut().filter(|ahead| ahead.is_for(&video));
+            let early = early.and_then(|ahead| ahead.streams_of(&source.manifest.transport_url));
             self.spawn(async move {
-                let streams = sources::streams(&client, &source, &kind, &video).await.unwrap_or_default();
+                let early = match early {
+                    Some(early) => early.await.ok().flatten(),
+                    None => None,
+                };
+                let streams = match early {
+                    Some(streams) => streams,
+                    None => sources::streams(&client, &source, &kind, &video).await.unwrap_or_default(),
+                };
                 post(move |app| app.streams_arrived(turn, streams));
             });
         }
@@ -285,21 +304,12 @@ impl App {
 
     /// Starts the best stream by itself, once every add-on answered or the wait is over.
     fn pick_stream(&mut self, turn: u64, waited: bool) {
-        let settings = &self.store.data.settings;
-        let torrents = settings.torrents || !settings.real_debrid_key.is_empty();
-        let debrid = !debrid::accounts(settings).is_empty();
-        let Some(sheet) = self.sheet.as_mut().filter(|sheet| self.sheet_turn == turn && (waited || sheet.pending == 0))
-        else {
-            return;
-        };
-        let Some(group) = sheet.pick.clone() else { return };
-        let usable = |stream: &Stream, facts: &Facts| {
-            !stream.opens_externally() && (torrents || !stream.is_unresolved_torrent() || (debrid && facts.cached))
-        };
-        let streams =
-            sheet.found.iter().filter(|(stream, facts)| usable(stream, facts) && !facts.poor).map(|(stream, _)| stream);
-        let best = best(streams, group.as_deref());
-        sheet.pick = None;
+        let due = |sheet: &&Sheet| self.sheet_turn == turn && (waited || sheet.pending == 0);
+        let Some(group) = self.sheet.as_ref().filter(due).and_then(|sheet| sheet.pick.clone()) else { return };
+        let best = self.best_stream(group.as_deref(), |_| true);
+        if let Some(sheet) = &mut self.sheet {
+            (sheet.pick, sheet.alone) = (None, best.is_some());
+        }
         match best {
             Some(stream) => self.start(stream),
             None if self.screen == Screen::Player => {
@@ -308,6 +318,65 @@ impl App {
             }
             None => self.show_sheet(),
         }
+    }
+
+    /// The best one on the list that can start by itself, one of `group` if there is one.
+    fn best_stream(&self, group: Option<&str>, wanted: impl Fn(&Stream) -> bool) -> Option<Stream> {
+        let settings = &self.store.data.settings;
+        let torrents = settings.torrents || !settings.real_debrid_key.is_empty();
+        let debrid = !debrid::accounts(settings).is_empty();
+        let sheet = self.sheet.as_ref()?;
+        let usable = |stream: &Stream, facts: &Facts| {
+            !facts.poor
+                && !stream.opens_externally()
+                && (torrents || !stream.is_unresolved_torrent() || (debrid && facts.cached))
+                && wanted(stream)
+        };
+        best(sheet.found.iter().filter(|(stream, facts)| usable(stream, facts)).map(|(stream, _)| stream), group)
+    }
+
+    /// Whether the list is the one that the playing video came from.
+    pub(super) fn has_sheet(&self) -> bool {
+        let episode = |episode: &Option<Episode>| episode.as_ref().map(|episode| episode.id.clone());
+        let playing = self.playing.as_ref().filter(|_| !self.is_live());
+        let played = playing.zip(self.sheet.as_ref());
+        played.is_some_and(|(playing, sheet)| {
+            episode(&playing.episode) == episode(&sheet.episode)
+                && sheet.found.iter().any(|(it, _)| *it == playing.stream)
+        })
+    }
+
+    /// Whether not to wait forever for the first picture. A torrent may need long to find others who have it.
+    pub fn may_give_up(&self) -> bool {
+        self.playing.as_ref().is_some_and(|playing| !playing.stream.is_unresolved_torrent())
+            && self.stream_after().is_some()
+    }
+
+    /// What to play if this stream gives up. Only when the app chose it, because someone who chose a stream had
+    /// a reason to.
+    fn stream_after(&self) -> Option<Stream> {
+        let sheet = self.sheet.as_ref().filter(|sheet| sheet.alone && sheet.failed.len() < MOST_TRIED)?;
+        if !self.store.data.settings.try_others || !self.has_sheet() {
+            return None;
+        }
+        let now = &self.playing.as_ref()?.stream;
+        self.best_stream(now.behavior_hints.binge_group.as_deref(), |stream| {
+            stream != now && !sheet.failed.contains(stream)
+        })
+    }
+
+    /// Goes on with the next best stream where this one gave up. False when there is none to try.
+    pub(super) fn another_stream(&mut self) -> bool {
+        let Some(next) = self.stream_after() else { return false };
+        let (Some(playing), Some(sheet)) = (&self.playing, &mut self.sheet) else { return false };
+        let from = if playing.started { playing.state.position - 2.0 } else { playing.request.start };
+        sheet.from = Some(from.max(0.0));
+        sheet.failed.push(playing.stream.clone());
+        self.learn_speed();
+        self.keep_position();
+        self.toast("That stream stopped working. Trying the next one…");
+        self.start(next);
+        true
     }
 
     fn show_sheet(&mut self) {

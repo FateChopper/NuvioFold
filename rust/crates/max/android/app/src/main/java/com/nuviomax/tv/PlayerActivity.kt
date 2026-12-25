@@ -1,6 +1,7 @@
 package com.nuviomax.tv
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -24,6 +25,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -50,6 +52,8 @@ class PlayerActivity : Activity(), Stage {
     /** Whether to ask if someone still watches when this ends. */
     private var ask = false
     private var untouched = true
+    /** Seconds without a first picture. */
+    private var waited = 0
     private var skipped = -1L
     /** What can be skipped, as other viewers marked it. */
     private var spans = emptyList<Span>()
@@ -75,6 +79,7 @@ class PlayerActivity : Activity(), Stage {
         override fun run() {
             report(PLAYING)
             clock.postDelayed(this, 1000)
+            if (loading.covers && request.optBoolean("others") && ++waited > SLOWEST) return leave(FAILED, "It took too long.")
             watch()
             if (upscaler?.onTick() == true) rebuild()
         }
@@ -190,7 +195,11 @@ class PlayerActivity : Activity(), Stage {
     }
 
     override fun seek(position: Long) {
-        if (steer(position = position)) player?.seekTo(position)
+        val from = this.position
+        if (!steer(position = position)) return
+        player?.seekTo(position)
+        // In a party everyone would have to go back.
+        if (!live && party.optString("line").isEmpty()) choices.went(from, position)
     }
 
     override fun hurry(speed: Float): Boolean {
@@ -274,6 +283,7 @@ class PlayerActivity : Activity(), Stage {
             player?.pause()
             return ended()
         }
+        choices.caughtUp(position)
         val end = intro() ?: marked()?.end
         // Only once, so that going back to an intro still works.
         if (choices.flag("skip_intros") && !party.optBoolean("guest") && end != null && end != skipped) {
@@ -310,6 +320,7 @@ class PlayerActivity : Activity(), Stage {
         choices.style(false)
         ask = request.optBoolean("ask")
         untouched = true
+        waited = 0
         party = JSONObject()
         controls.party = ""
         skipped = -1
@@ -390,6 +401,7 @@ class PlayerActivity : Activity(), Stage {
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
             // A busy TV would otherwise stand still for seconds while the upscaler goes on or off.
             .setDetachSurfaceTimeoutMs(700)
+            .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(room()).build())
             .build()
         exo.trackSelectionParameters = tracks ?: exo.trackSelectionParameters.buildUpon().apply {
             languages("audioLanguage")?.let { setPreferredAudioLanguages(*it) }
@@ -453,6 +465,17 @@ class PlayerActivity : Activity(), Stage {
         choices.listen(sound)
         clock.post(tick)
         clock.post(together)
+    }
+
+    /** How much of the video to keep ready. Media3 takes up to 144 MB, which small TVs don't have to give. */
+    private fun room(): Int {
+        val device = ActivityManager.MemoryInfo().also(getSystemService(ActivityManager::class.java)::getMemoryInfo)
+        val megabytes = when {
+            device.totalMem < 1_400_000_000 -> 50
+            device.totalMem < 1_900_000_000 -> 80
+            else -> return DefaultLoadControl.DEFAULT_TARGET_BUFFER_BYTES
+        }
+        return megabytes * 1024 * 1024
     }
 
     private fun begin() {
@@ -559,6 +582,9 @@ class PlayerActivity : Activity(), Stage {
 
         /** How long a film that ended stands still, as in playback.rs. */
         private const val OFFER_AFTER = 15_000L
+
+        /** How many seconds a stream may take to start while there are others to try, as in playback.rs. */
+        private const val SLOWEST = 30
         private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {

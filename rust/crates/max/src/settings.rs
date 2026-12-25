@@ -74,6 +74,7 @@ pub enum Setting {
     /// A row of Home, by its place in the list of rows.
     HomeRow(usize),
     AutoPick,
+    TryOthers,
     AutoNext,
     StillWatching,
     SuggestFilm,
@@ -98,6 +99,8 @@ pub enum Setting {
     Loudest,
     SubtitleLanguage,
     SubtitleLanguage2,
+    SubtitleTop,
+    RewindSubtitles,
     SubtitleSize,
     SubtitleColour,
     SubtitleBox,
@@ -171,6 +174,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Playback" => {
             vec![
                 AutoPick,
+                TryOthers,
                 AutoNext,
                 StillWatching,
                 SuggestFilm,
@@ -193,6 +197,8 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             Loudest,
             SubtitleLanguage,
             SubtitleLanguage2,
+            SubtitleTop,
+            RewindSubtitles,
             SubtitleSize,
             SubtitleColour,
             SubtitleBox,
@@ -211,7 +217,8 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     };
     // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
-        Fullscreen | Zoom | Loudest | FinePicture => !around.tv,
+        // Its player shows one kind of subtitles at a time.
+        Fullscreen | Zoom | Loudest | FinePicture | SubtitleTop => !around.tv,
         // A TV has no files to choose from, so the phone keeps the backup.
         BackupSave | BackupLinks | BackupBring => !around.tv,
         BackupPhone => around.tv,
@@ -240,6 +247,7 @@ pub fn has_choices(setting: Setting) -> bool {
             | Loudest
             | SubtitleLanguage
             | SubtitleLanguage2
+            | SubtitleTop
             | SubtitleSize
             | SubtitleColour
             | SubtitleLift
@@ -346,6 +354,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::AutoPick => {
             toggle("Play the best match", "Start the first stream in the list without asking", settings.auto_pick)
         }
+        Setting::TryOthers => toggle(
+            "Try another stream",
+            "When the one it chose doesn't start or breaks off, go on with the next best",
+            settings.try_others,
+        ),
         Setting::AutoNext => toggle("Play the next episode", "Continue when an episode ends", settings.auto_next),
         Setting::StillWatching => toggle(
             "Ask if you are still watching",
@@ -442,6 +455,16 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "When the first is missing",
             language(&settings.subtitle_language_2, "None"),
         ),
+        Setting::SubtitleTop => value(
+            "Subtitles at the top",
+            "A second language at the same time, for learning one or watching with someone",
+            language(&settings.subtitle_top, "Off"),
+        ),
+        Setting::RewindSubtitles => toggle(
+            "Subtitles after going back",
+            "If you skip back to hear a line again, it is shown too, until you are where you were",
+            settings.rewind_subtitles,
+        ),
         Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
         Setting::SubtitleColour => value("Subtitle colour", "", &settings.subtitle_colour),
         Setting::SubtitleBox => toggle("Subtitle background", "A dark box behind the words", settings.subtitle_box),
@@ -522,6 +545,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::OwnRanks => flip(&mut settings.own_theme.ranks),
         Setting::BackupLinks => flip(&mut settings.backup_links),
         Setting::AutoPick => flip(&mut settings.auto_pick),
+        Setting::TryOthers => flip(&mut settings.try_others),
         Setting::AutoNext => flip(&mut settings.auto_next),
         Setting::StillWatching => flip(&mut settings.still_watching),
         Setting::SuggestFilm => flip(&mut settings.suggest_film),
@@ -546,6 +570,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::SmoothMotion => flip(&mut settings.smooth_motion),
         Setting::FinePicture => flip(&mut settings.fine_picture),
         Setting::PauseScene => flip(&mut settings.pause_scene),
+        Setting::RewindSubtitles => flip(&mut settings.rewind_subtitles),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
         Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),
@@ -573,8 +598,15 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::AudioLanguage2 => step_language(&mut settings.audio_language_2, forward),
         Setting::SubtitleLanguage => step_language(&mut settings.subtitle_language, forward),
         Setting::SubtitleLanguage2 => step_language(&mut settings.subtitle_language_2, forward),
+        Setting::SubtitleTop => step_language(&mut settings.subtitle_top, forward),
         _ => {}
     }
+}
+
+/// Every code of the language that has this one, or just this one.
+pub fn codes_of(code: &str) -> &str {
+    let has = |codes: &str| codes.split(',').any(|known| known.eq_ignore_ascii_case(code));
+    LANGUAGES.iter().find(|(_, codes)| has(codes)).map_or(code, |(_, codes)| codes)
 }
 
 /// Both languages' codes, the preferred one first.

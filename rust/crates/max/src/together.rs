@@ -464,7 +464,7 @@ impl App {
             })
         });
         if let Some(stream) = party::stream() {
-            return self.start_episode(shared(&stream), episode, false);
+            return self.start_episode(shared(&stream), episode, None);
         }
         match episode {
             Some(episode) if self.playing.is_some() => self.play_other(episode),
