@@ -15,6 +15,9 @@
   nav button { margin: 0; padding: 10px 18px; font-size: 15px; background: #ffffff1f; color: #fff; }
   nav button[aria-pressed=true] { background: #fff; color: #0c0a12; }
   small { opacity: .75; font-weight: 400; }
+  .line { display: flex; gap: 12px; align-items: start; }
+  .line input { width: 22px; height: 22px; flex: none; }
+  .line small { display: block; }
   [hidden] { display: none; }
 </style>
 <form method="post" action="/">
@@ -26,6 +29,7 @@
     <button type="button" data-kind="key" aria-pressed="false">Service key</button>
     <button type="button" data-kind="xtream" aria-pressed="false">TV login</button>
     <button type="button" data-kind="stalker" aria-pressed="false">TV box portal</button>
+    <button type="button" data-kind="backup" aria-pressed="false">Backup</button>
   </nav>
   <input type="hidden" name="kind" value="">
   <label data-for=" ">Add-on or TV playlist link <input name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
@@ -37,8 +41,13 @@
   <label data-for="key" hidden>API key <input name="key" type="password" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
   <p data-for="key" hidden>You find it on the service's website, in your account settings.</p>
   <p data-for="plex" hidden>Press Add, and a code for plex.tv/link appears here.</p>
+  <p data-for="backup" hidden>Settings, library and watch history in one file on this phone. It holds no sign-ins or keys.</p>
+  <label data-for="backup" class="line" hidden><input type="checkbox" id="links"> <span>Add-on and playlist links too <small>they can hold a key, so keep that file to yourself</small></span></label>
+  <button type="button" data-for="backup" id="save" hidden>Save a backup</button>
+  <button type="button" data-for="backup" id="bring" hidden>Bring one back</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
   <label>Code on the screen <input name="k" inputmode="numeric" autocomplete="off" value="{code}" required></label>
-  <button>Add</button>
+  <button data-for=" media plex key xtream stalker">Add</button>
   <p role="status">{message}</p>
 </form>
 <script>
@@ -48,6 +57,19 @@
     document.querySelectorAll("[data-for]").forEach(e => e.hidden = !e.dataset.for.split(" ").includes(kind));
   };
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => show(b.dataset.kind));
+  const $ = id => document.getElementById(id), say = text => document.querySelector("[role=status]").textContent = text;
+  const code = () => encodeURIComponent(document.querySelector("[name=k]").value.trim());
+  $("save").onclick = () => location.href = `/backup?k=${code()}${$("links").checked ? "&links=1" : ""}`;
+  $("bring").onclick = () => $("file").click();
+  $("file").onchange = async () => {
+    const file = $("file").files[0];
+    if (!file) return;
+    say("Sending…");
+    try {
+      say(await (await fetch(`/backup?k=${code()}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: await file.text() })).text());
+    } catch { say("NUVIO MAX isn't answering. Try again."); }
+    $("file").value = "";
+  };
   show("");
 </script>
 </html>

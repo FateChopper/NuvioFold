@@ -41,6 +41,7 @@ tokio-util = { version = "0.7", features = ["io"] }
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keepawake = "0.6"
 libloading = "0.8"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

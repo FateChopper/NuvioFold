@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use anyhow::{Context, Result};
 use axum::extract::{DefaultBodyLimit, Form, Query, State};
 use axum::http::StatusCode;
-use axum::response::Html;
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Router, serve};
 use serde::Deserialize;
@@ -17,7 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-use crate::{debrid, portal, servers};
+use crate::{backup, debrid, portal, servers};
 
 const MAX_WRONG_CODES: u32 = 12;
 
@@ -58,8 +58,11 @@ impl Setup {
         let address = format!("http://{}", listener.local_addr()?);
         let code = format!("{:06}", rand::random_range(0..1_000_000));
         let shared = Arc::new(Shared { code: code.clone(), wrong: AtomicU32::new(0), links });
-        let router =
-            Router::new().route("/", get(show).post(add)).layer(DefaultBodyLimit::max(16 * 1024)).with_state(shared);
+        let router = Router::new()
+            .route("/", get(show).post(add))
+            .layer(DefaultBodyLimit::max(16 * 1024))
+            .route("/backup", get(save).post(bring).layer(DefaultBodyLimit::max(backup::LARGEST)))
+            .with_state(shared);
         let server = tokio::spawn(async move {
             let _ = serve(listener, router).await;
         });
@@ -90,13 +93,8 @@ async fn show(Query(page): Query<Page>) -> Html<String> {
 }
 
 async fn add(State(shared): State<Arc<Shared>>, Form(page): Form<Page>) -> (StatusCode, Html<String>) {
-    if shared.wrong.load(Ordering::Relaxed) >= MAX_WRONG_CODES {
-        let text = "Too many wrong codes. Close and reopen Add-ons on your TV or computer.";
-        return (StatusCode::TOO_MANY_REQUESTS, Html(render("", text)));
-    }
-    if page.k.trim() != shared.code {
-        shared.wrong.fetch_add(1, Ordering::Relaxed);
-        return (StatusCode::FORBIDDEN, Html(render("", "That code doesn't match the one on the screen.")));
+    if let Err((status, text)) = shared.check(&page.k) {
+        return (status, Html(render("", text)));
     }
     let link = match page.kind.as_str() {
         "xtream" => portal::xtream(&page.server, &page.user, &page.password),
@@ -111,10 +109,59 @@ async fn add(State(shared): State<Arc<Shared>>, Form(page): Form<Page>) -> (Stat
         Ok(link) => link,
         Err(error) => return (StatusCode::BAD_REQUEST, Html(render(&page.k, &error.to_string()))),
     };
-    let (reply, answer) = oneshot::channel();
-    let sent = shared.links.send((link, reply)).await.is_ok();
-    let text = if sent { answer.await.ok() } else { None };
-    (StatusCode::OK, Html(render(&page.k, text.as_deref().unwrap_or("NUVIO MAX isn't answering. Try again."))))
+    let text = shared.ask(link).await;
+    (StatusCode::OK, Html(render(&page.k, text.as_deref().unwrap_or(SILENT))))
+}
+
+const SILENT: &str = "NUVIO MAX isn't answering. Try again.";
+
+impl Shared {
+    fn check(&self, code: &str) -> Result<(), (StatusCode, &'static str)> {
+        if self.wrong.load(Ordering::Relaxed) >= MAX_WRONG_CODES {
+            let text = "Too many wrong codes. Close and reopen Add-ons on your TV or computer.";
+            return Err((StatusCode::TOO_MANY_REQUESTS, text));
+        }
+        if code.trim() != self.code {
+            self.wrong.fetch_add(1, Ordering::Relaxed);
+            return Err((StatusCode::FORBIDDEN, "That code doesn't match the one on the screen."));
+        }
+        Ok(())
+    }
+
+    async fn ask(&self, link: String) -> Option<String> {
+        let (reply, answer) = oneshot::channel();
+        self.links.send((link, reply)).await.ok()?;
+        answer.await.ok()
+    }
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Wish {
+    k: String,
+    links: String,
+}
+
+/// Gives the phone a backup to keep.
+async fn save(State(shared): State<Arc<Shared>>, Query(wish): Query<Wish>) -> Response {
+    if let Err((status, text)) = shared.check(&wish.k) {
+        return (status, Html(render("", text))).into_response();
+    }
+    let what = if wish.links.is_empty() { backup::SAVE } else { backup::SAVE_WITH_LINKS };
+    let Some(text) = shared.ask(what.to_owned()).await else {
+        return (StatusCode::SERVICE_UNAVAILABLE, Html(render(&wish.k, SILENT))).into_response();
+    };
+    let name = format!("attachment; filename=\"nuvio-max-backup-{}.json\"", chrono::Local::now().format("%Y-%m-%d"));
+    ([("content-type", "application/json".to_owned()), ("content-disposition", name)], text).into_response()
+}
+
+/// Takes a backup from the phone.
+async fn bring(State(shared): State<Arc<Shared>>, Query(wish): Query<Wish>, text: String) -> (StatusCode, String) {
+    if let Err((status, text)) = shared.check(&wish.k) {
+        return (status, text.to_owned());
+    }
+    let answer = shared.ask(format!("{}{text}", backup::BRING)).await;
+    (StatusCode::OK, answer.unwrap_or_else(|| SILENT.to_owned()))
 }
 
 fn escape(text: &str) -> String {
@@ -155,7 +202,15 @@ mod tests {
         );
         let key = post(format!("{}&kind=key&service=TorBox&key=+abc-1+", setup.code)).await.unwrap();
         assert!(key.text().await.unwrap().contains("Added &lt;service-key:TorBox:abc-1&gt;"));
-        for _ in 0..MAX_WRONG_CODES {
+        let page = |code: &str| format!("{}/backup?k={code}", setup.address);
+        let saved = client.get(page(&setup.code) + "&links=1").send().await.unwrap();
+        assert!(saved.headers()["content-disposition"].to_str().unwrap().contains("nuvio-max-backup-"));
+        assert_eq!(saved.text().await.unwrap(), "Added <backup:save-links>");
+        let large = "x".repeat(300_000);
+        let brought = client.post(page(&setup.code)).body(large.clone()).send().await.unwrap();
+        assert_eq!(brought.text().await.unwrap(), format!("Added <backup:bring:{large}>"));
+        assert_eq!(client.get(page("wrong")).send().await.unwrap().status(), 403);
+        for _ in 1..MAX_WRONG_CODES {
             assert_eq!(post("wrong".into()).await.unwrap().status(), 403);
         }
         assert_eq!(post(setup.code.clone()).await.unwrap().status(), 429);

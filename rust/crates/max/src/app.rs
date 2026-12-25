@@ -227,7 +227,17 @@ pub fn start(window: &MainWindow, platform: Platform) {
     let (links, mut incoming) = mpsc::channel::<crate::setup::Incoming>(4);
     runtime.spawn(async move {
         while let Some((link, reply)) = incoming.recv().await {
-            post(move |app| app.install(link, Some(reply)));
+            post(move |app| {
+                let answer = match link.as_str() {
+                    crate::backup::SAVE => app.backup_text(false),
+                    crate::backup::SAVE_WITH_LINKS => app.backup_text(true),
+                    link if link.starts_with(crate::backup::BRING) => {
+                        app.bring_backup(&link[crate::backup::BRING.len()..])
+                    }
+                    _ => return app.install(link, Some(reply)),
+                };
+                let _ = reply.send(answer);
+            });
         }
     });
 

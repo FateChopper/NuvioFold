@@ -120,6 +120,8 @@ pub struct Settings {
     pub night_mode: bool,
     pub loudest: u32,
     pub private: bool,
+    /// Backups hold the links of add-ons and playlists too.
+    pub backup_links: bool,
     pub tmdb_key: String,
     pub mdblist_key: String,
     pub torbox_key: String,
@@ -168,6 +170,7 @@ impl Default for Settings {
             night_mode: false,
             loudest: 130,
             private: false,
+            backup_links: false,
             tmdb_key: String::new(),
             mdblist_key: String::new(),
             torbox_key: String::new(),

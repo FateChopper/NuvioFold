@@ -374,6 +374,14 @@ impl App {
             Setting::Friends => return self.open_friends(),
             Setting::Party => return self.open_party(None),
             Setting::SignOut => return self.sign_out(),
+            #[cfg(not(target_os = "android"))]
+            Setting::BackupSave => return self.save_backup(),
+            #[cfg(not(target_os = "android"))]
+            Setting::BackupBring => return self.open_backup(),
+            Setting::BackupPhone => {
+                self.leave_a_step();
+                return self.open(Screen::Addons);
+            }
             Setting::Theme => {
                 self.leave_a_step();
                 return self.open(Screen::Themes);

@@ -45,6 +45,10 @@ pub enum Setting {
     Party,
     Friends,
     SignOut,
+    BackupSave,
+    BackupLinks,
+    BackupBring,
+    BackupPhone,
     Theme,
     OwnBackground,
     OwnBackgroundEnd,
@@ -139,8 +143,10 @@ pub struct Around<'a> {
 pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     use Setting::*;
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
-        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, Friends, Party, SignOut],
-        "Account" => vec![Account, Friends, Party],
+        "Account" if around.account.is_some() => {
+            vec![Account, Profile, SyncNow, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone, SignOut]
+        }
+        "Account" => vec![Account, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone],
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Your own theme" => vec![
             OwnBackground,
@@ -184,6 +190,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
         Fullscreen | Zoom | Loudest => !around.tv,
+        // A TV has no files to choose from, so the phone keeps the backup.
+        BackupSave | BackupLinks | BackupBring => !around.tv,
+        BackupPhone => around.tv,
         // A desktop shows the time itself.
         Clock => around.tv,
         TraktSignIn => crate::trakt::available(),
@@ -415,6 +424,20 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             if service.key(settings).is_empty() { "Add key" } else { "On" },
         ),
         Setting::TraktSignIn => value("Trakt", "Keeps what you watch on Trakt", around.trakt.unwrap_or("Sign in")),
+        Setting::BackupSave => value(
+            "Save a backup",
+            "Your settings, library and history in one file. It holds no sign-ins or keys",
+            "Save",
+        ),
+        Setting::BackupLinks => toggle(
+            "Links in the backup",
+            "Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself",
+            settings.backup_links,
+        ),
+        Setting::BackupBring => value("Bring back a backup", "Adds to what is here, and replaces the settings", "Open"),
+        Setting::BackupPhone => {
+            value("Backup", "Your phone keeps it. Scan the code in Add-ons and choose Backup there", "Open Add-ons")
+        }
         Setting::Private => toggle("Private viewing", "Nothing you play now is remembered", settings.private),
         Setting::ClearHistory => value(
             "Clear watch history",
@@ -452,6 +475,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::OwnCovers => turn(&mut settings.own_theme.covers, COVERS.len(), forward),
         Setting::OwnGlass => flip(&mut settings.own_theme.glass),
         Setting::OwnRanks => flip(&mut settings.own_theme.ranks),
+        Setting::BackupLinks => flip(&mut settings.backup_links),
         Setting::AutoPick => flip(&mut settings.auto_pick),
         Setting::AutoNext => flip(&mut settings.auto_next),
         Setting::StillWatching => flip(&mut settings.still_watching),

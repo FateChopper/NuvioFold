@@ -4,6 +4,7 @@
 mod account;
 mod app;
 mod art;
+mod backup;
 mod boot;
 mod browse;
 mod channels;
