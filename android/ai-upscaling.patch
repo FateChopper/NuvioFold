@@ -1,9 +1,9 @@
 diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/upscale/ExoUpscalerTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/upscale/ExoUpscalerTest.kt
 new file mode 100644
-index 0000000..263af1d
+index 0000000..2c9506b
 --- /dev/null
 +++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/upscale/ExoUpscalerTest.kt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,55 @@
 +package com.nuvio.app.features.player.upscale
 +
 +import kotlin.test.Test
@@ -34,6 +34,16 @@ index 0000000..263af1d
 +        assertFalse(upscaler.onVideoSelected(listOf(video.copy(hdr = true)), 2160, 1856))
 +        assertNull(upscaler.request)
 +        assertEquals(UpscaleChoice.Hdr, upscaler.choice)
++    }
++
++    @Test
++    fun `a GPU failure ends upscaling once, and never without it`() {
++        val upscaler = upscaler()
++        assertFalse(upscaler.giveUp())
++        upscaler.onVideoSelected(listOf(video), 2160, 1856)
++        assertTrue(upscaler.giveUp())
++        assertFalse(upscaler.giveUp())
++        assertFalse(upscaler.onVideoSelected(listOf(video), 2160, 1856))
 +    }
 +
 +    @Test
@@ -3616,7 +3626,7 @@ index 2c946a6..84cd9be 100644
          AppIconPlatform.initialize(applicationContext)
          SentrySettingsStorage.initialize(applicationContext)
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-index f203579..316ce21 100644
+index f203579..055e920 100644
 --- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
 @@ -97,6 +97,14 @@ import com.nuvio.app.features.streams.normalizeStreamType
@@ -3694,7 +3704,7 @@ index f203579..316ce21 100644
          }
  
          player.applySubtitleTrackPreferences(
-@@ -772,6 +785,49 @@ private fun ExoPlayerSurface(
+@@ -772,6 +785,51 @@ private fun ExoPlayerSurface(
          Log.d(TAG, "$reason: preserving audio track index=${selection.index} id=${selection.id}")
      }
  
@@ -3731,6 +3741,8 @@ index f203579..316ce21 100644
 +        }
 +    }
 +
++    val latestExoPlayer = rememberUpdatedState(exoPlayer)
++
 +    // The first title after an install starts before the speed test has finished.
 +    LaunchedEffect(exoPlayer, upscaler?.device) { upscaleIfUseful(exoPlayer.currentTracks) }
 +
@@ -3744,7 +3756,29 @@ index f203579..316ce21 100644
      DisposableEffect(exoPlayer) {
          PlayerPictureInPictureManager.registerPausePlaybackCallback {
              exoPlayer.pause()
-@@ -1026,27 +1082,11 @@ private fun ExoPlayerSurface(
+@@ -809,6 +867,8 @@ private fun ExoPlayerSurface(
+         var liveReconnectAtMs = SystemClock.elapsedRealtime()
+         val listener = object : Player.Listener {
+             override fun onPlayerError(error: PlaybackException) {
++                // A replaced player can still fail while it lets go of the screen.
++                if (latestExoPlayer.value !== exoPlayer) return
+                 syncPlayerViewKeepScreenOn()
+                 Log.e(
+                     PLAYER_DIAGNOSTIC_TAG,
+@@ -823,6 +883,12 @@ private fun ExoPlayerSurface(
+                     error,
+                 )
+ 
++                if (error.isVideoEffectFailure() && upscaler?.giveUp() == true) {
++                    keepPlaceForRebuild(exoPlayer.currentTracks)
++                    latestOnError.value(null)
++                    return
++                }
++
+                 if (live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                     // Paused for longer than the channel can rewind: go on with what is on now.
+                     exoPlayer.seekToDefaultPosition()
+@@ -1026,27 +1092,11 @@ private fun ExoPlayerSurface(
                      }
                      if (hasSelectedAss && !hasDvVideo) {
                          Log.d(TAG, "onTracksChanged: ASS track selected, triggering video effect rebuild")
@@ -3774,7 +3808,7 @@ index f203579..316ce21 100644
                  dispatchExoPlayerSnapshot()
              }
  
-@@ -1062,6 +1102,10 @@ private fun ExoPlayerSurface(
+@@ -1062,6 +1112,10 @@ private fun ExoPlayerSurface(
                  UsenetPlayback.markStartup(sourceUrl, "decoder_ready")
                  UsenetPlayback.markStartupValue(sourceUrl, "decoder_init_duration", initializationDurationMs)
              }
@@ -3785,7 +3819,7 @@ index f203579..316ce21 100644
          }
          exoPlayer.addAnalyticsListener(usenetStartupListener)
          onDispose {
-@@ -1210,6 +1254,7 @@ private fun ExoPlayerSurface(
+@@ -1210,6 +1264,7 @@ private fun ExoPlayerSurface(
                          audioProfiles = exoAudioProfiles(audio),
                          hdr = video?.hdrFormats().orEmpty(),
                          bitDepth = video?.exoBitDepth(),
@@ -3793,7 +3827,7 @@ index f203579..316ce21 100644
                      )
                  }
  
-@@ -1894,6 +1939,20 @@ private fun LibmpvPlayerSurface(
+@@ -1894,6 +1949,20 @@ private fun LibmpvPlayerSurface(
          }
      }
  
@@ -3814,7 +3848,7 @@ index f203579..316ce21 100644
      LaunchedEffect(playerViewRef) {
          val view = playerViewRef ?: return@LaunchedEffect
          var trackedAttemptId = view.currentStartupAttemptId()
-@@ -2417,6 +2476,19 @@ private class NuvioLibmpvView(
+@@ -2417,6 +2486,19 @@ private class NuvioLibmpvView(
          }
      }
  
@@ -3834,7 +3868,7 @@ index f203579..316ce21 100644
      suspend fun mediaInfo(): PlayerMediaInfo {
          if (released.get()) return PlayerMediaInfo()
          return withContext(mpvDispatcher) {
-@@ -2424,6 +2496,7 @@ private class NuvioLibmpvView(
+@@ -2424,6 +2506,7 @@ private class NuvioLibmpvView(
                  PlayerMediaInfo()
              } else {
                  runCatching { mpvMediaInfo(mpv::getPropertyString) }.getOrDefault(PlayerMediaInfo())
@@ -3842,11 +3876,15 @@ index f203579..316ce21 100644
              }
          }
      }
-@@ -3960,6 +4033,16 @@ private fun exoAudioProfiles(audio: Format?): List<String> {
+@@ -3960,6 +4043,20 @@ private fun exoAudioProfiles(audio: Format?): List<String> {
      }
  }
  
 +private const val UPSCALE_REST_CHECK_MS = 5_000L
++
++private fun PlaybackException.isVideoEffectFailure(): Boolean =
++    errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED ||
++        errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED
 +
 +private fun androidx.media3.common.Tracks.selectedVideos(): List<UpscaleVideo> =
 +    groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
@@ -3861,10 +3899,10 @@ index f203579..316ce21 100644
      val c = codecs.orEmpty().lowercase()
 diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/upscale/ExoUpscaler.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/upscale/ExoUpscaler.kt
 new file mode 100644
-index 0000000..8fa303d
+index 0000000..1fb8bf1
 --- /dev/null
 +++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/upscale/ExoUpscaler.kt
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,113 @@
 +package com.nuvio.app.features.player.upscale
 +
 +import android.content.Context
@@ -3937,9 +3975,17 @@ index 0000000..8fa303d
 +
 +    /** Call now and then during playback. Returns true when the player must be rebuilt without upscaling. */
 +    fun stopIfRestNeeded(): Boolean {
-+        if (request == null || !needsRest()) return false
++        if (!needsRest()) return false
++        return stop(UpscaleChoice.Resting)
++    }
++
++    /** The GPU failed while upscaling. Returns true when the player must be rebuilt without it. */
++    fun giveUp(): Boolean = stop(UpscaleChoice.TooSlow)
++
++    private fun stop(reason: UpscaleChoice): Boolean {
++        if (request == null) return false
 +        gaveUp = true
-+        choice = UpscaleChoice.Resting
++        choice = reason
 +        request = null
 +        return true
 +    }
