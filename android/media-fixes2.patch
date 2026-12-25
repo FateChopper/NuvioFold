@@ -1,0 +1,564 @@
+From 999d99486c548f913defccc73632aaca5173f0e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 07:36:17 +0000
+Subject: [PATCH] Media and bar: fix what the second review for beta.3 found
+
+- The sites' data goes with a deleted profile, and no site opens until another profile's data is really cleared, cache included.
+- Media and one of its sections can both be on the bar: the one that was tapped lights.
+- Changing the bar keeps buttons that are not shown now, such as Live TV without a playlist.
+- TalkBack names the drag handle's button, and offers moving it there.
+- The question for the phone's music: once refused, the next tap opens the system's settings.
+---
+ .../nuvio/app/features/media/SiteDataTest.kt  | 16 +++++++-
+ .../foldable/screens/FoldBarButtonsTest.kt    | 17 +++++++-
+ .../core/ui/FloatingNavigationBar.android.kt  |  4 ++
+ .../nuvio/app/core/ui/jelly/JellyMotion.kt    |  5 +++
+ .../app/features/media/AudioEngine.android.kt |  1 +
+ .../app/features/media/PhoneAudio.android.kt  | 23 ++++++-----
+ .../app/features/media/SiteData.android.kt    | 28 +++++++++----
+ .../composeResources/values/strings_bar.xml   |  1 +
+ .../com/nuvio/app/MainTabsDestination.kt      |  5 ++-
+ .../com/nuvio/app/features/media/SiteData.kt  | 21 +++++++---
+ .../nuvio/app/features/media/SiteScreen.kt    | 15 +++++--
+ .../features/profiles/ProfileRepository.kt    |  4 ++
+ .../com/nuvio/app/foldable/bar/BarButton.kt   | 19 ++++++---
+ .../com/nuvio/app/foldable/bar/BarSheets.kt   | 39 +++++++++++--------
+ .../com/nuvio/app/foldable/BarButtonTest.kt   | 19 ++++++++-
+ .../com/nuvio/app/features/media/Media.ios.kt |  2 +-
+ 16 files changed, 163 insertions(+), 56 deletions(-)
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
+index f039cc4..cc3a8e0 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/SiteDataTest.kt
+@@ -35,8 +35,7 @@ class SiteDataTest {
+     private fun claim(profile: Int) {
+         var done = false
+         CoroutineScope(Dispatchers.Unconfined).launch {
+-            SiteData.claim(profile)
+-            done = true
++            done = SiteData.claim(profile)
+         }
+         idle()
+         assertTrue(done)
+@@ -52,6 +51,19 @@ class SiteDataTest {
+         assertFalse(cookies.hasCookies())
+     }
+ 
++    /** A new profile gets the number of the deleted one. */
++    @Test
++    fun aDeletedProfileLeavesNoSignIns() {
++        claim(2)
++        cookies.setCookie("https://www.twitch.tv", "login=two")
++        SiteData.forgetProfile(3)
++        idle()
++        assertTrue(cookies.hasCookies())
++        SiteData.forgetProfile(2)
++        idle()
++        assertFalse(cookies.hasCookies())
++    }
++
+     @Test
+     fun signingOutForgetsThem() {
+         claim(1)
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
+index 2cbaf24..579f11e 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldBarButtonsTest.kt
+@@ -122,6 +122,20 @@ class FoldBarButtonsTest(private val skin: String, private val device: FoldDevic
+         }
+     }
+ 
++    /** Media opens on the section that was open last, whose own button must not take the light. */
++    @Test
++    fun mediaBesideOneOfItsSections() = onDevice {
++        BarButtonsRepository.choose(listOf(BarButton.Home, BarButton.Media, BarButton.YouTube, BarButton.Settings))
++        showApp()
++        press("YouTube")
++        assertOn("YouTube")
++        press("Media")
++        assertOn("Media")
++        press("Home")
++        press("Media")
++        assertOn("Media")
++    }
++
+     @Test
+     fun choosing() {
+         assumeTrue(skin == "nuvio")
+@@ -136,7 +150,8 @@ class FoldBarButtonsTest(private val skin: String, private val device: FoldDevic
+             advance(500)
+             capture("bar-chosen")
+             assertEquals(
+-                listOf(BarButton.Home, BarButton.Search, BarButton.Media, BarButton.Audiobooks, BarButton.Settings),
++                // Live TV is not on this bar, but was never taken off.
++                listOf(BarButton.Home, BarButton.Search, BarButton.Media, BarButton.LiveTv, BarButton.Audiobooks, BarButton.Settings),
+                 BarButtonsRepository.chosen.value,
+             )
+             // What was chosen comes back with the profile.
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
+index f6e971a..a0f838e 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt
+@@ -121,6 +121,10 @@ internal actual fun FloatingNavigationBar(
+     LaunchedEffect(motion, visualSelectedIndex) {
+         motion.select(visualSelectedIndex)
+     }
++    // A tap moves the mark ahead of the page. If the page does not follow, the mark goes back.
++    LaunchedEffect(motion, motion.running) {
++        if (!motion.running) motion.settleOn(visualSelectedIndex)
++    }
+     LaunchedEffect(motion, motion.running) {
+         if (!motion.running) return@LaunchedEffect
+         var previous = withFrameNanos { it }
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyMotion.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyMotion.kt
+index 201a56b..e1098ac 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyMotion.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/jelly/JellyMotion.kt
+@@ -71,6 +71,11 @@ internal class JellyMotion(initialIndex: Int, count: Int, private val animated:
+         publish()
+     }
+ 
++    /** Back to [index] after a tap that led nowhere. */
++    fun settleOn(index: Int) {
++        if (!dragging && index >= 0 && target != index.toDouble()) select(index)
++    }
++
+     fun select(index: Int) {
+         dragging = false
+         if (index >= 0) target = index.coerceAtMost(maxIndex).toDouble()
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
+index 8b7cb79..2e9a0e1 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioEngine.android.kt
+@@ -28,6 +28,7 @@ internal actual object AudioEngine {
+     actual val supported: Boolean = AppFeaturePolicy.mediaPlaybackForegroundServiceEnabled
+ 
+     private var context: Context? = null
++    val appContext: Context? get() = context
+     private val main = Handler(Looper.getMainLooper())
+     private var connecting: ListenableFuture<MediaController>? = null
+     private var controller: MediaController? = null
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
+index 05212f1..8cb1e0c 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/PhoneAudio.android.kt
+@@ -8,7 +8,6 @@ import android.content.Intent
+ import android.content.pm.PackageManager
+ import android.net.Uri
+ import android.os.Build
+-import android.os.SystemClock
+ import android.provider.MediaStore
+ import android.provider.Settings
+ import androidx.activity.compose.LocalActivity
+@@ -16,7 +15,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
+ import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableLongStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+@@ -40,22 +38,23 @@ internal actual fun rememberPhoneAudio(): PhoneAudio {
+         allowed = context.canReadAudio()
+         onPauseOrDispose {}
+     }
+-    var askedAt by remember { mutableLongStateOf(0) }
++    val answers = remember(context) { context.getSharedPreferences("phone_audio", Context.MODE_PRIVATE) }
+     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+         allowed = granted
+-        // Refused for good: the system answers at once, without asking, and only its settings can change that. Somebody who
+-        // was asked and turned the question away has just answered, and is left alone.
+-        val answeredItself = SystemClock.elapsedRealtime() - askedAt < NobodyReadsThatFastMs
+-        if (!granted && answeredItself && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, AudioPermission)) {
+-            activity.openAppSettings()
+-        }
++        // Perhaps for good, and then only the system's settings can change it. They open at the next tap: this one was answered.
++        answers.edit().putBoolean(Refused, !granted && activity?.mayAskAgain() == false).apply()
+     }
+-    return remember(context, launcher, allowed) {
+-        PhoneAudio(allowed, ask = { askedAt = SystemClock.elapsedRealtime(); launcher.launch(AudioPermission) }, load = { context.phoneTracks() })
++    return remember(context, activity, launcher, allowed) {
++        PhoneAudio(allowed, ask = {
++            if (activity != null && answers.getBoolean(Refused, false) && !activity.mayAskAgain()) activity.openAppSettings()
++            else launcher.launch(AudioPermission)
++        }, load = { context.phoneTracks() })
+     }
+ }
+ 
+-private const val NobodyReadsThatFastMs = 400L
++private const val Refused = "refused"
++
++private fun Activity.mayAskAgain() = ActivityCompat.shouldShowRequestPermissionRationale(this, AudioPermission)
+ 
+ private fun Context.canReadAudio() = ContextCompat.checkSelfPermission(this, AudioPermission) == PackageManager.PERMISSION_GRANTED
+ 
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
+index 94fdb2f..40f313c 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/SiteData.android.kt
+@@ -2,31 +2,43 @@ package com.nuvio.app.features.media
+ 
+ import android.os.Handler
+ import android.os.Looper
++import android.util.Log
+ import android.webkit.CookieManager
+ import android.webkit.WebStorage
++import android.webkit.WebView
+ import kotlinx.coroutines.CompletableDeferred
+ import kotlinx.coroutines.withTimeoutOrNull
+ 
+-internal actual suspend fun clearSites() {
+-    val done = CompletableDeferred<Unit>()
+-    clear { done.complete(Unit) }
+-    withTimeoutOrNull(MostWaitMs) { done.await() }
++internal actual suspend fun clearSites(): Boolean {
++    val done = CompletableDeferred<Boolean>()
++    clear(done::complete)
++    return withTimeoutOrNull(MostWaitMs) { done.await() } == true
+ }
+ 
+ internal actual fun startClearingSites() = clear {}
+ 
+-private fun clear(onDone: () -> Unit) {
++private fun clear(onDone: (cleared: Boolean) -> Unit) {
+     Handler(Looper.getMainLooper()).post {
+-        // Without a WebView on this phone there is nothing to clear either.
++        // Fails when Android's WebView is missing, or away for a moment while it is updated.
+         runCatching {
+             WebStorage.getInstance().deleteAllData()
++            // The cache is shared by all views, but only a view can clear it.
++            AudioEngine.appContext?.let { context ->
++                WebView(context).run {
++                    clearCache(true)
++                    destroy()
++                }
++            }
+             CookieManager.getInstance().run {
+                 removeAllCookies {
+                     flush()
+-                    onDone()
++                    onDone(true)
+                 }
+             }
+-        }.onFailure { onDone() }
++        }.onFailure { error ->
++            Log.w("NuvioSites", "Unable to clear the sites' data", error)
++            onDone(false)
++        }
+     }
+ }
+ 
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_bar.xml b/composeApp/src/commonMain/composeResources/values/strings_bar.xml
+index bca8282..f4d747e 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_bar.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_bar.xml
+@@ -10,6 +10,7 @@
+     <string name="bar_not_shown">Inside Media. Put one on the bar to open it directly.</string>
+     <string name="bar_put_on">Put %1$s on the bar</string>
+     <string name="bar_take_off">Take %1$s off the bar</string>
++    <string name="bar_reorder">Reorder %1$s</string>
+     <string name="bar_earlier">Move earlier</string>
+     <string name="bar_later">Move later</string>
+ </resources>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+index 8c44596..eabf8bf 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainTabsDestination.kt
+@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -147,11 +148,13 @@ internal fun MainTabsDestination(
+         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
+         val barLayout = rememberBarLayout()
+         val mediaSection by MediaRepository.library.collectMappedAsState { it.section }
+-        val currentButton = barLayout.current(selectedTab, mediaSection)
++        var tappedButton by rememberSaveable { mutableStateOf<BarButton?>(null) }
++        val currentButton = barLayout.current(selectedTab, mediaSection, tappedButton)
+         var barMenuOpen by remember { mutableStateOf(false) }
+         var choosingBarButtons by remember { mutableStateOf(false) }
+         fun open(button: BarButton) {
+             val here = selectedTab == button.tab && (button.section == null || button.section == mediaSection)
++            tappedButton = button
+             button.section?.let(MediaRepository::show)
+             // A tap on the open page's own button goes to its top; one on another section of the same tab only turns to it.
+             if (here || selectedTab != button.tab) onTabSelected(button.tab)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
+index 9b4641b..1ab3c22 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteData.kt
+@@ -6,12 +6,21 @@ import com.nuvio.app.foldable.FoldProfileStorage
+ internal object SiteData {
+     private const val OwnerKey = "fold_media_sites"
+ 
+-    /** To be done before [profileId] opens a site: it must not find the accounts of another profile there. */
+-    suspend fun claim(profileId: Int) {
++    /**
++     * To be done before [profileId] opens a site: it must not find the accounts of another profile there. False when what was
++     * there could not be cleared, and then no site may be opened.
++     */
++    suspend fun claim(profileId: Int): Boolean {
+         val owner = profileId.toString()
+-        if (FoldProfileStorage.load(OwnerKey) == owner) return
+-        clearSites()
++        if (FoldProfileStorage.load(OwnerKey) == owner) return true
++        if (!clearSites()) return false
+         FoldProfileStorage.save(OwnerKey, owner)
++        return true
++    }
++
++    /** A new profile can get the number of a deleted one. */
++    fun forgetProfile(profileIndex: Int) {
++        if (FoldProfileStorage.load(OwnerKey) == profileIndex.toString()) clearLocalState()
+     }
+ 
+     /** At sign-out. Nothing waits for it, but the next [claim] empties the browser once more. */
+@@ -21,8 +30,8 @@ internal object SiteData {
+     }
+ }
+ 
+-/** Forgets cookies, storage and cache of all sites, and returns when the cookies are gone. */
+-internal expect suspend fun clearSites()
++/** Forgets cookies, storage and cache of all sites. True once the cookies are gone. */
++internal expect suspend fun clearSites(): Boolean
+ 
+ /** [clearSites] from any thread, without waiting. */
+ internal expect fun startClearingSites()
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+index 82e4fea..fb19ff0 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SiteScreen.kt
+@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
+@@ -186,9 +187,17 @@ internal fun SiteScreen(startUrl: String, onClose: () -> Unit) {
+     val state = remember(startUrl) { SiteBrowserState(VideoSite.of(startUrl) ?: VideoSite.YouTube, address, library.blockAds) }
+     LaunchedEffect(state) { snapshotFlow { state.url }.collect { address = it } }
+     val profile = ProfileRepository.activeProfileId
+-    val ready by produceState(false, profile) {
+-        SiteData.claim(profile)
+-        value = true
++    var attempt by remember { mutableIntStateOf(0) }
++    val ready by produceState(false, profile, attempt) {
++        value = SiteData.claim(profile)
++        if (value) return@produceState
++        state.loading = false
++        state.failed = true
++        state.onReload = {
++            state.failed = false
++            state.loading = true
++            attempt++
++        }
+     }
+     val uriHandler = LocalUriHandler.current
+     val tokens = MaterialTheme.nuvio
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+index a90807a..2dd727a 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/profiles/ProfileRepository.kt
+@@ -3,6 +3,7 @@ package com.nuvio.app.features.profiles
+ import com.nuvio.app.features.friends.FriendsRepository
+ import com.nuvio.app.features.livetv.LiveTvRepository
+ import com.nuvio.app.features.media.MediaRepository
++import com.nuvio.app.features.media.SiteData
+ import com.nuvio.app.foldable.bar.BarButtonsRepository
+ import com.nuvio.app.foldable.AddonTimeouts
+ import com.nuvio.app.foldable.ContinueWatchingShortcuts
+@@ -376,6 +377,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
+             MediaRepository.forgetProfile(profileIndex)
++            SiteData.forgetProfile(profileIndex)
+             BarButtonsRepository.forgetProfile(profileIndex)
+             FriendsRepository.forgetProfile(profileIndex)
+             _state.value = _state.value.copy(
+@@ -402,6 +404,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(profileIndex)
+             LiveTvRepository.forgetProfile(profileIndex)
+             MediaRepository.forgetProfile(profileIndex)
++            SiteData.forgetProfile(profileIndex)
+             BarButtonsRepository.forgetProfile(profileIndex)
+             FriendsRepository.forgetProfile(profileIndex)
+             pullProfiles()
+@@ -629,6 +632,7 @@ object ProfileRepository {
+             AddonTimeouts.forgetProfile(removed)
+             LiveTvRepository.forgetProfile(removed)
+             MediaRepository.forgetProfile(removed)
++            SiteData.forgetProfile(removed)
+             BarButtonsRepository.forgetProfile(removed)
+             FriendsRepository.forgetProfile(removed)
+         }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
+index d0ec4d2..a44fd05 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarButton.kt
+@@ -33,9 +33,14 @@ internal data class BarLayout(val bar: List<BarButton>, val off: List<BarButton>
+     /** With the More button's. */
+     val places: Int get() = bar.size + (if (menu.isEmpty()) 0 else 1)
+ 
+-    /** The button that stands for the open page; null when only the menu leads there. */
+-    fun current(tab: AppScreenTab, section: MediaSection): BarButton? =
+-        bar.firstOrNull { it.tab == tab && it.section == section } ?: bar.firstOrNull { it.tab == tab && it.section == null }
++    /**
++     * The button that stands for the open page; null when only the menu leads there. Media and one of its sections can both do:
++     * then it is the one that was [tapped].
++     */
++    fun current(tab: AppScreenTab, section: MediaSection, tapped: BarButton? = null): BarButton? =
++        tapped?.takeIf { it in bar && it.tab == tab && (it.section == null || it.section == section) }
++            ?: bar.firstOrNull { it.tab == tab && it.section == section }
++            ?: bar.firstOrNull { it.tab == tab && it.section == null }
+ }
+ 
+ /** As many as a cover screen shows without squeezing them. */
+@@ -56,8 +61,12 @@ internal fun barLayout(chosen: List<BarButton>, available: Set<BarButton>): BarL
+     }
+ }
+ 
+-internal fun List<BarButton>.moved(from: Int, to: Int): List<BarButton> = toMutableList().apply { add(to, removeAt(from)) }
++/** [button] in the place of [target], which moves over. Buttons that are not shown now keep theirs. */
++internal fun List<BarButton>.moved(button: BarButton, target: BarButton): List<BarButton> {
++    val (from, to) = indexOf(button) to indexOf(target)
++    return if (from < 0 || to < 0) this else toMutableList().apply { add(to, removeAt(from)) }
++}
+ 
+ /** A new button goes before the profile while that closes the bar, else last. */
+ internal fun List<BarButton>.withNew(button: BarButton): List<BarButton> =
+-    if (lastOrNull() == BarButton.Settings) dropLast(1) + button + BarButton.Settings else this + button
++    (this - button).let { if (it.lastOrNull() == BarButton.Settings) it.dropLast(1) + button + BarButton.Settings else it + button }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
+index 129543b..d4f0df9 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/foldable/bar/BarSheets.kt
+@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
+ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+ import androidx.compose.ui.platform.LocalHapticFeedback
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+@@ -173,13 +174,15 @@ internal fun BarButtonsSheet(onDismiss: () -> Unit) {
+ @Composable
+ internal fun BarButtonsList(onDone: () -> Unit) {
+     val layout = rememberBarLayout()
++    // Changed as a whole: it also has the buttons that are not shown now, such as Live TV without a playlist.
++    val chosen by BarButtonsRepository.chosen.collectAsStateWithLifecycle()
+     val haptics = LocalHapticFeedback.current
+     val listState = rememberLazyListState()
+     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+-        val target = BarButton.entries.firstOrNull { it.name == to.key }?.let(layout.bar::indexOf) ?: -1
+-        val source = BarButton.entries.firstOrNull { it.name == from.key }?.let(layout.bar::indexOf) ?: -1
+-        if (source >= 0 && target >= 0) {
+-            BarButtonsRepository.choose(layout.bar.moved(source, target))
++        val target = layout.bar.firstOrNull { it.name == to.key }
++        val source = layout.bar.firstOrNull { it.name == from.key }
++        if (source != null && target != null) {
++            BarButtonsRepository.choose(chosen.moved(source, target))
+             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+         }
+     }
+@@ -198,23 +201,27 @@ internal fun BarButtonsList(onDone: () -> Unit) {
+                 val index = layout.bar.indexOf(button)
+                 val up = stringResource(Res.string.bar_earlier)
+                 val down = stringResource(Res.string.bar_later)
++                val reorder = stringResource(Res.string.bar_reorder, stringResource(button.label))
++                fun step(name: String, to: BarButton?) = to?.let {
++                    CustomAccessibilityAction(name) {
++                        BarButtonsRepository.choose(chosen.moved(button, it))
++                        true
++                    }
++                }
+                 ButtonRow(
+                     button,
+-                    Modifier.semantics {
+-                        customActions = listOfNotNull(
+-                            if (index > 0) CustomAccessibilityAction(up) { BarButtonsRepository.choose(layout.bar.moved(index, index - 1)); true } else null,
+-                            if (index < layout.bar.lastIndex) CustomAccessibilityAction(down) { BarButtonsRepository.choose(layout.bar.moved(index, index + 1)); true } else null,
+-                        )
+-                    },
+                     handle = {
+                         IconButton(
+                             onClick = {},
+-                            Modifier.draggableHandle(onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }),
+-                        ) { Icon(Icons.Rounded.DragHandle, stringResource(Res.string.action_reorder), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
++                            Modifier.draggableHandle(onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }).semantics {
++                                contentDescription = reorder
++                                customActions = listOfNotNull(step(up, layout.bar.getOrNull(index - 1)), step(down, layout.bar.getOrNull(index + 1)))
++                            },
++                        ) { Icon(Icons.Rounded.DragHandle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                     },
+                 ) {
+                     if (!button.stays) {
+-                        IconButton(onClick = { BarButtonsRepository.choose(layout.bar - button) }) {
++                        IconButton(onClick = { BarButtonsRepository.choose(chosen - button) }) {
+                             Icon(Icons.Rounded.Remove, stringResource(Res.string.bar_take_off, stringResource(button.label)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                         }
+                     }
+@@ -228,10 +235,10 @@ internal fun BarButtonsList(onDone: () -> Unit) {
+             }
+             items(layout.off, key = { it.name }) { button ->
+                 // Only what really goes on: with a full bar, another button would have to drop out unasked.
+-                val next = barLayout(layout.bar.withNew(button), (layout.bar + layout.off).toSet())
+-                val fits = next.bar.containsAll(layout.bar + button)
++                val next = chosen.withNew(button)
++                val fits = barLayout(next, (layout.bar + layout.off).toSet()).bar.containsAll(layout.bar + button)
+                 ButtonRow(button) {
+-                    IconButton(onClick = { BarButtonsRepository.choose(next.bar) }, enabled = fits) {
++                    IconButton(onClick = { BarButtonsRepository.choose(next) }, enabled = fits) {
+                         Icon(
+                             Icons.Rounded.Add,
+                             stringResource(Res.string.bar_put_on, stringResource(button.label)),
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
+index 11929d0..66bf1f9 100644
+--- a/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/foldable/BarButtonTest.kt
+@@ -65,6 +65,23 @@ class BarButtonTest {
+     fun aNewButtonGoesBeforeTheProfile() {
+         assertEquals(listOf(Home, Music, Settings), listOf(Home, Settings).withNew(Music))
+         assertEquals(listOf(Settings, Home, Music), listOf(Settings, Home).withNew(Music))
+-        assertEquals(listOf(Search, Home, Settings), listOf(Home, Search, Settings).moved(0, 1))
++        assertEquals(listOf(Search, Home, Settings), listOf(Home, Search, Settings).moved(Home, Search))
++    }
++
++    @Test
++    fun aButtonThatIsNotShownKeepsItsPlace() {
++        val shown = barLayout(BarButton.Default, everything - LiveTv).bar
++        val chosen = BarButton.Default.moved(shown[1], shown[2])
++        assertEquals(listOf(Home, Library, Search, Media, LiveTv, Settings), chosen)
++        assertEquals(listOf(Home, Library, Search, Media, Settings), barLayout(chosen, everything - LiveTv).bar)
++    }
++
++    @Test
++    fun theTappedOneOfTwoButtonsLights() {
++        val both = barLayout(listOf(Home, Media, YouTube, Settings), everything)
++        assertEquals(Media, both.current(AppScreenTab.Media, MediaSection.YouTube, tapped = Media))
++        assertEquals(YouTube, both.current(AppScreenTab.Media, MediaSection.YouTube, tapped = YouTube))
++        assertEquals(Media, both.current(AppScreenTab.Media, MediaSection.Music, tapped = YouTube))
++        assertEquals(Home, both.current(AppScreenTab.Home, MediaSection.YouTube, tapped = Media))
+     }
+ }
+diff --git a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+index 4fb1c70..c16f98d 100644
+--- a/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
++++ b/composeApp/src/iosMain/kotlin/com/nuvio/app/features/media/Media.ios.kt
+@@ -20,6 +20,6 @@ internal actual fun rememberPhoneAudio(): PhoneAudio = PhoneAudio(allowed = fals
+ @Composable
+ internal actual fun SiteBrowser(state: SiteBrowserState, modifier: Modifier) = Unit
+ 
+-internal actual suspend fun clearSites() = Unit
++internal actual suspend fun clearSites() = true
+ 
+ internal actual fun startClearingSites() = Unit
+-- 
+2.43.0
+
