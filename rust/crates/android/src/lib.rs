@@ -2,6 +2,7 @@
 //! what they do. They are plain JNI, because subtitle sync passes large number arrays: JNI copies
 //! those in one go, while UniFFI converts them value by value.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
@@ -19,18 +20,23 @@ static DETECTOR: OnceLock<Detector> = OnceLock::new();
 /// Every badge pack used since the app started. The user rarely changes theirs.
 static BADGE_PACKS: Mutex<Vec<(Vec<String>, Arc<BadgePatterns>)>> = Mutex::new(Vec::new());
 
-/// Runs `call` and turns an error into a Java exception, unless one is already on its way.
-fn or_throw<'local, T>(
+/// Runs `call`. A failure gives `fallback`, with which the app does the work in Kotlin. That includes
+/// a panic, which would otherwise end the app, and an exception, which is dropped.
+fn or_fall_back<'local, T>(
     env: &mut JNIEnv<'local>,
     fallback: T,
     call: impl FnOnce(&mut JNIEnv<'local>) -> Result<T>,
 ) -> T {
-    call(env).unwrap_or_else(|error| {
-        if !env.exception_check().unwrap_or(true) {
-            let _ = env.throw_new("java/lang/IllegalArgumentException", error.to_string());
-        }
+    caught(|| call(env)).unwrap_or_else(|| {
+        let _ = env.exception_clear();
         fallback
     })
+}
+
+fn caught<T>(call: impl FnOnce() -> Result<T>) -> Option<T> {
+    // What a panic leaves half done is only dropped or replaced: arrays of this call, and the
+    // locked list of badge packs, to which a pack is added when it is complete.
+    catch_unwind(AssertUnwindSafe(call)).ok()?.ok()
 }
 
 macro_rules! read_array {
@@ -48,7 +54,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_loadSpeech(
     _: JObject,
     weights: JByteArray,
 ) -> jboolean {
-    or_throw(&mut env, false, |env| {
+    or_fall_back(&mut env, false, |env| {
         if DETECTOR.get().is_none()
             && let Some(detector) = Detector::read(&env.convert_byte_array(&weights)?)
         {
@@ -59,7 +65,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_loadSpeech(
     .into()
 }
 
-/// The speech probability of 512 samples from `offset` on. Updates `state`.
+/// The speech probability of 512 samples from `offset` on, NaN after a failure. Updates `state`.
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_hearSpeech(
     mut env: JNIEnv,
@@ -68,7 +74,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_hearSpeech(
     samples: JFloatArray,
     offset: jint,
 ) -> jfloat {
-    or_throw(&mut env, 0.0, |env| {
+    or_fall_back(&mut env, f32::NAN, |env| {
         let mut chunk = [0.0; CHUNK];
         env.get_float_array_region(&samples, offset, &mut chunk)?;
         let mut stored = [0.0; State::LEN];
@@ -83,7 +89,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_hearSpeech(
 }
 
 /// See [`correlate`]. Segment `i` starts at `from_frames[i]` and takes the next `lengths[i]` values
-/// of `probabilities`.
+/// of `probabilities`. Null after a failure.
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_correlate<'local>(
     mut env: JNIEnv<'local>,
@@ -98,7 +104,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_correlate<'loc
     max_lag: jint,
     per_segment: jboolean,
 ) -> JDoubleArray<'local> {
-    or_throw(&mut env, JDoubleArray::default(), |env| {
+    or_fall_back(&mut env, JDoubleArray::default(), |env| {
         let from_frames: Vec<i32> = read_array!(env, get_int_array_region, &from_frames);
         let lengths: Vec<i32> = read_array!(env, get_int_array_region, &lengths);
         let probabilities: Vec<f32> = read_array!(env, get_float_array_region, &probabilities);
@@ -126,7 +132,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_correlate<'loc
 }
 
 /// Reads the badge patterns and returns the number that `findBadges` takes. Writes 1 to
-/// `unsupported` for each pattern that Kotlin has to match.
+/// `unsupported` for each pattern that Kotlin has to match. -1 after a failure.
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_loadBadges(
     mut env: JNIEnv,
@@ -134,7 +140,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_loadBadges(
     patterns: JObjectArray,
     unsupported: JIntArray,
 ) -> jint {
-    or_throw(&mut env, -1, |env| {
+    or_fall_back(&mut env, -1, |env| {
         let patterns = read_strings(env, &patterns)?;
         let mut packs = BADGE_PACKS.lock().unwrap_or_else(PoisonError::into_inner);
         let index = packs.iter().position(|(known, _)| *known == patterns).unwrap_or_else(|| {
@@ -149,7 +155,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_loadBadges(
     })
 }
 
-/// The indexes of the badge patterns found in any of `texts`.
+/// The indexes of the badge patterns found in any of `texts`. Null after a failure.
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_findBadges<'local>(
     mut env: JNIEnv<'local>,
@@ -157,7 +163,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_findBadges<'lo
     pack: jint,
     texts: JObjectArray,
 ) -> JIntArray<'local> {
-    or_throw(&mut env, JIntArray::default(), |env| {
+    or_fall_back(&mut env, JIntArray::default(), |env| {
         let texts = read_strings(env, &texts)?;
         let pack = {
             let packs = BADGE_PACKS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -186,7 +192,7 @@ extern "system" fn Java_com_nuvio_app_core_rust_AndroidRustEngine_saveGuide(
     ahead_ms: jlong,
     max_per_channel: jint,
 ) -> jboolean {
-    or_throw(&mut env, false, |env| {
+    or_fall_back(&mut env, false, |env| {
         let mut read = |text: &JString| env.get_string(text).map(String::from);
         let (source, destination, header) = (read(&source)?, read(&destination)?, read(&header)?);
         let max_per_channel = usize::try_from(max_per_channel).unwrap_or(0);
@@ -206,4 +212,16 @@ fn read_strings(env: &mut JNIEnv, array: &JObjectArray) -> Result<Vec<String>> {
         strings.push(env.get_string(&string)?.into());
     }
     Ok(strings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panic_is_a_failure_and_not_the_end() {
+        assert_eq!(caught(|| Ok(1)), Some(1));
+        assert_eq!(caught::<i32>(|| Err(jni::errors::Error::NullPtr("test"))), None);
+        assert_eq!(caught::<i32>(|| panic!("expected by this test")), None);
+    }
 }
