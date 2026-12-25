@@ -269,6 +269,11 @@ export global Ui {
     // The slow lights behind everything. `drift` moves on by itself while they are on.
     in property <bool> alive;
     in property <float> drift;
+    // The theme's moving wallpaper. `wallpapered` is on while the graphics card draws it, in place of the slow lights.
+    in property <bool> wallpapered;
+    in property <image> wallpaper;
+    // How much of it shows: on Home and a title's page it lies over the art.
+    out property <float> wallpaper-share: self.screen == Screen.details ? 0.16 : self.screen == Screen.home ? 0.56 : 0.9;
     in property <color> tint-a: #3a4fd0;
     in property <color> tint-b: #8a4fe0;
     in property <string> clock;

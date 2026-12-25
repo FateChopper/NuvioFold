@@ -13,6 +13,7 @@ pub fn connect(window: &MainWindow) {
     let weak = window.as_weak();
     let mut boot = Boot::default();
     let mut light = crate::light::Light::default();
+    let mut wallpaper = crate::wallpaper::Wallpaper::default();
     let mut loading = crate::loading::Loading::default();
     // Says how long the frames take and what they show, for the package checks.
     let mut timed = std::env::var_os("NUVIO_MAX_SMALL").map(|_| (Instant::now(), 0));
@@ -46,10 +47,12 @@ pub fn connect(window: &MainWindow) {
         }
         match (&state, api) {
             (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
-                light.before(&window, *get_proc_address);
+                wallpaper.before(&window, *get_proc_address);
+                light.before(&window, *get_proc_address, wallpaper.texture(&window));
             }
             (RenderingState::AfterRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
                 light.after(&window);
+                wallpaper.after(&window);
                 loading.draw(&window, Some(*get_proc_address));
             }
             (RenderingState::AfterRendering, _) => {
@@ -58,6 +61,7 @@ pub fn connect(window: &MainWindow) {
             }
             (RenderingState::RenderingTeardown, _) => {
                 light.end(&window);
+                wallpaper.end(&window);
                 loading.end();
             }
             _ => {}

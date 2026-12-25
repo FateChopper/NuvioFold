@@ -107,7 +107,14 @@ export component MainWindow inherits Window {
                 opacity: Ui.scene-front ? 1 : 0;
                 animate opacity { duration: Ui.fade; easing: ease-in-out; }
             }
-            if Ui.alive && Ui.screen != Screen.splash: Living { }
+            if Ui.alive && !Ui.wallpapered && Ui.screen != Screen.splash: Living { }
+            if Ui.wallpapered: Image {
+                width: 100%;
+                height: 100%;
+                source: Ui.wallpaper;
+                image-fit: fill;
+                opacity: Ui.wallpaper-share;
+            }
             if Ui.traced && (Ui.rays || Ui.bounce) && Ui.screen != Screen.splash: Image { width: 100%; height: 100%; source: Ui.glow; image-fit: fill; }
             TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
         }

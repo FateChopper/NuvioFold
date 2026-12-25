@@ -23,6 +23,9 @@ uniform vec3 uTintA;
 uniform vec3 uTintB;
 uniform float uLiving;
 uniform float uDrift;
+// The moving wallpaper, and how much of it shows.
+uniform sampler2D uWall;
+uniform float uWallShare;
 // The frame before this one, from the bottom left.
 uniform sampler2D uLast;
 uniform sampler2D uEmit;
@@ -71,6 +74,10 @@ vec3 behind(vec2 at, float soft) {
         scene = blob(scene, at, w * vec2(0.10 + 0.09 * sin(d), 0.86 + 0.10 * cos(d * 0.8)), 1.10, uTintA, uLiving * (0.8 + 0.2 * sin(d * 1.7)));
         scene = blob(scene, at, w * vec2(0.88 + 0.09 * sin(d * 0.7 + 1.745), 0.72 + 0.10 * cos(d * 0.56 + 1.222)), 0.95, uTintB, uLiving * (0.8 + 0.2 * sin(d * 1.7 + 2.094)));
         scene = blob(scene, at, w * vec2(0.62 + 0.09 * sin(d * 1.4 + 3.49), 1.02 + 0.10 * cos(d * 1.12 + 2.443)), 0.80, uTintA, uLiving * (0.8 + 0.2 * sin(d * 1.7 + 4.189)));
+    }
+    if (uWallShare > 0.0) {
+        vec4 wall = LOD(uWall, at / uWindow, soft * 5.0);
+        scene = mix(scene, wall.rgb, wall.a * uWallShare);
     }
     return mix(scene, uBack, uVeil);
 }

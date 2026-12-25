@@ -65,6 +65,7 @@ mod upscale;
 mod android;
 #[cfg(target_os = "android")]
 mod tv_window;
+mod wallpaper;
 
 use std::path::PathBuf;
 

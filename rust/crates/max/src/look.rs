@@ -335,6 +335,7 @@ impl App {
                 ui.set_tint_b(colour(&palette.accent_alt));
             });
         }
+        crate::wallpaper::show(crate::wallpaper::Scene::of(&theme.id));
         self.forget_pictures();
     }
 

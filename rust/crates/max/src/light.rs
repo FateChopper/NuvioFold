@@ -385,7 +385,7 @@ impl Tracer {
     }
 
     /// Draws the pictures for this frame.
-    fn before(&mut self, window: &MainWindow) {
+    fn before(&mut self, window: &MainWindow, wallpaper: Option<u32>) {
         let (ui, look) = (window.global::<Ui>(), window.global::<Look>());
         if let Some(scene) = SHARED.with_borrow_mut(|shared| shared.scene.take()) {
             self.take_scene(scene);
@@ -436,7 +436,7 @@ impl Tracer {
         if screen != self.page {
             (self.page, self.turned) = (screen, 7);
         }
-        let living = if !ui.get_alive() {
+        let living = if !ui.get_alive() || wallpaper.is_some() {
             0.0
         } else if matches!(screen, Screen::Home | Screen::Details) {
             0.34
@@ -476,6 +476,7 @@ impl Tracer {
                 (c"uSoftB", newer[1]),
                 (c"uLast", canvas.last),
                 (c"uEmit", canvas.emit),
+                (c"uWall", Texture { id: wallpaper.unwrap_or_default(), size: canvas.window }),
                 // What this pass draws into can't be read at the same time.
                 (
                     c"uGather",
@@ -509,6 +510,7 @@ impl Tracer {
                 one(c"uVeil", if veiled { ui.get_veil() } else { 0.0 });
                 one(c"uLight", f32::from(u8::from(look.get_light())));
                 one(c"uLiving", living);
+                one(c"uWallShare", if wallpaper.is_some() { ui.get_wallpaper_share() } else { 0.0 });
                 one(c"uDrift", ui.get_drift());
                 one(c"uBounce", f32::from(u8::from(bounce)));
                 // The light of the page before has to go at once.
@@ -708,6 +710,8 @@ impl Program {
                 c"uTintA",
                 c"uTintB",
                 c"uLiving",
+                c"uWall",
+                c"uWallShare",
                 c"uDrift",
                 c"uLast",
                 c"uEmit",
@@ -742,7 +746,7 @@ pub struct Light {
 }
 
 impl Light {
-    pub fn before(&mut self, window: &MainWindow, loader: &dyn Fn(&CStr) -> *const c_void) {
+    pub fn before(&mut self, window: &MainWindow, loader: &dyn Fn(&CStr) -> *const c_void, wallpaper: Option<u32>) {
         let ui = window.global::<Ui>();
         let wanted = (ui.get_rays() || ui.get_bounce()) && !matches!(ui.get_screen(), Screen::Splash | Screen::Player);
         if self.never || !wanted {
@@ -770,7 +774,7 @@ impl Light {
             ui.set_traced(false);
             return;
         }
-        tracer.before(window);
+        tracer.before(window, wallpaper);
         if self.shown != Some(size) && tracer.scene_ready {
             self.shown = Some(size);
             let borrow = |texture: Texture| {

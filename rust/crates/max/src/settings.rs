@@ -300,9 +300,9 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::OwnRanks => toggle("Big numbers", "On the first row of Home", own.ranks),
         Setting::Moving => {
             let detail = if around.tv {
-                "Slow lights behind the screens. Needs a fast TV"
+                "The theme's moving wallpaper behind the screens. Needs a fast TV"
             } else {
-                "Slow lights behind the screens"
+                "The theme's moving wallpaper, as sharp and as smooth as your screen"
             };
             toggle("Living background", detail, moving(settings, around.tv))
         }
