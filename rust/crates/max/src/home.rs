@@ -96,8 +96,9 @@ impl Item {
 }
 
 impl ShelfData {
-    fn height(&self) -> f32 {
-        self.shape.size().1 + if self.captioned { 112.0 } else { 74.0 }
+    /// `room` is what lies between two panes of glass, when the rows have them.
+    fn height(&self, room: f32) -> f32 {
+        self.shape.size().1 + if self.captioned { 112.0 } else { 74.0 } + room
     }
 
     /// From one card to the next.
@@ -252,6 +253,7 @@ impl App {
         self.shelf_cards.clear();
         let mut rows = Vec::new();
         let mut y = 0.0;
+        let room = self.theme().room(self.tv);
         let ratings = self.store.data.settings.ratings;
         let ranked = self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue");
         for (row, shelf) in self.shelves.iter().enumerate() {
@@ -275,7 +277,7 @@ impl App {
                 scroll: shelf.scroll as i32,
                 cards: cards.into(),
             });
-            y += shelf.height();
+            y += shelf.height(room);
         }
         self.shelf_model.set_vec(rows);
         let loading = self.catalogs.iter().any(|(_, titles)| titles.is_none());
@@ -308,7 +310,8 @@ impl App {
     /// Moves the shelves so the focused card is in view.
     pub fn scroll_home(&mut self) {
         use slint::Model;
-        let y: f32 = self.shelves.iter().take(self.shelf_scroll).map(ShelfData::height).sum();
+        let room = self.theme().room(self.tv);
+        let y: f32 = self.shelves.iter().take(self.shelf_scroll).map(|shelf| shelf.height(room)).sum();
         self.ui(|ui| ui.set_shelf_scroll(y));
         for (index, shelf) in self.shelves.iter().enumerate() {
             if let Some(mut row) = self.shelf_model.row_data(index)

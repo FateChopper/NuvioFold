@@ -28,9 +28,32 @@ export component Glass inherits Rectangle {
     // How much of the scene the pane holds back. Panes full of text need more.
     in property <float> depth: 0.30;
     in property <bool> lit: true;
-    border-radius: root.radius;
+    // With ray tracing the graphics card draws the whole pane. It has to know where it is.
+    private property <bool> traced: Look.glass && Ui.traced && Ui.rays;
+    private property <length> left: root.absolute-position.x;
+    private property <length> top: root.absolute-position.y;
+    private property <int> id;
+    private property <int> turn: Ui.pane-turn;
+    function tell() { if (root.traced && root.width > 4px) { Ui.pane(root.id, root.left, root.top, root.width, root.height, min(root.radius, min(root.width, root.height) / 2), root.depth); } }
+    init => { root.id = Ui.new-pane(); root.tell(); }
+    changed turn => { root.tell(); }
+    changed traced => { root.tell(); }
+    changed left => { root.tell(); }
+    changed top => { root.tell(); }
+    changed width => { root.tell(); }
+    changed height => { root.tell(); }
+    // A rounded clip would be kept as a still picture. The traced pane has its own round corners.
+    border-radius: root.traced ? 0px : root.radius;
     clip: true;
-    if Look.glass: Image {
+    if root.traced: Image {
+        source: Ui.glass-rays;
+        x: -root.left;
+        y: -root.top;
+        width: Ui.win-w;
+        height: Ui.win-h;
+        image-fit: fill;
+    }
+    if Look.glass && !root.traced: Image {
         source: Ui.glass;
         // A little larger than the scene, as a thick pane shows it.
         x: -root.absolute-position.x - Ui.win-w * 0.018;
@@ -39,12 +62,12 @@ export component Glass inherits Rectangle {
         height: Ui.win-h * 1.036;
         image-fit: fill;
     }
-    Rectangle { background: Look.glass ? Look.surface.with-alpha(root.depth) : Look.surface.with-alpha(0.94); }
-    if Look.glass && root.lit: Rectangle {
+    if !root.traced: Rectangle { background: Look.glass ? Look.surface.with-alpha(root.depth) : Look.surface.with-alpha(0.94); }
+    if Look.glass && root.lit && !root.traced: Rectangle {
         // Light from the top left, as on the phone's panes.
         background: @linear-gradient(150deg, #ffffff2b 0%, #ffffff0a 26%, #ffffff00 60%, #ffffff0f 100%);
     }
-    Rectangle {
+    if !root.traced: Rectangle {
         border-radius: root.radius;
         border-width: max(1px, 1.2 * Ui.u);
         border-color: Look.glass ? @linear-gradient(160deg, #ffffff8c 0%, #ffffff2e 34%, #ffffff14 70%, #ffffff47 100%) : Look.border;

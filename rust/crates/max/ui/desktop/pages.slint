@@ -9,7 +9,10 @@ export component DeskHome inherits Rectangle {
     private property <length> stage: max((root.compact ? 280 : 340) * Ui.u, min((root.compact ? 330 : 600) * Ui.u, Ui.win-h * (root.compact ? 0.42 : 0.62)));
     private property <length> shelves: Ui.shelves.length > 0 ? (Ui.shelves[Ui.shelves.length - 1].y + Ui.shelves[Ui.shelves.length - 1].art-h + 120) * Ui.u : 300 * Ui.u;
     // The picture belongs to the top. Further down it only tints the rows.
-    if !root.framed: Rectangle { background: Look.background; opacity: min(0.84, page.offset / (460 * Ui.u)); }
+    private property <float> veil: root.framed ? 0 : min(0.84, page.offset / (460 * Ui.u));
+    init => { Ui.veil = 0; }
+    changed veil => { Ui.veil = root.veil; }
+    if !root.framed: Rectangle { background: Look.background; opacity: root.veil; Image { width: 100%; height: 100%; source: Ui.traced && (Ui.rays || Ui.bounce) ? Ui.glow : @image-url(""); image-fit: fill; } }
     page := Page {
         content-height: root.stage + 24 * Ui.u + root.shelves;
         property <int> line-at: Ui.by-keys && !Ui.dock-focused ? Ui.row : -1;
@@ -180,7 +183,10 @@ export component DeskTitle inherits Rectangle {
     private property <length> cast-y: root.series ? root.episodes-y + 246 * Ui.u : root.stage + 34 * Ui.u;
     private property <length> similar-y: root.cast-y + (Ui.cast.length > 0 ? 232 * Ui.u : 0px);
     private property <length> facts-y: root.similar-y + (Ui.similar.length > 0 ? 336 * Ui.u : 0px);
-    Rectangle { background: Look.background; opacity: min(0.8, page.offset / (420 * Ui.u)); }
+    private property <float> veil: min(0.8, page.offset / (420 * Ui.u));
+    init => { Ui.veil = 0; }
+    changed veil => { Ui.veil = root.veil; }
+    Rectangle { background: Look.background; opacity: root.veil; Image { width: 100%; height: 100%; source: Ui.traced && (Ui.rays || Ui.bounce) ? Ui.glow : @image-url(""); image-fit: fill; } }
     page := Page {
         content-height: root.facts-y + (Ui.facts.length > 0 ? 100 : 30) * Ui.u;
         property <int> part: Ui.by-keys && !Ui.sheet-open ? Ui.zone : -1;

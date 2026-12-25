@@ -315,10 +315,12 @@ pub fn start(window: &MainWindow, platform: Platform) {
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     crate::input::connect(window);
     crate::desktop::connect(window);
+    crate::light::connect(window);
     crate::playback::connect(window);
     with(|app| {
         app.wear();
         app.apply_zoom();
+        app.apply_light();
         app.live();
         app.scene_of(None, false);
         app.reload_sources();
@@ -486,6 +488,14 @@ impl App {
         } else {
             self.life.stop();
         }
+    }
+
+    pub fn apply_light(&self) {
+        let (rays, bounce) = (self.store.data.settings.rays, self.store.data.settings.bounce);
+        self.ui(|ui| {
+            ui.set_rays(rays);
+            ui.set_bounce(bounce);
+        });
     }
 
     /// Drops every picture, for a theme that wants them cut differently.
@@ -695,6 +705,7 @@ impl App {
     }
 
     fn show_scene(&mut self, picture: Image, glass: Image) {
+        crate::light::scene(&picture, &glass);
         self.scene_front = !self.scene_front;
         let front = self.scene_front;
         self.ui(|ui| {

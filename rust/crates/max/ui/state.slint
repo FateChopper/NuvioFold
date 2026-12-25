@@ -156,6 +156,17 @@ export global Ui {
     in property <image> scene-b;
     in property <bool> scene-front;
     in property <image> glass;
+    // Ray-traced glass and the light posters throw. `traced` is on while the graphics card draws them.
+    in property <bool> rays;
+    in property <bool> bounce;
+    in property <bool> traced;
+    in property <image> glass-rays;
+    in property <image> glow;
+    in property <int> pane-turn;
+    // How far a page has covered the scene with the plain background.
+    in-out property <float> veil;
+    callback new-pane() -> int;
+    callback pane(int, length, length, length, length, length, float);
     // The slow lights behind everything. `drift` moves on by itself while they are on.
     in property <bool> alive;
     in property <float> drift;

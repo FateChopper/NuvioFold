@@ -115,6 +115,7 @@ pub fn connect(window: &MainWindow) {
     }
     let weak = window.as_weak();
     let mut boot = Boot::default();
+    let mut light = crate::light::Light::default();
     let result = window.window().set_rendering_notifier(move |state, api| {
         let Some(window) = weak.upgrade() else { return };
         match (&state, api) {
@@ -127,6 +128,14 @@ pub fn connect(window: &MainWindow) {
                 }
             }
             (RenderingState::AfterRendering | RenderingState::RenderingTeardown, _) => boot.end(),
+            _ => {}
+        }
+        match (&state, api) {
+            (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
+                light.before(&window, *get_proc_address);
+            }
+            (RenderingState::AfterRendering, _) => light.after(&window),
+            (RenderingState::RenderingTeardown, _) => light.end(&window),
             _ => {}
         }
         #[cfg(not(target_os = "android"))]

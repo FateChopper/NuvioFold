@@ -10,6 +10,7 @@ mod collections;
 mod desktop;
 mod home;
 mod input;
+mod light;
 mod look;
 mod manage;
 mod page;

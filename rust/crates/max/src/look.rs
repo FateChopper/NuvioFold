@@ -162,6 +162,11 @@ impl Theme {
         self.palette.is_some()
     }
 
+    /// Rows of Home lie on panes of glass in one look, only on a TV.
+    pub fn room(&self, tv: bool) -> f32 {
+        if tv && self.id.starts_with("liquid-glass") { 26.0 } else { 0.0 }
+    }
+
     pub fn side_nav(&self) -> bool {
         matches!(self.nav, Nav::Dock | Nav::Rail)
     }

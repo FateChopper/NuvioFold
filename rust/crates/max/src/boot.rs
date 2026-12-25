@@ -25,7 +25,7 @@ const FRAGMENT: &str = include_str!("boot.glsl");
 /// From the back of the glass to its tip.
 const COLORS: [u32; 6] = [0xA8EDFF, 0x45A3FF, 0x2945FF, 0x802BFF, 0xFF4580, 0xFF9E54];
 
-macro_rules! gl {
+macro_rules! gl_functions {
     ($($name:ident = $symbol:literal ($($kind:ty),*) $(-> $result:ty)?;)*) => {
         struct Gl { $($name: unsafe extern "system" fn($($kind),*) $(-> $result)?,)* }
         impl Gl {
@@ -40,6 +40,8 @@ macro_rules! gl {
         }
     };
 }
+
+pub(crate) use gl_functions as gl;
 
 gl! {
     get_string = c"glGetString"(u32) -> *const c_char;
@@ -75,14 +77,14 @@ gl! {
 }
 
 /// Vertex arrays, which new versions of desktop OpenGL can't draw without and OpenGL ES 2 doesn't have.
-struct Arrays {
-    generate: unsafe extern "system" fn(c_int, *mut u32),
-    bind: unsafe extern "system" fn(u32),
-    delete: unsafe extern "system" fn(c_int, *const u32),
+pub struct Arrays {
+    pub generate: unsafe extern "system" fn(c_int, *mut u32),
+    pub bind: unsafe extern "system" fn(u32),
+    pub delete: unsafe extern "system" fn(c_int, *const u32),
 }
 
 impl Arrays {
-    fn read(loader: &dyn Fn(&CStr) -> *const c_void) -> Option<Self> {
+    pub fn read(loader: &dyn Fn(&CStr) -> *const c_void) -> Option<Self> {
         let find = |name: &CStr| Some(loader(name)).filter(|address| !address.is_null());
         // SAFETY: these are the signatures OpenGL gives these functions.
         unsafe {
@@ -100,7 +102,7 @@ impl Arrays {
 }
 
 /// The first lines of a shader for what `glGetString(GL_VERSION)` says, for its vertex or fragment part.
-fn first_lines(version: &str, fragment: bool) -> String {
+pub fn first_lines(version: &str, fragment: bool) -> String {
     let embedded = version.contains("OpenGL ES");
     let number =
         version.split(|c: char| !c.is_ascii_digit() && c != '.').find(|part| part.contains('.')).unwrap_or("2.0");
