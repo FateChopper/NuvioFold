@@ -663,6 +663,15 @@ impl App {
     }
 
     pub fn set_hero(&mut self, title: &Title) {
+        self.draw_hero(title);
+        // Lists often leave out the wide art and the story. The title's own page has them.
+        if title.backdrop.is_none() || title.overview.is_empty() {
+            self.look_up(title.clone());
+        }
+    }
+
+    /// Shows a title at the top without asking for more of it. What was looked up already may still lack a picture.
+    pub fn draw_hero(&mut self, title: &Title) {
         self.forget_places(|place| *place == Place::Logo);
         let hero = Hero {
             title: title.name.as_str().into(),
@@ -676,10 +685,6 @@ impl App {
             self.picture((logo.clone(), Shape::Logo), Place::Logo, true);
         }
         self.scene_of(Some(title), false);
-        // Lists often leave out the wide art and the story. The title's own page has them.
-        if title.backdrop.is_none() || title.overview.is_empty() {
-            self.look_up(title.clone());
-        }
     }
 
     /// Loads a title's details once, then updates whatever shows it.
@@ -726,7 +731,7 @@ impl App {
             full.overview = if full.overview.is_empty() { " ".into() } else { full.overview };
             full.backdrop = full.backdrop.or_else(|| full.poster.clone());
             if full.backdrop.is_some() {
-                self.set_hero(&full);
+                self.draw_hero(&full);
             }
         }
     }

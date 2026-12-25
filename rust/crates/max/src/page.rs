@@ -82,7 +82,7 @@ impl App {
         let hero = details.title.clone();
         let first = self.details.is_none();
         if first {
-            self.set_hero(&Title {
+            self.draw_hero(&Title {
                 overview: if hero.overview.is_empty() { " ".into() } else { hero.overview.clone() },
                 backdrop: hero.backdrop.clone().or(hero.poster.clone()),
                 ..hero

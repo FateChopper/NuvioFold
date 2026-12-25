@@ -58,13 +58,23 @@ impl Wish {
     }
 }
 
+fn pictures(title: &Title) -> (bool, bool) {
+    (title.backdrop.is_some(), title.poster.is_some())
+}
+
 /// What can be offered: saved titles first, and nothing that was watched.
 fn pool<'a>(data: &'a Data, home: impl Iterator<Item = &'a Title>) -> Vec<(Title, bool)> {
     let mut pool: Vec<(Title, bool)> = Vec::new();
     for (title, saved) in data.saved.iter().map(|title| (title, true)).chain(home.map(|title| (title, false))) {
         let known = matches!(title.kind.as_str(), "movie" | "series") && !title.name.is_empty();
-        if known && !data.is_watched(&title.id, None) && !pool.iter().any(|(other, _)| other.id == title.id) {
-            pool.push((title.clone(), saved));
+        if !known || data.is_watched(&title.id, None) {
+            continue;
+        }
+        match pool.iter_mut().find(|(other, _)| other.id == title.id) {
+            // An account saves only the name of a title. Home knows more.
+            Some((other, _)) if pictures(title) > pictures(other) => *other = title.clone(),
+            Some(_) => {}
+            None => pool.push((title.clone(), saved)),
         }
     }
     pool
@@ -141,7 +151,7 @@ impl App {
         let shown = match &picker.picked {
             Some(title) => {
                 let mut facts = vec![title.year.trim_end_matches(['-', '–']).to_owned(), title.runtime.clone()];
-                facts.push(if title.rating.is_empty() { String::new() } else { format!("★ {}", title.rating) });
+                facts.push(if title.rating.is_empty() { String::new() } else { format!("IMDb {}", title.rating) });
                 facts.push(title.genres.iter().take(2).cloned().collect::<Vec<_>>().join(", "));
                 facts.retain(|fact| !fact.is_empty());
                 Picked {
