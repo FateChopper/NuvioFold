@@ -6,7 +6,7 @@ app="/tmp/nuvio-max/NUVIO MAX.app"
 mkdir -p /tmp/nuvio-home "$2"
 # The player's library has to load with everything it needs from inside the app.
 python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.dylib"
-python3 -m http.server 7010 --bind 127.0.0.1 --directory "$(dirname "$0")" >/dev/null 2>&1 &
+python3 "$(dirname "$0")/serve.py" >/dev/null 2>&1 &
 server=$!
 NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$2/mac-player.log" \
   "$app/Contents/MacOS/nuvio-max" http://127.0.0.1:7010/sample.mp4 >"$2/mac-log.txt" 2>&1 &
@@ -19,5 +19,5 @@ cat "$2/mac-log.txt"
 # A small copy in the log, for looking without downloading.
 sips -Z 1000 -s format jpeg -s formatOptions 45 "$2/mac-start.png" --out /tmp/small.jpg >/dev/null && echo "PICTURE $(base64 -i /tmp/small.jpg | tr -d '\n')"
 hdiutil detach -quiet /tmp/nuvio-max || true
-grep -E 'VO:|\[e\]|first video frame' "$2/mac-player.log" | head -20
+grep -E 'VO:|\[e\]|first video frame' "$2/mac-player.log" | head -20 || tail -20 "$2/mac-player.log"
 grep -q 'first video frame' "$2/mac-player.log"

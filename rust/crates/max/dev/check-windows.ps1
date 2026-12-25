@@ -8,7 +8,7 @@ Expand-Archive $zip check -Force
 curl.exe -sSfL -o check/mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$mesa/mesa3d-$mesa-release-msvc.7z"
 7z x -y -ocheck/mesa check/mesa.7z | Out-Null
 Copy-Item check/mesa/x64/*.dll 'check/NUVIO MAX/'
-$server = Start-Process python -ArgumentList '-m', 'http.server', '7010', '--bind', '127.0.0.1', '--directory', "$PSScriptRoot" -PassThru -WindowStyle Hidden
+$server = Start-Process python -ArgumentList "$PSScriptRoot/serve.py" -PassThru -WindowStyle Hidden
 $env:NUVIO_MAX_HOME = (Resolve-Path check).Path + '\home'
 $env:NUVIO_MAX_PLAYER_LOG = (Resolve-Path $out).Path + '\windows-player.log'
 $env:GALLIUM_DRIVER = 'llvmpipe'
