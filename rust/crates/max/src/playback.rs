@@ -225,8 +225,24 @@ pub fn connect(window: &MainWindow) {
     let mut boot = Boot::default();
     let mut light = crate::light::Light::default();
     let mut loading = crate::loading::Loading::default();
+    // Says how long the frames take and what they show, for the package checks.
+    let mut timed = std::env::var_os("NUVIO_MAX_SMALL").map(|_| (Instant::now(), 0));
     let result = window.window().set_rendering_notifier(move |state, api| {
         let Some(window) = weak.upgrade() else { return };
+        if let Some((began, count)) = &mut timed {
+            match state {
+                RenderingState::BeforeRendering => *began = Instant::now(),
+                RenderingState::AfterRendering => {
+                    let (took, size) = (began.elapsed().as_millis(), window.window().size());
+                    let covered = window.global::<Ui>().get_opening();
+                    if *count < 20 || *count % 50 == 0 {
+                        eprintln!("frame {count}: {took} ms, {}x{}, loading {covered}", size.width, size.height);
+                    }
+                    *count += 1;
+                }
+                _ => {}
+            }
+        }
         match (&state, api) {
             (RenderingState::AfterRendering, GraphicsAPI::NativeOpenGL { get_proc_address })
                 if window.global::<Ui>().get_screen() == Screen::Splash
@@ -740,6 +756,10 @@ impl App {
         let name = address.rsplit('/').find(|part| !part.is_empty()).unwrap_or("Video").to_owned();
         self.title = Title { name, ..Title::default() };
         self.start(Stream { url: Some(link), ..Stream::default() });
+        // For the package checks, whose computers need seconds for each frame of a large window.
+        if std::env::var_os("NUVIO_MAX_SMALL").is_some() {
+            self.toggle_mini();
+        }
     }
 
     pub fn start(&mut self, stream: Stream) {

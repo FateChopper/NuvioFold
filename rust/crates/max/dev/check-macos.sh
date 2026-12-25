@@ -13,7 +13,7 @@ curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127
 # mpv notes in its log each time the window has stopped asking for frames.
 for try in 1 2 3 4 5; do
   log="$2/mac-player-$try.log"
-  NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$log" \
+  NUVIO_MAX_SMALL=1 NUVIO_MAX_HOME=/tmp/nuvio-home NUVIO_MAX_PLAYER_LOG="$log" \
     "$app/Contents/MacOS/nuvio-max" http://127.0.0.1:7010/sample.mp4 >"$2/mac-log-$try.txt" 2>&1 &
   process=$!
   # These machines draw slowly, so the picture is taken a while after the first frame.
