@@ -182,11 +182,8 @@ impl Downloads {
     }
 
     fn save(&self) {
-        let Ok(bytes) = serde_json::to_vec(&self.list) else { return };
-        let next = self.file.with_extension("json.new");
         // Links can hold a login.
-        let written = crate::store::write_private(&next, &bytes).and_then(|()| std::fs::rename(&next, &self.file));
-        if let Err(error) = written {
+        if let Err(error) = crate::store::replace_private(&self.file, &self.list) {
             eprintln!("The list of downloads can't be saved: {error}");
         }
     }

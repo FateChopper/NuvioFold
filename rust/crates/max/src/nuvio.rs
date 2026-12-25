@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
-use crate::store::now;
+use crate::store::{now, replace_private};
 
 /// The server the phone app uses. Another can be chosen when the app is built, for tests.
 pub const SERVER: &str = match option_env!("NUVIO_MAX_API") {
@@ -137,20 +137,7 @@ impl Nuvio {
     }
 
     fn save(&self, session: &Session) {
-        let write = || -> std::io::Result<()> {
-            if let Some(folder) = self.file.parent() {
-                std::fs::create_dir_all(folder)?;
-            }
-            let next = self.file.with_extension("json.new");
-            let mut options = std::fs::OpenOptions::new();
-            options.write(true).create(true).truncate(true);
-            // Only the user may read it.
-            #[cfg(unix)]
-            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-            std::io::Write::write_all(&mut options.open(&next)?, &serde_json::to_vec(session)?)?;
-            std::fs::rename(&next, &self.file)
-        };
-        if let Err(error) = write() {
+        if let Err(error) = replace_private(&self.file, session) {
             eprintln!("The account can't be saved: {error}");
         }
     }

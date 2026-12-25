@@ -457,10 +457,7 @@ impl Keys {
     }
 
     fn save(&self) {
-        let next = self.file.with_extension("json.new");
-        let bytes = serde_json::to_vec(&self.keys).unwrap_or_default();
-        let written = crate::store::write_private(&next, &bytes).and_then(|()| std::fs::rename(&next, &self.file));
-        if let Err(error) = written {
+        if let Err(error) = crate::store::replace_private(&self.file, &self.keys) {
             eprintln!("The friends key can't be saved: {error}");
         }
     }

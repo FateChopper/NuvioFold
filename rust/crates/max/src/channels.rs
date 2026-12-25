@@ -14,7 +14,7 @@ use crate::app::{App, Place, model, post, with};
 use crate::art::Shape;
 use crate::input::{Press, follow};
 use crate::live::{self, Channel, Guide, List, Programme};
-use crate::store::now;
+use crate::store::{now, replace_private};
 use crate::titles::Title;
 use crate::{ChannelRow, ProgrammeRow, Screen, TrackRow};
 
@@ -141,17 +141,8 @@ fn file(folder: &Path) -> PathBuf {
 }
 
 fn write(folder: &Path, saved: &Saved) {
-    let result = || -> std::io::Result<()> {
-        let next = file(folder).with_extension("json.new");
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        // The links hold logins.
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        std::io::Write::write_all(&mut options.open(&next)?, &serde_json::to_vec(saved)?)?;
-        std::fs::rename(&next, file(folder))
-    };
-    if let Err(error) = result() {
+    // The links hold logins.
+    if let Err(error) = replace_private(&file(folder), saved) {
         eprintln!("The channels can't be saved: {error}");
     }
 }

@@ -26,9 +26,9 @@ pub struct Data {
     pub recent: Vec<String>,
     /// The TV playlists, and the viewer's own channels in them.
     pub playlists: Vec<crate::live::Playlist>,
-    /// The media servers. Each also has an entry in `addons`.
     /// The titles behind the marks, for the history.
     pub names: Vec<Title>,
+    /// The media servers. Each also has an entry in `addons`.
     pub servers: Vec<crate::servers::Server>,
     pub favourite_channels: Vec<String>,
     /// Live TV opens with the guide.
@@ -334,25 +334,26 @@ impl Store {
         Self { file, saves: Default::default(), data }
     }
 
-    /// Replaces the file in one step, so a crash or power cut can't leave half of it.
     pub fn save(&self) {
         self.saves.set(self.saves.get() + 1);
-        let write = || -> std::io::Result<()> {
-            if let Some(folder) = self.file.parent() {
-                fs::create_dir_all(folder)?;
-            }
-            let next = self.file.with_extension("json.new");
-            write_private(&next, &serde_json::to_vec(&self.data)?)?;
-            fs::rename(&next, &self.file)
-        };
-        if let Err(error) = write() {
+        if let Err(error) = replace_private(&self.file, &self.data) {
             eprintln!("Could not save: {error}");
         }
     }
 }
 
+/// Puts something in the place of a JSON file in one step, so a crash or power cut can't leave half of it.
+pub fn replace_private(file: &Path, what: &impl Serialize) -> std::io::Result<()> {
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let next = file.with_extension("json.new");
+    write_private(&next, &serde_json::to_vec(what)?)?;
+    fs::rename(&next, file)
+}
+
 /// Writes a file that only this user can read, because links and accounts can hold a login.
-pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
