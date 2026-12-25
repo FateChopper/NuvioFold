@@ -1,17 +1,14 @@
-// Drops of liquid glass that melt into each other, with light in them.
+uniform vec3 parts[6];
+// Drops of liquid glass that melt into each other, with light in them. Where each is, and its size, comes from [parts].
 vec4 scene(vec2 p) {
-    float small = min(window.x, window.y);
     float field = 0.0;
     vec2 slope = vec2(0.0);
     vec3 hue = vec3(0.0);
     vec3 light = vec3(0.0);
-    vec2 way = push(p) * 18.0 * density * normalize(p - touched + 0.01);
+    vec2 way = ripple >= 1.0 ? vec2(0.0) : push(p) * 18.0 * density * normalize(p - touched + 0.01);
     for (int i = 0; i < 6; i++) {
         float n = float(i);
-        vec2 at = window * (0.5 + vec2(0.47, 0.44) * sin(time * vec2(0.19 - 0.018 * n, 0.15 + 0.012 * n) + vec2(n * 1.7, n * 2.6)))
-            + vec2(tilt.x, -tilt.y) * small * (0.02 + 0.012 * n) + way;
-        float size = small * (0.17 + 0.05 * mod(n * 3.0, 5.0) / 2.0);
-        vec2 to = (p - at) / size;
+        vec2 to = (p - parts[i].xy - way) / parts[i].z;
         float far = dot(to, to) + 0.08;
         float part = 0.42 / (far * far);
         vec3 tone = mix(accent, other, mod(n, 2.0));

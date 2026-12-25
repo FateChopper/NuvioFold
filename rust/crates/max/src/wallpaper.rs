@@ -3,10 +3,13 @@
 //! The graphics card works them out for every pixel of the window and for every frame the screen shows, so on a 4K
 //! screen with 120 Hz they have that size and that pace. The scenes are the phone app's.
 
+mod parts;
+
 use std::cell::Cell;
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::time::Instant;
 
+use parts::Page;
 use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle};
 
 use crate::boot::{Arrays, first_lines, gl};
@@ -72,8 +75,12 @@ impl Scene {
         }
     }
 
+    fn has_motes(self) -> bool {
+        matches!(self, Self::Aurora | Self::Silk | Self::Hills)
+    }
+
     fn fragment(self) -> String {
-        let motes = matches!(self, Self::Aurora | Self::Silk | Self::Hills);
+        let motes = self.has_motes();
         let over = if motes { "motes(p)" } else { "vec3(0.0)" };
         // Slint wants colours that aren't yet multiplied with how much they cover.
         format!(
@@ -113,6 +120,8 @@ gl! {
     uniform1 = c"glUniform1f"(c_int, f32);
     uniform2 = c"glUniform2f"(c_int, f32, f32);
     uniform3 = c"glUniform3f"(c_int, f32, f32, f32);
+    uniforms3 = c"glUniform3fv"(c_int, c_int, *const f32);
+    uniforms4 = c"glUniform4fv"(c_int, c_int, *const f32);
     gen_buffers = c"glGenBuffers"(c_int, *mut u32);
     delete_buffers = c"glDeleteBuffers"(c_int, *const u32);
     bind_buffer = c"glBindBuffer"(u32, u32);
@@ -136,6 +145,11 @@ gl! {
     disable = c"glDisable"(u32);
     color_mask = c"glColorMask"(u8, u8, u8, u8);
     draw = c"glDrawArrays"(u32, c_int, c_int);
+}
+
+/// Red, green and blue from 0 to 1.
+fn channels(colour: Color) -> [f32; 3] {
+    [colour.red(), colour.green(), colour.blue()].map(|channel| f32::from(channel) / 255.0)
 }
 
 const ARRAY_BUFFER: u32 = 0x8892;
@@ -263,8 +277,8 @@ impl Painter {
             (gl.use_program)(program);
             let place = |name: &CStr| (gl.uniform_location)(program, name.as_ptr());
             let colour = |name: &CStr, value: Color| {
-                let part = |channel: u8| f32::from(channel) / 255.0;
-                (gl.uniform3)(place(name), part(value.red()), part(value.green()), part(value.blue()));
+                let [red, green, blue] = channels(value);
+                (gl.uniform3)(place(name), red, green, blue);
             };
             (gl.uniform2)(place(c"size"), self.size.0 as f32, self.size.1 as f32);
             (gl.uniform2)(place(c"window"), full.width as f32, full.height as f32);
@@ -280,6 +294,12 @@ impl Painter {
             colour(c"other", ui.get_tint_b());
             colour(c"sky", look.get_background());
             colour(c"ground", look.get_background_end());
+            let page =
+                Page { width: full.width as f32, height: full.height as f32, density: unit * 1.3, time: time * PACE };
+            for part in parts::of(scene, page, channels(ui.get_tint_a()), channels(ui.get_tint_b())) {
+                let send = if part.width == 4 { gl.uniforms4 } else { gl.uniforms3 };
+                send(place(part.name), (part.values.len() / part.width) as c_int, part.values.as_ptr());
+            }
             (gl.draw)(5, 0, 4);
             (gl.disable_vertices)(0);
             (gl.bind_framebuffer)(FRAMEBUFFER, 0);

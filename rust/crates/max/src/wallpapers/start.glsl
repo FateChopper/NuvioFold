@@ -17,6 +17,7 @@ float fades(float x) { return exp(max(x, -60.0)); }
 
 // How far a touch pushes what is at p, dying away with distance and time.
 float push(vec2 p) {
+    if (ripple >= 1.0) return 0.0;
     float away = distance(p, touched) / density;
     return (1.0 - ripple) * fades(-1.8 * since - away / 220.0) * sin(9.0 * since - away / 60.0);
 }
