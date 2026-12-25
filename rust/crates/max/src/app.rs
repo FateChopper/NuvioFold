@@ -376,7 +376,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     crate::input::connect(window);
     crate::desktop::connect(window);
     crate::light::connect(window);
-    crate::playback::connect(window);
+    crate::frames::connect(window);
     with(|app| {
         app.wear();
         app.apply_zoom();

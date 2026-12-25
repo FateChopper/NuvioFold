@@ -54,6 +54,11 @@ pub fn connect(window: &MainWindow) {
     ui.on_wheel(|x, y| with(|app| app.wheel(x, y)));
     ui.on_back(|| with(|app| app.press(Press::Back, false)));
     ui.on_edited(|text| with(|app| app.typed_in_bar(text.into())));
+    #[cfg(not(target_os = "android"))]
+    {
+        ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
+        ui.on_pointer_moved(|| with(App::show_controls));
+    }
     ui.on_resized(|| {
         with(|app| {
             if !app.tv {

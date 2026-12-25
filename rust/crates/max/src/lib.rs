@@ -17,6 +17,7 @@ mod coming;
 mod debrid;
 mod desktop;
 mod downloads;
+mod frames;
 mod friends;
 mod guide;
 mod history;
