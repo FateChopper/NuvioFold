@@ -24,7 +24,7 @@ FILES = [("Pack/Sample.mkv", 10), ("Pack/Show.S01E01.mkv", 500), ("Pack/Show.S01
 chosen = {}
 saved = []
 PACK = [("Show.S01E02.mkv", 1_400_000_000), ("Show.S01E01.mkv", 1_300_000_000), ("info.nfo", 900)]
-FILM = ("A.Film.2024.1080p.mkv", 6_200_000_000)
+FILM = ("Cover.Screen.2024.1080p.mkv", 6_200_000_000)
 
 
 def streams():

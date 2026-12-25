@@ -3,7 +3,7 @@
 //! A title here has the kind `KIND`. Its id says where the video is, so that it can be continued later:
 //! `cloud:TorBox:torrents/7/3`, `cloud:Premiumize:FILE` or `cloud:RealDebrid:LINK`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
@@ -53,13 +53,64 @@ pub struct Cloud {
 fn title(service: Service, place: &str, name: &str, note: String) -> Title {
     let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let name = if is_video(name) { name.rsplit_once('.').map_or(name, |(name, _)| name) } else { name };
+    let (name, year) = tidy(name);
     Title {
         id: format!("{KIND}:{service:?}:{place}"),
         kind: KIND.into(),
-        name: name.into(),
-        year: note,
+        name,
+        year: year.map_or_else(|| note.clone(), |year| format!("{year} · {note}")),
         ..Title::default()
     }
+}
+
+/// "S01", "S01E02" or "S01E02E03".
+fn is_episode(word: &str) -> bool {
+    let word = word.to_ascii_lowercase();
+    let mut parts = word.strip_prefix('s').unwrap_or_default().split('e');
+    parts.all(|part| (1..=4).contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// Where the name of a release ends and its make begins.
+fn is_make(word: &str) -> bool {
+    const MAKES: [&str; 20] = [
+        "4k", "uhd", "bluray", "blu-ray", "bdrip", "brrip", "bdremux", "remux", "web", "web-dl", "webdl", "webrip",
+        "hdtv", "hdrip", "dvdrip", "x264", "x265", "h264", "h265", "hevc",
+    ];
+    let word = word.trim_matches(['[', ']', '(', ')']).to_ascii_lowercase();
+    let lines = word.strip_suffix(['p', 'i']).unwrap_or_default();
+    MAKES.contains(&word.as_str()) || ["480", "576", "720", "1080", "1440", "2160"].contains(&lines)
+}
+
+/// A name as people write it, and the year: "A.Film.2024.1080p.WEB" is "A Film" from 2024.
+fn tidy(name: &str) -> (String, Option<String>) {
+    let spaced = if name.contains(' ') { name.replace('_', " ") } else { name.replace(['.', '_'], " ") };
+    // Who made the release can stand before the name.
+    let group = spaced.trim_start().strip_prefix('[').and_then(|rest| rest.split_once(']'));
+    let spaced = group.map(|(_, rest)| rest.trim()).filter(|rest| !rest.is_empty()).unwrap_or(&spaced);
+    let words: Vec<&str> = spaced.split_whitespace().collect();
+    let year = |at: usize| {
+        let word = words.get(at)?;
+        let bare = word.trim_matches(['[', ']', '(', ')']);
+        let four = bare.len() == 4 && bare.bytes().all(|byte| byte.is_ascii_digit());
+        // A number at the end can belong to the name.
+        let sure = bare != *word || at + 1 < words.len();
+        (four && sure && (bare.starts_with("19") || bare.starts_with("20"))).then(|| bare.to_owned())
+    };
+    // Of two years in a row the first is part of the name.
+    let ends = |at: &usize| is_make(words[*at]) || (year(*at).is_some() && year(at + 1).is_none());
+    let end = (1..words.len()).find(ends).unwrap_or(words.len());
+    let mut kept = words[..end].to_vec();
+    if !kept.iter().any(|word| is_episode(word)) {
+        kept.extend(words[end..].iter().find(|word| is_episode(word)));
+    }
+    let kept: Vec<&str> = kept.into_iter().filter(|word| *word != "-").collect();
+    if kept.is_empty() { (name.to_owned(), None) } else { (kept.join(" "), year(end)) }
+}
+
+/// The letters and digits of the name before its episode, to find the same title elsewhere.
+fn plain(name: &str) -> String {
+    let words = name.split_whitespace().take_while(|word| !is_episode(word));
+    words.flat_map(str::chars).filter(|letter| letter.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 
 /// The videos in the order of their names, which is the order of the episodes.
@@ -295,6 +346,19 @@ fn place_of(id: &str) -> Option<(Service, &str)> {
     Some((service, place))
 }
 
+/// Takes the poster of the title with the same name, and the same year when the file has one.
+fn with_pictures(known: &HashMap<String, Vec<Title>>, mut title: Title) -> Title {
+    let series = title.name.split_whitespace().any(is_episode);
+    let year = title.year.split_once(" · ").map(|(year, _)| year);
+    let same = |other: &&Title| {
+        other.is_series() == series && (series || year.is_none_or(|year| other.year.starts_with(year)))
+    };
+    if let Some(other) = known.get(&plain(&title.name)).and_then(|titles| titles.iter().find(same)) {
+        (title.poster, title.backdrop) = (other.poster.clone(), other.backdrop.clone());
+    }
+    title
+}
+
 impl App {
     /// The pages of the library.
     pub fn library_pages(&self) -> Vec<&'static str> {
@@ -315,15 +379,31 @@ impl App {
             self.read_cloud();
         }
         let several = self.cloud.accounts.len() > 1;
+        let known = self.known_titles();
         let shown = |entry: &Entry| {
-            let mut title = entry.title.clone();
+            let mut title = with_pictures(&known, entry.title.clone());
             // The same film can be in two accounts.
             if let Some((service, _)) = place_of(&title.id).filter(|_| several) {
-                title.year = format!("{} · {}", service.name(), title.year);
+                // Service, year and size together are too long for a card.
+                let size = title.year.rsplit(" · ").next().unwrap_or_default();
+                title.year = format!("{} · {size}", service.name());
             }
             Item::Title(title)
         };
         self.cloud.entries.iter().map(shown).collect()
+    }
+
+    /// The titles with a poster that the app has seen, by name. The names of the user's files are not sent anywhere.
+    fn known_titles(&self) -> HashMap<String, Vec<Title>> {
+        let data = &self.store.data;
+        let rows = self.catalogs.iter().filter_map(|(_, titles)| titles.as_ref()).flatten();
+        let mut known: HashMap<String, Vec<Title>> = HashMap::new();
+        let all =
+            rows.chain(&data.saved).chain(data.progress.iter().map(|progress| &progress.title)).chain(&data.names);
+        for title in all.filter(|title| title.poster.is_some() && title.kind != KIND) {
+            known.entry(plain(&title.name)).or_default().push(title.clone());
+        }
+        known
     }
 
     pub fn cloud_note(&self) -> String {
@@ -382,7 +462,17 @@ impl App {
 
     fn show_pack(&mut self, entry: Entry) {
         self.leave_a_step();
-        let list = List::Known(entry.videos);
+        let known = self.known_titles();
+        // The episodes of a pack can have names that say less than the pack's own.
+        let pack = with_pictures(&known, entry.title.clone());
+        let videos = entry.videos.into_iter().map(|video| {
+            let mut video = with_pictures(&known, video);
+            if video.poster.is_none() {
+                (video.poster, video.backdrop) = (pack.poster.clone(), pack.backdrop.clone());
+            }
+            video
+        });
+        let list = List::Known(videos.collect());
         self.show_folder(Folder::new(entry.title.name, vec![("All".to_owned(), list)]));
         self.show_focus();
     }
@@ -529,6 +619,42 @@ mod tests {
         assert_eq!(ids, ["cloud:RealDebrid:2", "cloud:RealDebrid:1"]);
         pack["links"] = json!(["https://real-debrid.com/d/packed"]);
         assert!(real_debrid_files(&pack).is_empty());
+    }
+
+    #[test]
+    fn names_are_tidy() {
+        let cases = [
+            ("A.Film.2024.1080p.WEB-DL.x265-GROUP", "A Film", Some("2024")),
+            ("Blade.Runner.2049.2017.2160p.BluRay", "Blade Runner 2049", Some("2017")),
+            ("2001 A Space Odyssey (1968)", "2001 A Space Odyssey", Some("1968")),
+            ("Wonder Woman 1984", "Wonder Woman 1984", None),
+            ("Show.2019.S01E02.1080p", "Show S01E02", Some("2019")),
+            ("Show.S01E02.The.Name.720p.HDTV", "Show S01E02 The Name", None),
+            ("[Group] Some Show - 05 [1080p]", "Some Show 05", None),
+            ("1917.2019.1080p", "1917", Some("2019")),
+            ("1080p", "1080p", None),
+            ("Se7en", "Se7en", None),
+        ];
+        for (from, name, year) in cases {
+            assert_eq!(tidy(from), (name.to_owned(), year.map(str::to_owned)), "{from}");
+        }
+        assert_eq!(plain("The Show: S01E02 Name"), "theshow");
+    }
+
+    #[test]
+    fn posters_come_from_the_same_title() {
+        let film = |year: &str, poster: &str| Title {
+            kind: "movie".into(),
+            name: "A Film".into(),
+            year: year.into(),
+            poster: Some(poster.into()),
+            ..Title::default()
+        };
+        let known = HashMap::from([("afilm".to_owned(), vec![film("1990", "old"), film("2024", "new")])]);
+        let poster = |name| with_pictures(&known, title(Service::TorBox, "torrents/1/1", name, "1 GB".into())).poster;
+        assert_eq!(poster("A.Film.2024.1080p.mkv").as_deref(), Some("new"));
+        assert_eq!(poster("A.Film.2010.1080p.mkv"), None);
+        assert_eq!(poster("A.Film.S01E01.mkv"), None);
     }
 
     #[test]
