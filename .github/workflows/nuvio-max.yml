@@ -85,6 +85,8 @@ jobs:
     # One build for both kinds of Mac.
     runs-on: macos-15-intel
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -98,6 +100,11 @@ jobs:
         with:
           name: NUVIO MAX for Mac
           path: rust/crates/max/dist
+      # A draft that only the repository's members see, for putting the Mac app in a NUVIO MAX release.
+      - run: gh release upload mac-build dist/*.dmg --clobber || gh release create mac-build dist/*.dmg --draft --title "Mac build" --notes "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   macos-check:
     needs: macos
     strategy:
