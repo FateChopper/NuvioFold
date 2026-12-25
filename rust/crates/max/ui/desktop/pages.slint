@@ -1,5 +1,6 @@
 import { Ui, Look, Top, Screen } from "../state.slint";
 import { Ink, Label, Glass, Heading2 } from "../widgets.slint";
+import { Months, TotalText } from "../browse.slint";
 import { HeroText } from "../home.slint";
 import { Desk, Page, Shelf2, DeskCard, Button, Click, Strip } from "parts.slint";
 
@@ -118,7 +119,8 @@ export component DeskGrid inherits Rectangle {
     private property <length> card-w: (root.wide - (root.columns - 1) * root.gap) / root.columns;
     private property <length> step: root.card-w * 3 / 2 + (Ui.grid.length > 0 && Ui.grid[0].tile ? 18 : 66) * Ui.u;
     private property <length> tabs: root.search ? (Ui.recent.length > 0 ? 58 * Ui.u : 0px) : Ui.grid-tabs.length > 0 ? 58 * Ui.u : 0px;
-    private property <length> head: Desk.top + 72 * Ui.u + root.tabs;
+    private property <length> story: Ui.months.length > 0 && !root.search ? 212 * Ui.u : 0px;
+    private property <length> head: Desk.top + 72 * Ui.u + root.tabs + root.story;
     init => { Ui.grid-columns = root.columns; }
     changed columns => { Ui.grid-columns = root.columns; }
     page := Page {
@@ -144,6 +146,25 @@ export component DeskGrid inherits Rectangle {
             names: root.search ? Ui.recent : Ui.grid-tabs;
             chosen: root.search ? -1 : Ui.grid-tab;
             zone: root.search ? 2 : 0;
+        }
+        // The history's totals and its chart scroll away with the page.
+        if root.story > 0: Glass {
+            property <bool> narrow: self.width < 820 * Ui.u;
+            property <length> split: self.narrow ? 256 * Ui.u : 420 * Ui.u;
+            x: Desk.left;
+            y: root.head - root.story;
+            width: root.wide;
+            height: root.story - 28 * Ui.u;
+            depth: 0.42;
+            for total[i] in Ui.totals: TotalText {
+                x: (26 + mod(i, 2) * (parent.narrow ? 106 : 190)) * Ui.u;
+                y: (20 + floor(i / 2) * 78) * Ui.u;
+                width: (parent.narrow ? 100 : 180) * Ui.u;
+                height: 66 * Ui.u;
+                total: total;
+            }
+            Label { x: parent.split; y: 20 * Ui.u; text: "Watched each month"; font-size: 15 * Ui.u; color: Ink.soft; }
+            Months { x: parent.split - 6 * Ui.u; y: 40 * Ui.u; width: parent.width - self.x - 20 * Ui.u; height: parent.height - self.y - 14 * Ui.u; }
         }
         if Ui.grid-note != "": Label {
             x: Desk.left;

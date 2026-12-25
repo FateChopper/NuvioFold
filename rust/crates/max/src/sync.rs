@@ -45,6 +45,8 @@ pub struct Remote {
     /// What the server cut off at the end can't be told from what was removed.
     pub progress_whole: bool,
     pub marks: Option<BTreeMap<String, u64>>,
+    /// The titles behind the marks, as far as the account knows them.
+    pub names: Vec<Title>,
     pub addons: Option<Vec<RemoteAddon>>,
     /// Manifests read for add-ons this device didn't have.
     pub manifests: BTreeMap<String, String>,
@@ -280,6 +282,9 @@ fn merge_marks(data: &mut Data, common: &Common, remote: &Remote, send: &mut Sen
     for (mark, when) in remote.marks.iter().flatten().filter(|(mark, _)| !common.marks.contains(*mark)) {
         data.marks.entry(mark.clone()).or_insert(*when);
     }
+    for title in &remote.names {
+        data.know(title);
+    }
 }
 
 fn link(url: &str) -> String {
@@ -396,6 +401,8 @@ pub fn forget(data: &mut Data, common: &Common) {
     data.progress
         .retain(|row| row.updated > 0 && common.progress.get(&row.mark()).is_none_or(|known| row.updated > *known));
     data.marks.retain(|mark, _| !common.marks.contains(mark));
+    let left: BTreeSet<String> = data.marks.keys().map(|mark| unmark(mark).0.to_owned()).collect();
+    data.names.retain(|title| left.contains(&title.id));
     if let Some(known) = &common.addons {
         data.addons.retain(|addon| !known.iter().any(|(url, _)| *url == link(&addon.url)));
     }

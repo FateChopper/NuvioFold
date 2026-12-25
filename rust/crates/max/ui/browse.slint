@@ -1,6 +1,6 @@
 import { Ui, Screen, Look } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
+import { Ink, Label, Glass, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
 
 export component Grid inherits Rectangle {
     in property <int> zone;
@@ -109,6 +109,65 @@ export component Search inherits Rectangle {
     }
 }
 
+// One bar for each month, with how much was watched in it.
+export component Months inherits Rectangle {
+    private property <length> each: root.width / max(1, Ui.months.length);
+    private property <length> room: root.height - 44 * Ui.u;
+    for month[i] in Ui.months: Rectangle {
+        property <bool> now: i == Ui.months.length - 1;
+        property <length> tall: month.count == 0 ? 3 * Ui.u : max(6 * Ui.u, root.room * month.share);
+        x: i * root.each;
+        width: root.each;
+        if month.count > 0: Label {
+            y: root.room - parent.tall;
+            height: 18 * Ui.u;
+            width: 100%;
+            text: month.count;
+            font-size: 12 * Ui.u;
+            color: parent.now ? Ink.text : Ink.soft;
+            horizontal-alignment: center;
+        }
+        Rectangle {
+            y: root.room + 20 * Ui.u - parent.tall;
+            width: min(26 * Ui.u, root.each * 0.68);
+            height: parent.tall;
+            border-top-left-radius: min(5 * Ui.u, self.height / 2);
+            border-top-right-radius: self.border-top-left-radius;
+            background: month.count == 0 ? Ink.veil(0.24) : parent.now ? Ink.accent : Ink.accent.with-alpha(0.55);
+        }
+        Label {
+            y: root.height - 20 * Ui.u;
+            width: 100%;
+            text: root.each < 30 * Ui.u && mod(Ui.months.length - 1 - i, 2) == 1 ? "" : month.name;
+            overflow: clip;
+            font-size: 12 * Ui.u;
+            color: parent.now ? Ink.text : Ink.soft;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component TotalText inherits Rectangle {
+    in property <{name: string, value: string, note: string}> total;
+    Label { x: 0; y: 0; text: root.total.name; font-size: 15 * Ui.u; color: Ink.soft; }
+    number := Label { x: 0; y: 20 * Ui.u; text: root.total.value; font-size: 34 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; }
+    Label { x: number.width + 8 * Ui.u; y: 41 * Ui.u; text: root.total.note; font-size: 13 * Ui.u; color: Ink.soft; }
+}
+
+// On a TV the totals and the chart stand beside the posters, so the remote never has to pass them.
+component Story inherits Glass {
+    depth: 0.42;
+    for total[i] in Ui.totals: TotalText {
+        x: (24 + mod(i, 2) * 158) * Ui.u;
+        y: (22 + floor(i / 2) * 84) * Ui.u;
+        width: 150 * Ui.u;
+        height: 70 * Ui.u;
+        total: total;
+    }
+    Label { x: 24 * Ui.u; y: 200 * Ui.u; text: "Watched each month"; font-size: 15 * Ui.u; color: Ink.soft; }
+    Months { x: 20 * Ui.u; y: 226 * Ui.u; width: root.width - 40 * Ui.u; height: root.height - self.y - 18 * Ui.u; }
+}
+
 // The library, a collection, or everything in one catalog.
 export component Library inherits Rectangle {
     private property <length> left: Look.left * Ui.u;
@@ -146,8 +205,14 @@ export component Library inherits Rectangle {
         color: Ink.soft;
         wrap: word-wrap;
     }
+    if Ui.months.length > 0: Story {
+        x: root.left;
+        y: (Look.heading + 160) * Ui.u;
+        width: 350 * Ui.u;
+        height: min(430 * Ui.u, Ui.win-h - self.y - 40 * Ui.u);
+    }
     Rectangle {
-        x: root.left - 12 * Ui.u;
+        x: root.left + (Ui.months.length > 0 ? 370 : -12) * Ui.u;
         y: (Look.heading + (Ui.grid-tabs.length > 0 ? 146 : 84)) * Ui.u;
         width: Ui.win-w - self.x - 48 * Ui.u;
         height: Ui.win-h - self.y;

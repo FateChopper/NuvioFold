@@ -77,7 +77,13 @@ impl App {
         if !self.tv || self.screen == Screen::Friends {
             return self.ui(|ui| ui.get_grid_columns()).unwrap_or(6).max(2) as usize;
         }
-        let left = self.theme().left() + if self.tv && self.screen == Screen::Search { 382.0 } else { 0.0 };
+        // The keys of Search and the totals of the history stand to the left of the posters.
+        let beside = match self.screen {
+            Screen::Search => 382.0,
+            Screen::Library if self.library_tab == 3 && !self.store.data.marks.is_empty() => 382.0,
+            _ => 0.0,
+        };
+        let left = self.theme().left() + beside;
         let width = self.ui(|ui| ui.get_win_w() / ui.get_u().max(0.1)).unwrap_or(1440.0);
         (((width - left - 72.0 + 22.0) / 176.0) as usize).max(2)
     }
@@ -188,37 +194,37 @@ impl App {
 
     pub fn show_library(&mut self) {
         self.look_ahead();
-        let coming = if self.library_tab == 2 { self.coming() } else { Vec::new() };
-        let titles: Vec<Title> = if self.library_tab == 0 {
-            self.store.data.saved.clone()
-        } else if self.library_tab == 2 {
-            coming.iter().map(|coming| coming.title.clone()).collect()
-        } else {
-            let mut titles: Vec<Title> = Vec::new();
-            for progress in &self.store.data.progress {
-                if !titles.iter().any(|title| title.id == progress.title.id) {
-                    titles.push(progress.title.clone());
+        let items: Vec<Item> = match self.library_tab {
+            0 => self.store.data.saved.iter().cloned().map(Item::Title).collect(),
+            1 => {
+                let mut titles: Vec<Title> = Vec::new();
+                for progress in &self.store.data.progress {
+                    if !titles.iter().any(|title| title.id == progress.title.id) {
+                        titles.push(progress.title.clone());
+                    }
                 }
+                titles.into_iter().map(Item::Title).collect()
             }
-            titles
+            2 => self.coming().into_iter().map(Item::Coming).collect(),
+            _ => self.history(),
         };
-        let note = match (titles.is_empty(), self.library_tab) {
+        if self.library_tab != 3 {
+            self.hide_history();
+        }
+        let note = match (items.is_empty(), self.library_tab) {
             (false, _) => "",
-            (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
             (true, 0) => "Nothing saved yet. Open a title and choose Save to keep it here.",
-            (true, _) => "Titles you watch will show here.",
+            (true, 1) => "Titles you watch will show here.",
+            (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
+            (true, _) => "What you finish will show here, day by day.",
         };
         self.leave_hero();
-        self.scene_of(titles.first().cloned().as_ref(), true);
-        let items = match self.library_tab {
-            2 => coming.into_iter().map(Item::Coming).collect(),
-            _ => titles.into_iter().map(Item::Title).collect(),
-        };
+        self.scene_of(items.first().and_then(|item| item.title()).cloned().as_ref(), true);
         self.fill_grid(items, note);
         let tab = self.library_tab as i32;
         self.ui(|ui| {
             ui.set_grid_title("Library".into());
-            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar"]));
+            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar", "History"]));
             ui.set_grid_tab(tab);
             ui.set_grid_tab_scroll(0);
         });
@@ -228,6 +234,7 @@ impl App {
 
     pub fn show_folder(&mut self, folder: Folder) {
         self.folder_turn += 1;
+        self.hide_history();
         self.leave_hero();
         self.scene_of(None, false);
         self.screen = Screen::Folder;

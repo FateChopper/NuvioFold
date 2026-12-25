@@ -17,6 +17,7 @@ mod desktop;
 mod downloads;
 mod friends;
 mod guide;
+mod history;
 mod home;
 mod input;
 mod intros;

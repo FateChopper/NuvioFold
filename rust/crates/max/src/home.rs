@@ -38,6 +38,8 @@ pub enum Item {
     Resume(Progress),
     /// An episode of a series the viewer follows.
     Coming(Coming),
+    /// What was watched of a title on one day.
+    Seen(crate::history::Seen),
     Tile(&'static collections::Folder),
     /// The rest of a catalog.
     All(CatalogRequest),
@@ -49,6 +51,7 @@ impl Item {
             Self::Title(title) => Some(title),
             Self::Resume(progress) => Some(&progress.title),
             Self::Coming(coming) => Some(&coming.title),
+            Self::Seen(seen) => Some(&seen.title),
             _ => None,
         }
     }
@@ -86,6 +89,7 @@ impl Item {
                 };
             }
             Self::Coming(coming) => return coming.card(),
+            Self::Seen(seen) => return seen.card(),
             Self::Tile(folder) => {
                 return Card { id: folder.id.into(), title: folder.title.into(), tile: true, ..Card::default() };
             }
@@ -381,6 +385,7 @@ impl App {
             Item::Title(title) => self.open_title(title),
             Item::Resume(progress) => self.open_title(progress.title),
             Item::Coming(coming) => self.open_title(coming.title),
+            Item::Seen(seen) => self.open_title(seen.title),
             Item::Tile(folder) => {
                 let tmdb = !self.store.data.settings.tmdb_key.is_empty();
                 let lists = folder.lists(&self.sources, tmdb, &crate::titles::today());

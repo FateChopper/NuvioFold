@@ -18,6 +18,20 @@ export struct Card {
     person: bool,
 }
 
+// A month in the chart of the history.
+export struct Column {
+    name: string,
+    count: int,
+    // Its share of the busiest month.
+    share: float,
+}
+
+export struct Total {
+    name: string,
+    value: string,
+    note: string,
+}
+
 export struct Shelf {
     name: string,
     kind: string,
@@ -253,6 +267,9 @@ export global Ui {
     in-out property <int> grid-columns: 7;
     in property <int> grid-scroll;
     in property <string> grid-note;
+    // The history, when the library shows it.
+    in property <[Total]> totals;
+    in property <[Column]> months;
     in property <string> grid-title;
     in property <string> grid-subtitle;
     in property <[string]> grid-tabs;

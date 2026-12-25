@@ -419,7 +419,7 @@ impl App {
         let recent =
             if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
         let tabs = match self.screen {
-            Screen::Library => 3,
+            Screen::Library => 4,
             Screen::Folder => self.folder.as_ref().map_or(0, |folder| folder.lists.len()),
             _ => 0,
         };

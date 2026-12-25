@@ -298,6 +298,7 @@ impl App {
             (Pick::Watched, Some(title)) => {
                 let watched = self.store.data.is_watched(&title.id, None);
                 self.store.data.set_watched(&title.id, None, !watched);
+                self.store.data.know(&title);
             }
             (Pick::Forget, _) => self.store.data.progress.retain(|progress| progress.video != menu.video),
             (Pick::Watch(at), _) => return self.watch(*at),

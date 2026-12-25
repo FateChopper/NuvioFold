@@ -138,6 +138,7 @@ impl App {
     pub fn clear_history(&mut self) {
         self.store.data.progress.clear();
         self.store.data.marks.clear();
+        self.store.data.names.clear();
     }
 
     // The screen
@@ -799,6 +800,7 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
     remote.marks_cursor = server.cursor("sync_get_watched_items_delta_cursor", profile).await?;
     if remote.marks_cursor.is_none() || remote.marks_cursor != common.marks_cursor {
         let mut marks = BTreeMap::new();
+        let mut names = BTreeMap::new();
         for page in 1.. {
             let body = json!({ "p_profile_id": profile, "p_page": page, "p_page_size": PAGE });
             let list = rows(server.call("sync_pull_watched_items", body).await?);
@@ -808,6 +810,13 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
                 if !id.is_empty() {
                     let when = sync::seconds(number(&item, "watched_at").unwrap_or(0));
                     marks.insert(crate::store::mark(&id, place(&item)), when);
+                    let poster =
+                        id.starts_with("tt").then(|| format!("https://images.metahub.space/poster/medium/{id}/img"));
+                    let kind = word(&item, "content_type");
+                    let title = Title { id: id.clone(), kind, name: word(&item, "title"), poster, ..Title::default() };
+                    if !title.name.is_empty() {
+                        names.insert(id, title);
+                    }
                 }
             }
             if count < PAGE {
@@ -815,6 +824,7 @@ async fn pull(server: &Nuvio, client: &Client, common: &Common, here: &Here) -> 
             }
         }
         remote.marks = Some(marks);
+        remote.names = names.into_values().collect();
     }
 
     remote.progress_cursor = server.cursor("sync_get_watch_progress_delta_cursor", profile).await?;

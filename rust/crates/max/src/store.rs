@@ -27,6 +27,8 @@ pub struct Data {
     /// The TV playlists, and the viewer's own channels in them.
     pub playlists: Vec<crate::live::Playlist>,
     /// The media servers. Each also has an entry in `addons`.
+    /// The titles behind the marks, for the history.
+    pub names: Vec<Title>,
     pub servers: Vec<crate::servers::Server>,
     pub favourite_channels: Vec<String>,
     /// Live TV opens with the guide.
@@ -226,10 +228,24 @@ impl Data {
         progress.updated = now();
         if progress.watched {
             self.marks.insert(progress.mark(), progress.updated);
+            self.know(&progress.title);
         }
         self.progress.retain(|old| old.video != progress.video);
         self.progress.insert(0, progress);
         self.progress.truncate(MAX_HISTORY);
+    }
+
+    /// Keeps what the history shows of a title.
+    pub fn know(&mut self, title: &Title) {
+        if title.id.is_empty() || title.name.is_empty() {
+            return;
+        }
+        let known = Title { overview: String::new(), genres: Vec::new(), ..title.clone() };
+        match self.names.iter_mut().find(|old| old.id == title.id) {
+            Some(old) if title.poster.is_some() || old.poster.is_none() => *old = known,
+            Some(_) => {}
+            None => self.names.push(known),
+        }
     }
 
     /// Puts the episode after a finished one in Continue Watching.

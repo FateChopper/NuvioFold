@@ -374,6 +374,7 @@ impl App {
             }
             Some(Action::Watched) => {
                 let (id, watched) = (self.title.id.clone(), !self.is_all_watched());
+                self.store.data.know(&self.title);
                 if self.title.is_series() {
                     for episode in self.aired() {
                         self.store.data.set_watched(&id, place(&episode), watched);
