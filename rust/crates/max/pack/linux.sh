@@ -36,5 +36,8 @@ rm -f "$app/AppRun"
 install -m755 "$here/pack/AppRun" "$app/AppRun"
 mkdir -p "$app/usr/share/licenses/nuvio-max"
 cp "$here/../../../LICENSE" "$app/usr/share/licenses/nuvio-max/"
-ARCH=$arch "$work/appimagetool" --runtime-file "$tools/runtime-$arch" "$app" "$out/NUVIO-MAX-$arch.AppImage" >"$work/log" 2>&1 || { tail -30 "$work/log"; exit 1; }
+# The website can't hold files over 100 MiB, so it is packed as small as it gets.
+small=()
+for option in -Xcompression-level 22 -b 1M; do small+=(--mksquashfs-opt "$option"); done
+ARCH=$arch "$work/appimagetool" --runtime-file "$tools/runtime-$arch" "${small[@]}" "$app" "$out/NUVIO-MAX-$arch.AppImage" >"$work/log" 2>&1 || { tail -30 "$work/log"; exit 1; }
 ls -lh "$out/NUVIO-MAX-$arch.AppImage"
