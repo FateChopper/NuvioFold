@@ -11,6 +11,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Window on Android TV | `src/tv_window.rs` |
 | Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
 | Watching together, with the phone app too | `src/party.rs` keeps the player in step, `src/together.rs` is the screen and the player's panel. `dev/party.py`, part of `dev/account.py`, pretends to be the service and a friend named Sam: open `/sam?do=pause` and the like there |
+| Friends, the same as in the phone app | `src/friends.rs` talks to the friends service and decides what may be shared, `src/people.rs` is the screen. `dev/friends.py` pretends to be the service; build with `NUVIO_MAX_FRIENDS=http://127.0.0.1:7021` to use it |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, and the models in `models/` |

@@ -43,6 +43,7 @@ pub enum Setting {
     Profile,
     SyncNow,
     Party,
+    Friends,
     SignOut,
     Theme,
     OwnBackground,
@@ -126,6 +127,7 @@ pub struct Around<'a> {
     pub account: Option<&'a str>,
     pub profile: &'a str,
     pub sync_note: &'a str,
+    pub friends: &'a str,
     /// The key and name of every row Home could show.
     pub home_rows: &'a [(String, String)],
     pub trakt: Option<&'a str>,
@@ -137,8 +139,8 @@ pub struct Around<'a> {
 pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     use Setting::*;
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
-        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, Party, SignOut],
-        "Account" => vec![Account, Party],
+        "Account" if around.account.is_some() => vec![Account, Profile, SyncNow, Friends, Party, SignOut],
+        "Account" => vec![Account, Friends, Party],
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Your own theme" => vec![
             OwnBackground,
@@ -263,6 +265,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         },
         Setting::Profile => value("Profile", "Who is watching", around.profile),
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
+        Setting::Friends => value("Friends", "See what they watch, and invite them to watch together", around.friends),
         Setting::Party => value(
             "Watch together",
             "The same video at the same time as others, each on their own device",
@@ -562,6 +565,7 @@ mod tests {
             account: None,
             profile: "",
             sync_note: "",
+            friends: "",
             home_rows: &[],
             trakt: None,
             updates: Default::default(),

@@ -306,6 +306,7 @@ impl App {
             account: email.as_deref(),
             profile: &self.profile_name(),
             sync_note: &self.sync_note(),
+            friends: &self.friends_summary(),
             home_rows: &rows,
             trakt: self.trakt_name().as_deref(),
             updates: self.updates.row(),
@@ -370,6 +371,7 @@ impl App {
                 return self.open(Screen::Account);
             }
             Setting::SyncNow | Setting::Account => return self.sync_now(true),
+            Setting::Friends => return self.open_friends(),
             Setting::Party => return self.open_party(None),
             Setting::SignOut => return self.sign_out(),
             Setting::Theme => {

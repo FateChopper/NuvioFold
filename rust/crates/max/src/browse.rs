@@ -74,7 +74,7 @@ pub async fn first(client: &Client, sources: &[Source], key: &str, list: &List) 
 
 impl App {
     pub fn columns(&self) -> usize {
-        if !self.tv {
+        if !self.tv || self.screen == Screen::Friends {
             return self.ui(|ui| ui.get_grid_columns()).unwrap_or(6).max(2) as usize;
         }
         let left = self.theme().left() + if self.tv && self.screen == Screen::Search { 382.0 } else { 0.0 };

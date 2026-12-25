@@ -74,6 +74,8 @@ pub struct Playing {
     pub episode: Option<Episode>,
     /// The same, as a party knows it.
     pub media: crate::party::Media,
+    /// Friends may hear of it.
+    pub shares: bool,
     pub next: Option<Episode>,
     group: Option<String>,
     request: PlayRequest,
@@ -631,6 +633,15 @@ impl App {
         self.start_episode(stream, episode, start_over);
     }
 
+    /// Whether friends may hear of this: not from a home server, nor from an add-on that says it is for adults.
+    fn may_share(&self, stream: &Stream) -> bool {
+        let hidden = |source: &sources::Source| {
+            source.manifest.behavior_hints.adult || crate::servers::is_server(&source.manifest.transport_url)
+        };
+        let mut from = self.sources.iter().filter(|source| source.manifest.id == stream.addon_id);
+        !self.is_live() && !stream.from_server && !from.any(hidden)
+    }
+
     pub fn start_episode(&mut self, stream: Stream, episode: Option<Episode>, start_over: bool) {
         self.sheet_turn += 1;
         let turn = self.sheet_turn;
@@ -689,6 +700,7 @@ impl App {
             title: self.title.clone(),
             next,
             media: media.clone(),
+            shares: self.may_share(&stream),
             group: stream.behavior_hints.binge_group.clone(),
             state: State::default(),
             chapters: Vec::new(),
@@ -954,6 +966,7 @@ impl App {
                 playing.state.position = target;
             }
         }
+        self.tell_what_plays();
         #[cfg(not(target_os = "android"))]
         self.keep_up();
         let leads = party::seen().is_none_or(|seen| seen.host || !seen.in_step);

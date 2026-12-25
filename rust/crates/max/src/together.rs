@@ -4,6 +4,7 @@ use nuvio_core::streams::{Header, ProxyHeaders, Stream, StreamBehaviorHints};
 use serde_json::Value;
 
 use crate::app::{App, model, post, qr, texts};
+use crate::friends;
 use crate::input::{Press, step};
 use crate::party::{self, Media, Seen, Source};
 use crate::titles::{Episode, Title};
@@ -45,6 +46,7 @@ enum Button {
     Join,
     Start,
     Watch,
+    Guests,
     Bring,
     Rule,
     Leave,
@@ -52,9 +54,11 @@ enum Button {
 }
 
 /// A line of the player's panel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Line {
     Start,
+    /// A friend who could come too.
+    Invite(String),
     Tell,
     Say(&'static str),
     Rule,
@@ -69,6 +73,10 @@ pub fn lines() -> Vec<(String, String, Line)> {
     };
     let mut lines = vec![(format!("Code {}", party::spaced(&seen.code)), String::new(), Line::Tell)];
     lines.extend(seen.members.iter().map(|(name, doing)| (name.clone(), doing.clone(), Line::Tell)));
+    let guests = friends::guests().into_iter().filter(|guest| !guest.invited).take(3);
+    lines.extend(
+        guests.map(|guest| (format!("Invite {}", guest.person.name), guest.why.into(), Line::Invite(guest.person.id))),
+    );
     let last = seen.said.len().saturating_sub(3);
     lines.extend(seen.said[last..].iter().map(|(name, body)| (format!("{name}: {body}"), String::new(), Line::Tell)));
     lines.extend(QUICK.iter().map(|text| (format!("Say “{text}”"), String::new(), Line::Say(text))));
@@ -178,6 +186,9 @@ impl App {
             return start.into_iter().chain([(Button::Join, "Join".to_owned())]).collect();
         };
         let mut buttons = vec![(Button::Watch, "Watch".to_owned())];
+        if !friends::guests().is_empty() {
+            buttons.push((Button::Guests, "Invite friends".into()));
+        }
         if seen.host {
             if let Some(media) = offer.filter(|media| media.key() != seen.media.key()) {
                 buttons.push((Button::Bring, format!("Change to {}", media.name())));
@@ -361,6 +372,7 @@ impl App {
                 }
             }
             Button::Watch => self.watch_party(),
+            Button::Guests => self.open_guests(),
             Button::Bring => {
                 if let Some(media) = self.together.offer.clone() {
                     party::bring_everyone(media, 0.0);
@@ -555,6 +567,7 @@ impl App {
                 }
                 (self.zone, self.col) = (1, 1);
             }
+            Line::Invite(person) => self.invite_friend(&person),
             Line::Rule => party::set_host_only(party::seen().is_some_and(|seen| !seen.host_only)),
             Line::Leave => party::leave(false),
             Line::Tell => {}

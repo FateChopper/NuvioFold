@@ -236,6 +236,10 @@ impl App {
                 self.ui(|ui| ui.set_field_text(edit(ui.get_field_text().into()).into()));
                 true
             }
+            Screen::Friends => {
+                self.type_for_friends(if key == " " { "Space" } else { key });
+                true
+            }
             Screen::Party => {
                 self.type_in_party(if key == " " { "Space" } else { key });
                 true
@@ -260,6 +264,12 @@ impl App {
             Screen::Party => {
                 self.party_press(press);
                 if self.screen != Screen::Party {
+                    return;
+                }
+            }
+            Screen::Friends => {
+                self.friends_press(press);
+                if self.screen != Screen::Friends {
                     return;
                 }
             }
@@ -888,7 +898,12 @@ impl App {
         if self.screen == Screen::Live && zone == 6 {
             return self.guide_point(row, col, false);
         }
-        if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Party | Screen::Welcome) {
+        if !self.tv
+            && !matches!(
+                self.screen,
+                Screen::Player | Screen::Account | Screen::Party | Screen::Friends | Screen::Welcome
+            )
+        {
             return;
         }
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
@@ -957,6 +972,7 @@ impl App {
             }
             (Screen::Live, 7) => self.guide_now(),
             (Screen::Party, zone) => self.party_click(zone),
+            (Screen::Friends, zone) => self.friends_click(zone),
             (Screen::Live, 2) if col == 1 => self.press(Press::Ok, false),
             (Screen::Live, 0) => {
                 self.pick_group(row);
@@ -985,6 +1001,9 @@ impl App {
         }
         if self.screen == Screen::Live && self.guide_is_open() {
             return self.guide_wheel(x, y);
+        }
+        if self.screen == Screen::Friends {
+            return self.friends_wheel(y);
         }
         if !self.tv {
             return;

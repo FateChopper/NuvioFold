@@ -21,6 +21,7 @@ import { LiveTv } from "live.slint";
 import { Details, StreamSheet } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Party } from "party.slint";
+import { Friends } from "friends.slint";
 import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
@@ -271,6 +272,7 @@ export component MainWindow inherits Window {
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.party: Party { }
+        if Ui.screen == Screen.friends: Friends { }
         if Ui.screen == Screen.welcome: Welcome { }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }

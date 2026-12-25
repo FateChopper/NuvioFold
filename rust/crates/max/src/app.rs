@@ -175,6 +175,7 @@ pub struct App {
     pub live: crate::channels::Live,
     pub calendar: crate::coming::Calendar,
     pub together: crate::together::Together,
+    pub people: crate::people::People,
 }
 
 /// A screen to return to, as it was left.
@@ -199,6 +200,7 @@ pub enum Place {
     Profile(usize),
     Channel(usize),
     Download(usize),
+    Person(usize),
     Logo,
 }
 
@@ -344,6 +346,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         live: crate::channels::Live::default(),
         calendar: crate::coming::Calendar::open(&platform.data),
         together: Default::default(),
+        people: crate::people::People::open(&platform.data),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -366,6 +369,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.run_downloads();
         app.look_for_updates_soon();
         app.watch_reminders();
+        app.watch_friends();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
@@ -493,6 +497,7 @@ impl App {
             Screen::Themes => self.show_themes(),
             Screen::Account => self.show_account(),
             Screen::Party => self.show_party(),
+            Screen::Friends => self.show_friends(),
             Screen::Welcome => self.scene_of(None, false),
             _ => {}
         }
@@ -549,7 +554,7 @@ impl App {
         let typing = !self.tv
             && !self.dock_focused
             && ((self.screen == Screen::Addons && self.zone == 1 && self.col == 0)
-                || (self.screen == Screen::Party && self.zone == 2)
+                || (matches!(self.screen, Screen::Party | Screen::Friends) && self.zone == 2)
                 || (self.typing_key && self.screen != Screen::Account));
         let back = !self.trail.is_empty();
         self.ui(|ui| {
@@ -870,6 +875,7 @@ impl App {
             Place::Similar(index) => set_card(&self.similar_cards, index),
             Place::Profile(index) => set_card(&self.account.cards, index),
             Place::Channel(at) => self.logo_arrived(at, image),
+            Place::Person(at) => self.person_arrived(at, image),
             Place::Addon(index) => {
                 if let Some(mut row) = self.addon_rows.row_data(index) {
                     row.has_logo = image.is_some();
@@ -898,7 +904,7 @@ impl App {
     /// Asks for the pictures in and just around the window.
     pub fn load_visible(&mut self) {
         // The desktop's cards ask for their pictures themselves.
-        if !self.tv {
+        if !self.tv && self.screen != Screen::Friends {
             return;
         }
         let mut wanted: Vec<(Key, Place)> = Vec::new();
@@ -916,7 +922,7 @@ impl App {
                     }
                 }
             }
-            Screen::Search | Screen::Library | Screen::Folder => {
+            Screen::Search | Screen::Library | Screen::Folder | Screen::Friends => {
                 let columns = self.columns();
                 let first = self.grid_scroll.saturating_sub(1) * columns;
                 for (index, item) in self.grid.iter().enumerate().skip(first).take(columns * 5) {
@@ -955,7 +961,7 @@ impl App {
 
 /// Screens whose focus is worth restoring, besides the ones with a grid.
 fn screen_keeps_row(screen: Screen) -> bool {
-    matches!(screen, Screen::Settings | Screen::Addons | Screen::Downloads)
+    matches!(screen, Screen::Settings | Screen::Addons | Screen::Downloads | Screen::Friends)
 }
 
 pub fn qr(link: &str) -> Image {

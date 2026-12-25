@@ -2,7 +2,7 @@ import { Ui, Screen, Look } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Poster, KeyGrid, Pill, Tap, Heading2 } from "widgets.slint";
 
-component Grid inherits Rectangle {
+export component Grid inherits Rectangle {
     in property <int> zone;
     property <length> gap: 22 * Ui.u;
     property <length> card-w: (self.width - (Ui.grid-columns - 1) * self.gap) / Ui.grid-columns;

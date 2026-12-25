@@ -56,7 +56,12 @@ impl Account {
         !self.session.refresh.is_empty()
     }
 
-    fn profile(&self) -> Option<&Profile> {
+    /// The profile's number in the account. 0 while there is none.
+    pub fn number(&self) -> i64 {
+        self.session.profile
+    }
+
+    pub fn profile(&self) -> Option<&Profile> {
         self.session.profiles.iter().find(|profile| profile.profile_index == self.session.profile)
     }
 }
@@ -490,6 +495,7 @@ impl App {
 
     fn leave_account(&mut self) {
         crate::party::leave(false);
+        self.forget_friends();
         self.account.after = None;
         if let Some(common) = self.store.data.synced.clone() {
             sync::forget(&mut self.store.data, &common);

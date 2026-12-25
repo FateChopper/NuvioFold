@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, themes, player }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player }
 
 export struct Card {
     id: string,
@@ -133,6 +133,23 @@ export struct ThemeRow {
     side-nav: bool,
     framed: bool,
     wide: bool,
+}
+
+// A line of the page with friends. One without a title is only a remark.
+export struct PersonRow {
+    heading: bool,
+    title: string,
+    detail: string,
+    value: string,
+    toggle: bool,
+    on: bool,
+    person: bool,
+    letter: string,
+    tint: color,
+    online: bool,
+    lively: bool,
+    art: image,
+    has-art: bool,
 }
 
 export struct Fact {
@@ -350,6 +367,20 @@ export global Ui {
     in property <[Fact]> party-said;
     // What the player says about it.
     in property <string> party-line;
+
+    // Friends. `friend-side`: 0 shows posters, 1 a code to type, 2 a key to copy.
+    in property <[PersonRow]> people;
+    in property <int> people-scroll;
+    in property <int> friend-side;
+    in property <string> friend-note;
+    in property <string> friend-title;
+    in property <string> friend-text;
+    in property <string> friend-code;
+    in property <image> friend-qr;
+    in property <bool> friend-long;
+    // Text for the clipboard, and a nudge to put it there.
+    in property <string> copied;
+    in-out property <int> to-copy;
 
     // While a video loads: the title's art, its name and an animation `loading.rs` draws over the frame.
     in property <bool> opening;

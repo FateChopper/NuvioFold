@@ -2,9 +2,10 @@ import { Ui, Look } from "state.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap } from "widgets.slint";
 
 // Where a code or a message is typed. A TV has the letters beside it.
-component Entry inherits Rectangle {
+export component Entry inherits Rectangle {
     in property <string> hint;
     in property <bool> large;
+    in property <bool> long;
     private property <bool> here: Ui.zone == 2;
     height: (root.large ? 76 : 54) * Ui.u;
     border-radius: min(self.height / 2, Look.button-corner * Ui.u);
@@ -13,7 +14,7 @@ component Entry inherits Rectangle {
     border-color: root.here ? Ink.ring : Ink.veil(0.29);
     clip: true;
     if Ui.field-text == "": Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: root.hint; color: Ink.soft; font-size: (root.large ? 20 : 16) * Ui.u; }
-    if Ui.tv: Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.field-text; font-size: (root.large ? 34 : 17) * Ui.u; letter-spacing: (root.large ? 6 : 0) * Ui.u; font-weight: root.large ? 700 : 400; }
+    if Ui.tv: Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.field-text; overflow: clip; font-size: (root.long ? 13 : root.large ? 34 : 17) * Ui.u; letter-spacing: (root.large && !root.long ? 6 : 0) * Ui.u; font-weight: root.large ? 700 : 400; }
     if !Ui.tv: TextInput {
         x: 24 * Ui.u;
         width: parent.width - 48 * Ui.u;
@@ -21,9 +22,9 @@ component Entry inherits Rectangle {
         text <=> Ui.field-text;
         color: Ink.text;
         font-family: root.large ? Look.font-bold : Look.font;
-        font-size: (root.large ? 34 : 17) * Ui.u;
+        font-size: (root.long ? 13 : root.large ? 34 : 17) * Ui.u;
         font-weight: root.large ? 700 : 400;
-        letter-spacing: (root.large ? 6 : 0) * Ui.u;
+        letter-spacing: (root.large && !root.long ? 6 : 0) * Ui.u;
         single-line: true;
         vertical-alignment: center;
         property <bool> wanted: Ui.typing;
