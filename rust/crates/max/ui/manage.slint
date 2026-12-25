@@ -86,7 +86,7 @@ export component Addons inherits Rectangle {
             border-width: (root.active && Ui.zone == 1 && Ui.col == 0 ? 2.5 : 1) * Ui.u;
             border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? Ink.ring : Ink.veil(0.29);
             clip: true;
-            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on link"; color: Ink.soft; }
+            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on or TV playlist link"; color: Ink.soft; }
             if Ui.tv: Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
             if !Ui.tv: TextInput {
                 x: 22 * Ui.u;
@@ -141,7 +141,7 @@ export component Addons inherits Rectangle {
             width: parent.width - 224 * Ui.u;
             spacing: 8 * Ui.u;
             alignment: start;
-            Label { text: "On the same Wi-Fi, scan this and paste your add-on links there."; wrap: word-wrap; font-size: 16 * Ui.u; }
+            Label { text: "On the same Wi-Fi, scan this and paste your links there."; wrap: word-wrap; font-size: 16 * Ui.u; }
             Label { text: Ui.setup-address; font-size: 16 * Ui.u; font-weight: 600; }
             Label { text: Ui.setup-code; font-size: 16 * Ui.u; color: Ink.soft; }
         }

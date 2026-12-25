@@ -59,6 +59,8 @@ interface Stage {
     fun seek(position: Long)
     fun accept()
     fun next()
+    /** The channel before this one. */
+    fun previous()
     fun streams()
     fun rows(panel: Panel): List<Row>
     fun leave()
@@ -106,6 +108,10 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     var hasNext = false
     var hasEpisodes = false
     var still = false
+    /** A TV channel can't be wound, and Up and Down change it. */
+    var live = false
+    /** When the programme that is on starts and ends, by the clock. */
+    var programme: LongRange? = null
     var accent = 0xFF46E0F5.toInt()
 
     /** Whether the bar and the buttons are up, so that subtitles make room. */
@@ -262,7 +268,21 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         top = top.coerceIn(0, max(0, rows.size - ROWS))
     }
 
-    private fun usable(index: Int) = index in tools.indices && (index != 3 || hasNext) && (index != 7 || hasEpisodes)
+    private fun usable(index: Int) = when (index) {
+        !in tools.indices -> false
+        0, 2, 6, 8 -> !live
+        3 -> hasNext
+        7 -> hasEpisodes
+        else -> true
+    }
+
+    private fun name(index: Int) = when {
+        live && index == 3 -> "Next channel"
+        live && index == 7 -> "Channels"
+        else -> tools[index].name
+    }
+
+    private fun name(panel: Panel) = if (live && panel == Panel.Episodes) "Channels" else panel.title
 
     /** Answers the remote. Back is handled when the button comes up, or the screen behind gets it too. */
     fun key(event: KeyEvent): Boolean {
@@ -282,7 +302,10 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> seekBy(stage.jump * 3)
             KeyEvent.KEYCODE_MEDIA_REWIND -> seekBy(-stage.jump * 3)
             KeyEvent.KEYCODE_MEDIA_NEXT -> if (hasNext && !again) stage.next()
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> stage.seek(0)
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (!live) stage.seek(0) else if (!again) stage.previous()
+            KeyEvent.KEYCODE_CHANNEL_UP -> if (live && !again) stage.next()
+            KeyEvent.KEYCODE_CHANNEL_DOWN -> if (live && !again) stage.previous()
+            KeyEvent.KEYCODE_GUIDE -> if (hasEpisodes) open(Panel.Episodes)
             KeyEvent.KEYCODE_CAPTIONS -> open(Panel.Subtitles)
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> open(Panel.Audio)
             KeyEvent.KEYCODE_INFO -> open(Panel.Info)
@@ -320,6 +343,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
                     tool = 1
                     toggle()
                 }
+                live && side == 0 -> if (!again) if (code == KeyEvent.KEYCODE_DPAD_UP) stage.next() else stage.previous()
+                live -> open(if (hasEpisodes) Panel.Episodes else Panel.More)
                 side != 0 -> {
                     zone = Zone.Bar
                     seekBy(side * stage.jump)
@@ -346,7 +371,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             Zone.Tools -> when {
                 side != 0 -> generateSequence(tool + side) { it + side }.takeWhile { it in tools.indices }.firstOrNull(::usable)?.let { tool = it }
                 ok -> use()
-                code == KeyEvent.KEYCODE_DPAD_UP -> zone = Zone.Bar
+                code == KeyEvent.KEYCODE_DPAD_UP -> if (live) hide() else zone = Zone.Bar
             }
             Zone.Offer -> when {
                 ok -> stage.accept()
@@ -402,6 +427,12 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         target = -1
     }
 
+    /** How far the bar has come. */
+    private fun place(): Float {
+        val on = programme ?: return share(if (target >= 0) target else stage.position)
+        return ((System.currentTimeMillis() - on.first).toFloat() / (on.last - on.first)).coerceIn(0f, 1f)
+    }
+
     private fun share(at: Long) = if (stage.duration > 0) (at.toFloat() / stage.duration).coerceIn(0f, 1f) else 0f
 
     @SuppressLint("ClickableViewAccessibility")
@@ -443,7 +474,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         highlight.to = row.toFloat()
         scroll.to = top.toFloat()
         if (panel != null) tall.to = min(ROWS, rows.size).toFloat()
-        val place = share(if (target >= 0) target else stage.position)
+        val place = place()
         knob.to = place
         if (fade.at < 0.05f) knob.jump(place)
 
@@ -537,9 +568,18 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         canvas.translate(0f, (1 - alpha) * 24 * u)
         val (from, to, y) = Triple(130f, w - 130, 578f)
         val at = if (target >= 0) target else stage.position
-        text(canvas, time(at), 48f, y + 6, 16f, Color.WHITE, alpha, true)
-        text(canvas, "-" + time(stage.duration - at), w - 48, y + 6, 16f, Color.WHITE, alpha, true, Paint.Align.RIGHT)
+        val on = programme
+        val (before, after) = when {
+            on != null -> clock.format(Date(on.first)) to clock.format(Date(on.last))
+            live -> "Live" to ""
+            else -> time(at) to "-" + time(stage.duration - at)
+        }
+        text(canvas, before, 48f, y + 6, 16f, Color.WHITE, alpha, true)
+        text(canvas, after, w - 48, y + 6, 16f, Color.WHITE, alpha, true, Paint.Align.RIGHT)
+        // Without a guide there is nothing to measure.
+        val bare = live && on == null
         val thick = 5 + 4 * bar.at
+        val alpha = if (bare) 0f else alpha
         fun line(start: Float, end: Float, color: Int) {
             box.set(start * u, (y - thick / 2) * u, end * u, (y + thick / 2) * u)
             paint.color = color
@@ -592,7 +632,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             icons.getValue(name).draw(canvas, glyphs, x * u, middle * u, (if (index == 1) 32 else 25) * u)
         }
         if (focus > 0.02f && tool != 1) {
-            val name = tools[tool].name
+            val name = name(tool)
             val half = wide(name, 14f, true) / 2
             val x = disc.at.coerceIn(48 + half, w - 48 - half)
             text(canvas, name, x, middle - 44, 14f, Color.WHITE, focus, true, Paint.Align.CENTER)
@@ -628,7 +668,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         paint.alpha = (70 * alpha).toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         glass(canvas, left, start, left + wide, bottom, 30f, alpha)
-        val name = panel?.title ?: lastTitle
+        val name = panel?.let(::name) ?: lastTitle
         lastTitle = name
         text(canvas, name, left + 28, start + 43, 22f, Color.WHITE, alpha, true)
         canvas.save()
@@ -676,7 +716,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
             KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_NEXT,
             KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_CAPTIONS, KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK, KeyEvent.KEYCODE_INFO,
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS,
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
+            KeyEvent.KEYCODE_GUIDE,
         )
 
         /** Such as 1:02:09. */

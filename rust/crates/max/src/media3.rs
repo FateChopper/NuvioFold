@@ -13,11 +13,15 @@ use crate::panels::Tuning;
 use crate::settings::{SUBTITLE_COLOURS, SUBTITLE_LIFTS, SUBTITLE_SIZES};
 use crate::store::Settings;
 
+use crate::intros::Span;
+
 use super::{Chapter, PlayRequest, State, Track};
 
 static REPORT: Mutex<Option<State>> = Mutex::new(None);
 /// What was changed in the player: a name and its new value as JSON.
 static CHANGES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+/// The parts that can be skipped, as JSON.
+static SPANS: Mutex<String> = Mutex::new(String::new());
 static CHAPTERS: Mutex<Vec<Chapter>> = Mutex::new(Vec::new());
 
 pub struct Player;
@@ -30,6 +34,7 @@ impl Player {
     pub fn play(&mut self, request: &PlayRequest) {
         *report() = None;
         lock(&CHAPTERS).clear();
+        lock(&SPANS).clear();
         let headers: serde_json::Map<_, _> =
             request.headers.iter().map(|(name, value)| (name.clone(), json!(value))).collect();
         let subtitles: Vec<_> = request
@@ -110,6 +115,14 @@ impl Player {
         *lock(&CHAPTERS) = chapters;
     }
 
+    pub fn set_spans(spans: &[Span]) {
+        let spans: Vec<_> = spans
+            .iter()
+            .map(|span| json!({ "kind": format!("{:?}", span.kind).to_lowercase(), "start": span.start, "end": span.end }))
+            .collect();
+        *lock(&SPANS) = json!(spans).to_string();
+    }
+
     pub fn take_changes(&self) -> Vec<(String, String)> {
         std::mem::take(&mut lock(&CHANGES))
     }
@@ -135,6 +148,16 @@ pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_change<'local>(
     if let jni::Outcome::Ok(change) = both.into_outcome() {
         lock(&CHANGES).push(change);
     }
+}
+
+/// `PlayerActivity.spans`. Empty until they are known.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_spans<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+) -> JString<'local> {
+    let text = lock(&SPANS).clone();
+    env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
 /// `PlayerActivity.chapters`. Empty until they are known.
@@ -171,6 +194,7 @@ pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_report<'local>(
         next: how == 3,
         episode: (how == 5).then(|| error.parse().ok()).flatten(),
         streams: how == 6,
+        previous: how == 7,
         error: (how == 4).then_some(error),
         ..State::default()
     });

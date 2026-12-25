@@ -30,6 +30,9 @@ fn initials(name: &str) -> String {
 
 impl App {
     pub fn open_title(&mut self, title: Title) {
+        if title.kind == crate::channels::KIND {
+            return self.watch_id(&title.id);
+        }
         self.leave_a_step();
         self.show_title(title);
     }

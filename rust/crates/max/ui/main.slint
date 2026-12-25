@@ -17,11 +17,13 @@ import { Ui, Screen, Look, Nav, Top } from "state.slint";
 import { Ink, Label, Glass, Bead } from "widgets.slint";
 import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
+import { LiveTv } from "live.slint";
 import { Details, StreamSheet } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Player, Loading } from "player.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
+import { DeskLive } from "desktop/live.slint";
 import { Menu } from "desktop/parts.slint";
 export * from "state.slint";
 
@@ -32,8 +34,9 @@ component NavIcon inherits Image {
     height: 26 * Ui.u;
     source: root.index == 0 ? (root.on ? @image-url("icons/home-fill.svg") : @image-url("icons/home.svg"))
         : root.index == 1 ? @image-url("icons/search.svg")
-        : root.index == 2 ? (root.on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
-        : root.index == 3 ? (root.on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
+        : root.index == 2 ? (root.on ? @image-url("icons/live-fill.svg") : @image-url("icons/live.svg"))
+        : root.index == 3 ? (root.on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
+        : root.index == 4 ? (root.on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
         : @image-url("icons/settings.svg");
 }
 
@@ -49,14 +52,14 @@ component NavTap inherits TouchArea {
 
 // The navigation, in the shape the theme wants: a floating dock, a rail, tabs on top or a capsule.
 component Navigation inherits Rectangle {
-    private property <[string]> names: ["Home", "Search", "Library", "Add-ons", "Settings"];
+    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Add-ons", "Settings"];
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     private property <length> slot: 64 * Ui.u;
     if Look.nav == Nav.dock: Rectangle {
         x: 24 * Ui.u;
         y: (Ui.win-h - self.height) / 2;
         width: 76 * Ui.u;
-        height: 5 * root.slot + 34 * Ui.u;
+        height: 6 * root.slot + 34 * Ui.u;
         Glass { radius: 38 * Ui.u; }
         Bead {
             x: 7 * Ui.u;
@@ -88,7 +91,7 @@ component Navigation inherits Rectangle {
         for name[i] in root.names: Rectangle {
             property <bool> on: root.marked == i;
             property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
-            y: (Ui.win-h - 5 * 88 * Ui.u) / 2 + i * 88 * Ui.u;
+            y: (Ui.win-h - 6 * 88 * Ui.u) / 2 + i * 88 * Ui.u;
             width: 80 * Ui.u;
             height: 76 * Ui.u;
             border-radius: min(22, Look.button-corner) * Ui.u;
@@ -125,7 +128,7 @@ component Navigation inherits Rectangle {
     }
     if Look.nav == Nav.capsule: Rectangle {
         y: 22 * Ui.u;
-        width: 5 * 112 * Ui.u + 16 * Ui.u;
+        width: 6 * 112 * Ui.u + 16 * Ui.u;
         height: 62 * Ui.u;
         Glass { radius: self.height / 2; depth: 0.42; }
         Bead {
@@ -243,19 +246,21 @@ export component MainWindow inherits Window {
         if Ui.tv && Ui.screen == Screen.home: Home { }
         if Ui.tv && Ui.screen == Screen.search: Search { }
         if Ui.tv && (Ui.screen == Screen.library || Ui.screen == Screen.folder): Library { }
+        if Ui.tv && Ui.screen == Screen.live: LiveTv { }
         if Ui.tv && Ui.screen == Screen.addons: Addons { }
         if Ui.tv && Ui.screen == Screen.settings: Settings { }
         if Ui.tv && Ui.screen == Screen.themes: Themes { }
         if Ui.tv && Ui.screen == Screen.details: Details { }
         if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
-        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.addons || Ui.screen == Screen.settings): Navigation { }
+        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.settings): Navigation { }
         if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
         if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
         if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
         if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { }
+        if !Ui.tv && Ui.screen == Screen.live: DeskLive { }
         if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
         if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
-        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.addons || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.welcome: Welcome { }

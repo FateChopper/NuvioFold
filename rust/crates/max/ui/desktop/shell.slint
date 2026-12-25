@@ -11,8 +11,9 @@ component NavIcon inherits Image {
     height: 22 * Ui.u;
     source: root.index == 0 ? (root.on ? @image-url("../icons/home-fill.svg") : @image-url("../icons/home.svg"))
         : root.index == 1 ? @image-url("../icons/search.svg")
-        : root.index == 2 ? (root.on ? @image-url("../icons/library-fill.svg") : @image-url("../icons/library.svg"))
-        : root.index == 3 ? (root.on ? @image-url("../icons/addons-fill.svg") : @image-url("../icons/addons.svg"))
+        : root.index == 2 ? (root.on ? @image-url("../icons/live-fill.svg") : @image-url("../icons/live.svg"))
+        : root.index == 3 ? (root.on ? @image-url("../icons/library-fill.svg") : @image-url("../icons/library.svg"))
+        : root.index == 4 ? (root.on ? @image-url("../icons/addons-fill.svg") : @image-url("../icons/addons.svg"))
         : @image-url("../icons/settings.svg");
 }
 
@@ -35,7 +36,7 @@ component SearchField inherits Rectangle {
     animate border-color, background { duration: 140ms; }
     Image { x: 14 * Ui.u; width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
     over := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
-    if Ui.query == "": Label { x: 42 * Ui.u; text: "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
+    if Ui.query == "": Label { x: 42 * Ui.u; text: Ui.screen == Screen.live ? "Search channels" : "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
     input := TextInput {
         x: 42 * Ui.u;
         width: parent.width - 78 * Ui.u;
@@ -66,7 +67,7 @@ component SearchField inherits Rectangle {
 }
 
 export component DeskShell inherits Rectangle {
-    private property <[string]> names: ["Home", "Search", "Library", "Add-ons", "Settings"];
+    private property <[string]> names: ["Home", "Search", "Live TV", "Library", "Add-ons", "Settings"];
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     // What scrolls under the bar fades into the background there.
     Rectangle {
@@ -303,7 +304,7 @@ export component DeskAddons inherits Rectangle {
             background: Look.light ? #ffffffb0 : #0000004d;
             border-width: (field.has-focus ? 1.8 : 1) * Ui.u;
             border-color: field.has-focus ? Ink.ring : Ink.veil(0.24);
-            if Ui.addon-url == "": Label { x: 20 * Ui.u; text: "Paste an add-on link"; font-size: 15 * Ui.u; color: Ink.soft; }
+            if Ui.addon-url == "": Label { x: 20 * Ui.u; text: "Paste an add-on or TV playlist link"; font-size: 15 * Ui.u; color: Ink.soft; }
             TouchArea { mouse-cursor: text; clicked => { field.focus(); } }
             field := TextInput {
                 x: 20 * Ui.u;
@@ -350,7 +351,7 @@ export component DeskAddons inherits Rectangle {
                 border-radius: 12 * Ui.u;
                 background: addon.has-logo ? transparent : Ink.veil(0.16);
                 if addon.has-logo: Image { width: 100%; height: 100%; source: addon.logo; image-fit: contain; }
-                if !addon.has-logo: Image { width: 22 * Ui.u; height: 22 * Ui.u; source: @image-url("../icons/addons.svg"); colorize: Ink.text; }
+                if !addon.has-logo: Image { width: 22 * Ui.u; height: 22 * Ui.u; source: addon.playlist ? @image-url("../icons/live.svg") : @image-url("../icons/addons.svg"); colorize: Ink.text; }
             }
             VerticalLayout {
                 x: 76 * Ui.u;
@@ -376,7 +377,7 @@ export component DeskAddons inherits Rectangle {
             x: root.narrow ? Desk.left : Desk.left + root.wide - root.phone;
             y: Desk.top + (root.narrow ? 180 + max(1, Ui.addons.length) * 82 : 76) * Ui.u;
             width: root.narrow ? root.wide : root.phone;
-            height: (root.narrow ? 220 : 396) * Ui.u;
+            height: (root.narrow ? 236 : 440) * Ui.u;
             radius: max(10, min(24, Look.card-corner)) * Ui.u;
             depth: 0.42;
             Rectangle {
@@ -399,6 +400,7 @@ export component DeskAddons inherits Rectangle {
                 Label { text: Ui.setup-address; font-size: 14 * Ui.u; font-weight: 600; }
                 Label { text: Ui.setup-code; font-size: 14 * Ui.u; color: Ink.soft; }
             }
+            Button { x: root.narrow ? 220 * Ui.u : 24 * Ui.u; y: parent.height - 60 * Ui.u; height: 40 * Ui.u; text: "Sign in to a TV provider"; focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.col == 2; zone: 1; at-col: 2; }
         }
     }
 }

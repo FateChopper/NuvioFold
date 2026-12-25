@@ -116,7 +116,7 @@ export component Player inherits Rectangle {
                         Rectangle { x: 0; width: parent.width * min(1, Ui.player-buffered); border-radius: self.height / 2; background: #ffffff45; }
                         Rectangle { x: 0; width: parent.width * min(1, Ui.player-position); border-radius: self.height / 2; background: Ink.cyan; }
                     }
-                    Rectangle {
+                    if !Ui.player-live: Rectangle {
                         width: (line.focused ? 24 : 14) * Ui.u;
                         height: self.width;
                         border-radius: self.width / 2;
@@ -135,9 +135,9 @@ export component Player inherits Rectangle {
                     height: 68 * Ui.u;
                     alignment: start;
                     spacing: 6 * Ui.u;
-                    VerticalLayout { alignment: center; Tool { index: 0; icon: @image-url("icons/back10.svg"); } }
+                    if !Ui.player-live: VerticalLayout { alignment: center; Tool { index: 0; icon: @image-url("icons/back10.svg"); } }
                     Tool { index: 1; large: true; icon: Ui.player-paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg"); }
-                    VerticalLayout { alignment: center; Tool { index: 2; icon: @image-url("icons/fwd10.svg"); } }
+                    if !Ui.player-live: VerticalLayout { alignment: center; Tool { index: 2; icon: @image-url("icons/fwd10.svg"); } }
                     if Ui.player-has-next: VerticalLayout { alignment: center; Tool { index: 3; icon: @image-url("icons/next.svg"); } }
                 }
                 HorizontalLayout {
@@ -148,9 +148,9 @@ export component Player inherits Rectangle {
                     spacing: 6 * Ui.u;
                     Tool { index: 4; icon: @image-url("icons/audio.svg"); }
                     Tool { index: 5; icon: @image-url("icons/subs.svg"); }
-                    Tool { index: 6; icon: @image-url("icons/speed.svg"); }
+                    if !Ui.player-live: Tool { index: 6; icon: @image-url("icons/speed.svg"); }
                     if Ui.player-has-episodes: Tool { index: 7; icon: @image-url("icons/episodes.svg"); }
-                    Tool { index: 8; icon: @image-url("icons/streams.svg"); }
+                    if !Ui.player-live: Tool { index: 8; icon: @image-url("icons/streams.svg"); }
                     Tool { index: 9; icon: @image-url("icons/settings.svg"); }
                     if !Ui.tv: Tool { index: 10; icon: @image-url("icons/full.svg"); }
                 }

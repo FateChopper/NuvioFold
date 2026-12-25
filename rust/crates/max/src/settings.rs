@@ -57,6 +57,7 @@ pub enum Setting {
     AutoNext,
     StillWatching,
     SkipIntros,
+    FindIntros,
     Seek,
     WatchedAt,
     Upscaling,
@@ -109,7 +110,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Account" => vec![Account],
         "Look" => vec![Theme, Rays, Bounce, Moving, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
-        "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, Seek, WatchedAt, Upscaling],
+        "Playback" => vec![AutoPick, AutoNext, StillWatching, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling],
         "Streams" => vec![MaxQuality, MaxSize, SortBySize, HidePoor, Torrents],
         "Sound and subtitles" => vec![
             AudioLanguage,
@@ -127,9 +128,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
         _ => vec![Version, Source, Licences],
     };
-    // A TV app always fills the screen, and Android's player has no chapters to find intros with.
+    // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
-        Fullscreen | Zoom | SkipIntros | Loudest | Seek => !around.tv,
+        Fullscreen | Zoom | Loudest => !around.tv,
         // A desktop shows the time itself.
         Clock => around.tv,
         TraktSignIn => crate::trakt::available(),
@@ -237,7 +238,10 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "After three episodes without a button pressed",
             settings.still_watching,
         ),
-        Setting::SkipIntros => toggle("Skip intros", "When the video's chapters mark one", settings.skip_intros),
+        Setting::SkipIntros => toggle("Skip intros by themselves", "Off shows a button instead", settings.skip_intros),
+        Setting::FindIntros => {
+            toggle("Look up intros and credits", "Asks IntroDB and AniSkip which part to skip", settings.find_intros)
+        }
         Setting::Seek => {
             value("Skip forward and back", "What the arrow keys jump", &format!("{} seconds", settings.seek))
         }
@@ -336,6 +340,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::StillWatching => flip(&mut settings.still_watching),
         Setting::Torrents => flip(&mut settings.torrents),
         Setting::SkipIntros => flip(&mut settings.skip_intros),
+        Setting::FindIntros => flip(&mut settings.find_intros),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
         Setting::Clock => flip(&mut settings.clock),

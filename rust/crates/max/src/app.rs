@@ -161,6 +161,8 @@ pub struct App {
     pub confirm: bool,
     toast_turn: u64,
     pub account: crate::account::Account,
+    pub live: crate::channels::Live,
+    pub calendar: crate::coming::Calendar,
 }
 
 /// A screen to return to, as it was left.
@@ -183,6 +185,7 @@ pub enum Place {
     Cast(usize),
     Similar(usize),
     Profile(usize),
+    Channel(usize),
     Logo,
 }
 
@@ -314,6 +317,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         confirm: false,
         toast_turn: 0,
         account: crate::account::Account::default(),
+        live: crate::channels::Live::default(),
+        calendar: crate::coming::Calendar::open(&platform.data),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -448,9 +453,10 @@ impl App {
         let dock = match screen {
             Screen::Home => Some(0),
             Screen::Search => Some(1),
-            Screen::Library => Some(2),
-            Screen::Addons => Some(3),
-            Screen::Settings => Some(4),
+            Screen::Live => Some(2),
+            Screen::Library => Some(3),
+            Screen::Addons => Some(4),
+            Screen::Settings => Some(5),
             _ => None,
         };
         if let Some(index) = dock {
@@ -461,6 +467,7 @@ impl App {
             Screen::Home => self.show_home(),
             Screen::Search => self.show_search(),
             Screen::Library => self.show_library(),
+            Screen::Live => self.show_live(),
             Screen::Addons => self.show_addons(),
             Screen::Settings => self.show_settings(),
             Screen::Themes => self.show_themes(),
@@ -747,6 +754,7 @@ impl App {
                 Shape::Square => 192.0,
                 Shape::Face => 124.0,
                 Shape::Logo => 440.0,
+                Shape::Mark => 150.0,
             } * unit.clamp(0.8, 2.6);
             let (client, gate, folder) =
                 (self.client.clone(), self.pictures.gate.clone(), self.pictures.folder.clone());
@@ -812,6 +820,7 @@ impl App {
             Place::Cast(index) => set_card(&self.cast_cards, index),
             Place::Similar(index) => set_card(&self.similar_cards, index),
             Place::Profile(index) => set_card(&self.account.cards, index),
+            Place::Channel(at) => self.logo_arrived(at, image),
             Place::Addon(index) => {
                 if let Some(mut row) = self.addon_rows.row_data(index) {
                     row.has_logo = image.is_some();

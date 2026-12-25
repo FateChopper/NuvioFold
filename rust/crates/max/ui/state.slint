@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, account, themes, player }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, account, themes, player }
 
 export struct Card {
     id: string,
@@ -55,6 +55,24 @@ export struct AddonRow {
     enabled: bool,
     logo: image,
     has-logo: bool,
+    playlist: bool,
+}
+
+export struct ChannelRow {
+    name: string,
+    now: string,
+    next: string,
+    // How far the programme is.
+    progress: float,
+    logo: image,
+    has-logo: bool,
+    favourite: bool,
+    playing: bool,
+}
+
+export struct ProgrammeRow {
+    time: string,
+    title: string,
 }
 
 export struct SettingRow {
@@ -232,6 +250,22 @@ export global Ui {
     in property <string> setup-address;
     in property <string> setup-code;
 
+    // Live TV. The channels are a list that makes only the rows someone looks at.
+    in property <[ChannelRow]> channels;
+    in property <int> channel-scroll;
+    in property <int> channel-focus;
+    in property <[TrackRow]> groups;
+    in property <int> group-now;
+    in property <int> group-scroll;
+    // The one the panel tells about, and whether it is known what is on.
+    in property <ChannelRow> channel;
+    in property <bool> channel-known;
+    in property <string> channel-time;
+    in property <string> channel-about;
+    in property <[ProgrammeRow]> programmes;
+    in property <string> live-note;
+    in property <bool> live-button;
+
     in property <[SettingRow]> settings;
     in property <int> setting-scroll;
     in property <[string]> sections;
@@ -271,6 +305,7 @@ export global Ui {
     in property <string> player-status;
     in property <bool> player-controls;
     in property <bool> player-paused;
+    in property <bool> player-live;
     in property <bool> player-has-next;
     in property <bool> player-has-episodes;
     in property <float> player-position;
@@ -302,6 +337,8 @@ export global Ui {
     callback quick(int, int, int, int);
     callback seen(int, int, int);
     callback near-end();
+    // Where the mouse was when the wheel turned, because what lies under it changes without it moving.
+    callback wheeled(float, float);
     callback pointer();
 
     callback key(string, bool, bool, bool) -> bool;

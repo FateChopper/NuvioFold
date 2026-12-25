@@ -110,6 +110,7 @@ export component Page inherits Rectangle {
         scroll-event(e) => {
             if (abs(e.delta-x / 1px) > abs(e.delta-y / 1px)) { return reject; }
             root.aim = max(0, min(root.most, root.goal - e.delta-y / 1px * 1.5));
+            Ui.wheeled((self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
             accept
         }
     }

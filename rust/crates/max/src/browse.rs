@@ -102,6 +102,7 @@ impl App {
     pub fn show_search(&mut self) {
         self.leave_hero();
         self.scene_of(None, false);
+        self.load_live();
         self.ui(|ui| {
             ui.set_query_hint("Search films and series".into());
             ui.set_keys(texts(crate::input::SEARCH_KEYS));
@@ -140,7 +141,12 @@ impl App {
             self.fill_grid(Vec::new(), "");
             return;
         }
-        if requests.is_empty() {
+        // Channels are found at once. They stand before the titles.
+        let live: Vec<Item> = self.found_channels(&query, 12).into_iter().map(Item::Title).collect();
+        if !live.is_empty() {
+            self.fill_grid(live.clone(), "");
+        }
+        if requests.is_empty() && live.is_empty() {
             self.fill_grid(Vec::new(), "None of your add-ons can search. Add one that can in Add-ons.");
             return;
         }
@@ -166,12 +172,13 @@ impl App {
                 let (found, query) = (found.clone(), query.clone());
                 post(move |app| {
                     if app.search_turn == turn && app.screen == Screen::Search {
-                        let note = if found.is_empty() {
+                        let live = app.found_channels(&query, 12).into_iter();
+                        let note = if found.is_empty() && live.len() == 0 {
                             format!("Nothing found for \u{201c}{query}\u{201d}")
                         } else {
                             String::new()
                         };
-                        app.fill_grid(found.into_iter().map(Item::Title).collect(), &note);
+                        app.fill_grid(live.chain(found).map(Item::Title).collect(), &note);
                         app.show_focus();
                     }
                 });
@@ -180,8 +187,12 @@ impl App {
     }
 
     pub fn show_library(&mut self) {
+        self.look_ahead();
+        let coming = if self.library_tab == 2 { self.coming() } else { Vec::new() };
         let titles: Vec<Title> = if self.library_tab == 0 {
             self.store.data.saved.clone()
+        } else if self.library_tab == 2 {
+            coming.iter().map(|coming| coming.title.clone()).collect()
         } else {
             let mut titles: Vec<Title> = Vec::new();
             for progress in &self.store.data.progress {
@@ -193,16 +204,21 @@ impl App {
         };
         let note = match (titles.is_empty(), self.library_tab) {
             (false, _) => "",
+            (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
             (true, 0) => "Nothing saved yet. Open a title and choose Save to keep it here.",
             (true, _) => "Titles you watch will show here.",
         };
         self.leave_hero();
         self.scene_of(titles.first().cloned().as_ref(), true);
-        self.fill_grid(titles.into_iter().map(Item::Title).collect(), note);
+        let items = match self.library_tab {
+            2 => coming.into_iter().map(Item::Coming).collect(),
+            _ => titles.into_iter().map(Item::Title).collect(),
+        };
+        self.fill_grid(items, note);
         let tab = self.library_tab as i32;
         self.ui(|ui| {
             ui.set_grid_title("Library".into());
-            ui.set_grid_tabs(texts(["Saved", "Watched"]));
+            ui.set_grid_tabs(texts(["Saved", "Watched", "Calendar"]));
             ui.set_grid_tab(tab);
             ui.set_grid_tab_scroll(0);
         });

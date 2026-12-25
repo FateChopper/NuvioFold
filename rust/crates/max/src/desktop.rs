@@ -24,6 +24,8 @@ pub enum Pick {
     Save,
     Watched,
     Forget,
+    Watch(usize),
+    Favourite(usize),
     /// How many steps forward the setting has to move.
     Setting(usize),
 }
@@ -55,6 +57,17 @@ pub fn connect(window: &MainWindow) {
                     app.load_more();
                 }
             });
+        });
+    });
+    // Once a page came to rest, the mouse is told again where it is, so that what it lies on now lights up.
+    let (rest, weak) = (slint::Timer::default(), window.as_weak());
+    ui.on_wheeled(move |x, y| {
+        let weak = weak.clone();
+        rest.start(TimerMode::SingleShot, Duration::from_millis(380), move || {
+            if let Some(window) = weak.upgrade() {
+                let position = slint::LogicalPosition::new(x, y);
+                window.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+            }
         });
     });
     ui.on_seen(|zone, row, col| {
@@ -90,6 +103,9 @@ impl App {
 
     /// Loads the picture of a card that came into view.
     pub fn seen(&mut self, zone: usize, row: usize, col: usize) {
+        if self.screen == Screen::Live {
+            return self.channel_seen(row);
+        }
         self.in_view.insert((zone, row, col));
         let (place, shape) = match (self.screen, zone) {
             (Screen::Home, 0) => {
@@ -185,6 +201,9 @@ impl App {
 
     /// Opens a title and starts it, as soon as its episodes are known.
     fn play_now(&mut self, title: Title) {
+        if title.kind == crate::channels::KIND {
+            return self.watch_id(&title.id);
+        }
         let film = !title.is_series();
         self.open_title(title);
         if film || self.details.is_some() {
@@ -201,8 +220,18 @@ impl App {
             (self.zone, self.row) = (zone, row);
             return self.open_choices(x, y);
         }
+        if self.screen == Screen::Live && zone == 1 {
+            let Some((at, favourite)) = self.channel_at(row) else { return };
+            let text = if favourite { "In your favourites" } else { "Add to favourites" };
+            let rows =
+                vec![(Pick::Watch(at), "Watch".to_owned(), false), (Pick::Favourite(at), text.to_owned(), favourite)];
+            return self.show_menu(rows, None, String::new(), x, y);
+        }
         let Some(item) = self.item_at(zone, row, col) else { return };
         let Some(title) = item.title().cloned() else { return };
+        if title.kind == crate::channels::KIND {
+            return self.show_menu(vec![(Pick::Play, "Watch".to_owned(), false)], Some(title), String::new(), x, y);
+        }
         let data = &self.store.data;
         let mut rows = vec![(Pick::Play, "Play".to_owned(), false), (Pick::Details, "Details".to_owned(), false)];
         rows.push((
@@ -271,6 +300,8 @@ impl App {
                 self.store.data.set_watched(&title.id, None, !watched);
             }
             (Pick::Forget, _) => self.store.data.progress.retain(|progress| progress.video != menu.video),
+            (Pick::Watch(at), _) => return self.watch(*at),
+            (Pick::Favourite(at), _) => return self.toggle_favourite(*at),
             (Pick::Setting(steps), _) => {
                 for _ in 0..*steps {
                     self.use_setting(true);
@@ -292,6 +323,9 @@ impl App {
 
     /// Opens Search as soon as something is typed, from any screen.
     pub fn typed_in_bar(&mut self, text: String) {
+        if self.screen == Screen::Live {
+            return self.filter_live(text);
+        }
         if self.screen != Screen::Search {
             if text.trim().is_empty() {
                 self.query = text;
@@ -359,9 +393,8 @@ impl App {
                 self.store.save();
                 self.apply_zoom();
             }
-            "1" | "2" | "3" | "4" | "5" => {
-                let screens = [Screen::Home, Screen::Search, Screen::Library, Screen::Addons, Screen::Settings];
-                self.open_root(screens[usize::from(text.as_bytes()[0] - b'1')]);
+            "1" | "2" | "3" | "4" | "5" | "6" => {
+                self.open_root(crate::input::DOCK[usize::from(text.as_bytes()[0] - b'1')]);
             }
             "," => self.open_root(Screen::Settings),
             _ => return false,

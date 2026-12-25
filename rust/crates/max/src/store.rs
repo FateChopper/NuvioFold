@@ -24,6 +24,10 @@ pub struct Data {
     pub marks: BTreeMap<String, u64>,
     /// The latest searches, newest first.
     pub recent: Vec<String>,
+    /// The TV playlists, and the viewer's own channels in them.
+    pub playlists: Vec<crate::live::Playlist>,
+    pub favourite_channels: Vec<String>,
+    pub recent_channels: Vec<String>,
     pub settings: Settings,
     /// What was the same in the Nuvio account last time.
     pub synced: Option<crate::sync::Common>,
@@ -64,6 +68,8 @@ pub struct Settings {
     pub subtitle_language: String,
     pub subtitle_size: u32,
     pub skip_intros: bool,
+    /// Look up where intros are when the video doesn't say.
+    pub find_intros: bool,
     pub upscaling: Mode,
     pub reduce_motion: bool,
     pub fullscreen: bool,
@@ -115,6 +121,7 @@ impl Default for Settings {
             subtitle_language: String::new(),
             subtitle_size: 100,
             skip_intros: false,
+            find_intros: true,
             upscaling: Mode::Off,
             reduce_motion: false,
             fullscreen: false,

@@ -1,0 +1,214 @@
+import { Ui, Look, ChannelRow } from "state.slint";
+import { Ink, Label, Glass, Pill, Tap } from "widgets.slint";
+import { Spring } from "motion.slint";
+
+// A channel: its logo, its name, what is on and what follows.
+export component ChannelLine inherits Rectangle {
+    in property <ChannelRow> channel;
+    // On the highlight, where the text turns dark.
+    in property <bool> lit;
+    private property <color> ink: root.lit ? Ink.ink : Ink.text;
+    private property <color> soft: root.lit ? Ink.ink.with-alpha(0.72) : Ink.soft;
+    private property <length> side: 82 * Ui.u;
+    Rectangle {
+        x: 12 * Ui.u;
+        width: 56 * Ui.u;
+        height: 44 * Ui.u;
+        border-radius: 10 * Ui.u;
+        // Many logos are made for a dark background.
+        background: root.channel.has-logo ? (Look.light || root.lit ? #0c0a12e0 : #ffffff14) : root.ink.with-alpha(0.12);
+        if root.channel.has-logo: Image { width: 46 * Ui.u; height: 34 * Ui.u; source: root.channel.logo; image-fit: contain; }
+        if !root.channel.has-logo: Image { width: 22 * Ui.u; height: 22 * Ui.u; source: @image-url("icons/live.svg"); colorize: root.ink; }
+    }
+    HorizontalLayout {
+        x: root.side;
+        y: 13 * Ui.u;
+        width: root.width - root.side - 16 * Ui.u;
+        height: 22 * Ui.u;
+        spacing: 8 * Ui.u;
+        alignment: start;
+        Label { text: root.channel.name; font-size: 16.5 * Ui.u; font-weight: 600; color: root.ink; vertical-alignment: center; }
+        if root.channel.favourite: VerticalLayout { alignment: center; Image { width: 14 * Ui.u; height: 14 * Ui.u; source: @image-url("icons/favourite-fill.svg"); colorize: root.lit ? root.ink : Look.accent; } }
+        if root.channel.playing: VerticalLayout { alignment: center; Rectangle { width: 8 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: root.lit ? root.ink : Look.accent; } }
+    }
+    Label {
+        x: root.side;
+        y: 36 * Ui.u;
+        width: (root.width - root.side - 16 * Ui.u) * (next.text == "" ? 1 : 0.56) - 10 * Ui.u;
+        text: root.channel.now;
+        font-size: 13.5 * Ui.u;
+        color: root.soft;
+    }
+    next := Label {
+        x: root.side + (root.width - root.side - 16 * Ui.u) * 0.56;
+        y: 36 * Ui.u;
+        width: root.width - self.x - 16 * Ui.u;
+        text: root.channel.next;
+        font-size: 13.5 * Ui.u;
+        color: root.soft;
+        opacity: 0.8;
+    }
+    if root.channel.progress > 0: Rectangle {
+        x: root.side;
+        y: 58 * Ui.u;
+        width: (root.width - root.side - 16 * Ui.u) * 0.56 - 18 * Ui.u;
+        height: 3 * Ui.u;
+        border-radius: 2 * Ui.u;
+        background: root.ink.with-alpha(0.18);
+        Rectangle { x: 0; width: parent.width * root.channel.progress; border-radius: 2 * Ui.u; background: root.lit ? root.ink : Look.accent; }
+    }
+}
+
+// What is on the chosen channel, and later.
+export component ChannelStory inherits Rectangle {
+    in property <length> pad: 26 * Ui.u;
+    VerticalLayout {
+        x: root.pad;
+        y: root.pad;
+        width: root.width - 2 * root.pad;
+        spacing: 6 * Ui.u;
+        alignment: start;
+        HorizontalLayout {
+            height: 60 * Ui.u;
+            spacing: 14 * Ui.u;
+            alignment: start;
+            if Ui.channel.has-logo: Rectangle {
+                width: 92 * Ui.u;
+                border-radius: 14 * Ui.u;
+                background: Look.light ? #0c0a12e0 : #ffffff14;
+                Image { width: 76 * Ui.u; height: 46 * Ui.u; source: Ui.channel.logo; image-fit: contain; }
+            }
+            Label { width: root.width - 2 * root.pad - (Ui.channel.has-logo ? 106 * Ui.u : 0px); text: Ui.channel.name; font-size: 18 * Ui.u; font-weight: 600; color: Ink.soft; vertical-alignment: center; wrap: word-wrap; }
+        }
+        Rectangle { height: 4 * Ui.u; }
+        Label { text: Ui.channel-known ? Ui.channel.now : "Live"; font-size: 25 * Ui.u; font-weight: 700; wrap: word-wrap; max-height: 64 * Ui.u; }
+        if Ui.channel-time != "": Label { text: Ui.channel-time; font-size: 14 * Ui.u; color: Ink.soft; }
+        if Ui.channel-known: Rectangle {
+            height: 14 * Ui.u;
+            Rectangle {
+                height: 4 * Ui.u;
+                border-radius: 2 * Ui.u;
+                background: Ink.veil(0.2);
+                Rectangle { x: 0; width: parent.width * Ui.channel.progress; border-radius: 2 * Ui.u; background: Look.accent; }
+            }
+        }
+        if Ui.channel-about != "": Label { text: Ui.channel-about; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; max-height: 78 * Ui.u; }
+        if !Ui.channel-known: Label { text: "This playlist has no guide for this channel."; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    }
+    if Ui.programmes.length > 0: VerticalLayout {
+        x: root.pad;
+        y: root.height - self.preferred-height - 96 * Ui.u;
+        width: root.width - 2 * root.pad;
+        height: self.preferred-height;
+        spacing: 5 * Ui.u;
+        Label { text: "Later"; font-size: 15 * Ui.u; font-weight: 700; }
+        for item[i] in Ui.programmes: HorizontalLayout {
+            property <bool> fits: i < (root.height - 420 * Ui.u) / (24 * Ui.u);
+            visible: self.fits;
+            height: self.fits ? 20 * Ui.u : 0px;
+            spacing: 12 * Ui.u;
+            Label { width: 44 * Ui.u; text: item.time; font-size: 14 * Ui.u; color: Ink.soft; }
+            Label { text: item.title; font-size: 14 * Ui.u; }
+        }
+    }
+}
+
+// Groups on the left, channels in the middle, and what is on at the right. Made for a remote.
+export component LiveTv inherits Rectangle {
+    private property <length> left: Look.left * Ui.u;
+    private property <length> top: (Look.heading + 84) * Ui.u;
+    private property <length> story: 348 * Ui.u;
+    private property <length> names: 214 * Ui.u;
+    private property <length> middle: root.width - root.left - root.names - root.story - 72 * Ui.u;
+    private property <bool> active: !Ui.dock-focused;
+    private property <length> corner: min(18, max(4, Look.card-corner)) * Ui.u;
+    Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+
+    if Ui.groups.length > 1: Rectangle {
+        x: root.left - 10 * Ui.u;
+        y: root.top;
+        width: root.names + 10 * Ui.u;
+        height: root.height - self.y;
+        clip: true;
+        roll := Spring { target: Ui.group-scroll * 54; speed: 18; }
+        mark := Spring { target: (root.active && Ui.zone == 0 ? Ui.row : Ui.group-now) * 54; speed: 24; }
+        Rectangle {
+            y: (mark.value - roll.value) * Ui.u;
+            height: 50 * Ui.u;
+            border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+            background: root.active && Ui.zone == 0 ? Ink.focus : Ink.veil(0.14);
+            animate background { duration: 160ms; }
+        }
+        for group[i] in Ui.groups: Rectangle {
+            property <bool> lit: root.active && Ui.zone == 0 && Ui.row == i;
+            y: (i * 54 - roll.value) * Ui.u;
+            height: 50 * Ui.u;
+            if self.y > -60 * Ui.u && self.y < root.height: Rectangle {
+                Label { x: 18 * Ui.u; width: parent.width - 82 * Ui.u; text: group.title; font-size: 16 * Ui.u; font-weight: group.selected ? 700 : 400; color: lit ? Ink.ink : Ink.text; }
+                Label { x: parent.width - self.width - 16 * Ui.u; text: group.value; font-size: 13 * Ui.u; color: lit ? Ink.ink.with-alpha(0.7) : Ink.soft; }
+                Tap { zone: 0; at-row: i; }
+            }
+        }
+    }
+    if Ui.live-note == "": lines := Rectangle {
+        x: root.left + root.names + 12 * Ui.u;
+        y: root.top;
+        width: root.middle;
+        height: root.height - self.y;
+        clip: true;
+        property <int> slots: 12;
+        property <int> first: floor(slide.value / 76) - 1;
+        slide := Spring { target: Ui.channel-scroll * 76; speed: 20; }
+        glide := Spring { target: Ui.channel-focus * 76; speed: 26; }
+        Rectangle {
+            y: (glide.value - slide.value) * Ui.u;
+            height: 72 * Ui.u;
+            border-radius: root.corner;
+            background: Ink.focus;
+            opacity: root.active && Ui.zone == 1 ? 1 : 0;
+            animate opacity { duration: 140ms; }
+        }
+        // The same few lines go round, whatever the number of channels.
+        for k in lines.slots: Rectangle {
+            property <int> at: k + lines.slots * ceil((lines.first - k) / lines.slots);
+            property <ChannelRow> channel: Ui.channels[self.at];
+            property <string> name: self.channel.name;
+            y: (self.at * 76 - slide.value) * Ui.u;
+            height: 72 * Ui.u;
+            visible: self.at >= 0 && self.at < Ui.channels.length;
+            init => { Ui.seen(1, self.at, 0); }
+            changed at => { Ui.seen(1, self.at, 0); }
+            changed name => { Ui.seen(1, self.at, 0); }
+            ChannelLine { channel: parent.channel; lit: root.active && Ui.zone == 1 && Ui.row == parent.at; }
+            Tap { zone: 1; at-row: parent.at; }
+        }
+    }
+    if Ui.live-note == "": Glass {
+        x: root.width - root.story - 40 * Ui.u;
+        y: root.top;
+        width: root.story;
+        height: root.height - self.y - 36 * Ui.u;
+        radius: max(10, min(28, Look.card-corner)) * Ui.u;
+        depth: 0.42;
+        ChannelStory { }
+        HorizontalLayout {
+            x: 26 * Ui.u;
+            y: parent.height - 78 * Ui.u;
+            spacing: 12 * Ui.u;
+            Pill { height: 52 * Ui.u; text: "Watch"; icon: @image-url("icons/play.svg"); primary: true; focused: root.active && Ui.zone == 2 && Ui.col == 0; zone: 2; at-col: 0; }
+            Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: Ui.channel.favourite ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"); focused: root.active && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
+        }
+    }
+    if Ui.live-note != "": VerticalLayout {
+        x: root.left + (Ui.groups.length > 1 ? root.names + 24 * Ui.u : 0px);
+        y: root.top + 8 * Ui.u;
+        width: 620 * Ui.u;
+        spacing: 26 * Ui.u;
+        alignment: start;
+        Label { text: Ui.live-note; font-size: 20 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if Ui.live-button: HorizontalLayout {
+            alignment: start;
+            Pill { text: "Add a playlist"; icon: @image-url("icons/plus.svg"); focused: root.active && Ui.zone == 3; zone: 3; }
+        }
+    }
+}

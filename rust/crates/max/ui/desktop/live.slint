@@ -1,0 +1,125 @@
+import { Ui, Look, ChannelRow } from "../state.slint";
+import { Ink, Label, Glass } from "../widgets.slint";
+import { ChannelLine, ChannelStory } from "../live.slint";
+import { Spring } from "../motion.slint";
+import { Desk, Page, Button, Click } from "parts.slint";
+
+// Live TV for a mouse: every part scrolls by itself, and the panel tells about the channel under the pointer.
+export component DeskLive inherits Rectangle {
+    init => { Desk.offset = 0; }
+    private property <length> top: Desk.top + 66 * Ui.u;
+    private property <bool> wide: root.width - Desk.left > 1010 * Ui.u;
+    private property <length> names: Ui.groups.length > 1 ? 210 * Ui.u : 0px;
+    private property <length> story: root.wide ? 330 * Ui.u : 0px;
+    private property <length> middle-x: Desk.left + (root.names > 0 ? root.names + 14 * Ui.u : 0px);
+    private property <length> middle: root.width - root.middle-x - Desk.right - (root.wide ? root.story + 18 * Ui.u : 0px);
+    private property <length> corner: min(16, max(4, Look.card-corner)) * Ui.u;
+    Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Live TV"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+
+    if root.names > 0: Page {
+        x: Desk.left - 10 * Ui.u;
+        y: root.top;
+        width: root.names + 10 * Ui.u;
+        height: root.height - self.y;
+        tells: false;
+        margin-top: 0px;
+        margin-bottom: 20 * Ui.u;
+        content-height: Ui.groups.length * 41 * Ui.u + 20 * Ui.u;
+        property <int> line-at: Ui.by-keys && Ui.zone == 0 ? Ui.row : -1;
+        changed line-at => { if (self.line-at >= 0) { self.reveal(self.line-at * 41 * Ui.u, (self.line-at + 1) * 41 * Ui.u); } }
+        for group[i] in Ui.groups: Rectangle {
+            property <bool> focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 0 && Ui.row == i;
+            x: 0;
+            y: i * 41 * Ui.u;
+            width: root.names;
+            height: 38 * Ui.u;
+            border-radius: min(13, Look.button-corner) * Ui.u;
+            background: self.focused ? Ink.focus : group.selected ? Ink.veil(0.16) : over.has-hover ? Ink.veil(0.08) : transparent;
+            animate background { duration: 120ms; }
+            Label { x: 12 * Ui.u; width: parent.width - 72 * Ui.u; text: group.title; font-size: 14.5 * Ui.u; font-weight: group.selected ? 700 : 400; color: parent.focused ? Ink.ink : Ink.text; }
+            Label { x: parent.width - self.width - 12 * Ui.u; text: group.value; font-size: 12.5 * Ui.u; color: parent.focused ? Ink.ink.with-alpha(0.7) : Ink.soft; }
+            over := Click { zone: 0; at-row: i; }
+        }
+    }
+    if Ui.live-note == "": lines := Page {
+        x: root.middle-x;
+        y: root.top;
+        width: root.middle;
+        height: root.height - self.y;
+        tells: false;
+        margin-top: 0px;
+        margin-bottom: 24 * Ui.u;
+        content-height: Ui.channels.length * 76 * Ui.u + 24 * Ui.u;
+        property <int> slots: ceil(self.height / (76 * Ui.u)) + 3;
+        property <int> first: floor(self.offset / (76 * Ui.u)) - 1;
+        property <int> line-at: Ui.by-keys && Ui.zone == 1 ? Ui.row : -1;
+        changed line-at => { if (self.line-at >= 0) { self.reveal(self.line-at * 76 * Ui.u, (self.line-at + 1) * 76 * Ui.u); } }
+        property <int> what: Ui.group-now;
+        changed what => { self.to-top(); }
+        property <int> many: Ui.channels.length;
+        changed many => { self.to-top(); }
+        init => { if (Ui.row > 3 && Ui.zone == 1) { self.reveal((Ui.row - 2) * 76 * Ui.u, (Ui.row + 3) * 76 * Ui.u); } }
+        for k in lines.slots: line := Rectangle {
+            property <int> at: k + lines.slots * ceil((lines.first - k) / lines.slots);
+            property <ChannelRow> channel: Ui.channels[self.at];
+            property <string> name: self.channel.name;
+            property <bool> lit: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.row == self.at;
+            x: 0;
+            y: self.at * 76 * Ui.u;
+            width: root.middle - 16 * Ui.u;
+            height: 72 * Ui.u;
+            visible: self.at >= 0 && self.at < Ui.channels.length;
+            border-radius: root.corner;
+            background: self.lit ? Ink.focus : tap.has-hover || heart.has-hover ? Ink.veil(0.12) : self.channel.playing ? Ink.veil(0.08) : transparent;
+            animate background { duration: 120ms; }
+            init => { Ui.seen(1, self.at, 0); }
+            changed at => { Ui.seen(1, self.at, 0); if (tap.has-hover) { Ui.hover(1, self.at, 0); } }
+            changed name => { Ui.seen(1, self.at, 0); }
+            tap := Click {
+                zone: 1;
+                at-row: parent.at;
+                property <bool> here: self.has-hover;
+                changed here => { if (self.here) { Ui.hover(1, parent.at, 0); } }
+            }
+            ChannelLine { width: parent.width - (tap.has-hover || heart.has-hover ? 48 * Ui.u : 0px); x: 0; channel: parent.channel; lit: parent.lit; }
+            Rectangle {
+                x: parent.width - 46 * Ui.u;
+                width: 34 * Ui.u;
+                height: 34 * Ui.u;
+                border-radius: 17 * Ui.u;
+                visible: tap.has-hover || heart.has-hover;
+                background: heart.has-hover ? Ink.veil(0.18) : transparent;
+                Image { width: 19 * Ui.u; height: 19 * Ui.u; source: line.channel.favourite ? @image-url("../icons/favourite-fill.svg") : @image-url("../icons/favourite.svg"); colorize: Ink.text; }
+                heart := TouchArea { mouse-cursor: pointer; clicked => { Ui.click(4, line.at, 0); } }
+            }
+        }
+    }
+    if Ui.live-note == "" && root.wide: Glass {
+        x: root.width - root.story - Desk.right;
+        y: root.top;
+        width: root.story;
+        height: min(620 * Ui.u, root.height - self.y - 24 * Ui.u);
+        radius: max(10, min(24, Look.card-corner)) * Ui.u;
+        depth: 0.42;
+        ChannelStory { pad: 24 * Ui.u; }
+        HorizontalLayout {
+            x: 24 * Ui.u;
+            y: parent.height - 64 * Ui.u;
+            spacing: 8 * Ui.u;
+            Button { text: "Watch"; icon: @image-url("../icons/play.svg"); primary: true; ring: Ui.by-keys && Ui.zone == 2 && Ui.col == 0; zone: 2; at-col: 0; }
+            Button { icon: Ui.channel.favourite ? @image-url("../icons/favourite-fill.svg") : @image-url("../icons/favourite.svg"); focused: Ui.by-keys && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
+        }
+    }
+    if Ui.live-note != "": VerticalLayout {
+        x: root.middle-x;
+        y: root.top + 10 * Ui.u;
+        width: min(560 * Ui.u, root.width - self.x - Desk.right);
+        spacing: 20 * Ui.u;
+        alignment: start;
+        Label { text: Ui.live-note; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if Ui.live-button: HorizontalLayout {
+            alignment: start;
+            Button { text: "Add a playlist"; icon: @image-url("../icons/plus.svg"); primary: true; ring: Ui.by-keys && Ui.zone == 3; zone: 3; }
+        }
+    }
+}

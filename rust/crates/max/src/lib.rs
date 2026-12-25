@@ -6,14 +6,18 @@ mod app;
 mod art;
 mod boot;
 mod browse;
+mod channels;
 #[cfg(any(target_os = "android", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod chapters;
 mod collections;
+mod coming;
 mod desktop;
 mod home;
 mod input;
+mod intros;
 mod light;
+mod live;
 mod loading;
 mod look;
 mod manage;
@@ -23,6 +27,7 @@ mod panels;
 mod pictures;
 mod playback;
 mod player;
+mod portal;
 mod ranking;
 mod settings;
 mod setup;

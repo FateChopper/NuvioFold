@@ -1,7 +1,7 @@
 //! Keys, remotes and the mouse. Every screen works with four arrows, OK and Back.
 
 use slint::platform::Key;
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, Model, SharedString};
 
 use crate::app::{App, with};
 use crate::settings;
@@ -25,7 +25,8 @@ const CODE_COLUMNS: usize = 13;
 const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];
 const SEARCH_COLUMNS: usize = 6;
 const LINK_COLUMNS: usize = 12;
-const DOCK: [Screen; 5] = [Screen::Home, Screen::Search, Screen::Library, Screen::Addons, Screen::Settings];
+pub const DOCK: [Screen; 6] =
+    [Screen::Home, Screen::Search, Screen::Live, Screen::Library, Screen::Addons, Screen::Settings];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Press {
@@ -118,6 +119,13 @@ impl App {
                     return false;
                 }
                 self.leave_search_field();
+                if press != Press::Back && self.screen == Screen::Live {
+                    self.zone = 1;
+                    self.live_press(Press::Up);
+                    self.dock_focused = false;
+                    self.show_focus();
+                    return true;
+                }
                 if press == Press::Back || self.screen != Screen::Search {
                     return true;
                 }
@@ -228,6 +236,7 @@ impl App {
             _ if press == Press::Back => self.leave(),
             Screen::Home => self.home_press(press),
             Screen::Search | Screen::Library | Screen::Folder => self.grid_press(press),
+            Screen::Live => self.live_press(press),
             Screen::Addons => self.addons_press(press),
             Screen::Settings => self.settings_press(press),
             Screen::Themes => self.themes_press(press),
@@ -270,7 +279,7 @@ impl App {
     }
 
     /// Leaves the content for the navigation, if that lies in this direction.
-    fn press_from_dock(&mut self, press: Press) {
+    pub fn press_from_dock(&mut self, press: Press) {
         let there = if self.theme().side_nav() { Press::Left } else { Press::Up };
         if press == there && self.screen != Screen::Folder {
             self.enter_dock();
@@ -369,7 +378,7 @@ impl App {
         let recent =
             if self.screen == Screen::Search && self.query.is_empty() { self.store.data.recent.len() } else { 0 };
         let tabs = match self.screen {
-            Screen::Library => 2,
+            Screen::Library => 3,
             Screen::Folder => self.folder.as_ref().map_or(0, |folder| folder.lists.len()),
             _ => 0,
         };
@@ -622,7 +631,7 @@ impl App {
     }
 
     fn addons_press(&mut self, press: Press) {
-        let count = self.store.data.addons.len();
+        let count = self.store.data.addons.len() + self.store.data.playlists.len();
         match (self.zone, press) {
             (0, Press::Up | Press::Down) => {
                 if !step(&mut self.row, press == Press::Down, count) {
@@ -640,9 +649,18 @@ impl App {
             (1, Press::Down) if self.tv => (self.zone, self.row, self.col) = (2, 0, 0),
             (1, Press::Up) if self.col == 0 => self.press_from_dock(press),
             (1, Press::Up) => self.col = 0,
+            (1, Press::Left) if self.col == 2 => self.col = 1,
             (1, Press::Left) if count > 0 => (self.zone, self.row, self.col) = (0, self.addon_scroll, 2),
             (1, Press::Left) => self.press_from_dock(press),
             (1, Press::Ok) if self.col == 0 && self.tv => (self.zone, self.row, self.col) = (2, 1, 0),
+            (1, Press::Right) if self.col == 1 && !self.tv => self.col = 2,
+            (1, Press::Ok) if self.col == 2 => {
+                // The page for phones has the fields for a TV provider's login too.
+                match self.setup.as_ref().map(crate::setup::Setup::link) {
+                    Some(link) => crate::playback::open_outside(&link),
+                    None => self.toast("Connect this computer to a network first"),
+                }
+            }
             (1, Press::Ok) => {
                 let link = self.ui(|ui| ui.get_addon_url()).unwrap_or_default();
                 self.install(link.into(), None);
@@ -661,7 +679,7 @@ impl App {
         }
     }
 
-    fn addon_moved(&mut self) {
+    pub fn addon_moved(&mut self) {
         let shown = ((self.height() - 150.0) / 96.0) as usize;
         self.addon_scroll = follow(self.addon_scroll, self.row, shown.max(1));
         let scroll = self.addon_scroll as i32;
@@ -672,7 +690,7 @@ impl App {
     fn change_addon(&mut self) {
         let addons = &mut self.store.data.addons;
         if self.row >= addons.len() {
-            return;
+            return self.change_playlist(self.row - self.store.data.addons.len());
         }
         match self.col {
             0 => addons[self.row].enabled = !addons[self.row].enabled,
@@ -687,7 +705,7 @@ impl App {
             2 => {
                 self.confirm = false;
                 addons.remove(self.row);
-                if addons.is_empty() {
+                if addons.is_empty() && self.store.data.playlists.is_empty() {
                     (self.zone, self.row, self.col) = (1, 0, 0);
                 }
             }
@@ -833,6 +851,9 @@ impl App {
 
     fn hover(&mut self, zone: usize, row: usize, col: usize) {
         // The desktop's cards light up by themselves, and the focus stays where the keys left it.
+        if !self.tv && self.screen == Screen::Live && zone == 1 {
+            return self.over_channel(row);
+        }
         if !self.tv && !matches!(self.screen, Screen::Player | Screen::Account | Screen::Welcome) {
             return;
         }
@@ -887,6 +908,18 @@ impl App {
             (Screen::Addons, 1) if col == 0 && !self.tv => self.show_focus(),
             (Screen::Details, 1) => {
                 self.pick_season(col);
+                self.show_focus();
+            }
+            (Screen::Live, 4) => {
+                // The star on a channel's line.
+                self.zone = 1;
+                if let Some((at, _)) = self.channel_at(row) {
+                    self.toggle_favourite(at);
+                }
+            }
+            (Screen::Live, 2) if col == 1 => self.press(Press::Ok, false),
+            (Screen::Live, 0) => {
+                self.pick_group(row);
                 self.show_focus();
             }
             (Screen::Settings, 0) => {
@@ -970,7 +1003,7 @@ impl App {
                 self.show_theme_place();
             }
             Screen::Addons => {
-                self.addon_scroll = shift(self.addon_scroll, y, self.store.data.addons.len(), 6);
+                self.addon_scroll = shift(self.addon_scroll, y, self.addon_rows.row_count(), 6);
                 let scroll = self.addon_scroll as i32;
                 self.ui(|ui| ui.set_addon_scroll(scroll));
             }

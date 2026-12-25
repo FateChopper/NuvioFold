@@ -17,6 +17,8 @@ use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use crate::portal;
+
 const MAX_WRONG_CODES: u32 = 12;
 
 /// A link from the phone, and where to send the text that answers it.
@@ -39,6 +41,12 @@ struct Shared {
 struct Page {
     k: String,
     link: String,
+    /// Empty for a link, or else the kind of a TV provider's login.
+    kind: String,
+    server: String,
+    user: String,
+    password: String,
+    mac: String,
 }
 
 impl Setup {
@@ -88,8 +96,17 @@ async fn add(State(shared): State<Arc<Shared>>, Form(page): Form<Page>) -> (Stat
         shared.wrong.fetch_add(1, Ordering::Relaxed);
         return (StatusCode::FORBIDDEN, Html(render("", "That code doesn't match the one on the screen.")));
     }
+    let link = match page.kind.as_str() {
+        "xtream" => portal::xtream(&page.server, &page.user, &page.password),
+        "stalker" => portal::stalker(&page.server, &page.mac, &page.user, &page.password),
+        _ => Ok(page.link),
+    };
+    let link = match link {
+        Ok(link) => link,
+        Err(error) => return (StatusCode::BAD_REQUEST, Html(render(&page.k, &error.to_string()))),
+    };
     let (reply, answer) = oneshot::channel();
-    let sent = shared.links.send((page.link, reply)).await.is_ok();
+    let sent = shared.links.send((link, reply)).await.is_ok();
     let text = if sent { answer.await.ok() } else { None };
     (StatusCode::OK, Html(render(&page.k, text.as_deref().unwrap_or("NUVIO MAX isn't answering. Try again."))))
 }

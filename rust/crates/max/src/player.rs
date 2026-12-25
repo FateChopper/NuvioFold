@@ -9,6 +9,7 @@ mod backend;
 
 pub use backend::Player;
 
+use crate::intros::{Skip, Span, skip_at};
 use crate::store::Settings;
 
 #[derive(Debug, Clone, Default)]
@@ -67,6 +68,8 @@ pub struct State {
     pub closed: bool,
     /// The user asked such a player for the next episode.
     pub next: bool,
+    /// The user asked such a player for the channel before.
+    pub previous: bool,
     /// The user chose this one from the list of episodes in such a player.
     pub episode: Option<usize>,
     /// The user asked such a player for another stream.
@@ -87,12 +90,19 @@ pub fn chapter_kind(title: &str) -> &'static str {
 }
 
 /// The end of the intro that is playing, when the video's own chapters name one.
-pub fn intro_end(chapters: &[Chapter], position: f64) -> Option<f64> {
+fn intro_end(chapters: &[Chapter], position: f64) -> Option<f64> {
     let index = chapters.iter().rposition(|chapter| chapter.start <= position + 0.2)?;
     let name = chapters[index].title.trim().to_lowercase();
     let end = chapters.get(index + 1)?.start;
     // The last seconds aren't worth a button.
     (INTRO.contains(&name.as_str()) && end - position > 3.0).then_some(end)
+}
+
+/// What to offer to skip: what the video's own chapters say, or else what other viewers marked.
+pub fn skip(chapters: &[Chapter], spans: &[Span], position: f64) -> Option<Skip> {
+    intro_end(chapters, position)
+        .map(|to| Skip { label: "Skip intro", to })
+        .or_else(|| skip_at(spans, position))
 }
 
 #[cfg(test)]

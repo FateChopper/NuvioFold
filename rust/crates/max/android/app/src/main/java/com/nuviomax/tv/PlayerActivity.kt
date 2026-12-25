@@ -47,9 +47,15 @@ class PlayerActivity : Activity(), Stage {
     private var ask = false
     private var untouched = true
     private var skipped = -1L
+    /** What can be skipped, as other viewers marked it. */
+    private var spans = emptyList<Span>()
     private val sound by lazy { getSystemService(AudioManager::class.java).generateAudioSessionId() }
     private var player: ExoPlayer? = null
     private var request = JSONObject()
+    /** Whether this is a TV channel, which has no beginning or end. */
+    private var live = false
+    /** Many channels don't say that they are HLS until a player trips over it. */
+    private var asHls = false
     /** Where it stopped, while there is no player. */
     private var saved = 0L
     private var playing = true
@@ -114,7 +120,7 @@ class PlayerActivity : Activity(), Stage {
     // What the controls show and steer
 
     override val position get() = player?.currentPosition ?: saved
-    override val duration get() = player?.duration?.takeIf { it != C.TIME_UNSET } ?: 0
+    override val duration get() = player?.duration?.takeIf { it != C.TIME_UNSET && !live } ?: 0
     override val buffered get() = player?.bufferedPosition ?: 0
     override val running get() = player?.playWhenReady == true
     override val jump get() = choices.number("seek", 10) * 1000L
@@ -129,17 +135,24 @@ class PlayerActivity : Activity(), Stage {
         return end.takeIf { choices.chapters.getOrNull(index)?.kind == "intro" && it - position > 3000 }
     }
 
+    /** Where the intro or recap ends that other viewers marked here. */
+    private fun marked() = spans.firstOrNull {
+        it.kind != "credits" && it.start <= position + 200 && it.end - position > 3000
+    }
+
     override val offer: String
         get() = when {
-            loading.covers -> ""
+            loading.covers || live -> ""
             intro() != null -> "Skip intro"
+            marked() != null -> if (marked()?.kind == "recap") "Skip recap" else "Skip intro"
             request.optString("next").isEmpty() -> ""
+            spans.any { it.kind == "credits" && position in it.start until it.end } -> "Next: " + request.optString("next")
             duration > 300_000 && duration - position < 40_000 -> "Next: " + request.optString("next")
             choices.chapters.getOrNull(chapter())?.kind == "credits" && position > duration * 0.7 -> "Next: " + request.optString("next")
             else -> ""
         }
 
-    override fun accept() = intro()?.let(::seek) ?: next()
+    override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 
     override fun toggle() {
         player?.let { it.playWhenReady = !it.playWhenReady }
@@ -150,6 +163,8 @@ class PlayerActivity : Activity(), Stage {
     }
 
     override fun next() = leave(NEXT)
+
+    override fun previous() = leave(PREVIOUS)
 
     override fun streams() = leave(STREAMS)
 
@@ -165,11 +180,16 @@ class PlayerActivity : Activity(), Stage {
 
     /** Once a second. */
     private fun watch() {
-        if (choices.chapters.isEmpty()) {
+        if (!live && choices.chapters.isEmpty()) {
             choices.chapters = JSONArray(chapters().ifEmpty { "[]" }).objects()
                 .map { Choices.Chapter(it.optString("title"), (it.optDouble("start") * 1000).toLong(), it.optString("kind")) }
         }
-        val end = intro()
+        if (!live && spans.isEmpty()) {
+            spans = JSONArray(spans().ifEmpty { "[]" }).objects().map {
+                Span(it.optString("kind"), (it.optDouble("start") * 1000).toLong(), (it.optDouble("end") * 1000).toLong())
+            }
+        }
+        val end = intro() ?: marked()?.end
         // Only once, so that going back to an intro still works.
         if (choices.flag("skip_intros") && end != null && end != skipped) {
             skipped = end
@@ -188,7 +208,13 @@ class PlayerActivity : Activity(), Stage {
         val look = request.optJSONObject("loading") ?: JSONObject()
         controls.title = request.optString("title")
         controls.subtitle = request.optString("subtitle")
-        controls.hasNext = request.optString("next").isNotEmpty()
+        live = request.optBoolean("live")
+        spans = emptyList()
+        asHls = false
+        controls.live = live
+        controls.programme = request.optJSONObject("programme")
+            ?.let { it.optLong("start") * 1000..it.optLong("end") * 1000 }?.takeIf { it.last > it.first }
+        controls.hasNext = live || request.optString("next").isNotEmpty()
         controls.hasEpisodes = request.optJSONArray("episodes").objects().size > 1
         controls.still = look.optBoolean("still")
         controls.accent = look.optInt("first", 0x46E0F5) or (0xFF shl 24)
@@ -282,6 +308,15 @@ class PlayerActivity : Activity(), Stage {
             override fun onPlayerError(error: PlaybackException) = when {
                 // A slow TV can time out while it lets go of a player that was already replaced.
                 player !== exo -> Unit
+                // It was paused, or the line was slow, for longer than the channel keeps.
+                error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> {
+                    exo.seekToDefaultPosition()
+                    exo.prepare()
+                }
+                live && !asHls && error.errorCode in UNREADABLE -> {
+                    asHls = true
+                    rebuild()
+                }
                 upscaler?.giveUp() == true -> {
                     Log.w("VideoUpscaler", "Playing without upscaling", error)
                     rebuild()
@@ -296,7 +331,7 @@ class PlayerActivity : Activity(), Stage {
             }
         })
         upscaler?.effect()?.let { exo.setVideoEffects(listOf(it)) }
-        exo.setMediaItem(item(), saved)
+        if (live) exo.setMediaItem(item()) else exo.setMediaItem(item(), saved)
         exo.setPlaybackSpeed(choices.speed)
         exo.audioSessionId = sound
         exo.playWhenReady = playing
@@ -337,7 +372,9 @@ class PlayerActivity : Activity(), Stage {
                 .setLabel(subtitle.optString("name").ifEmpty { null })
                 .build()
         }
-        return MediaItem.Builder().setUri(request.getString("url")).setSubtitleConfigurations(subtitles).build()
+        return MediaItem.Builder().setUri(request.getString("url")).setSubtitleConfigurations(subtitles)
+            .apply { if (asHls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            .build()
     }
 
     private fun languages(name: String): Array<String>? =
@@ -373,6 +410,9 @@ class PlayerActivity : Activity(), Stage {
     private external fun report(how: Int, position: Long, duration: Long, error: String)
     private external fun change(name: String, value: String)
     private external fun chapters(): String
+    private external fun spans(): String
+
+    private class Span(val kind: String, val start: Long, val end: Long)
 
     companion object {
         const val REQUEST = "request"
@@ -385,6 +425,8 @@ class PlayerActivity : Activity(), Stage {
         private const val FAILED = 4
         private const val EPISODE = 5
         private const val STREAMS = 6
+        private const val PREVIOUS = 7
+        private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {
             System.loadLibrary("nuvio_max")

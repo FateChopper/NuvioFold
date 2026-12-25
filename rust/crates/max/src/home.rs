@@ -9,6 +9,7 @@ use crate::app::{App, Place, post};
 use crate::art::Shape;
 use crate::browse::Folder;
 use crate::collections::{self, List, Tile};
+use crate::coming::Coming;
 use crate::sources::{self, CatalogRequest};
 use crate::store::Progress;
 use crate::titles::Title;
@@ -35,6 +36,8 @@ pub struct ShelfData {
 pub enum Item {
     Title(Title),
     Resume(Progress),
+    /// An episode of a series the viewer follows.
+    Coming(Coming),
     Tile(&'static collections::Folder),
     /// The rest of a catalog.
     All(CatalogRequest),
@@ -45,6 +48,7 @@ impl Item {
         match self {
             Self::Title(title) => Some(title),
             Self::Resume(progress) => Some(&progress.title),
+            Self::Coming(coming) => Some(&coming.title),
             _ => None,
         }
     }
@@ -56,6 +60,7 @@ impl Item {
         }
         let still = match self {
             Self::Resume(progress) => progress.still.clone(),
+            Self::Coming(coming) => coming.still.clone(),
             _ => None,
         };
         let title = self.title()?;
@@ -80,6 +85,7 @@ impl Item {
                     ..Card::default()
                 };
             }
+            Self::Coming(coming) => return coming.card(),
             Self::Tile(folder) => {
                 return Card { id: folder.id.into(), title: folder.title.into(), tile: true, ..Card::default() };
             }
@@ -171,9 +177,9 @@ impl App {
 
     /// The key and name of every row that Home could show below Continue Watching.
     pub fn home_rows(&self) -> Vec<(String, String)> {
-        self.rows()
-            .into_iter()
-            .map(|shelf| (shelf.key, format!("{} {}", shelf.name, shelf.kind).trim().to_owned()))
+        let rows = self.rows().into_iter();
+        std::iter::once(("coming".to_owned(), "New and coming up".to_owned()))
+            .chain(rows.map(|shelf| (shelf.key, format!("{} {}", shelf.name, shelf.kind).trim().to_owned())))
             .collect()
     }
 
@@ -221,6 +227,7 @@ impl App {
     }
 
     pub fn show_home(&mut self) {
+        self.look_ahead();
         let focused = self.shelves.get(self.home_row).map(|shelf| shelf.key.clone());
         let old: HashMap<String, (usize, usize)> =
             self.shelves.iter().map(|shelf| (shelf.key.clone(), (shelf.col, shelf.scroll))).collect();
@@ -235,6 +242,16 @@ impl App {
             shape: Shape::Wide,
             captioned: true,
         }];
+        shelves.push(ShelfData {
+            key: "coming".into(),
+            name: "New".into(),
+            kind: "and coming up".into(),
+            items: self.coming_soon(),
+            col: 0,
+            scroll: 0,
+            shape: Shape::Wide,
+            captioned: true,
+        });
         shelves.extend(self.rows());
         let hidden = &self.store.data.settings.hidden_rows;
         shelves.retain(|shelf| !shelf.items.is_empty() && !hidden.contains(&shelf.key));
@@ -258,7 +275,7 @@ impl App {
         let room = self.theme().room(self.tv);
         let ratings = self.store.data.settings.ratings;
         let ranked =
-            self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue");
+            self.shelves.iter().position(|shelf| self.theme().ranks && shelf.captioned && shelf.key != "continue" && shelf.key != "coming");
         for (row, shelf) in self.shelves.iter().enumerate() {
             let card = |(at, item): (usize, &Item)| {
                 let mut card = item.card(ratings);
@@ -357,8 +374,10 @@ impl App {
     /// Opens the card on Home, or in a grid, that is `item`.
     pub fn open_item(&mut self, item: Item) {
         match item {
+            Item::Title(title) if title.kind == crate::channels::KIND => self.watch_id(&title.id),
             Item::Title(title) => self.open_title(title),
             Item::Resume(progress) => self.open_title(progress.title),
+            Item::Coming(coming) => self.open_title(coming.title),
             Item::Tile(folder) => {
                 let tmdb = !self.store.data.settings.tmdb_key.is_empty();
                 let lists = folder.lists(&self.sources, tmdb, &crate::titles::today());

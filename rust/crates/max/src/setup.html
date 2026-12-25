@@ -11,12 +11,36 @@
   input { font: inherit; padding: 14px 18px; border-radius: 26px; border: 1px solid #ffffff55; background: #0006; color: #fff; }
   button { font: inherit; font-weight: 600; padding: 15px; border: 0; border-radius: 28px; background: #fff; color: #0c0a12; margin-top: 8px; }
   p { margin: 0; min-height: 1.45em; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav button { margin: 0; padding: 10px 18px; font-size: 15px; background: #ffffff1f; color: #fff; }
+  nav button[aria-pressed=true] { background: #fff; color: #0c0a12; }
+  small { opacity: .75; font-weight: 400; }
+  [hidden] { display: none; }
 </style>
 <form method="post" action="/">
-  <h1>Add an add-on</h1>
-  <label>Add-on link <input name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…/manifest.json" required autofocus></label>
+  <h1>Add to NUVIO MAX</h1>
+  <nav>
+    <button type="button" data-kind="" aria-pressed="true">Link</button>
+    <button type="button" data-kind="xtream" aria-pressed="false">TV login</button>
+    <button type="button" data-kind="stalker" aria-pressed="false">TV box portal</button>
+  </nav>
+  <input type="hidden" name="kind" value="">
+  <label data-for=" ">Add-on or TV playlist link <input name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
+  <label data-for="xtream stalker" hidden>Server <input name="server" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="http://…"></label>
+  <label data-for="stalker" hidden>MAC address <input name="mac" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="00:1A:79:…"></label>
+  <label data-for="xtream stalker" hidden><span>User name <small data-for="stalker">only if your provider gave you one</small></span> <input name="user" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+  <label data-for="xtream stalker" hidden>Password <input name="password" type="password" autocomplete="off"></label>
   <label>Code on the screen <input name="k" inputmode="numeric" autocomplete="off" value="{code}" required></label>
   <button>Add</button>
   <p role="status">{message}</p>
 </form>
+<script>
+  const show = kind => {
+    document.querySelector("[name=kind]").value = kind;
+    document.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === kind));
+    document.querySelectorAll("[data-for]").forEach(e => e.hidden = !e.dataset.for.split(" ").includes(kind));
+  };
+  document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => show(b.dataset.kind));
+  show("");
+</script>
 </html>

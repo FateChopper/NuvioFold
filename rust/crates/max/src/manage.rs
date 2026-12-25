@@ -1,9 +1,13 @@
 //! The screens that change the app: add-ons, settings and the first start.
 
+use std::path::Path;
+
 use slint::Image;
 
 use crate::app::{App, Place, model, post, qr, texts};
 use crate::art::Shape;
+use crate::live::{self, Playlist};
+use crate::portal;
 use crate::settings::{self, Around, Setting};
 use crate::setup::Setup;
 use crate::sources;
@@ -21,6 +25,9 @@ impl App {
     pub fn install(&mut self, typed: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
         self.ui(|ui| ui.set_addon_note("Checking the link…".into()));
         let client = self.client.clone();
+        if live::looks_like_playlist(&typed) || portal::is_login(&typed) || Path::new(typed.trim()).is_file() {
+            return self.add_playlist(typed, reply);
+        }
         self.spawn(async move {
             let result = sources::install(&client, &typed).await;
             post(move |app| {
@@ -54,12 +61,76 @@ impl App {
         });
     }
 
+    /// Adds a TV playlist once it was read, so a wrong link is noticed here.
+    fn add_playlist(&mut self, typed: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        let typed = typed.trim();
+        let web = typed.contains("://") || Path::new(typed).is_file();
+        let link = if web { typed.to_owned() } else { format!("http://{typed}") };
+        let playlist = Playlist { name: live::name_of(&link), link, enabled: true };
+        let client = self.client.clone();
+        self.spawn(async move {
+            let result = live::load(&client, &playlist).await;
+            post(move |app| {
+                let text = match result {
+                    Ok(list) => {
+                        let text = format!("Added {} channels from {}", list.channels.len(), playlist.name);
+                        let known = &mut app.store.data.playlists;
+                        known.retain(|known| known.link != playlist.link);
+                        known.push(playlist);
+                        app.playlists_changed();
+                        app.ui(|ui| ui.set_addon_url("".into()));
+                        if app.screen == Screen::Addons {
+                            app.show_addon_rows();
+                        }
+                        text
+                    }
+                    Err(error) => format!("Not added. {error}"),
+                };
+                app.ui(|ui| ui.set_addon_note(text.as_str().into()));
+                if let Some(reply) = reply {
+                    let _ = reply.send(text);
+                }
+            });
+        });
+    }
+
+    /// The buttons of a playlist, which stand below the add-ons.
+    pub fn change_playlist(&mut self, at: usize) {
+        let playlists = &mut self.store.data.playlists;
+        if at >= playlists.len() {
+            return;
+        }
+        match self.col {
+            0 => playlists[at].enabled = !playlists[at].enabled,
+            1 if at > 0 => {
+                playlists.swap(at, at - 1);
+                self.row -= 1;
+            }
+            2 if !self.confirm => {
+                self.confirm = true;
+                return self.toast("Press again to remove this playlist");
+            }
+            2 => {
+                self.confirm = false;
+                playlists.remove(at);
+                if playlists.is_empty() && self.store.data.addons.is_empty() {
+                    (self.zone, self.row, self.col) = (1, 0, 0);
+                }
+            }
+            _ => return,
+        }
+        self.playlists_changed();
+        self.show_addon_rows();
+        self.addon_moved();
+    }
+
     pub fn show_addons(&mut self) {
         self.leave_hero();
         self.scene_of(None, false);
         self.show_addon_rows();
         // With nothing to manage yet, start at the link field.
-        self.zone = usize::from(self.store.data.addons.is_empty());
+        self.zone = usize::from(self.store.data.addons.is_empty() && self.store.data.playlists.is_empty());
+        self.load_live();
         self.ui(|ui| {
             ui.set_keys(texts(crate::input::LINK_KEYS));
             ui.set_addon_note("".into());
@@ -119,6 +190,16 @@ impl App {
                 name: manifest.name.into(),
                 detail: detail.into(),
                 enabled: addon.enabled,
+                ..AddonRow::default()
+            });
+        }
+        for playlist in &self.store.data.playlists {
+            let detail = self.channels_in(&playlist.link).unwrap_or_else(|| "TV playlist".into());
+            rows.push(AddonRow {
+                name: playlist.name.as_str().into(),
+                detail: detail.into(),
+                enabled: playlist.enabled,
+                playlist: true,
                 ..AddonRow::default()
             });
         }

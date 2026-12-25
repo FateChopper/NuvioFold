@@ -179,6 +179,7 @@ impl App {
                 let rows = off.into_iter().chain(tracks.map(|track| row(&track.title, "", track.selected))).collect();
                 (if audio { "Audio" } else { "Subtitles" }, rows)
             }
+            Panel::Episodes if self.is_live() => ("Channels", self.channel_rows()),
             Panel::Episodes => ("Episodes", self.episode_rows()),
             Panel::Chapters => {
                 let position = playing.state.position;
@@ -353,6 +354,11 @@ impl App {
                     player.select(false, track);
                 }
             }
+            Some(Panel::Episodes) if self.is_live() => {
+                if let Some(at) = self.channels_in_player().get(self.row).copied() {
+                    return self.watch(at);
+                }
+            }
             Some(Panel::Episodes) => {
                 let Some(episode) = self.panel_episodes().into_iter().nth(self.row) else { return };
                 if playing.episode.as_ref().is_some_and(|now| now.id == episode.id) {
@@ -400,10 +406,16 @@ impl App {
     pub fn player_extra(&self, asks: bool) -> serde_json::Map<String, serde_json::Value> {
         use serde_json::json;
         let next = self.playing.as_ref().and_then(|playing| playing.next.as_ref());
-        let episodes: Vec<_> = self
-            .episode_rows()
+        let live = self.is_live();
+        let rows = if live {
+            self.channel_rows()
+        } else if self.playing.as_ref().is_some_and(|playing| playing.episode.is_some()) {
+            self.episode_rows()
+        } else {
+            Vec::new()
+        };
+        let episodes: Vec<_> = rows
             .iter()
-            .filter(|_| self.playing.as_ref().is_some_and(|playing| playing.episode.is_some()))
             .map(|row| json!({ "title": row.title.as_str(), "value": row.value.as_str(), "here": row.selected }))
             .collect();
         let sleep = match self.sleep {
@@ -414,6 +426,8 @@ impl App {
         let all = [
             ("next", json!(next.map(Episode::code).unwrap_or_default())),
             ("episodes", json!(episodes)),
+            ("live", json!(live)),
+            ("programme", json!(self.on_now().filter(|_| live))),
             ("sleep", json!(sleep)),
             ("ask", json!(asks)),
         ];

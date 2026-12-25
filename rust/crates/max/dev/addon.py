@@ -6,6 +6,7 @@
 ADDON_WAIT=5 makes streams and the video that many seconds late, to see what the app shows meanwhile.
 ART_FOLDER holds PNG pictures named after the titles below. VIDEO is any file the player can open.
 """
+import datetime
 import json
 import os
 import sys
@@ -35,16 +36,28 @@ TITLES = [
 WIDE = {"undertow": "undertow", "tabletop": "tt_wide", "seams": "silk"}
 
 
+def ident(title):
+    """ADDON_IMDB=1 gives titles numbers like IMDb's, which the app asks IntroDB about."""
+    return f"tt{TITLES.index(title):07}" if os.environ.get("ADDON_IMDB") else f"dev:{title[0]}"
+
+
 def art(name):
     return f"{HOST}/art/{name}.png"
 
 
 def preview(title):
     key, kind, name, year, rating, genre, runtime, story = title
-    meta = {"id": f"dev:{key}", "type": kind, "name": name, "releaseInfo": year, "imdbRating": rating, "genres": [genre], "runtime": runtime, "description": story, "poster": art("tabletop" if key == "tabletop" else key)}
+    meta = {"id": ident(title), "type": kind, "name": name, "releaseInfo": year, "imdbRating": rating, "genres": [genre], "runtime": runtime, "description": story, "poster": art("tabletop" if key == "tabletop" else key)}
     if key in WIDE:
         meta["background"] = art(WIDE[key])
     return meta
+
+
+def day(season, number):
+    """The last season comes out these weeks."""
+    if season < 3:
+        return f"202{season}-0{number}-12T00:00:00.000Z"
+    return f"{datetime.date.today() + datetime.timedelta(number * 5 - 9)}T00:00:00.000Z"
 
 
 def details(title):
@@ -56,7 +69,7 @@ def details(title):
     if title[1] == "series":
         names = ["The First Move", "House Rules", "A Piece Is Missing", "Turn Order", "The Long Night", "Checkmate in Rain", "Open Board", "Last Player"]
         meta["videos"] = [
-            {"id": f"dev:{title[0]}:{season}:{number}", "season": season, "episode": number, "title": name, "thumbnail": art("tt_ep1" if number % 2 else "tt_ep2"), "overview": "The board changes overnight, and so does the street outside.", "released": f"202{season + (4 if season == 3 else 0)}-0{number}-12T00:00:00.000Z"}
+            {"id": f"{ident(title)}:{season}:{number}", "season": season, "episode": number, "title": name, "thumbnail": art("tt_ep1" if number % 2 else "tt_ep2"), "overview": "The board changes overnight, and so does the street outside.", "released": day(season, number)}
             for season in (1, 2, 3)
             for number, name in enumerate(names, 1)
         ]
@@ -74,7 +87,7 @@ def answer(path):
         case ["manifest"]:
             genres = sorted({title[5].replace("Science fiction", "Sci-Fi") for title in TITLES})
             search = [{"name": "search", "isRequired": False}, {"name": "genre", "options": genres}, {"name": "skip"}]
-            return {"id": "dev.nuvio.pretend", "name": "Pretend films", "version": "1.0.0", "description": "Invented titles for testing", "logo": art("ava0"), "types": ["movie", "series"], "idPrefixes": ["dev:"], "resources": ["catalog", "meta", "stream", "subtitles"], "catalogs": [
+            return {"id": "dev.nuvio.pretend", "name": "Pretend films", "version": "1.0.0", "description": "Invented titles for testing", "logo": art("ava0"), "types": ["movie", "series"], "idPrefixes": ["dev:", "tt"], "resources": ["catalog", "meta", "stream", "subtitles"], "catalogs": [
                 {"type": "movie", "id": "popular", "name": "Popular", "extra": search},
                 {"type": "series", "id": "popular", "name": "Popular", "extra": search},
                 {"type": "movie", "id": "new", "name": "New"},
@@ -85,7 +98,7 @@ def answer(path):
             titles = [title for title in titles if wanted in title[5]][::-1 if which == "new" else 1]
             return {"metas": [preview(title) for title in titles[int(extra.get("skip", 0)):]]}
         case ["meta", _, name]:
-            return {"meta": details(next(title for title in TITLES if title[0] == name.split(":")[1]))}
+            return {"meta": details(next(title for title in TITLES if ident(title) == name))}
         case ["stream", *_]:
             return {"streams": [
                 stream("Pretend\n1080p", "Test.Film.1080p.WEB-DL.x265\n2.1 GB", "web-1080"),
@@ -93,6 +106,9 @@ def answer(path):
                 stream("Pretend\n720p", "Test.Film.720p.x264\n900 MB", "web-720"),
                 {"name": "Pretend torrent\n1080p", "title": "Test.Film.1080p.BluRay\n👤 34 💾 8.4 GB", "infoHash": "0" * 40},
             ]}
+        case [path] if path.startswith("segments"):
+            # As IntroDB answers: build the app with NUVIO_MAX_INTRODB=http://127.0.0.1:PORT.
+            return {"intro": {"start_sec": 12, "end_sec": 40}, "recap": {"start_sec": 2, "end_sec": 9}, "outro": {"start_ms": 50000, "end_ms": 58000}}
         case ["subtitles", *_]:
             return {"subtitles": [{"id": "1", "url": f"{HOST}/subtitles.srt", "lang": "ell"}]}
     raise KeyError(path)

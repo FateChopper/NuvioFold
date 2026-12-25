@@ -20,6 +20,8 @@ pub enum Shape {
     Wide,
     Square,
     Logo,
+    /// A small logo in a list, in its own shape.
+    Mark,
     /// A person's face, cut to a circle.
     Face,
 }
@@ -52,6 +54,7 @@ impl Shape {
             Self::Wide => (268.0, 151.0),
             Self::Square => (178.0, 178.0),
             Self::Logo => (440.0, 220.0),
+            Self::Mark => (150.0, 90.0),
             Self::Face => (116.0, 116.0),
         }
     }
@@ -78,6 +81,7 @@ pub fn picture(bytes: &[u8], shape: Shape, width: u32) -> Result<Picture> {
     let source = decode(bytes)?;
     let picture = match shape {
         Shape::Logo => source.resize(width, width / 2, FilterType::Triangle).into_rgba8(),
+        Shape::Mark => source.resize(width, width * 3 / 5, FilterType::Triangle).into_rgba8(),
         _ => {
             let (units, high) = shape.size();
             let height = (width as f32 * high / units).round() as u32;
