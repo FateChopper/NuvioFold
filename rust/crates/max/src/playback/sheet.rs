@@ -199,10 +199,11 @@ impl App {
     fn streams_arrived(&mut self, turn: u64, streams: Vec<Stream>) {
         let settings = self.store.data.settings.clone();
         let Some(sheet) = self.sheet.as_mut().filter(|_| self.sheet_turn == turn) else { return };
-        // Keep the focus on the stream it is on while better ones arrive around it.
+        // Keep the focus on the stream or button it is on while others arrive around it.
         let focused = (self.zone == 11 && self.row > 0)
             .then(|| sheet.shown.get(self.row).map(|index| sheet.found[*index].0.clone()))
             .flatten();
+        let button = (self.zone == 10).then(|| sheet.chips().get(self.col).cloned()).flatten();
         sheet.pending = sheet.pending.saturating_sub(1);
         sheet.found.extend(streams.into_iter().filter(playable).map(|stream| {
             let facts = Facts::read(&stream);
@@ -251,6 +252,9 @@ impl App {
         self.filter_sheet();
         if let (Some(focused), Some(sheet)) = (focused, &self.sheet) {
             self.row = sheet.shown.iter().position(|index| sheet.found[*index].0 == focused).unwrap_or(0);
+        }
+        if let (Some(button), Some(sheet)) = (button, &self.sheet) {
+            self.col = sheet.chips().iter().position(|chip| *chip == button).unwrap_or(0);
         }
         self.show_sheet();
         self.show_focus();
