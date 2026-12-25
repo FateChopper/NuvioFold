@@ -26,6 +26,25 @@ name=libmpv-libs_${mpv}_macos-universal-video-full
 curl -sSfL --retry 3 -o "$work/mpv.tar.gz" "https://github.com/media-kit/libmpv-darwin-build/releases/download/$mpv/$name.tar.gz"
 echo "f570695d8ba8534835dd4cba0b6e275579c1c22c01a9da0442748ca37e2daac1  $work/mpv.tar.gz" | shasum -a 256 -c -
 tar xzf "$work/mpv.tar.gz" -C "$work/mpv"
+# Its FFmpeg leaves out the filters for night mode and volume normalization, so that one library is built again here
+# from the same version, for both kinds of Mac.
+curl -sSfL --retry 4 -o "$work/ffmpeg.tar.gz" https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n6.0
+echo "9a1fa94608300e835bf89bdfcd7d77deceba67bff3494f609816f84bd69a459e  $work/ffmpeg.tar.gz" | shasum -a 256 -c -
+for kind in arm64 x86_64; do
+  mkdir "$work/$kind" && tar xzf "$work/ffmpeg.tar.gz" -C "$work/$kind" --strip-components 1
+  (
+    cd "$work/$kind"
+    ./configure --disable-all --disable-autodetect --disable-asm --disable-debug --enable-shared --disable-static \
+      --enable-small --enable-version3 --enable-pthreads --enable-avfilter --enable-swresample --enable-swscale \
+      --enable-filter=overlay,equalizer,aresample,scale,acompressor,alimiter,dynaudnorm --install-name-dir=@rpath \
+      --enable-cross-compile --target-os=darwin --arch="$kind" --cc="clang -arch $kind" >log 2>&1 || { tail -30 log; exit 1; }
+    make -j"$(sysctl -n hw.ncpu)" >log 2>&1 || { tail -30 log; exit 1; }
+  )
+done
+lipo -create -output "$work/mpv/$name/libavfilter.dylib" "$work"/{arm64,x86_64}/libavfilter/libavfilter.9.dylib
+for own in avutil.58 swresample.4 swscale.7; do
+  install_name_tool -change "@rpath/lib$own.dylib" "@rpath/lib${own%.*}.dylib" "$work/mpv/$name/libavfilter.dylib"
+done
 for library in "$work/mpv/$name"/*.dylib; do
   packed="$app/Contents/Frameworks/$(basename "$library")"
   cp "$library" "$packed"

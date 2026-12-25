@@ -6,6 +6,14 @@ app="/tmp/nuvio-max/NUVIO MAX.app"
 mkdir -p /tmp/nuvio-home "$2"
 # The player's library has to load with everything it needs from inside the app.
 python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.dylib"
+python3 - "$app/Contents/Frameworks/libavfilter.dylib" <<'EOF'
+import ctypes, sys
+library = ctypes.CDLL(sys.argv[1])
+library.avfilter_get_by_name.restype = ctypes.c_void_p
+missing = [name for name in ("acompressor", "alimiter", "dynaudnorm", "aresample") if not library.avfilter_get_by_name(name.encode())]
+sys.exit(f"Missing sound filters: {missing}" if missing else 0)
+EOF
+echo '{"settings":{"night_mode":true,"even_volume":true}}' >/tmp/nuvio-home/nuvio-max.json
 python3 "$(dirname "$0")/serve.py" >/dev/null 2>&1 &
 server=$!
 curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:7010/sample.mp4
@@ -42,6 +50,7 @@ for try in 1 2 3 4 5; do
   sips -Z 700 -s format jpeg -s formatOptions 40 "$2/mac-$try.png" --out /tmp/small.jpg >/dev/null && echo "PICTURE $(base64 -i /tmp/small.jpg | tr -d '\n')"
   grep -E 'VO:|\[e\]|first video frame|or stuck' "$log" | head -12 || tail -20 "$log"
   grep -q 'first video frame' "$log"
+  if grep -iE 'lavfi.*(fail|not found|error)|filter.*failed' "$log"; then echo "START $try: the sound filters don't work"; exit 1; fi
 done
 kill $server
 hdiutil detach -quiet /tmp/nuvio-max || true
