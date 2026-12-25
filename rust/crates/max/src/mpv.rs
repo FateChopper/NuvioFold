@@ -479,6 +479,18 @@ impl Player {
         }
     }
 
+    /// Shows a mix of two frames where one ends and the next begins between two pictures of the screen, which
+    /// shows this many each second. Without it some frames of a film stay longer than others.
+    pub fn smooth(&self, screen: Option<f64>) {
+        let rate = screen.unwrap_or_default();
+        for name in ["display-fps-override", "override-display-fps"] {
+            self.set(name, &format!("{rate:.3}"));
+        }
+        self.set("tscale", "oversample");
+        self.set("interpolation", if screen.is_some() { "yes" } else { "no" });
+        self.set("video-sync", if screen.is_some() { "display-resample" } else { "audio" });
+    }
+
     /// What the picture and the sound are made of.
     pub fn facts(&self) -> Vec<(String, String)> {
         let text = |name: &str| self.get(name).filter(|text| !text.is_empty());

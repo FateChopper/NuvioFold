@@ -120,6 +120,8 @@ pub struct Settings {
     /// How far subtitles are lifted from the bottom, in percent of the height.
     pub subtitle_lift: u32,
     pub night_mode: bool,
+    /// Films keep an even pace on screens whose own pace doesn't fit theirs.
+    pub smooth_motion: bool,
     pub loudest: u32,
     pub private: bool,
     /// Backups hold the links of add-ons and playlists too.
@@ -171,6 +173,7 @@ impl Default for Settings {
             subtitle_box: false,
             subtitle_lift: 0,
             night_mode: false,
+            smooth_motion: false,
             loudest: 130,
             private: false,
             backup_links: false,

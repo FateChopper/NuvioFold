@@ -90,6 +90,7 @@ pub enum Setting {
     AudioLanguage,
     AudioLanguage2,
     NightMode,
+    SmoothMotion,
     Loudest,
     SubtitleLanguage,
     SubtitleLanguage2,
@@ -164,7 +165,18 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         ],
         "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
         "Playback" => {
-            vec![AutoPick, AutoNext, StillWatching, SuggestFilm, SkipIntros, FindIntros, Seek, WatchedAt, Upscaling]
+            vec![
+                AutoPick,
+                AutoNext,
+                StillWatching,
+                SuggestFilm,
+                SkipIntros,
+                FindIntros,
+                Seek,
+                WatchedAt,
+                Upscaling,
+                SmoothMotion,
+            ]
         }
         "Streams" => vec![MaxQuality, MaxSize, FitSpeed, SortBySize, HidePoor, Torrents],
         "Sound and subtitles" => vec![
@@ -386,6 +398,14 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::AudioLanguage2 => {
             value("Second audio language", "When the first is missing", language(&settings.audio_language_2, "None"))
         }
+        Setting::SmoothMotion => {
+            let detail = if around.tv {
+                "The TV takes on the film's own pace. It may turn black for a moment"
+            } else {
+                "Films glide evenly on screens whose pace doesn't fit theirs"
+            };
+            toggle("Smooth motion", detail, settings.smooth_motion)
+        }
         Setting::NightMode => {
             toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode)
         }
@@ -499,6 +519,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::FitSpeed => flip(&mut settings.fit_speed),
         Setting::HidePoor => flip(&mut settings.hide_poor),
         Setting::NightMode => flip(&mut settings.night_mode),
+        Setting::SmoothMotion => flip(&mut settings.smooth_motion),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
         Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),

@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Display
 import android.view.KeyEvent
 import android.view.SurfaceView
 import androidx.annotation.OptIn
@@ -34,6 +35,7 @@ import com.nuviomax.tv.upscale.needsRestFromUpscaling
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Plays one video with the TV's own decoders and tells the Rust app how far it got. */
@@ -335,6 +337,22 @@ class PlayerActivity : Activity(), Stage {
         if (upscaler?.onTracks(tracks, screen.physicalWidth, screen.physicalHeight) == true) rebuild()
     }
 
+    /** Lets the TV show as many pictures each second as the film has, or a whole number of times that. */
+    private fun keepPace(tracks: Tracks) {
+        val film = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
+            .maxOfOrNull { group -> (0 until group.length).filter(group::isTrackSelected).maxOf { group.getTrackFormat(it).frameRate } }
+            ?: return
+        val screen = view.display ?: return
+        if (!choices.flag("smooth_motion") || film < 10) return
+        val now = screen.mode
+        val fits = { mode: Display.Mode -> (mode.refreshRate / film).let { abs(it - it.roundToInt()) < 0.002f * it } }
+        if (fits(now)) return
+        val better = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight && fits(it) }
+            .maxByOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = better.modeId }
+    }
+
     /** ExoPlayer takes video effects only before it opens the video, so changing them needs a new player. */
     private fun rebuild() {
         // The caller may be one of the old player's own listeners.
@@ -386,7 +404,10 @@ class PlayerActivity : Activity(), Stage {
 
             override fun onRenderedFirstFrame() = begin()
 
-            override fun onTracksChanged(tracks: Tracks) = upscaleIfUseful(tracks)
+            override fun onTracksChanged(tracks: Tracks) {
+                keepPace(tracks)
+                upscaleIfUseful(tracks)
+            }
 
             override fun onVideoSizeChanged(size: VideoSize) = sizeSurface(size.width, size.height)
 

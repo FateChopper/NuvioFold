@@ -343,7 +343,20 @@ impl App {
             let settings = &self.store.data.settings;
             let colour = SUBTITLE_COLOURS.iter().find(|(name, _)| *name == settings.subtitle_colour);
             player.tune(&playing.tuning, settings, colour.map_or("#FFFFFF", |(_, colour)| colour));
+            #[cfg(not(target_os = "android"))]
+            player.smooth(self.screen_rate().filter(|_| settings.smooth_motion));
         }
+    }
+
+    /// How many pictures the screen with the window shows each second.
+    #[cfg(not(target_os = "android"))]
+    fn screen_rate(&self) -> Option<f64> {
+        use slint::ComponentHandle;
+        use slint::winit_030::WinitWindowAccessor;
+        let rate = |window: &slint::winit_030::winit::window::Window| {
+            window.current_monitor()?.refresh_rate_millihertz().map(|rate| f64::from(rate) / 1000.0)
+        };
+        self.window.upgrade()?.window().with_winit_window(rate).flatten()
     }
 
     /// OK on a row of the panel.
