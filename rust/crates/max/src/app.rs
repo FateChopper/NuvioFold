@@ -518,7 +518,7 @@ impl App {
     /// Starts or stops what moves by itself: the lights behind the screens, and the clock.
     pub fn live(&mut self) {
         let settings = &self.store.data.settings;
-        let alive = crate::settings::moving(settings, self.tv) && self.screen != Screen::Player;
+        let alive = crate::settings::moving(settings) && self.screen != Screen::Player;
         let clock = settings.clock && self.screen != Screen::Player;
         let tell = move |app: &App| {
             let time = if clock { crate::playback::local_time() } else { String::new() };

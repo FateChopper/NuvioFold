@@ -236,8 +236,8 @@ pub fn has_choices(setting: Setting) -> bool {
     )
 }
 
-pub fn moving(settings: &Settings, tv: bool) -> bool {
-    settings.moving.unwrap_or(!tv) && !settings.reduce_motion
+pub fn moving(settings: &Settings) -> bool {
+    settings.moving.unwrap_or(true) && !settings.reduce_motion
 }
 
 pub fn row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
@@ -299,12 +299,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::OwnGlass => toggle("Glass", "Panels let the background through", own.glass),
         Setting::OwnRanks => toggle("Big numbers", "On the first row of Home", own.ranks),
         Setting::Moving => {
-            let detail = if around.tv {
-                "The theme's moving wallpaper behind the screens. Needs a fast TV"
-            } else {
-                "The theme's moving wallpaper, as sharp and as smooth as your screen"
-            };
-            toggle("Living background", detail, moving(settings, around.tv))
+            toggle("Living background", "The theme's moving wallpaper behind the screens", moving(settings))
         }
         Setting::ReduceMotion => {
             toggle("Reduce motion", "Change screens without sliding or zooming", settings.reduce_motion)
@@ -506,7 +501,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::NightMode => flip(&mut settings.night_mode),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
-        Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(!around.tv)),
+        Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),
         Setting::HomeRow(at) => {
             let Some((key, _)) = around.home_rows.get(at) else { return };
             if settings.hidden_rows.contains(key) {
