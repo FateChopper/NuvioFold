@@ -1,0 +1,26 @@
+name: Mac keys
+# Temporary: finds out which kind of key reaches the app on GitHub's Macs. Goes before merging.
+on:
+  push:
+    paths: ['.github/workflows/mac-look.yml', 'tools/mac-look.py']
+permissions:
+  contents: read
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow pyobjc-framework-Quartz pyobjc-framework-ApplicationServices pyobjc-framework-Cocoa
+      - run: /tmp/python/bin/python tools/mac-look.py seen
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.system }}
+          path: seen
