@@ -1,0 +1,247 @@
+import "fonts/jetbrains_sans_regular.ttf";
+import "fonts/jetbrains_sans_semibold.ttf";
+import "fonts/jetbrains_sans_bold.ttf";
+import "fonts/skin_commissioner_regular.ttf";
+import "fonts/skin_commissioner_bold.ttf";
+import "fonts/skin_condensed_regular.ttf";
+import "fonts/skin_condensed_bold.ttf";
+import "fonts/skin_glass_regular.ttf";
+import "fonts/skin_glass_bold.ttf";
+import "fonts/skin_plain_regular.ttf";
+import "fonts/skin_plain_bold.ttf";
+import "fonts/skin_rounded_regular.ttf";
+import "fonts/skin_rounded_bold.ttf";
+import "fonts/skin_source_regular.ttf";
+import "fonts/skin_source_bold.ttf";
+import { Ui, Screen, Look, Top } from "state.slint";
+import { Label, BackButton, Trailer } from "widgets.slint";
+import { Splash, Veil } from "arrival.slint";
+import { Navigation } from "navigation.slint";
+import { Home } from "home.slint";
+import { Search, Library } from "browse.slint";
+import { LiveTv } from "live.slint";
+import { Wall } from "wall.slint";
+import { SitePage } from "site.slint";
+import { Details, StreamSheet, Recap } from "details.slint";
+import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
+import { Party } from "party.slint";
+import { Friends } from "friends.slint";
+import { Loading } from "player.slint";
+import { Film, Pane, FilmPlayer } from "desktop/film.slint";
+import { DragArea, WindowButtons } from "desktop/frame.slint";
+import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
+import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
+import { DeskLive } from "desktop/live.slint";
+import { DeskAsk } from "desktop/ask.slint";
+import { Resting } from "resting.slint";
+import { Downloads } from "downloads.slint";
+import { DeskDownloads } from "desktop/downloads.slint";
+import { Menu } from "desktop/parts.slint";
+import { RemoteMenu } from "remote.slint";
+import { Desk } from "desktop/parts.slint";
+import { Tunes, SongRow } from "music-state.slint";
+import { Music, NowPlaying } from "music.slint";
+import { DeskMusic, PlayerBar, QueuePanel } from "desktop/music.slint";
+export * from "state.slint";
+export { Tunes, SongRow, Film, Pane }
+
+// Slow lights and a little dust behind everything. Still pictures on their own feel dead on a big screen.
+component Living inherits Rectangle {
+    private property <float> strength: Ui.screen == Screen.home || Ui.screen == Screen.details ? 0.34 : 0.62;
+    for blob[i] in [
+        { x: 0.10, y: 0.86, size: 1.10, speed: 1.0, second: false },
+        { x: 0.88, y: 0.72, size: 0.95, speed: 0.7, second: true },
+        { x: 0.62, y: 1.02, size: 0.80, speed: 1.4, second: false },
+    ]: Image {
+        width: blob.size * Ui.win-h;
+        height: self.width;
+        x: Ui.win-w * (blob.x + 0.09 * sin(Ui.drift * blob.speed * 1deg + i * 100deg)) - self.width / 2;
+        y: Ui.win-h * (blob.y + 0.10 * cos(Ui.drift * blob.speed * 0.8deg + i * 70deg)) - self.height / 2;
+        source: @image-url("icons/glow.png");
+        colorize: blob.second ? Ui.tint-b : Ui.tint-a;
+        opacity: root.strength * (0.8 + 0.2 * sin(Ui.drift * 1.7deg + i * 120deg));
+        animate opacity { duration: Ui.fade; }
+    }
+    for i in Look.light ? 0 : 16: Rectangle {
+        property <float> at: mod(Ui.drift * (0.10 + mod(i * 7, 5) * 0.035) + i * 23, 118);
+        width: (2 + mod(i, 3)) * Ui.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        x: Ui.win-w * mod(i * 0.618 + 0.02 * sin(Ui.drift * 1deg + i * 40deg) + 0.05, 1);
+        y: Ui.win-h * (1.05 - self.at / 100);
+        background: #ffffff;
+        opacity: 0.30 * sin(self.at / 118 * 180deg);
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "NUVIO MAX";
+    icon: @image-url("../pack/icons/icon-256.png");
+    preferred-width: 1440px;
+    preferred-height: 810px;
+    min-width: Ui.mini ? 240px : 900px;
+    min-height: Ui.mini ? 135px : 520px;
+    always-on-top: Ui.mini;
+    default-font-family: "JetBrains Sans";
+    background: Ui.screen == Screen.player ? transparent : Look.background;
+    in-out property <bool> full <=> root.full-screen;
+    changed full => { Ui.full = root.full; }
+    no-frame: Ui.frameless && !Ui.mac;
+    resize-border-width: Ui.frameless && !Ui.mac && !root.full ? 6px : 0px;
+
+    changed width => { root.fit(); }
+    changed height => { root.fit(); }
+    private property <bool> shell: Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details;
+    private property <float> scale: Ui.tv ? 0 : Ui.zoom;
+    changed scale => { root.fit(); }
+    init => { root.fit(); Ui.full = root.full; keys.focus(); }
+    private property <float> room: min(root.width / 1440px, root.height / 810px);
+    private property <float> growth: Ui.mini ? 1 : root.room > 1 ? 1 + (root.room - 1) * 0.7 : max(0.86, 1 - (1 - root.room) * 0.4);
+    function fit() {
+        Ui.win-w = root.width;
+        Ui.win-h = root.height;
+        // A TV is read from the sofa, so it shows less and larger. A larger window shows more, and that a little larger.
+        Ui.u = Ui.tv ? max(0.35px, min(root.height / 720, root.width / 1280)) : Ui.zoom * root.growth * 1px;
+        Ui.resized();
+    }
+
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (Ui.key(event.text, event.repeat, event.modifiers.control || event.modifiers.meta, event.modifiers.alt)) { accept } else { reject }
+        }
+        property <bool> typing: Ui.typing;
+        changed typing => { if (!self.typing) { self.focus(); } }
+        property <int> left: Ui.to-keys;
+        changed left => { self.focus(); }
+        // These pages have no field, and the bar's field goes away with its page while it can still hold the keys.
+        property <bool> fieldless: Ui.screen == Screen.song || Ui.screen == Screen.player;
+        changed fieldless => { if (self.fieldless) { Ui.searching = false; self.focus(); } }
+
+        if Ui.screen != Screen.player && Ui.screen != Screen.wall && Ui.screen != Screen.site: Rectangle {
+            property <bool> plain: Look.top == Top.framed && Ui.screen == Screen.home;
+            if self.plain: Rectangle { background: @linear-gradient(170deg, Look.background, Look.background-end); }
+            // The art is a little larger than the window, so that it can move against what lies on it.
+            property <length> room-x: self.width * 0.012;
+            property <length> room-y: self.height * 0.012;
+            property <length> art-x: self.room-x * (-1 - Ui.lean-x);
+            property <length> art-y: self.room-y * (-1 + Ui.lean-y);
+            if !self.plain && !Ui.wallpapered: Image {
+                x: parent.art-x;
+                y: parent.art-y;
+                width: parent.width + 2 * parent.room-x;
+                height: parent.height + 2 * parent.room-y;
+                source: Ui.scene-a;
+                image-fit: cover;
+            }
+            if !self.plain && !Ui.wallpapered: Image {
+                x: parent.art-x;
+                y: parent.art-y;
+                width: parent.width + 2 * parent.room-x;
+                height: parent.height + 2 * parent.room-y;
+                source: Ui.scene-b;
+                image-fit: cover;
+                opacity: Ui.scene-front ? 1 : 0;
+                animate opacity { duration: Ui.fade; easing: ease-in-out; }
+            }
+            if Ui.alive && !Ui.wallpapered && Ui.screen != Screen.splash: Living { }
+            if Ui.wallpapered && !self.plain: Image {
+                width: 100%;
+                height: 100%;
+                source: Ui.wallpaper;
+                image-fit: fill;
+                opacity: Ui.wallpaper-share;
+            }
+            if !self.plain && !Ui.tv: Trailer { width: 100%; height: 100%; }
+            if Ui.traced && (Ui.rays || Ui.bounce) && Ui.screen != Screen.splash: Image { width: 100%; height: 100%; source: Ui.glow; image-fit: fill; }
+            TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+        }
+        if Ui.tv && Ui.screen == Screen.home: Home { }
+        if Ui.tv && Ui.screen == Screen.search: Search { }
+        if Ui.tv && (Ui.screen == Screen.library || Ui.screen == Screen.folder): Library { }
+        if Ui.tv && Ui.screen == Screen.live: LiveTv { }
+        if Ui.tv && Ui.screen == Screen.music: Music { }
+        if Ui.tv && Ui.screen == Screen.addons: Addons { }
+        if Ui.tv && Ui.screen == Screen.downloads: Downloads { }
+        if Ui.tv && Ui.screen == Screen.settings: Settings { }
+        if Ui.tv && Ui.screen == Screen.themes: Themes { }
+        if Ui.tv && Ui.screen == Screen.details: Details { }
+        if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
+        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings): Navigation { }
+        if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
+        if !Ui.tv && ((Ui.screen == Screen.search && !Ui.ask-on) || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
+        if !Ui.tv && Ui.screen == Screen.search && Ui.ask-on: DeskAsk { }
+        if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
+        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { y: self.rise; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.live: DeskLive { y: self.rise; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.music: DeskMusic { }
+        if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
+        if !Ui.tv && Ui.screen == Screen.downloads: DeskDownloads { }
+        if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
+        // On the other screens it lies on top, and is lower.
+        if !Ui.tv && root.shell: DragArea { x: 0; y: 0; height: 64 * Ui.u; }
+        if !Ui.tv && root.shell: DeskShell { }
+        if !Ui.tv && Ui.screen != Screen.song && Ui.screen != Screen.player && Ui.screen != Screen.wall && Ui.screen != Screen.site && Ui.screen != Screen.splash: stand := Rectangle {
+            property <length> edge: 12 * Ui.u;
+            // It rises when music begins, and sinks when it stops.
+            property <float> up: Tunes.on ? 1 : 0;
+            animate up { duration: Ui.reduce-motion ? 0ms : Tunes.on ? 460ms : 260ms; easing: Tunes.on ? cubic-bezier(0.16, 1, 0.3, 1) : ease-in; }
+            visible: self.up > 0;
+            if Tunes.on && Tunes.listing: QueuePanel {
+                rest: parent.width - self.width - parent.edge;
+                y: 72 * Ui.u;
+                width: min(360 * Ui.u, parent.width - 2 * parent.edge);
+                height: parent.height - self.y - 104 * Ui.u;
+            }
+            if stand.up > 0: PlayerBar {
+                opacity: parent.up;
+                x: Desk.bar + parent.edge;
+                y: parent.height - self.height - parent.edge + (1 - parent.up) * 40 * Ui.u;
+                width: parent.width - self.x - parent.edge;
+                height: 84 * Ui.u;
+            }
+        }
+        if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
+        if Ui.screen == Screen.details && Ui.recap.length > 0: Recap { }
+        if Ui.screen == Screen.account: Account { }
+        if Ui.screen == Screen.party: Party { }
+        if Ui.screen == Screen.friends: Friends { }
+        if Ui.screen == Screen.welcome: Welcome { }
+        if Ui.screen == Screen.song: NowPlaying { }
+        if Ui.screen == Screen.song && !Ui.tv: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
+        if Ui.screen == Screen.wall: Wall { }
+        if Ui.screen == Screen.player: FilmPlayer { }
+        if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
+        if !Ui.tv && !root.shell && Ui.screen != Screen.splash: DragArea { x: 0; y: 0; height: 38 * Ui.u; }
+        if Ui.screen == Screen.site: SitePage { }
+        if Ui.frameless && !Ui.mac && !Ui.mini && !Ui.sheet-open && Ui.screen != Screen.splash: WindowButtons {
+            property <bool> gone: Ui.calm || (Ui.screen == Screen.player && !Ui.player-controls) || (Ui.screen == Screen.wall && !Ui.wall-told) || Ui.site-whole;
+            x: root.width - self.width - 14 * Ui.u;
+            y: 12 * Ui.u;
+            opacity: self.gone ? 0 : 1;
+            animate opacity { duration: Ui.fade / 2; }
+        }
+        if !Ui.tv && Ui.menu.length > 0: Menu { }
+        if Ui.tv && Ui.menu.length > 0: RemoteMenu { }
+        if Ui.veiled: Veil { }
+        if Ui.screen == Screen.splash: Splash { }
+        Resting { }
+        Rectangle {
+            // The words stay until it has left.
+            property <string> asked: Ui.toast;
+            property <string> said;
+            property <float> up: Ui.toast != "" ? 1 : 0;
+            changed asked => { if (self.asked != "") { self.said = self.asked; } }
+            animate up { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+            opacity: max(0, min(1, self.up));
+            visible: self.up > 0;
+            y: Ui.win-h + 18 * Ui.u * (1 - self.up) - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
+            width: toast.preferred-width + 52 * Ui.u;
+            height: 52 * Ui.u;
+            border-radius: self.height / 2;
+            background: #14121bf0;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: #ffffff4a;
+            toast := Label { text: Ui.say(parent.said); font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; }
+        }
+    }
+}

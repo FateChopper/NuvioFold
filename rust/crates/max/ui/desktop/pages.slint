@@ -1,0 +1,516 @@
+import { Ui, Look, Top, Screen } from "../state.slint";
+import { Ink, Label, Glass, Empty, Trailer } from "../widgets.slint";
+import { Icons } from "../icons.slint";
+import { Months, TotalText, PickArt } from "../browse.slint";
+import { HeroText } from "../home.slint";
+import { Feel, Arriving } from "../motion.slint";
+import { Desk, Page, Shelf2, DeskCard, Button, Click, Strip } from "parts.slint";
+
+export component DeskHome inherits Arriving {
+    private property <bool> framed: Look.top == Top.framed;
+    private property <bool> compact: Look.top == Top.compact;
+    private property <length> stage: max((root.compact ? 280 : 340) * Ui.u, min((root.compact ? 330 : 600) * Ui.u, Ui.win-h * (root.compact ? 0.42 : 0.62)));
+    private property <length> shelves: Ui.shelves.length > 0 ? (Ui.shelves[Ui.shelves.length - 1].y + Ui.shelves[Ui.shelves.length - 1].art-h + 120) * Ui.u : 300 * Ui.u;
+    // The picture belongs to the top. Further down it only tints the rows.
+    // There the background follows the card under the mouse, made dark enough for the names by itself.
+    private property <bool> past: !root.framed && page.offset > 300 * Ui.u;
+    private property <float> thin: root.past ? 0.25 : 1;
+    animate thin { duration: Ui.fade; easing: ease-in-out; }
+    changed past => { Ui.topped(root.past); }
+    private property <float> veil: root.framed ? 0 : min(0.84, page.offset / (460 * Ui.u)) * root.thin;
+    init => { Ui.veil = 0; Ui.topped(root.past); }
+    changed veil => { Ui.veil = root.veil; }
+    if !root.framed: Rectangle { background: Look.background; opacity: root.veil; Image { width: 100%; height: 100%; source: Ui.traced && (Ui.rays || Ui.bounce) ? Ui.glow : @image-url(""); image-fit: fill; } }
+    page := Page {
+        content-height: root.stage + 24 * Ui.u + root.shelves;
+        property <int> line-at: Ui.by-keys && !Ui.dock-focused ? Ui.row : -1;
+        changed line-at => {
+            if (self.line-at == 0) {
+                self.aim = 0;
+            } else if (self.line-at > 0 && self.line-at < Ui.shelves.length) {
+                self.reveal(root.stage + 24 * Ui.u + Ui.shelves[self.line-at].y * Ui.u, root.stage + 24 * Ui.u + (Ui.shelves[self.line-at].y + Ui.shelves[self.line-at].art-h + 100) * Ui.u);
+            }
+        }
+        if root.framed: Rectangle {
+            x: Desk.left;
+            y: Desk.top + 6 * Ui.u;
+            width: root.width - Desk.left - Desk.right;
+            height: root.stage - self.y;
+            border-radius: Look.card-corner * Ui.u;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: Look.border;
+            clip: true;
+            Image { width: 100%; height: 100%; source: Ui.scene-a; image-fit: cover; vertical-alignment: ImageVerticalAlignment.top; }
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Ui.scene-b;
+                image-fit: cover;
+                vertical-alignment: ImageVerticalAlignment.top;
+                opacity: Ui.scene-front ? 1 : 0;
+                animate opacity { duration: Ui.fade; easing: ease-in-out; }
+            }
+            if Ui.wallpapered: Image { width: 100%; height: 100%; source: Ui.wallpaper; image-fit: cover; }
+            Trailer { width: 100%; height: 100%; }
+        }
+        if Ui.featured-count > 0: Rectangle {
+            property <length> left: Desk.left + (root.framed ? 34 * Ui.u : 0px);
+            property <length> foot: root.stage - (root.framed ? 30 : 14) * Ui.u;
+            HeroText {
+                x: parent.left;
+                y: 0;
+                width: min(620 * Ui.u, root.width - parent.left - 40 * Ui.u);
+                bottom: parent.foot - 62 * Ui.u;
+                title-size: root.compact ? 38 : max(40, min(64, root.stage / Ui.u * 0.115));
+                overview-lines: root.compact ? 2 : 3;
+            }
+            HorizontalLayout {
+                x: parent.left;
+                y: parent.foot - 44 * Ui.u;
+                height: 44 * Ui.u;
+                spacing: 10 * Ui.u;
+                alignment: start;
+                Button { height: 44 * Ui.u; text: "Play"; icon: @image-url("../icons/play.svg"); primary: true; zone: 5; at-col: 0; ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 5 && Ui.col == 0; }
+                Button { height: 44 * Ui.u; text: "Details"; icon: @image-url("../icons/info.svg"); zone: 5; at-col: 1; ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 5 && Ui.col == 1; }
+            }
+            // Which of the picks is shown, at the right.
+            if Ui.featured-count > 1: HorizontalLayout {
+                x: root.width - Desk.right - (root.framed ? 34 * Ui.u : 0px) - self.preferred-width;
+                y: parent.foot - 34 * Ui.u;
+                width: self.preferred-width;
+                height: 24 * Ui.u;
+                spacing: 2 * Ui.u;
+                for i in Ui.featured-count: Rectangle {
+                    width: (Ui.featured == i ? 36 : 18) * Ui.u;
+                    animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+                    Rectangle { width: parent.width - 10 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: Ink.veil(Ui.featured == i ? 0.95 : dot.has-hover ? 0.7 : 0.36); animate background { duration: Feel.glow; } }
+                    dot := Click { zone: 6; at-col: i; }
+                }
+            }
+        }
+        for shelf[r] in Ui.shelves: Rectangle {
+            property <length> top: root.stage + 24 * Ui.u + shelf.y * Ui.u;
+            x: 0;
+            y: self.top;
+            width: root.width;
+            height: (shelf.art-h + 100) * Ui.u;
+            if self.top - page.offset < root.height + 300 * Ui.u && self.top + self.height - page.offset > -300 * Ui.u: Shelf2 {
+                y: 0;
+                width: parent.width;
+                name: shelf.name;
+                kind: shelf.kind;
+                cards: shelf.cards;
+                card-w: shelf.card-w * Ui.u;
+                art-h: shelf.art-h * Ui.u;
+                captioned: shelf.captioned;
+                zone: 0;
+                at-row: r;
+            }
+        }
+        if Ui.notice-headline != "": Empty {
+            x: Desk.left;
+            y: max(Desk.top, (root.height - self.height) / 2);
+            width: root.width - Desk.left - Desk.right;
+            tall: true;
+            button: true;
+            icon: @image-url("../icons/addons.svg");
+            headline: Ui.notice-headline;
+            note: Ui.notice;
+            Button { y: parent.height - 78 * Ui.u; x: (parent.width - self.width) / 2; text: "Open Add-ons"; icon: @image-url("../icons/plus.svg"); primary: true; ring: Ui.by-keys && !Ui.dock-focused; zone: 9; }
+        }
+    }
+}
+
+// Search, the library, and everything in a collection or catalog: a grid with as many columns as fit.
+export component DeskGrid inherits Arriving {
+    private property <bool> search: Ui.screen == Screen.search;
+    private property <length> wide: root.width - Desk.left - Desk.right;
+    private property <length> gap: 18 * Ui.u;
+    private property <int> columns: max(2, floor((root.wide + root.gap) / (164 * Ui.u + root.gap)));
+    private property <length> card-w: (root.wide - (root.columns - 1) * root.gap) / root.columns;
+    private property <length> step: root.card-w * 3 / 2 + (Ui.grid.length > 0 && Ui.grid[0].tile ? 18 : 66) * Ui.u;
+    private property <length> tabs: root.search ? (Ui.recent.length > 0 ? 58 * Ui.u : 0px) : Ui.grid-tabs.length > 0 ? 58 * Ui.u : 0px;
+    private property <length> story: Ui.months.length > 0 && !root.search ? 212 * Ui.u : 0px;
+    private property <length> above: Desk.top + 72 * Ui.u + root.tabs + root.story;
+    private property <length> note: Ui.grid-headline == "" ? 0px : 146 * Ui.u;
+    private property <length> ideas: Ui.ideas.length == 0 ? 0px : (root.search ? 340 : 330) * Ui.u;
+    private property <length> genres: root.search && Ui.ideas.length > 0 && Ui.grid.length > 0 ? 44 * Ui.u : 0px;
+    private property <length> head: root.above + root.note + root.ideas + root.genres;
+    init => { Ui.grid-columns = root.columns; }
+    changed columns => { Ui.grid-columns = root.columns; }
+    page := Page {
+        content-height: root.head + ceil(Ui.grid.length / root.columns) * root.step + 40 * Ui.u;
+        property <int> line-at: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 ? Ui.row : -1;
+        property <bool> on-ideas: Ui.by-keys && !Ui.dock-focused && Ui.zone == 4;
+        changed on-ideas => { if (self.on-ideas) { self.reveal(root.above, root.above + root.note + root.ideas); } }
+        changed line-at => { if (self.line-at == 0 && Ui.ideas.length == 0) { self.aim = 0; } else if (self.line-at > 0) { self.reveal(root.head + self.line-at * root.step, root.head + (self.line-at + 1) * root.step); } }
+        property <string> what: Ui.query + Ui.grid-title + Ui.grid-tab;
+        changed what => { self.to-top(); }
+        if !root.search || Ui.query == "" || Ui.grid.length > 0: Label {
+            x: Desk.left;
+            y: Desk.top + 10 * Ui.u;
+            width: root.wide - (root.search && Ui.ask-offered ? 190 * Ui.u : 0px);
+            overflow: elide;
+            text: Ui.say(!root.search ? Ui.grid-title : Ui.query == "" ? "Search" : "Results for \"" + Ui.query + "\"");
+            font-size: 36 * Ui.u;
+            font-weight: 700;
+            letter-spacing: -0.8 * Ui.u;
+        }
+        // Search in one's own words.
+        if root.search && Ui.ask-offered: Button {
+            x: Desk.left + root.wide - self.width;
+            y: Desk.top + 14 * Ui.u;
+            text: Ui.query == "" ? "AI search" : "Ask AI";
+            icon: @image-url("../icons/sparkle.svg");
+            zone: 6;
+            ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 6;
+        }
+        if root.tabs > 0: Strip {
+            x: Desk.left;
+            y: Desk.top + 68 * Ui.u;
+            width: root.wide;
+            label: root.search ? "Recent" : "";
+            names: root.search ? Ui.recent : Ui.grid-tabs;
+            chosen: root.search ? -1 : Ui.grid-tab;
+            zone: root.search ? 2 : 0;
+        }
+        // Something to watch, with the wishes under it.
+        if Ui.picking && !root.search: Rectangle {
+            property <length> art-w: min(root.wide * 0.5, 560 * Ui.u);
+            x: Desk.left;
+            y: root.head + 6 * Ui.u;
+            width: root.wide;
+            height: 520 * Ui.u;
+            PickArt { x: 0; y: 0; width: parent.art-w; height: parent.art-w * 9 / 16; }
+            VerticalLayout {
+                x: parent.art-w + 28 * Ui.u;
+                y: 0;
+                width: parent.width - self.x;
+                height: parent.art-w * 9 / 16;
+                spacing: 10 * Ui.u;
+                alignment: center;
+                Label { text: Ui.picked.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 80 * Ui.u; }
+                if Ui.picked.facts != "": Label { text: Ui.say(Ui.picked.facts); font-size: 14 * Ui.u; font-weight: 600; color: Ink.soft; }
+                Label { text: Ui.picked.overview; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 82 * Ui.u; }
+                HorizontalLayout {
+                    padding-top: 6 * Ui.u;
+                    spacing: 10 * Ui.u;
+                    alignment: start;
+                    for action[i] in Ui.pick-actions: Button {
+                        text: action;
+                        icon: action == "Play" ? @image-url("../icons/play.svg") : action == "Something else" ? @image-url("../icons/shuffle.svg") : @image-url("");
+                        primary: i == 0;
+                        ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.col == i;
+                        zone: 1;
+                        at-col: i;
+                    }
+                }
+                if Ui.picked.note != "": Label { text: Ui.say(Ui.picked.note); font-size: 13 * Ui.u; color: Ink.soft; }
+            }
+            for line in 2: HorizontalLayout {
+                x: 0;
+                y: parent.art-w * 9 / 16 + (30 + line * 50) * Ui.u;
+                width: self.preferred-width;
+                height: 38 * Ui.u;
+                spacing: 8 * Ui.u;
+                for chip[i] in line == 0 ? Ui.pick-kinds : Ui.pick-genres: Button {
+                    height: 38 * Ui.u;
+                    text: chip.name;
+                    primary: chip.on;
+                    ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 2 + line && Ui.col == i;
+                    zone: 2 + line;
+                    at-col: i;
+                }
+            }
+        }
+        // The history's totals and its chart scroll away with the page.
+        if root.story > 0: Glass {
+            property <bool> narrow: self.width < 820 * Ui.u;
+            property <length> split: self.narrow ? 256 * Ui.u : 420 * Ui.u;
+            x: Desk.left;
+            y: root.head - root.story;
+            width: root.wide;
+            height: root.story - 28 * Ui.u;
+            depth: 0.42;
+            for total[i] in Ui.totals: TotalText {
+                x: (26 + mod(i, 2) * (parent.narrow ? 106 : 190)) * Ui.u;
+                y: (20 + floor(i / 2) * 78) * Ui.u;
+                width: (parent.narrow ? 100 : 180) * Ui.u;
+                height: 66 * Ui.u;
+                total: total;
+            }
+            Label { x: parent.split; y: 20 * Ui.u; text: Ui.say("Watched each month"); font-size: 15 * Ui.u; color: Ink.soft; }
+            Months { x: parent.split - 6 * Ui.u; y: 40 * Ui.u; width: parent.width - self.x - 20 * Ui.u; height: parent.height - self.y - 14 * Ui.u; }
+        }
+        if Ui.grid-headline != "": Empty {
+            x: Desk.left;
+            y: root.above;
+            width: root.wide;
+            tall: Ui.ideas.length == 0;
+            icon: root.search ? @image-url("../icons/search.svg") : Ui.screen == Screen.folder ? @image-url("../icons/film.svg") : @image-url("../icons/library.svg");
+            headline: Ui.grid-headline;
+            note: Ui.grid-note;
+        }
+        if Ui.ideas.length > 0: Shelf2 {
+            y: root.above + root.note;
+            width: root.width;
+            name: root.search ? "Popular" : "Something";
+            kind: root.search ? "in your catalogs" : "to start with";
+            cards: Ui.ideas;
+            zone: 4;
+        }
+        if root.genres > 0: HorizontalLayout {
+            x: Desk.left;
+            y: root.head - root.genres;
+            height: 30 * Ui.u;
+            spacing: 8 * Ui.u;
+            alignment: start;
+            Label { text: Ui.say("Genres"); font-size: 21 * Ui.u; font-weight: 700; }
+            if Ui.tongue == "": Label { text: "to explore"; font-size: 21 * Ui.u; color: Ink.soft; }
+        }
+        for card[i] in Ui.grid: Rectangle {
+            property <int> r: floor(i / root.columns);
+            property <length> top: root.head + self.r * root.step;
+            x: Desk.left + mod(i, root.columns) * (root.card-w + root.gap);
+            y: self.top;
+            width: root.card-w;
+            height: root.step;
+            if self.top - page.offset < root.height + root.step && self.top - page.offset > -2 * root.step: DeskCard {
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                card: card;
+                captioned: !card.tile;
+                zone: 1;
+                at-row: parent.r;
+                at-col: mod(i, root.columns);
+            }
+        }
+    }
+}
+
+export component DeskTitle inherits Arriving {
+    private property <bool> series: Ui.seasons.length > 0 || Ui.episodes.length > 0;
+    private property <length> stage: max(330 * Ui.u, min(620 * Ui.u, root.height * (root.series ? 0.56 : 0.66)));
+    private property <length> seasons-y: root.stage + 26 * Ui.u;
+    private property <length> episodes-y: root.seasons-y + (Ui.seasons.length > 1 ? 58 * Ui.u : 0px);
+    private property <length> cast-y: root.series ? root.episodes-y + 246 * Ui.u : root.stage + 34 * Ui.u;
+    private property <length> similar-y: root.cast-y + (Ui.cast.length > 0 ? 232 * Ui.u : 0px);
+    private property <length> facts-y: root.similar-y + (Ui.similar.length > 0 ? 336 * Ui.u : 0px);
+    private property <float> veil: min(0.8, page.offset / (420 * Ui.u));
+    init => { Ui.veil = 0; }
+    changed veil => { Ui.veil = root.veil; }
+    Rectangle { background: Look.background; opacity: root.veil; Image { width: 100%; height: 100%; source: Ui.traced && (Ui.rays || Ui.bounce) ? Ui.glow : @image-url(""); image-fit: fill; } }
+    page := Page {
+        content-height: root.facts-y + (Ui.facts.length > 0 ? 100 : 30) * Ui.u;
+        property <int> part: Ui.by-keys && !Ui.sheet-open ? Ui.zone : -1;
+        changed part => {
+            if (self.part >= 0 && self.part < 3) { self.aim = 0; }
+            else if (self.part == 3) { self.reveal(root.cast-y, root.cast-y + 210 * Ui.u); }
+            else if (self.part == 4) { self.reveal(root.similar-y, root.facts-y + 80 * Ui.u); }
+        }
+        property <string> what: Ui.hero.title;
+        changed what => { self.to-top(); }
+        HeroText {
+            x: Desk.left;
+            y: 0;
+            width: min(680 * Ui.u, root.width - 2 * Desk.left);
+            bottom: root.stage - 62 * Ui.u;
+            title-size: max(40, min(62, root.stage / Ui.u * 0.12));
+            overview-lines: 5;
+        }
+        buttons := HorizontalLayout {
+            // What doesn't fit comes in with the button at the end, or once the arrows are past the middle.
+            property <length> over: max(0px, self.preferred-width + Desk.left + Desk.right + 54 * Ui.u - root.width);
+            property <bool> slid;
+            x: Desk.left - (self.over > 0px && (Ui.by-keys ? Ui.zone == 0 && Ui.col * 2 >= Ui.actions.length : self.slid) ? self.over : 0px);
+            animate x { duration: Ui.move; easing: ease-out; }
+            width: self.preferred-width;
+            y: root.stage - 44 * Ui.u;
+            height: 44 * Ui.u;
+            spacing: 10 * Ui.u;
+            alignment: start;
+            for action[i] in Ui.actions: Button {
+                height: 44 * Ui.u;
+                text: action;
+                primary: i == 0;
+                ring: Ui.by-keys && !Ui.sheet-open && Ui.zone == 0 && Ui.col == i;
+                icon: Icons.of-action(action);
+                zone: 0;
+                at-col: i;
+            }
+        }
+        if buttons.over > 0px && !Ui.by-keys: Rectangle {
+            x: root.width - Desk.right - self.width;
+            y: root.stage - 44 * Ui.u;
+            width: 44 * Ui.u;
+            height: 44 * Ui.u;
+            border-radius: self.height / 2;
+            background: Look.light ? #ffffffe0 : more.has-hover ? #4a4a5af0 : #30303cf0;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: Ink.veil(0.2);
+            accessible-role: button;
+            accessible-label: Ui.say(buttons.slid ? "The first buttons" : "More buttons");
+            accessible-action-default => { buttons.slid = !buttons.slid; }
+            Image { source: buttons.slid ? @image-url("../icons/left.svg") : @image-url("../icons/chevron.svg"); width: 20 * Ui.u; height: 20 * Ui.u; colorize: Ink.text; }
+            more := TouchArea { mouse-cursor: pointer; clicked => { buttons.slid = !buttons.slid; } }
+        }
+        if Ui.episode-note != "": Label { x: Desk.left; y: root.seasons-y + 6 * Ui.u; text: Ui.say(Ui.episode-note); color: Ink.soft; font-size: 15 * Ui.u; }
+        if Ui.seasons.length > 1: Strip {
+            x: Desk.left;
+            y: root.seasons-y;
+            width: root.width - Desk.left - Desk.right;
+            names: Ui.seasons;
+            chosen: Ui.season;
+            quiet: true;
+            active: !Ui.sheet-open;
+            zone: 1;
+        }
+        if root.series: Shelf2 {
+            y: root.episodes-y;
+            width: root.width;
+            cards: Ui.episodes;
+            card-w: 268 * Ui.u;
+            art-h: self.card-w * 9 / 16;
+            first: Ui.episode-scroll;
+            zone: 2;
+        }
+        if Ui.cast.length > 0: Shelf2 {
+            y: root.cast-y;
+            width: root.width;
+            name: "Cast";
+            cards: Ui.cast;
+            card-w: 112 * Ui.u;
+            art-h: self.card-w;
+            gap: 24 * Ui.u;
+            zone: 3;
+        }
+        if Ui.similar.length > 0: Shelf2 {
+            y: root.similar-y;
+            width: root.width;
+            name: "More";
+            kind: "like this";
+            cards: Ui.similar;
+            zone: 4;
+        }
+        if Ui.facts.length > 0: HorizontalLayout {
+            x: Desk.left;
+            y: root.facts-y;
+            width: root.width - Desk.left - Desk.right;
+            height: 60 * Ui.u;
+            spacing: 40 * Ui.u;
+            alignment: start;
+            for fact in Ui.facts: VerticalLayout {
+                alignment: start;
+                spacing: 2 * Ui.u;
+                max-width: 260 * Ui.u;
+                Label { text: Ui.say(fact.name); font-size: 12.5 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(fact.value); font-size: 14.5 * Ui.u; font-weight: 600; }
+            }
+        }
+    }
+}
+
+export component DeskStreams inherits Rectangle {
+    Rectangle {
+        background: #00000066;
+        opacity: Ui.sheet-open ? 1 : 0;
+        animate opacity { duration: Ui.move / 2; }
+        if Ui.sheet-open: TouchArea { clicked => { Ui.back(); } scroll-event(e) => { accept } }
+    }
+    // Closed, it is built until it has slid out.
+    private property <float> open: Ui.sheet-open ? 1 : 0;
+    animate open { duration: Ui.move * 0.6; easing: ease-in-out; }
+    if Ui.sheet-open || root.open > 0: Glass {
+        property <float> in: 40;
+        x: root.width - self.width - 16 * Ui.u + (self.in + 40 * (Ui.sheet-open ? 0 : 1 - root.open)) * Ui.u;
+        y: 16 * Ui.u;
+        width: min(600 * Ui.u, root.width - 32 * Ui.u);
+        height: root.height - 32 * Ui.u;
+        radius: max(16, min(28, Look.card-corner)) * Ui.u;
+        depth: 0.72;
+        away: !Ui.sheet-open;
+        property <float> come: 0;
+        opacity: Ui.sheet-open ? self.come : root.open;
+        init => { self.in = 0; self.come = 1; }
+        animate in { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        animate come { duration: Ui.move / 2; }
+        TouchArea { scroll-event(e) => { accept } }
+        Label { x: 26 * Ui.u; y: 22 * Ui.u; width: parent.width - 100 * Ui.u; text: Ui.say(Ui.sheet-title); font-size: 21 * Ui.u; font-weight: 700; }
+        close := Button { x: parent.width - self.width - 18 * Ui.u; y: 16 * Ui.u; quiet: true; icon: @image-url("../icons/close.svg"); zone: 12; }
+        // Letters go here from anywhere in the list, so it needs no click.
+        Rectangle {
+            x: 24 * Ui.u;
+            y: 62 * Ui.u;
+            width: parent.width - 48 * Ui.u;
+            height: 38 * Ui.u;
+            border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+            background: Look.light ? #ffffff80 : #00000048;
+            border-width: Ui.sheet-query == "" ? 0px : 1.5 * Ui.u;
+            border-color: Ink.ring;
+            Image { x: 14 * Ui.u; width: 16 * Ui.u; height: 16 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
+            typed := Label {
+                x: 40 * Ui.u;
+                width: min(self.preferred-width, parent.width - 90 * Ui.u);
+                text: Ui.say(Ui.sheet-query == "" ? "Type to search " + Ui.sheet-count + (Ui.sheet-count == 1 ? " stream" : " streams") : Ui.sheet-query);
+                font-size: 14 * Ui.u;
+                color: Ui.sheet-query == "" ? Ink.soft : Ink.text;
+            }
+            if Ui.sheet-query != "": Rectangle { x: typed.x + typed.width + 2 * Ui.u; width: 1.6 * Ui.u; height: 18 * Ui.u; background: Ink.ring; }
+            if Ui.sheet-query != "": Label { x: parent.width - self.width - 16 * Ui.u; text: Ui.say(Ui.streams.length + " of " + Ui.sheet-count); font-size: 12.5 * Ui.u; color: Ink.soft; }
+        }
+        Strip {
+            x: 24 * Ui.u;
+            y: 110 * Ui.u;
+            width: parent.width - 48 * Ui.u;
+            names: Ui.sheet-filters;
+            chosen: Ui.sheet-filter;
+            zone: 10;
+        }
+        if Ui.sheet-note != "": Label { x: 26 * Ui.u; y: 168 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.say(Ui.sheet-note); font-size: 15 * Ui.u; wrap: word-wrap; color: Ink.soft; }
+        list := Page {
+            tells: false;
+            y: 156 * Ui.u;
+            height: parent.height - self.y - 4 * Ui.u;
+            margin-top: 8 * Ui.u;
+            margin-bottom: 8 * Ui.u;
+            content-height: Ui.streams.length * 72 * Ui.u + 12 * Ui.u;
+            property <int> line-at: Ui.by-keys && Ui.zone == 11 ? Ui.row : -1;
+            changed line-at => { if (self.line-at >= 0) { self.reveal(self.line-at * 72 * Ui.u, (self.line-at + 1) * 72 * Ui.u); } }
+            for stream[i] in Ui.streams: Rectangle {
+                x: 12 * Ui.u;
+                y: i * 72 * Ui.u;
+                width: parent.width - 28 * Ui.u;
+                height: 68 * Ui.u;
+                if self.y - list.offset > -200 * Ui.u && self.y - list.offset < root.height: Rectangle {
+                    property <bool> focused: Ui.by-keys && Ui.zone == 11 && Ui.row == i;
+                    border-radius: min(18, max(4, Look.card-corner)) * Ui.u;
+                    background: Ink.veil(self.focused ? 0.2 : tap1.has-hover ? 0.13 : 0);
+                    border-width: 1.5 * Ui.u;
+                    border-color: Ink.ring.with-alpha(self.focused ? 1 : 0);
+                    animate background, border-color { duration: 120ms; }
+                    transform-scale: tap1.squash;
+                    Label { x: 14 * Ui.u; width: 64 * Ui.u; text: stream.quality; font-size: 17 * Ui.u; font-weight: 700; }
+                    VerticalLayout {
+                        x: 84 * Ui.u;
+                        width: parent.width - (stream.best ? 226 : 176) * Ui.u;
+                        alignment: center;
+                        spacing: 2 * Ui.u;
+                        Label { text: stream.name; font-weight: 600; font-size: 14 * Ui.u; }
+                        Label { text: Ui.say(stream.detail); font-size: 12.5 * Ui.u; color: Ink.soft; }
+                        if stream.tags != "": Label { text: Ui.say(stream.tags); font-size: 12 * Ui.u; font-weight: 600; color: Ink.soft; }
+                    }
+                    VerticalLayout {
+                        x: parent.width - 144 * Ui.u;
+                        width: 130 * Ui.u;
+                        alignment: center;
+                        spacing: 3 * Ui.u;
+                        Label { text: stream.size; font-size: 13 * Ui.u; horizontal-alignment: right; }
+                        if stream.best: Label { text: Ui.say("Best match"); font-size: 12 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
+                    }
+                    tap1 := Click { depth: 0.98; here: parent.focused; zone: 11; at-row: i; }
+                }
+            }
+        }
+    }
+}

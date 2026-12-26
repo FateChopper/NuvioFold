@@ -1,0 +1,159 @@
+import { Ui, Look, Nav } from "state.slint";
+import { Ink, Label, Glass, Bead } from "widgets.slint";
+import { Icons } from "icons.slint";
+import { Touch, Feel } from "motion.slint";
+
+export component NavIcon inherits Image {
+    in property <int> index;
+    in property <bool> on;
+    width: 26 * Ui.u;
+    height: self.width;
+    source: Icons.of-screen(root.index, root.on);
+    animate colorize { duration: Feel.glow; }
+}
+
+export component NavTap inherits Touch {
+    in property <int> index;
+    in property <string> name;
+    depth: 0.88;
+    here: Ui.dock-focused && Ui.dock-index == root.index;
+    mouse-cursor: pointer;
+    clicked => {
+        root.sink();
+        Ui.dock-click(root.index);
+    }
+    accessible-role: button;
+    accessible-label: Ui.say(root.name);
+    accessible-action-default => { Ui.dock-click(root.index); }
+}
+
+// The navigation, in the shape the theme wants: a floating dock, a rail, tabs on top or a capsule.
+export component Navigation inherits Rectangle {
+    // It steps aside while the viewer only looks.
+    private property <float> gone: Ui.calm ? 1 : 0;
+    animate gone { duration: Ui.fade; easing: ease-in-out; }
+    opacity: 1 - root.gone;
+    x: Look.nav == Nav.dock || Look.nav == Nav.rail ? -60 * Ui.u * root.gone : 0px;
+    y: Look.nav == Nav.dock || Look.nav == Nav.rail ? 0px : -40 * Ui.u * root.gone;
+    private property <[string]> names: Icons.screens;
+    private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
+    private property <length> slot: 64 * Ui.u;
+    private property <length> rail-top: max(92 * Ui.u, (Ui.win-h - root.names.length * 76 * Ui.u) / 2);
+    if Look.nav == Nav.dock: Rectangle {
+        x: 24 * Ui.u;
+        y: (Ui.win-h - self.height) / 2;
+        width: 76 * Ui.u;
+        height: root.names.length * root.slot + 34 * Ui.u;
+        Glass { away: Ui.calm; radius: 38 * Ui.u; }
+        Bead {
+            x: 7 * Ui.u;
+            width: 62 * Ui.u;
+            y: 7 * Ui.u + root.marked * root.slot;
+            height: 84 * Ui.u;
+            focused: Ui.dock-focused;
+            animate y { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        }
+        for name[i] in root.names: Rectangle {
+            property <bool> on: root.marked == i;
+            property <color> ink: self.on && Ui.dock-focused ? Ink.ink : Ink.text;
+            x: 0;
+            y: 7 * Ui.u + i * root.slot + (i > root.marked ? 20 * Ui.u : 0px);
+            width: 100%;
+            height: (self.on ? 84 : 64) * Ui.u;
+            animate y { duration: Ui.move; easing: ease-out; }
+            NavIcon { y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px); index: i; on: parent.on; colorize: parent.ink; transform-scale: tap1.squash; }
+            if self.on: Label { y: parent.height - 32 * Ui.u; text: Ui.say(name); font-size: (name == "Downloads" ? 10.5 : 12) * Ui.u; font-weight: 600; color: parent.ink; }
+            tap1 := NavTap { index: i; name: name; }
+        }
+    }
+    if Look.nav == Nav.rail: Rectangle {
+        x: 0;
+        width: 96 * Ui.u;
+        background: Look.surface.with-alpha(0.72);
+        Rectangle { x: parent.width - self.width; width: max(1px, 1 * Ui.u); background: Look.border; opacity: 0.6; }
+        Image { y: 34 * Ui.u; width: 40 * Ui.u; height: 40 * Ui.u; source: @image-url("icons/mark.svg"); }
+        Rectangle {
+            y: root.rail-top + root.marked * 76 * Ui.u;
+            width: 80 * Ui.u;
+            height: 72 * Ui.u;
+            border-radius: min(22, Look.button-corner) * Ui.u;
+            background: Ui.dock-focused ? Ink.focus : Look.accent.with-alpha(0.16);
+            animate background { duration: Feel.glow; }
+            animate y { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        }
+        for name[i] in root.names: Rectangle {
+            property <bool> on: root.marked == i;
+            property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
+            y: root.rail-top + i * 76 * Ui.u;
+            width: 80 * Ui.u;
+            height: 72 * Ui.u;
+            NavIcon { y: 12 * Ui.u; index: i; on: parent.on; colorize: parent.ink; transform-scale: tap2.squash; }
+            Label { y: 45 * Ui.u; text: Ui.say(name); font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
+            tap2 := NavTap { index: i; name: name; }
+        }
+    }
+    if Look.nav == Nav.tabs: Rectangle {
+        y: 0;
+        height: 92 * Ui.u;
+        background: @linear-gradient(180deg, Look.background.with-alpha(0.9) 0%, Look.background.with-alpha(0) 100%);
+        Image { x: Look.left * Ui.u; width: 38 * Ui.u; height: 38 * Ui.u; source: @image-url("icons/mark.svg"); }
+        HorizontalLayout {
+            x: (Look.left + 62) * Ui.u;
+            height: 100%;
+            spacing: 6 * Ui.u;
+            alignment: start;
+            for name[i] in root.names: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    property <bool> on: root.marked == i;
+                    height: 46 * Ui.u;
+                    width: tab.preferred-width + 40 * Ui.u;
+                    border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+                    background: self.on && Ui.dock-focused ? Ink.focus : Ink.focus.with-alpha(0);
+                    animate background { duration: Feel.glow; }
+                    transform-scale: tap3.squash;
+                    tab := Label { text: Ui.say(name); font-size: 18 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.on && Ui.dock-focused ? Ink.ink : parent.on ? Ink.text : Ink.soft; }
+                    Rectangle { y: parent.height - 5 * Ui.u; width: parent.on && !Ui.dock-focused ? tab.preferred-width : 0px; animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); } height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
+                    tap3 := NavTap { depth: 0.94; index: i; name: name; }
+                }
+            }
+        }
+    }
+    if Look.nav == Nav.capsule: Rectangle {
+        y: 22 * Ui.u;
+        width: root.names.length * 112 * Ui.u + 16 * Ui.u;
+        height: 62 * Ui.u;
+        Glass { away: Ui.calm; radius: self.height / 2; depth: 0.42; }
+        Bead {
+            x: 8 * Ui.u + root.marked * 112 * Ui.u;
+            y: 7 * Ui.u;
+            width: 112 * Ui.u;
+            height: 48 * Ui.u;
+            focused: Ui.dock-focused;
+            animate x { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        }
+        for name[i] in root.names: Rectangle {
+            property <bool> on: root.marked == i;
+            x: 8 * Ui.u + i * 112 * Ui.u;
+            width: 112 * Ui.u;
+            Label { text: Ui.say(name); font-size: 16 * Ui.u; font-weight: 600; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } transform-scale: tap4.squash; }
+            tap4 := NavTap { depth: 0.94; index: i; name: name; }
+        }
+    }
+    if Look.nav == Nav.tabs || Look.nav == Nav.capsule: Label {
+        x: Ui.win-w - self.width - 56 * Ui.u;
+        y: Look.nav == Nav.tabs ? 34 * Ui.u : 42 * Ui.u;
+        text: Ui.clock;
+        font-size: 18 * Ui.u;
+        font-weight: 600;
+    }
+    if Look.nav == Nav.dock && Ui.clock != "": Label {
+        x: 24 * Ui.u;
+        y: 30 * Ui.u;
+        width: 76 * Ui.u;
+        horizontal-alignment: center;
+        text: Ui.clock;
+        font-size: (Ui.clock.character-count > 5 ? 15.5 : 18) * Ui.u;
+        font-weight: 600;
+    }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "nuvio-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Nuvio Fold's platform-independent logic: addons, catalogs and streams."
+
+[dependencies]
+base64 = "0.22"
+fancy-regex = "0.22"
+realfft = "3"
+uniffi = "0.33"

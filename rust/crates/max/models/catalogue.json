@@ -1,0 +1,137 @@
+{
+  "format": 1,
+  "number": 2,
+  "models": [
+    {
+      "id": "ArtCnn",
+      "label": "ArtCNN",
+      "file": "ArtCNN_C4F16.glsl",
+      "memory": 144,
+      "work": 12240
+    },
+    {
+      "id": "FsrcnnxHigh",
+      "label": "FSRCNNX 16",
+      "file": "FSRCNNX_x2_16-0-4-1.glsl",
+      "memory": 144,
+      "work": 9872
+    },
+    {
+      "id": "Fsrcnnx",
+      "label": "FSRCNNX 8",
+      "file": "FSRCNNX_x2_8-0-4-1.glsl",
+      "memory": 96,
+      "work": 2568
+    },
+    {
+      "id": "Anime4kMedium",
+      "label": "Anime4K M",
+      "file": "Anime4K_Upscale_CNN_x2_M.glsl",
+      "memory": 120,
+      "work": 2096
+    },
+    {
+      "id": "Anime4kSmall",
+      "label": "Anime4K S",
+      "file": "Anime4K_Upscale_CNN_x2_S.glsl",
+      "memory": 72,
+      "work": 1008
+    },
+    {
+      "id": "ArtCnnSharp",
+      "label": "ArtCNN Sharp",
+      "file": "ArtCNN_C4F16_DS.glsl",
+      "memory": 144,
+      "work": 12240
+    }
+  ],
+  "film": [
+    "FsrcnnxHigh",
+    "Fsrcnnx",
+    "Anime4kSmall"
+  ],
+  "anime": [
+    "ArtCnn",
+    "Anime4kMedium",
+    "Anime4kSmall"
+  ],
+  "motion": "motion.glsl",
+  "files": {
+    "ArtCNN_C4F16.glsl": {
+      "size": 212267,
+      "sha256": "79cef85cc4f76e29ec5d67a4c6de7d22e6b9ca85dd1b6133ca1f849114527c20"
+    },
+    "FSRCNNX_x2_16-0-4-1.glsl": {
+      "size": 246866,
+      "sha256": "2e9a208c790c91c933c042a663fcc447aeb5f1ffca8ccd31a95a980e96d1dddf"
+    },
+    "FSRCNNX_x2_8-0-4-1.glsl": {
+      "size": 71294,
+      "sha256": "133e966a9a405d6c47dc2694bea9b6eede7c92db74d2be53d9aafc6ccc2e208f"
+    },
+    "Anime4K_Upscale_CNN_x2_M.glsl": {
+      "size": 37685,
+      "sha256": "716e02098a68f0d648761f2b96b4dd139e1cb09b174bb369fca3aa34328fff7e"
+    },
+    "Anime4K_Upscale_CNN_x2_S.glsl": {
+      "size": 18638,
+      "sha256": "4c53ec2e287908f7ee7bcb266b0170421626d663576468b7d7dafc62962649a4"
+    },
+    "motion.glsl": {
+      "size": 7303,
+      "sha256": "de8e0aec6d8b048078eb4f68aab3281a4abf79a0ecc661de4de1199cc47742bd"
+    },
+    "ArtCNN_C4F16_DS.glsl": {
+      "size": 212481,
+      "sha256": "e7102ffcc116ba62ee3a5485d788986afc4b6fc92fe2eaf532a3f71dbc1f9875"
+    }
+  },
+  "maximum": {
+    "film": [
+      [
+        "FsrcnnxHigh",
+        "Fsrcnnx"
+      ],
+      [
+        "FsrcnnxHigh",
+        "Anime4kSmall"
+      ],
+      [
+        "FsrcnnxHigh"
+      ],
+      [
+        "Fsrcnnx",
+        "Anime4kSmall"
+      ],
+      [
+        "Fsrcnnx"
+      ],
+      [
+        "Anime4kSmall"
+      ]
+    ],
+    "anime": [
+      [
+        "ArtCnnSharp",
+        "Anime4kMedium"
+      ],
+      [
+        "ArtCnnSharp",
+        "Anime4kSmall"
+      ],
+      [
+        "ArtCnnSharp"
+      ],
+      [
+        "Anime4kMedium",
+        "Anime4kSmall"
+      ],
+      [
+        "Anime4kMedium"
+      ],
+      [
+        "Anime4kSmall"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,658 @@
+// Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
+
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player, music, song, wall, site }
+
+export struct Card {
+    id: string,
+    title: string,
+    caption: string,
+    art: image,
+    has-art: bool,
+    progress: float,
+    badge: string,
+    // A collection's cover, with its name on it.
+    tile: bool,
+    // Its picture has a logo that says the name.
+    branded: bool,
+    rank: string,
+    rating: string,
+    // A round picture of a person.
+    person: bool,
+}
+
+// A title on the resting screen. The words lie in the corner: 0 bottom left, 1 bottom right, 2 top right, 3 top left.
+export struct Rest {
+    title: string,
+    facts: string,
+    logo: image,
+    has-logo: bool,
+    art: image,
+    corner: int,
+}
+
+// What the library picked to watch.
+export struct Picked {
+    title: string,
+    facts: string,
+    overview: string,
+    note: string,
+    art: image,
+    has-art: bool,
+}
+
+export struct Chip {
+    name: string,
+    on: bool,
+}
+
+// An episode as "Where was I?" tells it.
+export struct Told {
+    name: string,
+    text: string,
+}
+
+// A month in the chart of the history.
+export struct Column {
+    name: string,
+    count: int,
+    // Its share of the busiest month.
+    share: float,
+}
+
+export struct Total {
+    name: string,
+    value: string,
+    note: string,
+}
+
+export struct Shelf {
+    name: string,
+    kind: string,
+    // The size of a card's picture, in design units.
+    card-w: float,
+    art-h: float,
+    captioned: bool,
+    y: float,
+    // First card on the left, moved only when the focus would leave the window.
+    scroll: int,
+    cards: [Card],
+}
+
+// What a site says about a title.
+export struct Score { name: string, value: string, colour: color, dark: bool }
+
+export struct Hero {
+    title: string,
+    logo: image,
+    has-logo: bool,
+    meta: [string],
+    scores: [Score],
+    overview: string,
+}
+
+export struct StreamRow {
+    quality: string,
+    name: string,
+    detail: string,
+    tags: string,
+    size: string,
+    best: bool,
+}
+
+export struct AddonRow {
+    name: string,
+    detail: string,
+    enabled: bool,
+    logo: image,
+    has-logo: bool,
+    playlist: bool,
+}
+
+export struct DownloadRow {
+    title: string,
+    detail: string,
+    // What the main button does.
+    action: string,
+    share: float,
+    done: bool,
+    failed: bool,
+    art: image,
+    has-art: bool,
+}
+
+export struct ChannelRow {
+    name: string,
+    now: string,
+    next: string,
+    // How far the programme is.
+    progress: float,
+    logo: image,
+    has-logo: bool,
+    favourite: bool,
+    playing: bool,
+    // One of those side by side.
+    wall: bool,
+}
+
+// A channel beside others.
+export struct WallTile {
+    name: string,
+    now: string,
+    picture: image,
+    // It has a picture, or else a note that says why not.
+    shown: bool,
+    note: string,
+}
+
+// A programme in the guide. Its place and length are minutes after the start of the guide.
+export struct GuideBlock {
+    row: int,
+    at: int,
+    length: float,
+    title: string,
+    time: string,
+    on: bool,
+    reminded: bool,
+}
+
+export struct ProgrammeRow {
+    time: string,
+    title: string,
+}
+
+export struct SettingRow {
+    title: string,
+    detail: string,
+    value: string,
+    toggle: bool,
+    on: bool,
+    // There is a list to choose from.
+    choices: bool,
+    // Clear unless the value is a colour.
+    swatch: color,
+    // The title is somebody's name for a thing, the same in every language.
+    named: bool,
+}
+
+// A chapter of the film, from 0 to 1.
+export struct Mark {
+    start: float,
+    end: float,
+    title: string,
+}
+
+export struct TrackRow {
+    title: string,
+    // At the right of the row.
+    value: string,
+    selected: bool,
+}
+
+export enum Nav { dock, rail, tabs, capsule }
+export enum Top { full, framed, compact }
+
+export struct ThemeRow {
+    name: string,
+    tagline: string,
+    background: color,
+    background-end: color,
+    surface: color,
+    ink: color,
+    accent: color,
+    accent-alt: color,
+    // Where the remote is, and what is written on it.
+    focus: color,
+    on-focus: color,
+    corner: float,
+    card-corner: float,
+    button-corner: float,
+    font: string,
+    glass: bool,
+    nav: Nav,
+    top: Top,
+    wide: bool,
+    square: bool,
+    ranks: bool,
+}
+
+// A line of the page with friends. One without a title is only a remark.
+export struct PersonRow {
+    heading: bool,
+    title: string,
+    detail: string,
+    value: string,
+    toggle: bool,
+    on: bool,
+    person: bool,
+    letter: string,
+    tint: color,
+    online: bool,
+    lively: bool,
+    art: image,
+    has-art: bool,
+}
+
+export struct Fact {
+    name: string,
+    value: string,
+}
+
+
+// The chosen theme. Rust fills it from ui/themes.json.
+export global Look {
+    in property <color> background: #0a0911;
+    in property <color> background-end: #0a0911;
+    in property <color> surface: #14121b;
+    in property <color> ink: #ffffff;
+    in property <color> ink-soft: #ffffffd6;
+    in property <color> accent: #46e0f5;
+    in property <color> accent-alt: #7a5cff;
+    in property <color> focus: #ffffff;
+    in property <color> on-focus: #0c0a12;
+    in property <color> ring: #ffffff;
+    in property <color> border: #ffffff52;
+    in property <bool> light: false;
+    in property <bool> glass: true;
+    in property <bool> panes: false;
+    in property <float> card-corner: 24;
+    in property <float> button-corner: 40;
+    in property <float> poster-corner: 14;
+    in property <Nav> nav: Nav.dock;
+    in property <Top> top: Top.full;
+    in property <string> font: "JetBrains Sans";
+    in property <string> font-bold: "JetBrains Sans";
+    // Where a screen's content starts, beside or below the navigation.
+    in property <float> left: 128;
+    in property <float> heading: 52;
+    in property <float> hero-bottom: 372;
+    in property <float> shelf-top: 396;
+}
+
+export global Ui {
+    // One design unit. The layouts are drawn for 1440 x 810 and scale to the window or TV.
+    in-out property <length> u: 1px;
+    in-out property <length> win-w: 1440px;
+    in-out property <length> win-h: 810px;
+    in property <bool> tv: false;
+    // The language the app speaks, empty for English. Labels say their words through this.
+    in property <string> tongue;
+    pure callback words(string, string) -> string;
+    public pure function say(text: string) -> string { self.tongue == "" ? text : self.words(text, self.tongue) }
+    // How large a desktop shows everything. A TV always scales to its screen.
+    in property <float> zoom: 1;
+    // The desktop's window: without a frame it has its own buttons.
+    in property <bool> frameless;
+    in property <bool> mac;
+    in-out property <bool> full;
+    callback window-drag();
+    callback window-grow();
+    callback window-shrink();
+    callback window-full();
+    callback window-close();
+    // The last thing that moved something here was a finger, so what it aims at is larger.
+    in property <bool> fingers;
+    // Nobody touched anything for a few seconds, so the menus are gone.
+    in property <bool> calm;
+    in property <bool> reduce-motion: false;
+    out property <duration> move: reduce-motion ? 0ms : 320ms;
+    out property <duration> fade: reduce-motion ? 0ms : 420ms;
+    // One more for every OK of the remote or Enter of the keyboard, so that what has the focus sinks as under a finger.
+    in property <int> pulse;
+
+    in property <Screen> screen: Screen.splash;
+    // The logo on the start screen. `boot.rs` draws it there, unless it asks for the still picture.
+    out property <length> mark-size: 170 * u;
+    out property <length> mark-top: (win-h - 238 * u) / 2;
+    // The start screen's last picture, over the first page until that is ready.
+    in property <bool> veiled;
+    in property <bool> veil-lifts;
+    in property <image> veil-scene;
+    in property <bool> mark-still: reduce-motion;
+    in property <float> mark-time: reduce-motion ? 9 : 0;
+    // Focus: `dock` wins, then the sheet or panel that is open, then the screen's own zones.
+    in property <bool> dock-focused;
+    in property <int> dock-index;
+    in property <int> dock-screen;
+    in property <int> zone;
+    in property <int> row;
+    in property <int> col;
+
+    in property <image> scene-a;
+    // A silent piece of the trailer, over the art. Black bars in it are zoomed away.
+    in property <bool> preview-on;
+    in property <image> preview;
+    in property <float> preview-zoom: 1;
+    // How far the background leans after the mouse or the focus, from -1 to 1. Up and right are more than 0.
+    in property <float> lean-x;
+    in property <float> lean-y;
+    // Where the middle of the focused card is in the window, and whether the focus just came to it.
+    callback spot(length, length, bool);
+    in property <image> scene-b;
+    in property <bool> scene-front;
+    in property <image> glass;
+    // Ray-traced glass and the light posters throw. `traced` is on while the graphics card draws them.
+    in property <bool> rays;
+    in property <bool> bounce;
+    in property <bool> traced;
+    in property <image> glass-rays;
+    in property <image> glow;
+    in property <int> pane-turn;
+    // How far a page has covered the scene with the plain background.
+    in-out property <float> veil;
+    // The desktop's Home was scrolled away from the picture at its top, or back to it.
+    callback topped(bool);
+    callback new-pane() -> int;
+    callback pane(int, length, length, length, length, length, float);
+    // A poster or cover, by its id: left, top, width, height and the radius of its corners.
+    callback solid(int, length, length, length, length, length);
+    // The slow lights behind everything. `drift` moves on by itself while they are on.
+    in property <bool> alive;
+    in property <float> drift;
+    // The theme's moving wallpaper. `wallpapered` is on while the graphics card draws it, in place of the slow lights.
+    in property <bool> wallpapered;
+    in property <image> wallpaper;
+    // How much of it shows: on Home and a title's page it lies over the art.
+    out property <float> wallpaper-share: 1;
+    // Home is scrolled down to its shelves, so what is behind them steps back.
+    in property <bool> past-top;
+    in property <color> tint-a: #3a4fd0;
+    in property <color> tint-b: #8a4fe0;
+    in property <string> clock;
+    in property <string> profile;
+    in property <bool> profile-has-art;
+    in property <image> profile-art;
+    in property <string> profile-letter;
+    in property <color> profile-tint;
+
+    in property <Hero> hero;
+    in property <[Shelf]> shelves;
+    in property <float> shelf-scroll;
+    in property <string> notice-headline;
+    in property <string> notice;
+
+    in-out property <string> query;
+    in property <string> query-hint;
+    in property <bool> typing;
+    in property <[Card]> grid;
+    in-out property <int> grid-columns: 7;
+    in property <int> grid-scroll;
+    // Why the page is empty: a few words, and a sentence below them.
+    in property <string> grid-headline;
+    in property <string> grid-note;
+    // A row of suggestions, on pages with little of their own.
+    in property <[Card]> ideas;
+    in property <int> idea-scroll;
+    // The history, when the library shows it.
+    in property <[Total]> totals;
+    in property <[Column]> months;
+    in property <string> grid-title;
+    in property <[string]> grid-tabs;
+    in property <int> grid-tab;
+    in property <int> grid-tab-scroll;
+    in property <[string]> recent;
+    // AI search, on computers: whether it can run here, and whether Search shows it.
+    in property <bool> ask-offered;
+    in property <bool> ask-on;
+    in property <bool> ask-looking;
+    in property <string> ask-request;
+    in property <string> ask-headline;
+    in property <string> ask-note;
+    in property <[string]> ask-buttons;
+    // Why each title of the grid was chosen.
+    in property <[string]> ask-reasons;
+    in property <[string]> keys;
+
+    in property <[string]> actions;
+    in property <[string]> seasons;
+    in property <int> season;
+    in property <int> season-scroll;
+    in property <[Card]> episodes;
+    in property <int> episode-scroll;
+    in property <bool> picking;
+    in-out property <Picked> picked;
+    in property <[string]> pick-actions;
+    in property <[Chip]> pick-kinds;
+    in property <[Chip]> pick-genres;
+    in property <string> episode-note;
+    // "Where was I?", while it is open.
+    in property <[Told]> recap;
+    in property <string> recap-away;
+    callback recap-close();
+    in property <[Card]> cast;
+    in property <int> cast-scroll;
+    in property <[Card]> similar;
+    in property <int> similar-scroll;
+    in property <[Fact]> facts;
+    // How far the title page is scrolled, in design units.
+    in property <float> page-scroll;
+    in property <float> hero-bottom: 356;
+    in property <float> cast-y: 724;
+    in property <float> similar-y: 960;
+
+    in property <bool> sheet-open;
+    in property <string> sheet-title;
+    in property <[string]> sheet-filters;
+    in property <int> sheet-filter;
+    in property <string> sheet-query;
+    in property <int> sheet-count;
+    in property <[StreamRow]> streams;
+    in property <int> stream-scroll;
+    in property <string> sheet-note;
+
+    in property <[AddonRow]> addons;
+    in property <int> addon-scroll;
+    in-out property <string> addon-url;
+    in property <string> addon-note;
+    in property <image> setup-qr;
+    in property <string> setup-address;
+    in property <string> setup-code;
+
+    in property <[DownloadRow]> downloads;
+    in property <int> download-scroll;
+    in property <string> download-folder;
+
+    // Live TV. The channels are a list that makes only the rows someone looks at.
+    in property <[ChannelRow]> channels;
+    in property <int> channel-scroll;
+    in property <int> channel-focus;
+    in property <[TrackRow]> groups;
+    in property <int> group-now;
+    in property <int> group-scroll;
+    // The one the panel tells about, and whether it is known what is on.
+    in property <ChannelRow> channel;
+    in property <bool> channel-known;
+    in property <string> channel-time;
+    in property <string> channel-about;
+    in property <[ProgrammeRow]> programmes;
+    in property <bool> guide-can;
+    // The channels side by side, and whether their names are shown.
+    in property <int> wall-count;
+    in property <[WallTile]> wall;
+    in property <bool> wall-told;
+    in property <bool> guide-open;
+    in property <[GuideBlock]> guide-blocks;
+    // The name of each half hour.
+    in property <[string]> guide-hours;
+    // All in minutes: the left edge, the present, and the start of the part with the focus.
+    in property <float> guide-from;
+    in property <float> guide-now;
+    in property <int> guide-row;
+    in property <int> guide-at;
+    in property <string> guide-title;
+    in property <[string]> guide-meta;
+    in property <string> guide-about;
+    // What the screen has room for.
+    in-out property <float> guide-span: 150;
+    in-out property <int> guide-rows: 8;
+    in property <string> live-headline;
+    in property <string> live-note;
+    in property <bool> live-button;
+
+    in property <[SettingRow]> settings;
+    in property <int> setting-scroll;
+    in property <[string]> sections;
+    in property <int> section;
+    in property <string> field-title;
+    in-out property <string> field-text;
+
+    in property <[ThemeRow]> themes;
+    // The viewer's own titles in the pictures of the themes: posters, and the wide art of the same titles.
+    in property <[Card]> examples;
+    in property <[Card]> example-wides;
+    in property <int> theme-now;
+    in property <int> theme-scroll;
+
+    // The account screen and the first start.
+    in property <string> account-title;
+    in property <string> account-note;
+    in property <string> account-code;
+    // Where the code is typed.
+    in property <string> account-page;
+    in property <image> account-qr;
+    in property <[string]> account-actions;
+    in property <[Card]> profiles;
+
+    // Watching together. `party-state`: 0 needs an account, 1 is in no party, 2 is in one.
+    in property <int> party-state;
+    in property <string> party-note;
+    in property <[string]> party-actions;
+    in property <[string]> party-quick;
+    in property <string> party-code;
+    in property <image> party-qr;
+    in property <string> party-room;
+    in property <[Fact]> party-members;
+    in property <[Fact]> party-said;
+    // What the player says about it.
+    in property <string> party-line;
+
+    // Friends. `friend-side`: 0 shows posters, 1 a code to type, 2 a key to copy.
+    in property <[PersonRow]> people;
+    in property <int> people-scroll;
+    in property <int> friend-side;
+    in property <string> friend-note;
+    in property <string> friend-title;
+    in property <string> friend-text;
+    in property <string> friend-code;
+    in property <image> friend-qr;
+    in property <bool> friend-long;
+    // Text for the clipboard, and a nudge to put it there.
+    in property <string> copied;
+    in-out property <int> to-copy;
+
+    // While a video loads: the title's art, its name and an animation `loading.rs` draws over the frame.
+    in property <bool> opening;
+    in property <int> loading-kind;
+    in property <string> loading-name;
+    in property <string> loading-line;
+    // A short wait in the middle of a video has only the animation.
+    in property <bool> buffering;
+    // This graphics card can't draw it, so something simpler moves.
+    in property <bool> loading-plain;
+    in property <float> loading-time;
+    out property <length> loading-size: 190 * u;
+    out property <length> loading-top: win-h * 0.56;
+
+    in property <string> player-title;
+    in property <string> player-subtitle;
+    in property <string> player-status;
+    in property <bool> player-controls;
+    in property <bool> player-paused;
+    in property <bool> player-live;
+    in property <bool> player-has-next;
+    in property <bool> player-has-episodes;
+    in property <float> player-position;
+    in property <float> player-buffered;
+    in property <string> player-time;
+    in property <string> player-left;
+    in property <string> player-clock;
+    // When the video ends, such as "Ends at 22:41".
+    in property <string> player-ends;
+    // Such as "1h 5m left".
+    in property <string> player-remains;
+    // It is paused, and says what it is in place of the controls.
+    in property <bool> player-scene;
+    in property <string> player-about;
+    // The TV that plays instead of this window.
+    in property <string> player-cast;
+    in property <string> player-facts;
+    in property <string> player-skip;
+    in property <string> player-panel-title;
+    in property <[TrackRow]> player-tracks;
+    in property <int> track-scroll;
+    // Only on computers. How long the film is in seconds, and its chapters, of which there is at least one.
+    in property <float> player-duration;
+    in property <[Mark]> player-marks;
+    // The button whose list is open, or -1.
+    in property <int> player-panel-tool: -1;
+    // What the arrows jump in seconds, and how often they did.
+    in property <int> player-step: 10;
+    in property <int> player-jumps-back;
+    in property <int> player-jumps-on;
+    // In percent. More than 100 is louder than the film itself.
+    in property <float> player-volume: 100;
+    in property <float> player-loudest: 100;
+    in property <bool> player-muted;
+    // Such as "1.5×", or nothing at the usual speed.
+    in property <string> player-speed;
+    // The mouse is on the controls, so they stay.
+    in-out property <bool> player-held;
+    callback player-loud(float);
+    callback player-mute();
+    callback seek-now();
+    callback leave-film();
+    in property <string> toast;
+
+    // Desktop only. The mouse has its own highlights, so the ring shows only while arrows are used.
+    // The small player that stays on top.
+    in property <bool> mini;
+    in property <bool> by-keys;
+    in property <bool> can-go-back;
+    in property <int> featured;
+    in property <int> featured-count;
+    // Whether the text cursor is in the search field, and a nudge to put it there or take it away.
+    in-out property <bool> searching;
+    in property <int> to-search;
+    // A page of YouTube, Twitch or Kick, which stands below the bar.
+    in property <string> site-title;
+    in property <string> site-note;
+    in property <bool> site-can-save;
+    in property <bool> site-saved;
+    // A video on the page fills the window.
+    in property <bool> site-whole;
+    in property <int> to-keys;
+    // The same for a first letter that is already in the field, and for a link to paste.
+    in property <int> to-end;
+    in property <int> to-paste;
+    // Whether the field for a link has the text cursor. A page that just opened can't give it yet.
+    in-out property <bool> in-link;
+    in property <[TrackRow]> menu;
+    in property <int> menu-row;
+    in property <string> menu-heading;
+    in property <float> menu-x;
+    in property <float> menu-y;
+    callback context(int, int, int, float, float);
+    callback menu-pick(int);
+    callback quick(int, int, int, int);
+    callback seen(int, int, int);
+    callback near-end();
+    // Where the mouse was when the wheel turned, because what lies under it changes without it moving.
+    callback wheeled(float, float);
+    callback pointer();
+
+    callback key(string, bool, bool, bool) -> bool;
+    callback hover(int, int, int);
+    callback click(int, int, int);
+    callback dock-click(int);
+    callback wheel(float, float);
+    callback back();
+    callback seek(float);
+    callback pointer-moved();
+    in property <bool> resting;
+    in property <Rest> rest-a;
+    in property <Rest> rest-b;
+    in property <bool> rest-front;
+    in property <string> rest-clock;
+    callback rest-pointer();
+    callback edited(string);
+    callback resized();
+}

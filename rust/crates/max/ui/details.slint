@@ -1,0 +1,266 @@
+import { Ui, Look } from "state.slint";
+import { Spring, Feel, Arriving } from "motion.slint";
+import { Ink, Label, Pill, Glass, Tap, CardRow, Heading2 } from "widgets.slint";
+import { Icons } from "icons.slint";
+import { HeroText } from "home.slint";
+
+export component Details inherits Arriving {
+    private property <bool> series: Ui.seasons.length > 0 || Ui.episodes.length > 0;
+    private property <length> shift: Ui.win-h - 810 * Ui.u;
+    private property <bool> active: !Ui.sheet-open;
+    private property <length> left: 72 * Ui.u;
+    Rectangle {
+        background: Look.background;
+        opacity: min(0.78, page.value / 260);
+    }
+    TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+    page := Spring { target: Ui.page-scroll; }
+    Rectangle {
+        x: 0;
+        y: root.shift - page.value * Ui.u;
+        width: 100%;
+        height: 1px;
+        HeroText { x: root.left; y: -root.shift; bottom: Ui.hero-bottom * Ui.u + root.shift; overview-lines: 4; }
+        HorizontalLayout {
+            // What doesn't fit comes in once the remote is past the middle.
+            property <length> over: max(0px, self.preferred-width + root.left + 48 * Ui.u - Ui.win-w);
+            x: root.left - (root.active && Ui.zone == 0 && Ui.col * 2 >= Ui.actions.length ? self.over : 0px);
+            animate x { duration: Ui.move; easing: ease-out; }
+            width: self.preferred-width;
+            y: (Ui.hero-bottom + 22) * Ui.u;
+            spacing: 14 * Ui.u;
+            alignment: start;
+            for action[i] in Ui.actions: Pill {
+                text: action;
+                icon: Icons.of-action(action);
+                primary: i == 0;
+                focused: root.active && Ui.zone == 0 && Ui.col == i;
+                zone: 0;
+                at-col: i;
+            }
+        }
+        if Ui.episode-note != "": Label { x: root.left; y: (Ui.hero-bottom + 110) * Ui.u; text: Ui.say(Ui.episode-note); color: Ink.soft; font-size: 17 * Ui.u; }
+        if Ui.seasons.length > 1: Rectangle {
+            x: root.left - seasons.value * Ui.u;
+            seasons := Spring { target: Ui.season-scroll * 124; }
+            y: (Ui.hero-bottom + 100) * Ui.u;
+            height: 44 * Ui.u;
+            for name[i] in Ui.seasons: Rectangle {
+                x: i * 124 * Ui.u;
+                width: 114 * Ui.u;
+                height: 44 * Ui.u;
+                border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+                property <bool> focused: root.active && Ui.zone == 1 && Ui.col == i;
+                background: self.focused ? Ink.focus : Ink.veil(Ui.season == i ? 0.22 : 0);
+                animate background { duration: Feel.glow; }
+                transform-scale: tap.squash;
+                Label { text: Ui.say(name); font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } }
+                tap := Tap { here: parent.focused; zone: 1; at-col: i; }
+            }
+        }
+        if root.series: CardRow {
+            left: root.left;
+            y: (Ui.hero-bottom + 164) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.episodes;
+            card-w: 268 * Ui.u;
+            art-h: self.card-w * 9 / 16;
+            scroll: Ui.episode-scroll;
+            active: root.active;
+            zone: 2;
+        }
+        if Ui.cast.length > 0: Heading2 { x: root.left; y: Ui.cast-y * Ui.u; name: "Cast"; }
+        if Ui.cast.length > 0: CardRow {
+            left: root.left;
+            y: (Ui.cast-y + 48) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.cast;
+            card-w: 116 * Ui.u;
+            art-h: self.card-w;
+            gap: 26 * Ui.u;
+            scroll: Ui.cast-scroll;
+            active: root.active;
+            zone: 3;
+        }
+        if Ui.similar.length > 0: Heading2 { x: root.left; y: Ui.similar-y * Ui.u; name: "More"; kind: "like this"; }
+        if Ui.similar.length > 0: CardRow {
+            left: root.left;
+            y: (Ui.similar-y + 48) * Ui.u;
+            width: Ui.win-w;
+            cards: Ui.similar;
+            scroll: Ui.similar-scroll;
+            active: root.active;
+            zone: 4;
+        }
+        if Ui.facts.length > 0: HorizontalLayout {
+            x: root.left;
+            y: (Ui.similar.length > 0 ? Ui.similar-y + 350 : Ui.similar-y) * Ui.u;
+            width: Ui.win-w - 144 * Ui.u;
+            height: 60 * Ui.u;
+            spacing: 44 * Ui.u;
+            alignment: start;
+            for fact in Ui.facts: VerticalLayout {
+                alignment: start;
+                spacing: 2 * Ui.u;
+                max-width: 270 * Ui.u;
+                Label { text: Ui.say(fact.name); font-size: 13 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(fact.value); font-size: 16 * Ui.u; font-weight: 600; }
+            }
+        }
+    }
+}
+
+// "Where was I?": what happened before a long break. Any button closes it.
+export component Recap inherits Rectangle {
+    private property <float> shown: 0;
+    init => { self.shown = 1; }
+    animate shown { duration: Ui.move; easing: ease-out; }
+    background: Look.background.with-alpha(0.62 * root.shown);
+    TouchArea { clicked => { Ui.recap-close(); } scroll-event(e) => { accept } }
+    Glass {
+        width: min(820 * Ui.u, root.width - 96 * Ui.u);
+        height: min(told.preferred-height, root.height - 60 * Ui.u);
+        y: (root.height - self.height) / 2 + (1 - root.shown) * 26 * Ui.u;
+        opacity: root.shown;
+        depth: 0.72;
+        told := VerticalLayout {
+            y: 0;
+            padding: 36 * Ui.u;
+            spacing: 18 * Ui.u;
+            VerticalLayout {
+                spacing: 6 * Ui.u;
+                Label { text: Ui.say("Where was I?"); font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; }
+                Label { text: Ui.say(Ui.recap-away); font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+            }
+            for episode in Ui.recap: VerticalLayout {
+                spacing: 4 * Ui.u;
+                Label { text: episode.name; font-size: 18 * Ui.u; font-weight: 600; }
+                Label { text: episode.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 88 * Ui.u; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Pill { height: 50 * Ui.u; text: "Close"; primary: true; focused: Ui.tv; TouchArea { mouse-cursor: pointer; clicked => { Ui.recap-close(); } } }
+            }
+        }
+    }
+}
+
+export component StreamSheet inherits Rectangle {
+    Rectangle {
+        background: #00000057;
+        opacity: Ui.sheet-open ? 1 : 0;
+        animate opacity { duration: Ui.move / 2; }
+        if Ui.sheet-open: TouchArea { clicked => { Ui.back(); } }
+    }
+    sheet := Glass {
+        width: 600 * Ui.u;
+        height: Ui.win-h - 48 * Ui.u;
+        y: 24 * Ui.u;
+        x: Ui.win-w - (slide.value * Ui.u);
+        slide := Spring { target: Ui.sheet-open ? 624 : -20; }
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.62;
+        TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+        Label {
+            x: 30 * Ui.u;
+            y: 28 * Ui.u;
+            width: parent.width - 60 * Ui.u;
+            text: Ui.say(Ui.sheet-query == "" ? Ui.sheet-title : "“" + Ui.sheet-query + "”");
+            font-size: 26 * Ui.u;
+            font-weight: 700;
+        }
+        strip := Rectangle {
+            x: 30 * Ui.u;
+            y: 78 * Ui.u;
+            width: parent.width - 60 * Ui.u;
+            height: 42 * Ui.u;
+            clip: true;
+            property <float> aim;
+            property <float> most: max(0, (chips.preferred-width - self.width) / Ui.u);
+            property <bool> resting: Ui.zone != 10;
+            function show(x: length, wide: length) {
+                self.aim = max(0, min(self.most, (x + wide / 2 - self.width / 2) / Ui.u));
+            }
+            changed resting => { if (self.resting) { self.aim = 0; } }
+            along := Spring { target: strip.aim; speed: 20; }
+            chips := HorizontalLayout {
+                x: -along.value * Ui.u;
+                width: self.preferred-width;
+                spacing: 8 * Ui.u;
+                alignment: start;
+                for name[i] in Ui.sheet-filters: Rectangle {
+                    property <bool> focused: Ui.sheet-open && Ui.zone == 10 && Ui.col == i;
+                    width: filter.preferred-width + 32 * Ui.u;
+                    height: 42 * Ui.u;
+                    border-radius: self.height / 2;
+                    background: self.focused ? Ink.focus : Ink.veil(Ui.sheet-filter == i ? 0.24 : 0.09);
+                    animate background { duration: Feel.glow; }
+                    transform-scale: tap1.squash;
+                    // Keeps the focused button in view, with some of its neighbours.
+                    changed focused => {
+                        if (self.focused) {
+                            strip.show(self.x, self.width);
+                        }
+                    }
+                    filter := Label { text: Ui.say(name); font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } }
+                    tap1 := Tap { here: parent.focused; zone: 10; at-col: i; }
+                }
+            }
+        }
+        if Ui.sheet-note != "": Label {
+            x: 30 * Ui.u;
+            y: 146 * Ui.u;
+            width: parent.width - 60 * Ui.u;
+            text: Ui.say(Ui.sheet-note);
+            font-size: 17 * Ui.u;
+            wrap: word-wrap;
+            color: Ink.soft;
+        }
+        Rectangle {
+            y: 134 * Ui.u;
+            height: parent.height - self.y - 2 * Ui.u;
+            clip: true;
+            list := Spring { target: Ui.stream-scroll * 90; speed: 20; }
+            for stream[i] in Ui.streams: Rectangle {
+                property <bool> focused: Ui.sheet-open && Ui.zone == 11 && Ui.row == i;
+                x: 16 * Ui.u;
+                y: (i * 90 - list.value) * Ui.u;
+                width: parent.width - 32 * Ui.u;
+                height: 84 * Ui.u;
+                if i > Ui.stream-scroll - 2 && i < Ui.stream-scroll + 12: Rectangle {
+                    border-radius: 24 * Ui.u;
+                    background: Ink.veil(parent.focused ? 0.2 : 0);
+                    border-width: max(1px, 1.5 * Ui.u);
+                    border-color: Ink.ring.with-alpha(parent.focused ? 0.7 : 0);
+                    animate background, border-color { duration: Feel.glow; }
+                    transform-scale: tap2.squash;
+                    Label {
+                        x: 14 * Ui.u;
+                        width: 74 * Ui.u;
+                        text: stream.quality;
+                        font-size: 20 * Ui.u;
+                        font-weight: 700;
+                    }
+                    VerticalLayout {
+                        x: 92 * Ui.u;
+                        width: parent.width - (stream.best ? 240 : 190) * Ui.u;
+                        alignment: center;
+                        spacing: 3 * Ui.u;
+                        Label { text: stream.name; font-weight: 600; font-size: 16 * Ui.u; }
+                        Label { text: Ui.say(stream.detail); font-size: 13 * Ui.u; color: Ink.soft; }
+                        if stream.tags != "": Label { text: Ui.say(stream.tags); font-size: 13 * Ui.u; font-weight: 600; }
+                    }
+                    VerticalLayout {
+                        x: parent.width - 156 * Ui.u;
+                        width: 142 * Ui.u;
+                        alignment: center;
+                        spacing: 4 * Ui.u;
+                        Label { text: stream.size; font-size: 14 * Ui.u; horizontal-alignment: right; }
+                        if stream.best: Label { text: Ui.say("Best match"); font-size: 13 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
+                    }
+                    tap2 := Tap { depth: 0.98; here: Ui.sheet-open && Ui.zone == 11 && Ui.row == i; zone: 11; at-row: i; }
+                }
+            }
+        }
+    }
+}

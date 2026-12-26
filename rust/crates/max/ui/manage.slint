@@ -1,0 +1,439 @@
+import { Ui, Look } from "state.slint";
+import { Spring, Touch, Feel, Arriving } from "motion.slint";
+import { Ink, Label, Glass, Pill, KeyGrid, Tap, CardRow, Heading2 } from "widgets.slint";
+import { Icons } from "icons.slint";
+import { Sample } from "sample.slint";
+
+component Heading inherits Label {
+    x: Look.left * Ui.u;
+    y: Look.heading * Ui.u;
+    font-size: 56 * Ui.u;
+    font-weight: 700;
+    letter-spacing: -1.5 * Ui.u;
+}
+
+export component Addons inherits Arriving {
+    private property <bool> active: !Ui.dock-focused;
+    Heading { text: "Add-ons"; }
+    if Ui.addons.length == 0: Label {
+        x: Look.left * Ui.u;
+        y: (Look.heading + 108) * Ui.u;
+        width: 560 * Ui.u;
+        text: Ui.say("No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.");
+        font-size: 19 * Ui.u;
+        color: Ink.soft;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: (Look.left - 24) * Ui.u;
+        y: (Look.heading + 92) * Ui.u;
+        width: panel.x - self.x - 14 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        list := Spring { target: Ui.addon-scroll * 96; }
+        for addon[i] in Ui.addons: Rectangle {
+            property <bool> here: root.active && Ui.zone == 0 && Ui.row == i;
+            x: 10 * Ui.u;
+            y: (i * 96 - list.value + 6) * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 88 * Ui.u;
+            border-radius: 26 * Ui.u;
+            background: Ink.veil(self.here ? 0.12 : 0);
+            animate background { duration: Feel.glow; }
+            Rectangle {
+                x: 14 * Ui.u;
+                width: 56 * Ui.u;
+                height: 56 * Ui.u;
+                border-radius: 14 * Ui.u;
+                background: addon.has-logo ? transparent : Ink.veil(0.16);
+                if addon.has-logo: Image { width: 100%; height: 100%; source: addon.logo; image-fit: contain; }
+                if !addon.has-logo: Image { width: 26 * Ui.u; source: @image-url("icons/addons.svg"); colorize: Ink.text; }
+            }
+            VerticalLayout {
+                x: 86 * Ui.u;
+                width: parent.width - 330 * Ui.u;
+                alignment: center;
+                spacing: 3 * Ui.u;
+                opacity: addon.enabled ? 1 : 0.62;
+                Label { text: addon.name; font-size: 18 * Ui.u; font-weight: 600; }
+                Label { text: Ui.say(addon.detail); font-size: 14 * Ui.u; color: Ink.soft; }
+            }
+            HorizontalLayout {
+                x: parent.width - 236 * Ui.u;
+                y: 20 * Ui.u;
+                height: 48 * Ui.u;
+                spacing: 10 * Ui.u;
+                alignment: start;
+                Pill { height: 48 * Ui.u; text: addon.enabled ? "On" : "Off"; primary: addon.enabled; focused: parent.here-col(0); zone: 0; at-row: i; at-col: 0; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/up.svg"); focused: parent.here-col(1); zone: 0; at-row: i; at-col: 1; }
+                Pill { height: 48 * Ui.u; icon: @image-url("icons/trash.svg"); focused: parent.here-col(2); zone: 0; at-row: i; at-col: 2; }
+                pure function here-col(c: int) -> bool { root.active && Ui.zone == 0 && Ui.row == i && Ui.col == c }
+            }
+        }
+    }
+    panel := Glass {
+        x: Ui.win-w - self.width - 48 * Ui.u;
+        y: (Look.heading + 4) * Ui.u;
+        width: 500 * Ui.u;
+        height: 608 * Ui.u;
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.5;
+        Label { x: 28 * Ui.u; y: 24 * Ui.u; text: Ui.say("Add one"); font-size: 26 * Ui.u; font-weight: 700; }
+        Rectangle {
+            x: 28 * Ui.u;
+            y: 74 * Ui.u;
+            width: parent.width - 56 * Ui.u;
+            height: 54 * Ui.u;
+            border-radius: self.height / 2;
+            background: Look.light ? #ffffffa0 : #00000052;
+            border-width: (root.active && Ui.zone == 1 && Ui.col == 0 ? 2.5 : 1) * Ui.u;
+            border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? Ink.ring : Ink.veil(0.29);
+            animate border-color, border-width { duration: Feel.glow; }
+            clip: true;
+            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: Ui.say("Add-on or TV playlist link"); color: Ink.soft; }
+            Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
+            Tap { zone: 1; at-col: 0; }
+        }
+        Pill {
+            x: 28 * Ui.u;
+            y: 142 * Ui.u;
+            height: 48 * Ui.u;
+            text: "Add";
+            primary: true;
+            focused: root.active && Ui.zone == 1 && Ui.col == 1;
+            zone: 1;
+            at-col: 1;
+        }
+        Label {
+            x: 130 * Ui.u;
+            y: 142 * Ui.u;
+            width: parent.width - 160 * Ui.u;
+            height: 48 * Ui.u;
+            text: Ui.say(Ui.addon-note);
+            wrap: word-wrap;
+            vertical-alignment: center;
+            font-size: 14 * Ui.u;
+        }
+        Rectangle { x: 28 * Ui.u; y: 214 * Ui.u; width: parent.width - 56 * Ui.u; height: max(1px, 1 * Ui.u); background: Ink.veil(0.22); }
+        Label { x: 28 * Ui.u; y: 234 * Ui.u; text: Ui.say("Or use your phone"); font-size: 20 * Ui.u; font-weight: 700; }
+        Rectangle {
+            x: 28 * Ui.u;
+            y: 270 * Ui.u;
+            width: 150 * Ui.u;
+            height: 150 * Ui.u;
+            border-radius: 16 * Ui.u;
+            background: #ffffff;
+            Image { width: 132 * Ui.u; height: 132 * Ui.u; source: Ui.setup-qr; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            x: 200 * Ui.u;
+            y: 274 * Ui.u;
+            width: parent.width - 224 * Ui.u;
+            spacing: 8 * Ui.u;
+            alignment: start;
+            Label { text: Ui.say("On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup."); wrap: word-wrap; font-size: 16 * Ui.u; }
+            Label { text: Ui.setup-address; font-size: 16 * Ui.u; font-weight: 600; }
+            Label { text: Ui.setup-code; font-size: 16 * Ui.u; color: Ink.soft; }
+        }
+        KeyGrid { x: 28 * Ui.u; y: 436 * Ui.u; zone: 2; columns: 12; active: root.active && Ui.zone == 2; transform-scale: 0.66; transform-origin: { x: 0px, y: 0px }; }
+    }
+}
+
+component Row inherits Rectangle {
+    in property <bool> focused;
+    border-radius: min(24, Look.card-corner) * Ui.u;
+    background: Ink.veil(root.focused ? 0.18 : 0);
+    border-width: max(1px, 1.5 * Ui.u);
+    border-color: Ink.ring.with-alpha(root.focused ? 0.7 : 0);
+    animate background, border-color { duration: Feel.glow; }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    width: 58 * Ui.u;
+    height: 34 * Ui.u;
+    border-radius: self.height / 2;
+    background: root.on ? Ink.focus : Ink.veil(0.2);
+    animate background { duration: 200ms; }
+    private property <float> at: root.on ? 1 : 0;
+    animate at { duration: Ui.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+    // On its way the knob is a little longer, as if it were pulled.
+    private property <float> pull: 4 * max(0, root.at * (1 - root.at));
+    Rectangle {
+        width: (26 + 7 * root.pull) * Ui.u;
+        height: 26 * Ui.u;
+        x: 4 * Ui.u + (parent.width - self.width - 8 * Ui.u) * root.at;
+        border-radius: self.height / 2;
+        background: root.on ? Ink.ink : Look.light ? Look.surface : #ffffff;
+        animate background { duration: 200ms; }
+    }
+}
+
+export component Settings inherits Arriving {
+    private property <length> top: (Look.heading + 88) * Ui.u;
+    private property <bool> active: !Ui.dock-focused;
+    Heading { text: "Settings"; }
+    Glass {
+        x: Look.left * Ui.u;
+        y: root.top;
+        width: 284 * Ui.u;
+        height: Ui.sections.length * 52 * Ui.u + 20 * Ui.u;
+        radius: max(12, Look.card-corner) * Ui.u;
+        depth: 0.34;
+        mark := Spring { target: (root.active && Ui.zone == 0 ? Ui.row : Ui.section) * 52; speed: 24; }
+        Rectangle {
+            x: 10 * Ui.u;
+            y: (10 + mark.value) * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 49 * Ui.u;
+            border-radius: min(20, Look.card-corner) * Ui.u;
+            background: root.active && Ui.zone == 0 ? Ink.focus : Ink.veil(0.16);
+            animate background { duration: Feel.glow; }
+        }
+        for name[i] in Ui.sections: Rectangle {
+            property <bool> focused: root.active && Ui.zone == 0 && Ui.row == i;
+            property <color> ink: self.focused ? Ink.ink : Ink.text;
+            x: 10 * Ui.u;
+            y: 10 * Ui.u + i * 52 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 49 * Ui.u;
+            animate ink { duration: Feel.glow; }
+            transform-scale: tap1.squash;
+            Image {
+                x: 18 * Ui.u;
+                width: 24 * Ui.u;
+                height: 24 * Ui.u;
+                colorize: parent.ink;
+                source: Icons.of-section(name);
+            }
+            Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: Ui.say(name); font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
+            tap1 := Tap { here: parent.focused; zone: 0; at-row: i; }
+        }
+    }
+    Glass {
+        x: (Look.left + 306) * Ui.u;
+        y: root.top;
+        width: min(860 * Ui.u, Ui.win-w - self.x - 56 * Ui.u);
+        height: Ui.win-h - self.y - 36 * Ui.u;
+        radius: max(12, Look.card-corner) * Ui.u;
+        depth: 0.34;
+        TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
+        Rectangle {
+            x: 10 * Ui.u;
+            y: 10 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: parent.height - 20 * Ui.u;
+            clip: true;
+            list := Spring { target: Ui.setting-scroll * 74; speed: 20; }
+            for row[i] in Ui.settings: Row {
+                focused: root.active && Ui.zone == 1 && Ui.row == i;
+                y: (i * 74 - list.value) * Ui.u;
+                height: 70 * Ui.u;
+                transform-scale: tap2.squash;
+                VerticalLayout {
+                    x: 22 * Ui.u;
+                    width: parent.width - 290 * Ui.u;
+                    alignment: center;
+                    spacing: 3 * Ui.u;
+                    Label { text: row.named ? row.title : Ui.say(row.title); font-size: 17.5 * Ui.u; font-weight: 600; }
+                    if row.detail != "": Label { text: Ui.say(row.detail); font-size: 14 * Ui.u; color: Ink.soft; }
+                }
+                if row.swatch.alpha > 0: Rectangle { x: parent.width - 50 * Ui.u; width: 26 * Ui.u; height: 26 * Ui.u; border-radius: 13 * Ui.u; background: row.swatch; border-width: 1.5 * Ui.u; border-color: Ink.veil(0.5); }
+                if !row.toggle: Label {
+                    x: parent.width - self.width - (row.swatch.alpha > 0 ? 62 : 26) * Ui.u;
+                    width: 240 * Ui.u;
+                    text: Ui.say(row.value);
+                    horizontal-alignment: right;
+                    font-size: 16 * Ui.u;
+                    font-weight: 600;
+                }
+                if row.toggle: Switch { x: parent.width - self.width - 26 * Ui.u; on: row.on; }
+                tap2 := Tap { depth: 0.98; here: parent.focused; zone: 1; at-row: i; }
+            }
+        }
+    }
+    // Typing a key for a service.
+    if Ui.field-title != "": back := Arriving {
+        y: 0;
+        background: #000000a8;
+        TouchArea { clicked => { Ui.back(); } }
+        Glass {
+            y: (parent.height - self.height) / 2 + back.rise;
+            width: 760 * Ui.u;
+            height: 470 * Ui.u;
+            radius: max(20, Look.card-corner) * Ui.u;
+            depth: 0.8;
+            TouchArea { }
+            Label { x: 34 * Ui.u; y: 28 * Ui.u; text: Ui.say(Ui.field-title); font-size: 26 * Ui.u; font-weight: 700; }
+            Rectangle {
+                x: 34 * Ui.u;
+                y: 84 * Ui.u;
+                width: parent.width - 68 * Ui.u;
+                height: 58 * Ui.u;
+                border-radius: self.height / 2;
+                background: Look.light ? #ffffffa0 : #00000070;
+                border-width: 1.5 * Ui.u;
+                border-color: Ink.veil(0.4);
+                Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.field-text; font-size: 17 * Ui.u; }
+            }
+            HorizontalLayout {
+                x: 34 * Ui.u;
+                y: 166 * Ui.u;
+                spacing: 12 * Ui.u;
+                Pill { height: 50 * Ui.u; text: "Save"; primary: true; focused: Ui.zone == 20 && Ui.col == 0; zone: 20; at-col: 0; }
+                Pill { height: 50 * Ui.u; text: "Cancel"; focused: Ui.zone == 20 && Ui.col == 1; zone: 20; at-col: 1; }
+            }
+            KeyGrid { x: 34 * Ui.u; y: 240 * Ui.u; zone: 21; columns: 13; active: Ui.zone == 21; transform-scale: 0.92; transform-origin: { x: 0px, y: 0px }; }
+        }
+    }
+}
+
+// A small drawing of a theme's Home, so the store shows the look before it is worn.
+export component Themes inherits Arriving {
+    private property <length> w: (Ui.win-w - 144 * Ui.u - 3 * 26 * Ui.u) / 4;
+    private property <length> step: root.w * 9 / 16 + 84 * Ui.u;
+    Label { x: 72 * Ui.u; y: 46 * Ui.u; text: Ui.say("Themes"); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 116 * Ui.u; text: Ui.say("Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after."); font-size: 16 * Ui.u; color: Ink.soft; }
+    Rectangle {
+        y: 152 * Ui.u;
+        height: Ui.win-h - self.y;
+        clip: true;
+        slide := Spring { target: Ui.theme-scroll * 100; }
+        for theme[i] in Ui.themes: cell := Rectangle {
+            property <int> r: floor(i / 4);
+            property <bool> focused: Ui.row == self.r && Ui.col == mod(i, 4);
+            x: 72 * Ui.u + mod(i, 4) * (root.w + 26 * Ui.u);
+            y: 14 * Ui.u + (self.r - slide.value / 100) * root.step;
+            width: root.w;
+            height: root.step;
+            if self.r >= Ui.theme-scroll - 1 && self.r <= Ui.theme-scroll + 4: Rectangle {
+                transform-scale: tap.squash;
+                y: 0;
+                height: root.w * 9 / 16;
+                Sample { border-radius: 18 * Ui.u; theme: theme; index: i; }
+                Rectangle {
+                    x: cell.focused ? -6 * Ui.u : 0px;
+                    y: self.x;
+                    width: parent.width - 2 * self.x;
+                    height: parent.height - 2 * self.x;
+                    border-radius: 18 * Ui.u - self.x;
+                    border-width: (cell.focused ? 3 : 1) * Ui.u;
+                    border-color: cell.focused ? Ink.ring : Ink.veil(0.24);
+                    animate x { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+                    animate border-color, border-width { duration: Feel.glow; }
+                }
+                tap := Tap { here: cell.focused; zone: 0; at-row: cell.r; at-col: mod(i, 4); }
+            }
+            VerticalLayout {
+                y: root.w * 9 / 16 + 13 * Ui.u;
+                height: 44 * Ui.u;
+                alignment: start;
+                spacing: 1 * Ui.u;
+                Label { text: Ui.say(Ui.theme-now == i ? theme.name + "  ·  In use" : theme.name); font-size: 16 * Ui.u; font-weight: 600; }
+                Label { text: Ui.say(theme.tagline); font-size: 13 * Ui.u; color: Ink.soft; }
+            }
+        }
+    }
+}
+
+export component Account inherits Arriving {
+    Label { x: 72 * Ui.u; y: 60 * Ui.u; text: Ui.say(Ui.account-title); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 140 * Ui.u; width: 760 * Ui.u; text: Ui.say(Ui.account-note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    if Ui.account-code != "": Glass {
+        x: 72 * Ui.u;
+        y: 246 * Ui.u;
+        width: 760 * Ui.u;
+        height: 330 * Ui.u;
+        radius: max(20, Look.card-corner) * Ui.u;
+        depth: 0.45;
+        Rectangle {
+            x: 32 * Ui.u;
+            width: 266 * Ui.u;
+            height: 266 * Ui.u;
+            border-radius: 22 * Ui.u;
+            background: #ffffff;
+            Image { width: 234 * Ui.u; height: 234 * Ui.u; source: Ui.account-qr; image-rendering: pixelated; }
+        }
+        VerticalLayout {
+            x: 336 * Ui.u;
+            width: parent.width - 370 * Ui.u;
+            alignment: center;
+            spacing: 14 * Ui.u;
+            Label { text: Ui.say("Scan this with your phone, or open " + Ui.account-page + " and type"); font-size: 18 * Ui.u; wrap: word-wrap; }
+            Label { text: Ui.account-code; font-size: 58 * Ui.u; font-weight: 700; letter-spacing: 2 * Ui.u; }
+            Label { text: Ui.say("This screen moves on by itself once you agree there."); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        }
+    }
+    if Ui.profiles.length > 0: Heading2 { x: 72 * Ui.u; y: 220 * Ui.u; name: "Who"; kind: "is watching?"; }
+    if Ui.profiles.length > 0: CardRow {
+        left: 72 * Ui.u;
+        y: 276 * Ui.u;
+        width: Ui.win-w;
+        cards: Ui.profiles;
+        card-w: 150 * Ui.u;
+        art-h: self.card-w;
+        gap: 34 * Ui.u;
+        active: true;
+        zone: 1;
+    }
+    HorizontalLayout {
+        x: 72 * Ui.u;
+        y: 620 * Ui.u;
+        spacing: 14 * Ui.u;
+        alignment: start;
+        for action[i] in Ui.account-actions: Pill { text: action; primary: i == 0; focused: Ui.zone == 0 && Ui.col == i; zone: 0; at-col: i; }
+    }
+    // A profile's PIN.
+    if Ui.field-title != "": back := Arriving {
+        y: 0;
+        background: #000000a8;
+        TouchArea { clicked => { Ui.back(); } }
+        Glass {
+            y: (parent.height - self.height) / 2 + back.rise;
+            width: 330 * Ui.u;
+            height: 430 * Ui.u;
+            radius: max(20, Look.card-corner) * Ui.u;
+            depth: 0.8;
+            TouchArea { }
+            Label { y: 26 * Ui.u; width: parent.width - 40 * Ui.u; horizontal-alignment: center; text: Ui.say(Ui.field-title); font-size: 20 * Ui.u; font-weight: 700; }
+            HorizontalLayout {
+                y: 74 * Ui.u;
+                height: 20 * Ui.u;
+                spacing: 16 * Ui.u;
+                alignment: center;
+                for i in 4: Rectangle { width: 18 * Ui.u; height: 18 * Ui.u; border-radius: 9 * Ui.u; background: Ui.field-text.character-count > i ? Ink.text : Ink.veil(0.2); animate background { duration: Feel.glow; }
+                    transform-scale: Ui.field-text.character-count > i ? 1 : 0.78; animate transform-scale { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; } }
+            }
+            KeyGrid { y: 122 * Ui.u; zone: 21; columns: 3; keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"]; active: Ui.zone == 21; }
+        }
+    }
+}
+
+export component Welcome inherits Arriving {
+    private property <length> w: 330 * Ui.u;
+    private property <length> left: (Ui.win-w - 3 * root.w - 2 * 26 * Ui.u) / 2;
+    Image { y: Ui.win-h * 0.10; width: 84 * Ui.u; height: 84 * Ui.u; source: @image-url("icons/mark.svg"); }
+    Label { y: Ui.win-h * 0.10 + 104 * Ui.u; text: Ui.say("Welcome to NUVIO MAX"); font-size: 54 * Ui.u; font-weight: 700; letter-spacing: -1.4 * Ui.u; }
+    Label { y: Ui.win-h * 0.10 + 178 * Ui.u; text: Ui.say("Films and series from the add-ons you choose. How would you like to start?"); font-size: 19 * Ui.u; color: Ink.soft; }
+    for option[i] in [
+        { title: "Sign in to Nuvio", text: "Your library, add-ons, progress and profiles from your phone, kept in step.", icon: @image-url("icons/user.svg") },
+        { title: "Start with catalogs", text: "Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.", icon: @image-url("icons/film.svg") },
+        { title: "Add my own add-ons", text: "Paste a link here, or scan a code and paste it on your phone.", icon: @image-url("icons/addons.svg") },
+    ]: Rectangle {
+        property <bool> focused: Ui.col == i;
+        x: root.left + i * (root.w + 26 * Ui.u);
+        y: Ui.win-h * 0.10 + 252 * Ui.u;
+        width: root.w;
+        height: 262 * Ui.u;
+        property <float> lift: self.focused ? 1.04 : 1;
+        animate lift { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+        transform-scale: self.lift * tap.squash;
+        Glass { radius: 30 * Ui.u; depth: 0.32; }
+        Rectangle { border-radius: 30 * Ui.u; background: Ink.veil(parent.focused ? 0.13 : 0); border-width: 3 * Ui.u; border-color: Ink.ring.with-alpha(parent.focused ? 1 : 0); animate background, border-color { duration: Feel.glow; } }
+        Rectangle { x: 28 * Ui.u; y: 28 * Ui.u; width: 58 * Ui.u; height: 58 * Ui.u; border-radius: 18 * Ui.u; background: Ink.veil(0.16);
+            Image { width: 30 * Ui.u; height: 30 * Ui.u; source: option.icon; colorize: Ink.text; } }
+        Label { x: 28 * Ui.u; y: 108 * Ui.u; text: Ui.say(option.title); font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 28 * Ui.u; y: 146 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.say(option.text); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        tap := Tap { width: parent.width / self.squash; height: parent.height / self.squash; here: parent.focused; zone: 0; at-col: i; }
+    }
+}

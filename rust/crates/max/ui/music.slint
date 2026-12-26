@@ -1,0 +1,480 @@
+import { Ui, Look } from "state.slint";
+import { Tunes, SongRow } from "music-state.slint";
+import { Ink, Label, Glass, Pill, Tap, KeyGrid, Heading2, CardRow } from "widgets.slint";
+import { Spring, Touch } from "motion.slint";
+import { Solid } from "solid.slint";
+
+// Three bars that move while a song plays.
+export component Beat inherits Rectangle {
+    in property <color> ink: Ink.text;
+    private property <bool> moves: !Tunes.paused && !Tunes.waiting && !Ui.reduce-motion;
+    private property <float> now: root.moves ? animation-tick() / 1s : 0;
+    width: 18 * Ui.u;
+    height: 16 * Ui.u;
+    for i in 3: Rectangle {
+        x: i * 6.5 * Ui.u;
+        width: 4 * Ui.u;
+        height: root.height * (root.moves ? 0.6 + 0.4 * sin(root.now * (300 + i * 90) * 1deg + i * 80deg) : 0.35);
+        y: root.height - self.height;
+        border-radius: 1.5 * Ui.u;
+        background: root.ink;
+    }
+}
+
+export component Cover inherits Rectangle {
+    in property <image> art;
+    in property <bool> has-art;
+    in property <bool> round;
+    border-radius: root.round ? self.width / 2 : min(Look.card-corner * Ui.u, self.width * 0.12);
+    clip: true;
+    background: Ink.veil(0.10);
+    Solid { there: root.has-art; radius: root.border-radius; width: 100%; height: 100%; }
+    if !root.has-art: Image { width: parent.width * 0.34; height: self.width; source: @image-url("icons/music.svg"); colorize: Ink.soft; }
+    if root.has-art: Image {
+        private property <float> shown: 0;
+        init => { self.shown = 1; }
+        animate shown { duration: Ui.fade; easing: ease-out; }
+        width: 100%;
+        height: 100%;
+        source: root.art;
+        image-fit: cover;
+        opacity: self.shown;
+    }
+}
+
+// A song in a list. The screens lay their own highlight under it.
+export component SongLine inherits Rectangle {
+    in property <SongRow> song;
+    // On the highlight, where the text turns dark.
+    in property <bool> lit;
+    in property <float> size: 17;
+    private property <color> ink: root.lit ? Ink.ink : Ink.text;
+    private property <color> soft: root.lit ? Ink.ink.with-alpha(0.72) : Ink.soft;
+    private property <length> art: root.height - 18 * Ui.u;
+    if root.song.number > 0 && !root.song.playing: Label { x: 12 * Ui.u; width: 34 * Ui.u; text: root.song.number; font-size: root.size * Ui.u; color: root.soft; horizontal-alignment: right; }
+    if root.song.number > 0 && root.song.playing: Beat { x: 26 * Ui.u; ink: root.lit ? root.ink : Look.accent; }
+    if root.song.number == 0: Rectangle {
+        x: 9 * Ui.u;
+        width: root.art;
+        height: root.art;
+        border-radius: 8 * Ui.u;
+        clip: true;
+        background: root.ink.with-alpha(0.12);
+        if root.song.has-art: Image { width: 100%; height: 100%; source: root.song.art; image-fit: cover; }
+        if !root.song.has-art: Image { width: 22 * Ui.u; height: 22 * Ui.u; source: @image-url("icons/music.svg"); colorize: root.soft; }
+        if root.song.playing: Rectangle { background: #000000a0; Beat { ink: #ffffff; } }
+    }
+    VerticalLayout {
+        x: root.song.number == 0 ? root.art + 24 * Ui.u : 62 * Ui.u;
+        width: root.width - self.x - (root.song.kept > 0 ? 122 : 100) * Ui.u;
+        alignment: center;
+        spacing: 2 * Ui.u;
+        Label { text: root.song.title; font-size: root.size * Ui.u; font-weight: 600; color: root.song.playing && !root.lit ? Look.accent : root.ink; }
+        if root.song.detail != "": Label { text: Ui.say(root.song.detail); font-size: (root.size - 3) * Ui.u; color: root.soft; }
+        if root.song.share > 0: Rectangle {
+            height: 3 * Ui.u;
+            border-radius: 1.5 * Ui.u;
+            background: root.ink.with-alpha(0.18);
+            Rectangle { x: 0; width: parent.width * root.song.share; border-radius: 1.5 * Ui.u; background: root.lit ? root.ink : Look.accent; }
+        }
+    }
+    if root.song.kept == 100: Image { x: root.width - (root.song.saved ? 112 : 92) * Ui.u; width: 15 * Ui.u; height: 15 * Ui.u; source: @image-url("icons/download-fill.svg"); colorize: root.soft; }
+    if root.song.kept > 0 && root.song.kept < 100: Label { x: root.width - self.width - (root.song.saved ? 98 : 78) * Ui.u; text: root.song.kept + " %"; font-size: (root.size - 3) * Ui.u; color: root.soft; }
+    if root.song.saved: Image { x: root.width - 92 * Ui.u; width: 15 * Ui.u; height: 15 * Ui.u; source: @image-url("icons/favourite-fill.svg"); colorize: root.soft; }
+    Label { x: root.width - self.width - 16 * Ui.u; text: root.song.length; font-size: (root.size - 3) * Ui.u; color: root.soft; }
+}
+
+// Songs for the remote: the light glides, and the list moves under it.
+component SongList inherits Rectangle {
+    in property <[SongRow]> songs;
+    in property <int> scroll;
+    in property <int> zone;
+    in property <bool> active;
+    in property <float> line: 76;
+    clip: true;
+    slide := Spring { target: root.scroll * root.line; speed: 17; }
+    mark := Spring { target: Ui.row * root.line; speed: 24; }
+    if root.active: Rectangle {
+        y: (mark.value - slide.value + 2) * Ui.u;
+        height: (root.line - 4) * Ui.u;
+        border-radius: min(20, max(6, Look.card-corner)) * Ui.u;
+        background: Ink.focus;
+    }
+    for song[i] in root.songs: Rectangle {
+        y: (i * root.line - slide.value + 2) * Ui.u;
+        height: (root.line - 4) * Ui.u;
+        if self.y > -root.line * 2 * Ui.u && self.y < root.height + root.line * Ui.u: SongLine {
+            song: song;
+            lit: root.active && abs(mark.value / root.line - i) < 0.5;
+        }
+        if self.y > -root.line * Ui.u && self.y < root.height: Tap { zone: root.zone; at-row: i; }
+    }
+}
+
+component Albums inherits Rectangle {
+    private property <length> left: Look.left * Ui.u;
+    private property <length> side: root.left + 330 * Ui.u;
+    private property <int> rows-shown: max(1, floor((root.height - 150 * Ui.u) / (76 * Ui.u)));
+    private property <bool> active: !Ui.dock-focused;
+    Cover {
+        x: root.left;
+        y: (Look.heading + 6) * Ui.u;
+        width: 280 * Ui.u;
+        height: self.width;
+        art: Tunes.page-art;
+        has-art: Tunes.page-has-art;
+        round: Tunes.page-round;
+    }
+    VerticalLayout {
+        x: root.left;
+        y: (Look.heading + 304) * Ui.u;
+        width: 290 * Ui.u;
+        height: 170 * Ui.u;
+        spacing: 5 * Ui.u;
+        alignment: start;
+        Label { text: Ui.say(Tunes.page-kind); font-size: 15 * Ui.u; font-weight: 600; color: Ink.soft; }
+        Label { text: Tunes.page-title; font-size: 28 * Ui.u; font-weight: 700; letter-spacing: -0.5 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 72 * Ui.u; }
+        if Tunes.page-by != "": Label { text: Ui.say(Tunes.page-by); font-size: 18 * Ui.u; }
+        if Tunes.page-facts != "": Label { text: Ui.say(Tunes.page-facts); font-size: 15 * Ui.u; color: Ink.soft; }
+    }
+    VerticalLayout {
+        x: root.left;
+        y: root.height - self.height - 30 * Ui.u;
+        width: 280 * Ui.u;
+        height: self.preferred-height;
+        spacing: 10 * Ui.u;
+        for action[i] in Tunes.actions: Pill {
+            width: 280 * Ui.u;
+            height: 46 * Ui.u;
+            text: action;
+            icon: action == "Play" ? @image-url("icons/play.svg") : action == "Shuffle" ? @image-url("icons/shuffle.svg") : action == "Saved" ? @image-url("icons/check.svg") : action == "Save" ? @image-url("icons/plus.svg") : action == "Download" ? @image-url("icons/download.svg") : action == "Stop download" ? @image-url("icons/close.svg") : @image-url("icons/trash.svg");
+            primary: i == 0;
+            focused: root.active && Ui.zone == 2 && Ui.col == i;
+            zone: 2;
+            at-col: i;
+        }
+    }
+    if Tunes.page-note != "": Label { x: root.side; y: (Look.heading + 14) * Ui.u; width: root.width - self.x - 60 * Ui.u; text: Ui.say(Tunes.page-note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    SongList {
+        property <length> under: Tunes.page-albums.length > 0 && (Ui.zone == 4 || Tunes.rows.length <= root.rows-shown - 4) ? 290 * Ui.u : 0px;
+        animate under { duration: Ui.move; easing: ease-out; }
+        x: root.side;
+        y: (Look.heading + 6) * Ui.u;
+        width: root.width - self.x - 56 * Ui.u;
+        height: root.height - self.y - self.under;
+        songs: Tunes.rows;
+        scroll: Tunes.row-scroll;
+        zone: 3;
+        active: root.active && Ui.zone == 3;
+    }
+    if Tunes.page-albums.length > 0: Rectangle {
+        property <float> there: Ui.zone == 4 || Tunes.rows.length <= root.rows-shown - 4 ? 1 : 0;
+        animate there { duration: Ui.move; easing: ease-out; }
+        x: root.side;
+        y: root.height - 280 * Ui.u * self.there;
+        width: root.width - self.x;
+        height: 280 * Ui.u;
+        clip: true;
+        Heading2 { x: 0; y: 6 * Ui.u; name: "Albums"; kind: "by this artist"; }
+        CardRow {
+            left: 6 * Ui.u;
+            y: 54 * Ui.u;
+            width: parent.width;
+            cards: Tunes.page-albums;
+            card-w: 148 * Ui.u;
+            art-h: 148 * Ui.u;
+            scroll: Tunes.album-scroll;
+            active: root.active;
+            zone: 4;
+        }
+    }
+}
+
+// Music on a TV: tabs, rows of covers, and what is inside them.
+export component Music inherits Rectangle {
+    private property <length> left: Look.left * Ui.u;
+    private property <length> below: (Look.heading + 158) * Ui.u;
+    private property <length> side: root.left + (Tunes.searching ? 382 : 0) * Ui.u;
+    if Tunes.page: Albums { }
+    if !Tunes.page: Rectangle {
+        Label {
+            x: root.left;
+            y: Look.heading * Ui.u;
+            width: Ui.win-w - self.x - 72 * Ui.u;
+            text: Ui.say(Tunes.searching && Ui.query != "" ? Ui.query : Tunes.searching ? "Search music" : "Music");
+            color: Tunes.searching && Ui.query == "" ? Ink.veil(0.55) : Ink.text;
+            font-size: 56 * Ui.u;
+            font-weight: 700;
+            letter-spacing: -1.5 * Ui.u;
+        }
+        HorizontalLayout {
+            x: root.left;
+            y: (Look.heading + 82) * Ui.u;
+            width: self.preferred-width;
+            height: 50 * Ui.u;
+            spacing: 12 * Ui.u;
+            for tab[i] in Tunes.tabs: Pill {
+                height: 50 * Ui.u;
+                text: tab;
+                primary: Tunes.tab == i;
+                focused: !Ui.dock-focused && Ui.zone == 0 && Ui.col == i;
+                zone: 0;
+                at-col: i;
+            }
+            // The way back to what plays.
+            if Tunes.on: Pill {
+                width: 230 * Ui.u;
+                height: 50 * Ui.u;
+                focused: !Ui.dock-focused && Ui.zone == 0 && Ui.col == Tunes.tabs.length;
+                zone: 0;
+                at-col: Tunes.tabs.length;
+                Beat { x: 20 * Ui.u; ink: parent.focused ? Ink.ink : Look.accent; }
+                Label { x: 50 * Ui.u; width: parent.width - 66 * Ui.u; text: Tunes.title; font-size: 16 * Ui.u; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
+            }
+        }
+        if Tunes.searching: KeyGrid { x: root.left; y: root.below; zone: 5; active: Ui.zone == 5 && !Ui.dock-focused; }
+        if Tunes.note != "": Label { x: root.side; y: root.below; width: 700 * Ui.u; text: Ui.say(Tunes.note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        slide := Spring { target: Tunes.scroll; }
+        Rectangle {
+            x: root.side - 20 * Ui.u;
+            y: root.below - 8 * Ui.u;
+            width: root.width - self.x;
+            height: root.height - self.y;
+            clip: true;
+            for shelf[r] in Tunes.shelves: Rectangle {
+                property <float> top: shelf.y - slide.value;
+                property <bool> near: self.top > -360 && self.top * Ui.u < parent.height;
+                x: 0;
+                y: self.top * Ui.u;
+                width: 100%;
+                height: (shelf.art-h + 112) * Ui.u;
+                opacity: max(0, min(1, 1 + self.top / 150));
+                if self.near: Heading2 { x: 20 * Ui.u; y: 4 * Ui.u; name: shelf.name; kind: shelf.kind; }
+                if self.near: CardRow {
+                    left: 20 * Ui.u;
+                    y: 50 * Ui.u;
+                    cards: shelf.cards;
+                    card-w: shelf.card-w * Ui.u;
+                    art-h: shelf.art-h * Ui.u;
+                    scroll: shelf.scroll;
+                    active: !Ui.dock-focused;
+                    zone: 1;
+                    at-row: r;
+                }
+            }
+        }
+    }
+}
+
+// How far the song is. The mouse can drag it.
+export component Seek inherits Rectangle {
+    in property <bool> focused;
+    in property <length> thick: 6 * Ui.u;
+    private property <float> dragged: -1;
+    private property <float> shown: root.dragged >= 0 ? root.dragged : Tunes.share;
+    private property <float> glide: root.shown;
+    animate glide { duration: root.dragged >= 0 ? 0ms : 260ms; }
+    private property <length> bar: (root.focused || area.has-hover) && !Tunes.live ? root.thick * 1.8 : root.thick;
+    animate bar { duration: 140ms; }
+    height: 24 * Ui.u;
+    Rectangle {
+        height: root.bar;
+        border-radius: self.height / 2;
+        background: Ink.veil(0.22);
+        clip: true;
+        Rectangle { x: 0; width: parent.width * (Tunes.live ? 1 : root.glide); border-radius: self.height / 2; background: root.focused ? Ink.focus : Tunes.live ? Look.accent.with-alpha(0.6) : Ink.text; }
+    }
+    if root.focused && !Tunes.live: Rectangle { x: root.width * root.glide - self.width / 2; width: 22 * Ui.u; height: self.width; border-radius: self.width / 2; background: Ink.focus; }
+    // Something to take hold of, once the mouse is near.
+    if !root.focused && !Ui.tv && !Tunes.live: Rectangle {
+        x: root.width * root.glide - self.width / 2;
+        width: root.dragged >= 0 ? 17 * Ui.u : area.has-hover ? 13 * Ui.u : 5 * Ui.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Ink.text;
+        opacity: area.has-hover || root.dragged >= 0 ? 1 : 0;
+        animate width { duration: Ui.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.2, 1.4, 0.4, 1); }
+        animate opacity { duration: 140ms; }
+    }
+    area := TouchArea {
+        enabled: !Tunes.live;
+        mouse-cursor: pointer;
+        moved => { root.dragged = max(0, min(1, self.mouse-x / self.width)); }
+        pointer-event(e) => {
+            if (e.button != PointerEventButton.left) { return; }
+            if (e.kind == PointerEventKind.down) { root.dragged = max(0, min(1, self.mouse-x / self.width)); }
+            if (e.kind == PointerEventKind.up && root.dragged >= 0) { Tunes.seek(root.dragged); root.dragged = -1; }
+            if (e.kind == PointerEventKind.cancel) { root.dragged = -1; }
+        }
+    }
+}
+
+// The song that plays, over the whole screen: large on the left, what follows on the right.
+// After a while without a button only the cover, the names and the time stay, and they wander slowly,
+// so that nothing burns into an OLED screen.
+// The words of the song, which follow what is sung. Without times they go by as the song does.
+component Lyrics inherits Rectangle {
+    private property <length> middle;
+    private property <length> rolled;
+    private property <float> pointed: over.has-hover ? 1 : 0;
+    private property <int> now: Tunes.lyrics-at;
+    private property <int> song: Tunes.song-turn;
+    changed now => { if (root.now < 0) { root.middle = 0; } }
+    changed song => { root.middle = 0; root.rolled = 0; }
+    clip: true;
+    over := TouchArea {
+        scroll-event(e) => { root.rolled = max(-words.height, min(words.height, root.rolled + e.delta-y)); back.running = Tunes.lyrics-timed; accept }
+    }
+    // Finds back to the song after looking around.
+    back := Timer { interval: 4s; running: false; triggered => { root.rolled = 0; self.running = false; } }
+    words := VerticalLayout {
+        width: root.width;
+        height: self.preferred-height;
+        y: root.height * 0.36 + root.rolled - (Tunes.lyrics-timed ? root.middle : self.height * Tunes.share);
+        animate y { duration: Ui.reduce-motion ? 0ms : 620ms; easing: cubic-bezier(0.22, 0.9, 0.24, 1); }
+        for text[i] in Tunes.lyrics: line := Rectangle {
+            property <bool> sung: Tunes.lyrics-timed && i == root.now;
+            property <length> center: self.y + self.height / 2;
+            property <int> away: abs(i - max(0, root.now));
+            changed sung => { if (self.sung) { root.middle = self.center; } }
+            changed center => { if (self.sung) { root.middle = self.center; } }
+            init => { if (self.sung) { root.middle = self.center; } }
+            height: (text == "" && !Tunes.lyrics-timed ? 26 * Ui.u : label.preferred-height) + 18 * Ui.u;
+            opacity: self.sung ? 1 : !Tunes.lyrics-timed ? 0.86 : max(0.14, 0.5 - self.away * 0.05) + root.pointed * 0.14 + (tap.has-hover ? 0.2 : 0);
+            animate opacity { duration: Ui.reduce-motion ? 0ms : 420ms; easing: ease-out; }
+            tap := TouchArea { enabled: Tunes.lyrics-timed; mouse-cursor: pointer; clicked => { root.rolled = 0; Tunes.sing(i); } }
+            label := Text {
+                width: parent.width - 24 * Ui.u;
+                x: 12 * Ui.u;
+                text: text == "" && Tunes.lyrics-timed ? "•  •  •" : text;
+                wrap: word-wrap;
+                font-family: Look.font;
+                font-size: (Tunes.lyrics-timed ? 30 : 23) * Ui.u;
+                font-weight: Tunes.lyrics-timed ? 700 : 600;
+                color: Ink.text;
+            }
+        }
+    }
+}
+
+export component NowPlaying inherits Rectangle {
+    private property <length> room: root.width * 0.055;
+    private property <length> size: min(root.height * 0.50, root.width * 0.31);
+    private property <length> list: root.width * 0.40;
+    private property <bool> quiet: Tunes.quiet;
+    private property <bool> singing: Tunes.lyrics-wanted && Tunes.lyrics.length > 0;
+    // With lyrics the cover stays beside them, and only the buttons go.
+    private property <float> calm: root.quiet && !root.singing ? 1 : 0;
+    private property <float> gone: root.quiet ? 1 : 0;
+    animate gone { duration: Ui.reduce-motion ? 0ms : 1100ms; easing: ease-in-out; }
+    animate calm { duration: Ui.reduce-motion ? 0ms : 1100ms; easing: ease-in-out; }
+    private property <length> wander-x: root.gone * 26 * Ui.u * sin(Ui.drift * 3deg);
+    private property <length> wander-y: root.gone * 18 * Ui.u * cos(Ui.drift * 2.3deg);
+    private property <length> wide: max(root.size, min(root.width * 0.42, 520 * Ui.u));
+    // Alone in the middle once it is quiet.
+    private property <length> left: root.room + (root.width / 2 - root.wide / 2 - root.room) * root.calm + root.wander-x;
+    private property <length> top: (root.height - root.size - 236 * Ui.u) / 2 + 30 * Ui.u * root.calm + root.wander-y;
+    Rectangle { background: #000000; opacity: 0.28 + 0.24 * root.calm; }
+    Rectangle {
+        x: root.left + (root.wide - root.size) / 2 * root.calm;
+        y: root.top;
+        width: root.size;
+        height: root.size;
+        drop-shadow-blur: 46 * Ui.u;
+        drop-shadow-offset-y: 18 * Ui.u;
+        drop-shadow-color: #00000080;
+        border-radius: art.border-radius;
+        background: Look.surface;
+        transform-scale: Tunes.paused ? 0.94 : 1;
+        animate transform-scale { duration: Ui.reduce-motion ? 0ms : 420ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        art := Cover { art: Tunes.cover; has-art: Tunes.has-cover; }
+    }
+    VerticalLayout {
+        x: root.left;
+        y: root.top + root.size + 24 * Ui.u;
+        width: root.wide;
+        height: 82 * Ui.u;
+        spacing: 3 * Ui.u;
+        alignment: start;
+        Label { text: Tunes.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; horizontal-alignment: root.calm > 0.5 ? TextHorizontalAlignment.center : TextHorizontalAlignment.left; }
+        Label { text: Ui.say(Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by + (Tunes.from != "" && Tunes.from != Tunes.title ? "  ·  " + Tunes.from : "")); font-size: 19 * Ui.u; color: Ink.soft; horizontal-alignment: root.calm > 0.5 ? TextHorizontalAlignment.center : TextHorizontalAlignment.left; }
+    }
+    Rectangle {
+        x: root.left;
+        y: root.top + root.size + 112 * Ui.u;
+        width: root.wide;
+        height: 50 * Ui.u;
+        Seek { y: 0; focused: Ui.zone == 11 && !root.quiet; }
+        Label { x: 0; y: 26 * Ui.u; text: Tunes.live ? "" : Tunes.time; font-size: 14 * Ui.u; color: Ink.soft; }
+        Label { x: parent.width / 2; width: parent.width / 2; horizontal-alignment: right; y: 26 * Ui.u; text: Ui.say(Tunes.waiting ? "Loading…" : Tunes.left); font-size: 14 * Ui.u; color: Ink.soft; }
+    }
+    HorizontalLayout {
+        x: root.left;
+        y: root.top + root.size + 172 * Ui.u;
+        width: root.wide;
+        height: 58 * Ui.u;
+        opacity: 1 - root.gone;
+        alignment: space-between;
+        for tool[i] in Tunes.tools: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                property <bool> here: Ui.zone == 10 && Ui.col == i && (Ui.tv || Ui.by-keys) && !root.quiet;
+                property <bool> main: tool == 2;
+                width: (self.main ? 58 : 46) * Ui.u;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: self.here ? Ink.focus : self.main ? Ink.veil(0.24) : over.has-hover ? Ink.veil(0.16) : Tunes.lit(tool) ? Ink.veil(0.12) : transparent;
+                property <float> lift: self.here ? 1.1 : 1;
+                animate lift { duration: Ui.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+                transform-scale: self.lift * over.squash;
+                Image { width: (parent.main ? 30 : 24) * Ui.u; height: self.width; source: Tunes.icon(tool); colorize: parent.here ? Ink.ink : Tunes.lit(tool) ? Look.accent : Ink.text; }
+                over := Touch {
+                    width: parent.width / self.squash;
+                    height: parent.height / self.squash;
+                    depth: 0.88;
+                    here: parent.here;
+                    mouse-cursor: pointer;
+                    clicked => { Tunes.tool(tool); }
+                }
+                accessible-role: button;
+                accessible-label: Ui.say(Tunes.name(tool));
+                accessible-action-default => { Tunes.tool(tool); }
+            }
+        }
+    }
+    // What the button does, because a remote shows no hints.
+    if Ui.zone == 10 && Ui.col < Tunes.tools.length && Ui.tv: Label {
+        x: root.left;
+        y: root.top + root.size + 236 * Ui.u;
+        width: root.wide;
+        horizontal-alignment: center;
+        text: Ui.say(Tunes.name(Tunes.tools[Ui.col]));
+        font-size: 15 * Ui.u;
+        color: Ink.soft;
+        opacity: 1 - root.gone;
+    }
+    if root.singing: Lyrics {
+        x: root.width - root.list - root.room;
+        // Below the window's own buttons.
+        y: Ui.tv ? 0px : 56 * Ui.u;
+        width: root.list;
+        height: root.height - self.y;
+    }
+    if !root.singing: Rectangle {
+        x: root.width - root.list - root.room;
+        y: root.height * 0.09;
+        width: root.list;
+        height: root.height - self.y;
+        opacity: 1 - root.calm;
+        visible: root.calm < 1;
+        Label { x: 12 * Ui.u; y: 0; text: Ui.say(Tunes.queue-count > 1 ? "Up next" : ""); font-size: 24 * Ui.u; font-weight: 700; }
+        SongList {
+            y: 48 * Ui.u;
+            height: parent.height - self.y;
+            songs: Tunes.queue;
+            scroll: Tunes.queue-scroll;
+            zone: 12;
+            active: Ui.zone == 12 && (Ui.tv || Ui.by-keys);
+        }
+    }
+}

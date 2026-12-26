@@ -1,0 +1,181 @@
+name: NUVIO MAX for TV and desktop
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rust/crates/max/**'
+      - 'rust/crates/core/**'
+      - 'rust/crates/translate/**'
+      - 'rust/crates/ask/**'
+      - 'rust/crates/plug/**'
+      - 'rust/.cargo/**'
+      - 'rust/Cargo.*'
+      - '.github/workflows/nuvio-max.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nuvio-max-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: rust/crates/max
+jobs:
+  linux:
+    # The AppImage runs on systems from this one's age on, and brings this one's mpv.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmpv2 libfontconfig-dev libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libwayland-client0
+      - run: cargo test --locked --release
+      # The app's own mpv and FFmpeg. They take some minutes, so they are kept until the script changes.
+      - uses: actions/cache@v5
+        id: engine
+        with:
+          path: rust/crates/max/engine
+          key: engine-${{ runner.os }}-${{ hashFiles('rust/crates/max/pack/engine.sh') }}
+      # The packing needs the libraries too, also when the engine is a kept one.
+      - run: sudo apt-get install -y --no-install-recommends $(sed -n '/^# Needs/,/^set/s/^#//p' pack/engine.sh | sed 's/.*24.04://')
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: pack/engine.sh engine
+      - run: ENGINE=$PWD/engine/libmpv.so.2 pack/linux.sh dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NUVIO MAX for Linux
+          path: rust/crates/max/dist
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Rust 1.101 and this system's linker make a program that crashes on start, see dev/check-exe.py.
+      - run: rustup toolchain install 1.97.0 --profile minimal --target x86_64-pc-windows-gnu && rustup default 1.97.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mingw-w64 nsis p7zip-full zip
+      - run: SYMBOLS=$PWD/symbols pack/windows.sh dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Windows function names
+          path: rust/crates/max/symbols
+          retention-days: 5
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NUVIO MAX for Windows
+          path: rust/crates/max/dist
+  windows-check:
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: NUVIO MAX for Windows
+          path: rust/crates/max/dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: Windows function names
+          path: rust/crates/max/symbols
+      - run: dev/check-windows.ps1 dist/NUVIO-MAX-windows-portable.zip seen symbols/nuvio-max.exe
+        shell: pwsh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Pictures from Windows
+          path: rust/crates/max/seen
+  macos:
+    # One build for both kinds of Mac. Apple silicon is the faster one. Without a cache it takes much longer.
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The app's own mpv and FFmpeg, kept until the script changes.
+      - uses: actions/cache@v5
+        id: engine
+        with:
+          path: rust/crates/max/engine
+          key: engine-${{ runner.os }}-${{ hashFiles('rust/crates/max/pack/engine-mac.sh') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: brew install -q ninja nasm pkgconf && pack/engine-mac.sh engine
+      - run: ENGINE=$PWD/engine/libmpv.dylib pack/macos.sh dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NUVIO MAX for Mac
+          path: rust/crates/max/dist
+  macos-check:
+    needs: macos
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macos-15, name: Apple silicon }
+          - { system: macos-15-intel, name: Intel }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: NUVIO MAX for Mac
+          path: rust/crates/max/dist
+      - run: dev/check-macos.sh dist/NUVIO-MAX-macos.dmg seen
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Pictures from a Mac (${{ matrix.name }})
+          path: rust/crates/max/seen
+  android-tv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+      - run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" pack/android.sh arm64-v8a armeabi-v7a x86_64
+      - run: mkdir dist && cp android/app/build/outputs/apk/release/app-release.apk dist/NUVIO-MAX-android-tv.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+      - name: Start it on an Android TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: false
+          script: bash rust/crates/max/dev/check-android.sh rust/crates/max/dist
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: NUVIO MAX for Android TV
+          path: rust/crates/max/dist

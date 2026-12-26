@@ -1,0 +1,142 @@
+// What Rust hands to the screens of music, and what the mouse does there. The keys come through `Ui`.
+import { Shelf, Card } from "state.slint";
+
+export struct SongRow {
+    // 0 shows the cover in its place.
+    number: int,
+    title: string,
+    detail: string,
+    length: string,
+    art: image,
+    has-art: bool,
+    playing: bool,
+    saved: bool,
+    // How much of it is on this device, in percent.
+    kept: int,
+    // How far it was heard.
+    share: float,
+}
+
+export global Tunes {
+    // What plays.
+    in property <bool> on;
+    in property <string> title;
+    in property <string> by;
+    in property <string> from;
+    in property <bool> paused;
+    in property <bool> waiting;
+    in property <string> problem;
+    in property <bool> live;
+    in property <bool> spoken;
+    in property <bool> saved;
+    in property <string> speed;
+    // When it stops by itself.
+    in property <string> sleep;
+    in property <bool> shuffle;
+    // 0 off, 1 all, 2 this song.
+    in property <int> repeat;
+    in property <image> cover;
+    in property <bool> has-cover;
+    // Counts the songs, so that a new one can come in with a movement.
+    in property <int> song-turn;
+    in property <float> share;
+    in property <string> time;
+    in property <string> left;
+    // The song that a station plays.
+    in property <string> line;
+    in property <int> volume: 100;
+    // The words of the song, once they are found.
+    in property <[string]> lyrics;
+    in property <bool> lyrics-timed;
+    // The line that is sung, or -1.
+    in property <int> lyrics-at: -1;
+    in property <bool> lyrics-wanted;
+    // Nobody has them.
+    in property <bool> lyrics-missing;
+
+    // The buttons of the full view. What each number is stands in `Tool` in music/keys.rs.
+    in property <[int]> tools;
+    in property <[SongRow]> queue;
+    in property <int> queue-at;
+    in property <int> queue-count;
+    in property <int> queue-scroll;
+    // The desktop's list beside the page.
+    in property <bool> listing;
+    // Nobody touched the remote for a while.
+    in property <bool> quiet;
+
+    // The screen.
+    in property <[string]> tabs;
+    in property <int> tab;
+    in property <bool> searching;
+    in property <[Shelf]> shelves;
+    in property <float> scroll;
+    in property <string> note;
+
+    // An album, an artist, a podcast, a book or a playlist that is open.
+    in property <bool> page;
+    in property <string> page-kind;
+    in property <string> page-title;
+    in property <string> page-by;
+    in property <string> page-facts;
+    in property <bool> page-round;
+    in property <image> page-art;
+    in property <bool> page-has-art;
+    in property <string> page-note;
+    in property <[string]> actions;
+    in property <[SongRow]> rows;
+    in property <int> row-scroll;
+    in property <[Card]> page-albums;
+    in property <int> album-scroll;
+
+    callback tool(int);
+    callback seek(float);
+    callback loud(float);
+    callback pick(int);
+    // Goes to a line of the lyrics.
+    callback sing(int);
+    // The menu of a song in the queue.
+    callback about(int, float, float);
+
+    public pure function icon(tool: int) -> image {
+        tool == 0 ? @image-url("icons/shuffle.svg")
+            : tool == 1 ? @image-url("icons/previous.svg")
+            : tool == 2 ? (root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg"))
+            : tool == 3 ? @image-url("icons/next.svg")
+            : tool == 4 ? (root.repeat == 2 ? @image-url("icons/repeat-one.svg") : @image-url("icons/repeat.svg"))
+            : tool == 5 ? (root.saved ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"))
+            : tool == 6 ? @image-url("icons/queue.svg")
+            : tool == 7 ? @image-url("icons/moon.svg")
+            : tool == 8 ? @image-url("icons/speed.svg")
+            : tool == 9 ? @image-url("icons/more.svg")
+            : tool == 10 ? @image-url("icons/full.svg")
+            : tool == 11 ? (root.volume <= 1 ? @image-url("icons/mute.svg") : @image-url("icons/sound.svg"))
+            : tool == 12 ? @image-url("icons/close.svg")
+            : tool == 13 ? @image-url("icons/back15.svg")
+            : tool == 15 ? @image-url("icons/lyrics.svg")
+            : @image-url("icons/fwd15.svg")
+    }
+
+    public pure function name(tool: int) -> string {
+        tool == 0 ? (root.shuffle ? "Shuffle is on" : "Shuffle")
+            : tool == 1 ? "Previous"
+            : tool == 2 ? (root.paused ? "Play" : "Pause")
+            : tool == 3 ? "Next"
+            : tool == 4 ? (root.repeat == 0 ? "Repeat" : root.repeat == 1 ? "Repeats all" : "Repeats this song")
+            : tool == 5 ? (root.saved ? "Saved" : "Save")
+            : tool == 6 ? "Queue"
+            : tool == 7 ? (root.sleep == "" ? "Sleep timer" : "Stops: " + root.sleep)
+            : tool == 8 ? "Speed " + root.speed
+            : tool == 9 ? "More"
+            : tool == 10 ? "Full view"
+            : tool == 11 ? "Sound"
+            : tool == 12 ? "Stop"
+            : tool == 13 ? "15 seconds back"
+            : tool == 15 ? (root.lyrics-wanted && root.lyrics-missing ? "No lyrics for this song" : "Lyrics")
+            : "15 seconds on"
+    }
+
+    public pure function lit(tool: int) -> bool {
+        (tool == 0 && root.shuffle) || (tool == 4 && root.repeat > 0) || (tool == 5 && root.saved) || (tool == 7 && root.sleep != "") || (tool == 6 && root.listing) || (tool == 15 && root.lyrics-wanted && root.lyrics.length > 0)
+    }
+}

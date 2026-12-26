@@ -1,0 +1,38 @@
+// Which icon stands for what, for the TV's and the desktop's screens.
+export global Icons {
+    // The screens in the navigation, in the order of `DOCK` in input.rs.
+    out property <[string]> screens: ["Home", "Search", "Live TV", "Music", "Library", "Downloads", "Add-ons", "Settings"];
+
+    public pure function of-screen(index: int, on: bool) -> image {
+        index == 0 ? (on ? @image-url("icons/home-fill.svg") : @image-url("icons/home.svg"))
+            : index == 1 ? @image-url("icons/search.svg")
+            : index == 2 ? (on ? @image-url("icons/live-fill.svg") : @image-url("icons/live.svg"))
+            : index == 3 ? (on ? @image-url("icons/music-fill.svg") : @image-url("icons/music.svg"))
+            : index == 4 ? (on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
+            : index == 5 ? (on ? @image-url("icons/download-fill.svg") : @image-url("icons/download.svg"))
+            : index == 6 ? (on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
+            : @image-url("icons/settings.svg")
+    }
+
+    public pure function of-section(name: string) -> image {
+        name == "Account" ? @image-url("icons/user.svg") : name == "Look" || name == "Your own theme" ? @image-url("icons/palette.svg")
+            : name == "Home" ? @image-url("icons/home.svg") : name == "Playback" ? @image-url("icons/play.svg")
+            : name == "Streams" ? @image-url("icons/streams.svg") : name == "Sound and subtitles" ? @image-url("icons/subs.svg")
+            : name == "Services" ? @image-url("icons/link.svg") : name == "Privacy" ? @image-url("icons/shield.svg")
+            : name == "Plugins" ? @image-url("icons/addons.svg") : @image-url("icons/info.svg")
+    }
+
+    // What the buttons of a title's page say. The first one plays, whatever it says.
+    public pure function of-action(action: string) -> image {
+        action == "Saved" || action == "Watched" ? @image-url("icons/check.svg")
+            : action == "Save" ? @image-url("icons/plus.svg")
+            : action == "Trailer" ? @image-url("icons/film.svg")
+            : action == "Mark watched" ? @image-url("icons/eye.svg")
+            : action == "Where was I?" ? @image-url("icons/recap.svg")
+            : action == "Surprise me" || action == "Shuffle episodes" ? @image-url("icons/shuffle.svg")
+            : action.starts-with("Download") ? @image-url("icons/download.svg")
+            : action == "Start over" ? @image-url("icons/replay.svg")
+            : action == "Watch together" ? @image-url("icons/together.svg")
+            : @image-url("icons/play.svg")
+    }
+}

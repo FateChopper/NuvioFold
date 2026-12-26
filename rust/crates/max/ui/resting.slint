@@ -1,0 +1,73 @@
+import { Ui, Rest, Look } from "state.slint";
+
+// White on the darkened art, in every theme.
+component Words inherits Text {
+    color: #ffffff;
+    font-family: self.font-weight >= 600 ? Look.font-bold : Look.font;
+    overflow: elide;
+}
+
+component Sight inherits Rectangle {
+    in property <Rest> rest;
+    in property <bool> shown;
+    in property <length> m;
+    private property <duration> began;
+    // It drifts closer, too slowly to be noticed as a movement.
+    private property <float> near: Ui.reduce-motion ? 0 : min(1, (animation-tick() - root.began) / 32s);
+    private property <bool> right: root.rest.corner == 1 || root.rest.corner == 2;
+    private property <bool> high: root.rest.corner == 2 || root.rest.corner == 3;
+    init => { root.began = animation-tick(); }
+    changed shown => { if (root.shown) { root.began = animation-tick(); } }
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Ui.reduce-motion ? 0ms : 1800ms; easing: ease-in-out; }
+    clip: true;
+    Image {
+        width: parent.width * (1 + 0.07 * root.near);
+        height: parent.height * (1 + 0.07 * root.near);
+        source: root.rest.art;
+        image-fit: cover;
+    }
+    Rectangle {
+        background: root.high
+            ? @linear-gradient(180deg, #000000b8 0%, #00000030 52%, #00000048 100%)
+            : @linear-gradient(0deg, #000000b8 0%, #00000030 52%, #00000048 100%);
+    }
+    VerticalLayout {
+        x: root.right ? root.width - self.width - 80 * root.m : 80 * root.m;
+        y: root.high ? 72 * root.m : root.height - self.preferred-height - 72 * root.m;
+        width: 620 * root.m;
+        height: self.preferred-height;
+        spacing: 12 * root.m;
+        Words { text: Ui.rest-clock; font-size: 76 * root.m; font-weight: 600; letter-spacing: -2 * root.m; horizontal-alignment: root.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; }
+        if root.rest.has-logo: HorizontalLayout {
+            alignment: root.right ? end : start;
+            Image {
+                source: root.rest.logo;
+                height: min(92 * root.m, 340 * root.m * self.source.height / max(1, self.source.width));
+                width: self.height * self.source.width / max(1, self.source.height);
+                image-fit: contain;
+            }
+        }
+        if !root.rest.has-logo: Words { text: root.rest.title; font-size: 30 * root.m; font-weight: 700; horizontal-alignment: root.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; }
+        if root.rest.facts != "": Words { text: root.rest.facts; font-size: 17 * root.m; color: #ffffffd6; horizontal-alignment: root.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; }
+    }
+}
+
+// Lies over every screen while nobody touches the app.
+export component Resting inherits Rectangle {
+    private property <length> m: Ui.tv ? Ui.u : max(Ui.u, min(Ui.win-h / 820, Ui.win-w / 1400));
+    opacity: Ui.resting ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Ui.reduce-motion ? 0ms : Ui.resting ? 1600ms : 300ms; easing: ease-in-out; }
+    background: #000000;
+    Sight { rest: Ui.rest-a; shown: !Ui.rest-front; m: root.m; }
+    Sight { rest: Ui.rest-b; shown: Ui.rest-front; m: root.m; }
+    if Ui.resting: TouchArea {
+        mouse-cursor: none;
+        changed mouse-x => { Ui.rest-pointer(); }
+        changed mouse-y => { Ui.rest-pointer(); }
+        clicked => { Ui.rest-pointer(); }
+        scroll-event(e) => { Ui.rest-pointer(); accept }
+    }
+}

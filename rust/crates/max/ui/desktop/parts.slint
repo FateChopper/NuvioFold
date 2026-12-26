@@ -1,0 +1,502 @@
+// The pieces of the desktop's own screens: made for a mouse, a keyboard and windows of any size.
+import { Ui, Card, Look, Nav } from "../state.slint";
+import { Tunes } from "../music-state.slint";
+import { Ink, Label, Glass, Spot } from "../widgets.slint";
+import { Spring, Touch, Feel, Arriving } from "../motion.slint";
+import { Solid } from "../solid.slint";
+
+export global Desk {
+    out property <bool> side: Look.nav == Nav.dock || Look.nav == Nav.rail;
+    // The sidebar shows only its icons in a narrow window.
+    out property <bool> slim: Ui.win-w < 1120 * Ui.u;
+    out property <length> bar: root.side ? (root.slim ? 84 : 228) * Ui.u : 0px;
+    out property <length> left: root.side ? root.bar + 30 * Ui.u : max(32 * Ui.u, min(64 * Ui.u, Ui.win-w * 0.045));
+    out property <length> right: root.side ? 32 * Ui.u : root.left;
+    // What a Mac's own buttons take at the left end of a bar at the top.
+    out property <length> mac: Ui.mac && Ui.frameless && !Ui.full ? 60px : 0px;
+    // What the window's own buttons take at the right end of the top bar.
+    out property <length> buttons: Ui.frameless && !Ui.mac ? max(0px, 172 * Ui.u - root.right) : 0px;
+    out property <length> top: 76 * Ui.u;
+    // What the music that plays takes at the bottom.
+    out property <length> foot: Tunes.on ? 104 * Ui.u : 0px;
+    // A wheel moves the page a little further than it turns. Under a finger the page goes with it.
+    out property <float> pull: Ui.fingers ? 1 : 1.5;
+    out property <float> haste: Ui.fingers ? 90 : 15;
+    // How far the open page is scrolled, for the veil under the top bar.
+    in-out property <float> offset;
+}
+
+export component Click inherits Touch {
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    mouse-cursor: pointer;
+    changed has-hover => { Ui.pointer(); }
+    clicked => {
+        root.sink();
+        Ui.click(root.zone, root.at-row, root.at-col);
+    }
+    pointer-event(e) => {
+        if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+            Ui.context(root.zone, root.at-row, root.at-col, (self.absolute-position.x + self.mouse-x) / Ui.u, (self.absolute-position.y + self.mouse-y) / Ui.u);
+        }
+    }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary;
+    in property <bool> quiet;
+    in property <bool> focused;
+    // The arrows are on it, where another button is the filled one.
+    in property <bool> ring;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    private property <bool> strong: root.primary || root.focused;
+    private property <color> ink: root.strong ? Ink.ink : Ink.text;
+    animate ink { duration: Feel.glow; }
+    height: 40 * Ui.u;
+    width: root.text == "" ? self.height : content.preferred-width;
+    border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+    background: root.strong ? (tap.has-hover ? Ink.focus.with-alpha(0.86) : Ink.focus)
+        : Look.light && !root.quiet ? (tap.has-hover ? #ffffff : #ffffffb0)
+        : Ink.veil(tap.pressed ? 0.26 : tap.has-hover ? 0.20 : root.quiet ? 0 : 0.11);
+    border-width: root.quiet || root.strong ? 0px : max(1px, 1 * Ui.u);
+    border-color: Ink.veil(0.2);
+    transform-scale: tap.squash;
+    animate background { duration: Feel.glow; }
+    accessible-role: button;
+    accessible-label: Ui.say(root.text);
+    accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
+    content := HorizontalLayout {
+        padding-left: root.text == "" ? 0 : (root.icon.width > 0 ? 14 : 18) * Ui.u;
+        padding-right: root.text == "" ? 0 : 18 * Ui.u;
+        spacing: 8 * Ui.u;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image { source: root.icon; width: 20 * Ui.u; height: 20 * Ui.u; colorize: root.ink; }
+        }
+        if root.text != "": Label { text: Ui.say(root.text); color: root.ink; font-size: 14 * Ui.u; font-weight: 600; vertical-alignment: center; }
+    }
+    Rectangle {
+        opacity: root.ring ? 1 : 0;
+        animate opacity { duration: Feel.glow; }
+        x: -4 * Ui.u;
+        y: -4 * Ui.u;
+        width: root.width + 8 * Ui.u;
+        height: root.height + 8 * Ui.u;
+        border-radius: min(self.height / 2, root.border-radius + 4 * Ui.u);
+        border-width: 2.5 * Ui.u;
+        border-color: Ink.ring;
+    }
+    tap := Click {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        here: root.focused || root.ring;
+        zone: root.zone;
+        at-row: root.at-row;
+        at-col: root.at-col;
+    }
+}
+
+// A page that scrolls. The wheel moves a target and the page glides after it.
+// Who is watching: their picture, or else their letter. Signed out it is the sign for signing in.
+export component ProfileFace inherits Rectangle {
+    width: self.height;
+    if !Ui.profile-has-art: Rectangle {
+        border-radius: self.width / 2;
+        background: Ui.profile == "" ? Ink.veil(0.18) : Ui.profile-tint;
+        if Ui.profile == "": Image { width: 60%; height: 60%; source: @image-url("../icons/user.svg"); colorize: Ink.text; }
+        if Ui.profile != "": Label { text: Ui.profile-letter; font-size: root.height * 0.46; font-weight: 700; color: #ffffff; }
+    }
+    if Ui.profile-has-art: Image { width: 100%; height: 100%; source: Ui.profile-art; image-fit: fill; }
+}
+
+export component Page inherits Rectangle {
+    in property <length> content-height;
+    // Kept free above and below when the arrows move the focus.
+    in property <length> margin-top: 100 * Ui.u;
+    in property <length> margin-bottom: 40 * Ui.u;
+    in-out property <float> aim;
+    in property <bool> tells: true;
+    out property <length> offset: slide.value * 1px;
+    // Whole pages end above the music that plays.
+    private property <length> foot: root.tells ? Desk.foot : 0px;
+    private property <float> most: max(0, (root.content-height + root.foot - root.height) / 1px);
+    private property <float> goal: max(0, min(root.most, root.aim));
+    clip: true;
+    slide := Spring { target: root.goal; speed: Ui.fingers ? Desk.haste : 17; }
+    changed offset => {
+        if (root.tells) { Desk.offset = root.offset / 1px; }
+        if (root.content-height - root.offset < root.height * 2.2) { Ui.near-end(); }
+    }
+    init => { if (root.tells) { Desk.offset = 0; } }
+    public function reveal(top: length, bottom: length) {
+        if (top - root.margin-top < root.goal * 1px) {
+            root.aim = (top - root.margin-top) / 1px;
+        } else if (bottom + root.margin-bottom + root.foot - root.height > root.goal * 1px) {
+            root.aim = (bottom + root.margin-bottom + root.foot - root.height) / 1px;
+        }
+    }
+    public function to-top() { root.aim = 0; slide.jump(0); }
+    TouchArea {
+        changed has-hover => { Ui.pointer(); }
+        scroll-event(e) => {
+            if (abs(e.delta-x / 1px) > abs(e.delta-y / 1px)) { return reject; }
+            root.aim = max(0, min(root.most, root.goal - e.delta-y / 1px * Desk.pull));
+            Ui.wheeled((self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
+            accept
+        }
+    }
+    Rectangle {
+        x: 0;
+        y: -root.offset;
+        width: 100%;
+        height: root.content-height;
+        @children
+    }
+    if root.most > 0: Rectangle {
+        property <length> grip: max(40 * Ui.u, root.height * root.height / root.content-height);
+        x: root.width - self.width;
+        y: 0;
+        width: 14 * Ui.u;
+        height: 100%;
+        Rectangle {
+            x: parent.width - self.width - 4 * Ui.u;
+            y: (root.height - parent.grip) * (root.offset / 1px / max(1, root.most));
+            width: (bar.has-hover || bar.pressed ? 8 : 5) * Ui.u;
+            height: parent.grip;
+            border-radius: self.width / 2;
+            background: Ink.veil(bar.has-hover || bar.pressed ? 0.5 : 0.22);
+            animate width, background { duration: 140ms; }
+        }
+        bar := TouchArea {
+            moved => { root.aim = max(0, min(1, (self.mouse-y - parent.grip / 2) / (root.height - parent.grip))) * root.most; }
+            clicked => { root.aim = max(0, min(1, (self.mouse-y - parent.grip / 2) / (root.height - parent.grip))) * root.most; }
+        }
+    }
+}
+
+export component Round inherits Rectangle {
+    in property <image> icon;
+    in property <bool> strong;
+    out property <bool> over: tap.has-hover;
+    callback clicked();
+    width: 38 * Ui.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: root.strong ? (tap.has-hover ? #ffffff : #fffffff0) : (tap.has-hover ? #0c0a12f0 : #0c0a12b8);
+    private property <float> lift: tap.has-hover ? 1.08 : 1;
+    animate lift { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+    transform-scale: root.lift * tap.squash;
+    animate background { duration: Feel.glow; }
+    Image { width: root.width * 0.55; height: self.width; source: root.icon; colorize: root.strong ? #0c0a12 : #ffffff; }
+    tap := Touch {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        depth: 0.88;
+        mouse-cursor: pointer;
+        clicked => {
+            self.sink();
+            root.clicked();
+        }
+    }
+}
+
+export component DeskCard inherits Rectangle {
+    in property <Card> card;
+    in property <length> art-h: self.width * 3 / 2;
+    in property <bool> captioned: true;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    in property <bool> playable: true;
+    private property <bool> focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == root.zone && Ui.row == root.at-row && Ui.col == root.at-col;
+    private property <bool> over: tap.has-hover || play.over || more.over;
+    private property <bool> round: root.card.person || Look.poster-corner > 60;
+    private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
+    private property <float> lift: root.over || root.focused ? 1.035 : 1;
+    animate lift { duration: Ui.reduce-motion ? 0ms : 220ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    init => { Ui.seen(root.zone, root.at-row, root.at-col); }
+    changed over => { if (root.over) { Ui.hover(root.zone, root.at-row, root.at-col); } }
+    Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
+    Solid { there: root.card.has-art || root.card.tile; radius: root.corner; width: 100%; height: root.art-h; y: 0; }
+    accessible-role: button;
+    accessible-label: root.card.title;
+    accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
+    art := Rectangle {
+        y: 0;
+        height: root.art-h;
+        border-radius: root.corner;
+        background: root.card.has-art ? transparent : Ink.veil(0.10);
+        transform-scale: root.lift * tap.squash;
+        Image { width: 100%; height: 100%; source: root.card.art; image-fit: fill; opacity: root.card.has-art ? 1 : 0; animate opacity { duration: Ui.fade / 2; } }
+        if !root.card.has-art && !root.card.tile: Label {
+            x: 12 * Ui.u;
+            width: parent.width - 24 * Ui.u;
+            height: 100%;
+            text: root.card.person ? root.card.badge : root.card.tile ? Ui.say(root.card.title) : root.card.title;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: (root.card.person ? 28 : 14) * Ui.u;
+            font-weight: 600;
+        }
+        if root.card.tile && !(root.card.branded && root.card.has-art): Label {
+            x: 15 * Ui.u;
+            y: parent.height - self.height - 12 * Ui.u;
+            width: parent.width - 26 * Ui.u;
+            text: root.card.tile ? Ui.say(root.card.title) : root.card.title;
+            wrap: word-wrap;
+            font-size: 17 * Ui.u;
+            font-weight: 700;
+            color: root.card.has-art ? #ffffff : Ink.text;
+        }
+        if root.card.badge != "" && !root.card.person: Rectangle {
+            x: 8 * Ui.u;
+            y: 8 * Ui.u;
+            width: badge.preferred-width + 14 * Ui.u;
+            height: 22 * Ui.u;
+            border-radius: 7 * Ui.u;
+            background: #0c0a12d9;
+            badge := Label { text: Ui.say(root.card.badge); font-size: 12 * Ui.u; font-weight: 600; color: #ffffff; }
+        }
+        if root.card.rating != "" && !root.round: Rectangle {
+            x: parent.width - self.width - 7 * Ui.u;
+            y: 7 * Ui.u;
+            width: rating.preferred-width + 30 * Ui.u;
+            height: 22 * Ui.u;
+            border-radius: self.height / 2;
+            background: #0c0a12b8;
+            Image { x: 8 * Ui.u; width: 11 * Ui.u; height: 11 * Ui.u; source: @image-url("../icons/star.svg"); }
+            rating := Label { x: 22 * Ui.u; text: root.card.rating; font-size: 12 * Ui.u; font-weight: 600; color: #ffffff; }
+        }
+        if root.card.rank != "": Rectangle {
+            y: parent.height - self.height;
+            height: parent.height * 0.5;
+            border-radius: root.corner;
+            background: @linear-gradient(0deg, #000000d9, #00000000);
+            Label { x: 11 * Ui.u; y: parent.height - self.height + 3 * Ui.u; text: root.card.rank; font-size: 72 * Ui.u; font-weight: 700; letter-spacing: -4 * Ui.u; color: #ffffff; }
+        }
+        if root.card.progress > 0: Rectangle {
+            x: 10 * Ui.u;
+            y: parent.height - 12 * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 4 * Ui.u;
+            border-radius: self.height / 2;
+            background: #0c0a12b0;
+            Rectangle { x: 0; width: parent.width * min(1, root.card.progress); border-radius: self.height / 2; background: Look.glass ? #ffffff : Ink.accent; }
+        }
+        Rectangle {
+            border-radius: root.corner;
+            border-width: (root.focused ? 3 : 1.5) * Ui.u;
+            border-color: root.focused ? Ink.ring : Ink.veil(root.over ? 0.75 : 0);
+            animate border-color { duration: 140ms; }
+        }
+        tap := Click { here: root.focused; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+        // The buttons on the picture itself, once the mouse is over it.
+        Rectangle {
+            visible: root.playable && !root.card.tile && !root.card.person && root.card.id != "";
+            opacity: root.over ? 1 : 0;
+            animate opacity { duration: 140ms; }
+            play := Round {
+                x: 10 * Ui.u;
+                y: parent.height - self.height - (root.card.progress > 0 ? 22 : 10) * Ui.u;
+                icon: @image-url("../icons/play.svg");
+                strong: true;
+                clicked => { Ui.quick(root.zone, root.at-row, root.at-col, 0); }
+            }
+            more := Round {
+                x: parent.width - self.width - 10 * Ui.u;
+                y: parent.height - self.height - (root.card.progress > 0 ? 22 : 10) * Ui.u;
+                icon: @image-url("../icons/more.svg");
+                clicked => { Ui.context(root.zone, root.at-row, root.at-col, (self.absolute-position.x + self.width) / Ui.u, (self.absolute-position.y + self.height) / Ui.u); }
+            }
+        }
+    }
+    if root.captioned: VerticalLayout {
+        y: root.art-h + 11 * Ui.u;
+        height: 40 * Ui.u;
+        alignment: start;
+        spacing: 1 * Ui.u;
+        Label { text: root.card.tile ? Ui.say(root.card.title) : root.card.title; font-size: 14 * Ui.u; font-weight: 600; horizontal-alignment: root.round ? center : left; }
+        if root.card.caption != "": Label { text: Ui.say(root.card.caption); font-size: 12.5 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
+    }
+}
+
+// A row that slides sideways: with a touchpad, Shift and the wheel, its arrows, or the arrow keys.
+export component Shelf2 inherits Rectangle {
+    // Another language says both in its own order, or leaves out the second when it has no words for it.
+    private property <string> whole: root.kind == "" ? "" : Ui.say(root.name + " " + root.kind);
+    private property <bool> joined: root.kind != "" && root.whole != root.name + " " + root.kind;
+    in property <string> name;
+    in property <string> kind;
+    in property <[Card]> cards;
+    in property <length> card-w: 148 * Ui.u;
+    in property <length> art-h: root.card-w * 3 / 2;
+    in property <length> gap: 18 * Ui.u;
+    in property <bool> captioned: true;
+    in property <bool> playable: true;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> first;
+    private property <length> step: root.card-w + root.gap;
+    private property <float> aim;
+    private property <float> most: max(0, (root.cards.length * root.step - root.gap - (root.width - Desk.left - Desk.right)) / 1px);
+    private property <float> goal: max(0, min(root.most, root.aim));
+    private property <bool> over: area.has-hover || back.over || on.over;
+    private property <int> at: Ui.by-keys && Ui.zone == root.zone && Ui.row == root.at-row ? Ui.col : -1;
+    private property <length> head: root.name == "" ? 0px : 42 * Ui.u;
+    height: root.head + root.art-h + (root.captioned ? 54 : 6) * Ui.u;
+    init => { root.aim = root.first * root.step / 1px; slide.jump(root.goal); }
+    changed first => { root.aim = root.first * root.step / 1px; }
+    changed at => { if (root.at >= 0) { root.reveal(root.at * root.step / 1px); } }
+    function reveal(at: float) {
+        if (at < root.goal) {
+            root.aim = at;
+        } else if (at + root.step / 1px - (root.width - Desk.left - Desk.right) / 1px > root.goal) {
+            root.aim = at + (root.step - (root.width - Desk.left - Desk.right)) / 1px;
+        }
+    }
+    slide := Spring { target: root.goal; speed: Ui.fingers ? Desk.haste : 14; }
+    area := TouchArea {
+        scroll-event(e) => {
+            if (abs(e.delta-x / 1px) > abs(e.delta-y / 1px)) {
+                root.aim = max(0, min(root.most, root.goal - e.delta-x / 1px * Desk.pull));
+                return accept;
+            }
+            reject
+        }
+    }
+    if root.name != "": HorizontalLayout {
+        x: Desk.left;
+        y: 0;
+        height: 30 * Ui.u;
+        spacing: 8 * Ui.u;
+        alignment: start;
+        Label { text: root.joined ? root.whole : Ui.say(root.name); font-size: 21 * Ui.u; font-weight: 700; }
+        if root.kind != "" && !root.joined && (Ui.tongue == "" || Ui.say(root.kind) != root.kind): Label { text: Ui.say(root.kind); font-size: 21 * Ui.u; color: Ink.soft; }
+    }
+    for card[c] in root.cards: Rectangle {
+        x: Desk.left + c * root.step - slide.value * 1px;
+        y: root.head;
+        width: root.card-w;
+        height: root.height - root.head;
+        if self.x > -2 * root.step && self.x < root.width + root.step: DeskCard {
+            card: card;
+            art-h: root.art-h;
+            captioned: root.captioned;
+            playable: root.playable;
+            zone: root.zone;
+            at-row: root.at-row;
+            at-col: c;
+        }
+    }
+    Rectangle {
+        x: Desk.bar + 8 * Ui.u;
+        y: root.head;
+        width: 44 * Ui.u;
+        height: root.art-h;
+        visible: root.goal > 0;
+        opacity: root.over ? 1 : 0;
+        animate opacity { duration: 160ms; }
+        back := Round { width: 42 * Ui.u; icon: @image-url("../icons/left.svg"); clicked => { root.aim = max(0, root.goal - (root.width - Desk.left) * 0.8 / 1px); } }
+    }
+    Rectangle {
+        x: root.width - self.width - 8 * Ui.u;
+        y: root.head;
+        width: 44 * Ui.u;
+        height: root.art-h;
+        visible: root.goal < root.most;
+        opacity: root.over ? 1 : 0;
+        animate opacity { duration: 160ms; }
+        on := Round { width: 42 * Ui.u; icon: @image-url("../icons/chevron.svg"); clicked => { root.aim = min(root.most, root.goal + (root.width - Desk.left) * 0.8 / 1px); } }
+    }
+}
+
+// A line of buttons that slides when it is too long for the window. Any wheel movement moves it.
+export component Strip inherits Rectangle {
+    in property <[string]> names;
+    in property <int> chosen: -1;
+    in property <string> label;
+    in property <int> zone;
+    in property <bool> active: true;
+    in property <bool> quiet;
+    private property <float> aim;
+    private property <float> most: max(0, (row.preferred-width - root.width) / 1px);
+    private property <int> at: root.active && Ui.by-keys && Ui.zone == root.zone ? Ui.col : -1;
+    // The buttons differ in width, so this keeps the focused one about in the middle.
+    changed at => { if (root.at >= 0) { root.aim = max(0, min(root.most, root.at / max(1, root.names.length) * row.preferred-width / 1px - root.width / 3px)); } }
+    changed most => { root.aim = min(root.aim, root.most); }
+    height: 38 * Ui.u;
+    clip: root.most > 0;
+    slide := Spring { target: root.aim; speed: Desk.haste; }
+    TouchArea {
+        scroll-event(e) => {
+            if (root.most <= 0) { return reject; }
+            root.aim = max(0, min(root.most, root.aim - (e.delta-x + e.delta-y) / 1px * Desk.pull));
+            accept
+        }
+    }
+    row := HorizontalLayout {
+        x: -slide.value * 1px;
+        width: self.preferred-width;
+        spacing: 8 * Ui.u;
+        alignment: start;
+        if root.label != "": Label { text: Ui.say(root.label); font-size: 14 * Ui.u; color: Ink.soft; vertical-alignment: center; }
+        for name[i] in root.names: Button {
+            height: 38 * Ui.u;
+            text: name;
+            quiet: root.quiet && root.chosen != i;
+            primary: !root.quiet && root.chosen == i;
+            focused: root.at == i;
+            zone: root.zone;
+            at-col: i;
+        }
+    }
+}
+
+// The menu of a right click, and the choices of a setting.
+export component Menu inherits Rectangle {
+    private property <length> line: (Ui.fingers ? 50 : 36) * Ui.u;
+    private property <length> tall: min(Ui.win-h - 40 * Ui.u, Ui.menu.length * root.line + 14 * Ui.u);
+    TouchArea {
+        clicked => { Ui.menu-pick(-1); }
+        pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { Ui.menu-pick(-1); } }
+        scroll-event(e) => { accept }
+    }
+    Glass {
+        property <float> gone: 1;
+        x: max(8px, min(Ui.win-w - self.width - 8px, Ui.menu-x * Ui.u));
+        // It drops into its place.
+        y: max(8px, min(Ui.win-h - self.height - 8px, Ui.menu-y * Ui.u)) - 10 * Ui.u * self.gone;
+        width: 268 * Ui.u;
+        height: root.tall;
+        radius: min(18, max(8, Look.card-corner)) * Ui.u;
+        depth: 0.9;
+        opacity: 0;
+        init => { self.opacity = 1; self.gone = 0; }
+        animate opacity { duration: 130ms; }
+        animate gone { duration: Ui.reduce-motion ? 0ms : 220ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        list := Page {
+            tells: false;
+            content-height: Ui.menu.length * root.line + 14 * Ui.u;
+            for item[i] in Ui.menu: Rectangle {
+                x: 7 * Ui.u;
+                y: 7 * Ui.u + i * root.line;
+                width: parent.width - 14 * Ui.u;
+                height: root.line;
+                border-radius: min(12, max(4, Look.card-corner)) * Ui.u;
+                background: Ink.veil(tap.has-hover || (Ui.by-keys && Ui.menu-row == i) ? 0.16 : 0);
+                animate background { duration: 100ms; }
+                transform-scale: tap.squash;
+                Label { x: 12 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.say(item.title); font-size: 14 * Ui.u; font-weight: item.selected ? 600 : 400; }
+                if item.selected: Image { x: parent.width - 32 * Ui.u; width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/check.svg"); colorize: Ink.text; }
+                tap := Touch { mouse-cursor: pointer; clicked => { Ui.menu-pick(i); } }
+            }
+        }
+    }
+}

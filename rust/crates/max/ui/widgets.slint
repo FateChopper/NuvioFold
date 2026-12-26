@@ -1,0 +1,506 @@
+import { Ui, Card, Look, Screen } from "state.slint";
+import { Spring, Touch, Feel } from "motion.slint";
+import { Solid } from "solid.slint";
+
+export global Ink {
+    // The player's controls lie over the video, so they are light on dark in every theme.
+    out property <bool> video: Ui.screen == Screen.player || Ui.screen == Screen.wall || Ui.screen == Screen.site;
+    out property <color> text: root.video ? #ffffff : Look.ink;
+    out property <color> soft: root.video ? #ffffffd6 : Look.ink-soft;
+    out property <color> ink: root.video ? #0c0a12 : Look.on-focus;
+    out property <color> focus: root.video ? #ffffff : Look.focus;
+    out property <color> cyan: #46e0f5;
+    out property <color> accent: Look.accent;
+    out property <color> ring: Look.ring;
+    // The text colour thinned out, for the shapes behind text.
+    public pure function veil(share: float) -> color { return root.text.with-alpha(share); }
+}
+
+export component Label inherits Text {
+    color: Ink.text;
+    font-size: 15 * Ui.u;
+    font-family: self.font-weight >= 600 ? Look.font-bold : Look.font;
+    overflow: elide;
+}
+
+// Glass without a live blur: it shows the already softened copy of the scene behind it.
+export component Glass inherits Rectangle {
+    in property <length> radius: 28 * Ui.u;
+    // How much of the scene the pane holds back. Panes full of text need more.
+    in property <float> depth: 0.30;
+    in property <bool> lit: true;
+    // It has faded away, so it no longer throws a shadow.
+    in property <bool> away;
+    // With ray tracing the graphics card draws the whole pane. It has to know where it is.
+    private property <bool> traced: Look.glass && Ui.traced && Ui.rays && Ui.screen != Screen.wall;
+    private property <length> left: root.absolute-position.x;
+    private property <length> top: root.absolute-position.y;
+    private property <int> id;
+    private property <int> turn: Ui.pane-turn;
+    function tell() { if (root.traced && !root.away && root.width > 4px) { Ui.pane(root.id, root.left, root.top, root.width, root.height, min(root.radius, min(root.width, root.height) / 2), root.depth); } }
+    init => { root.id = Ui.new-pane(); root.tell(); }
+    changed turn => { root.tell(); }
+    changed traced => { root.tell(); }
+    changed away => { root.tell(); }
+    changed left => { root.tell(); }
+    changed top => { root.tell(); }
+    changed width => { root.tell(); }
+    changed height => { root.tell(); }
+    // A rounded clip would be kept as a still picture. The traced pane has its own round corners.
+    border-radius: root.traced ? 0px : root.radius;
+    clip: true;
+    if root.traced: Image {
+        source: Ui.glass-rays;
+        x: -root.left;
+        y: -root.top;
+        width: Ui.win-w;
+        height: Ui.win-h;
+        image-fit: fill;
+    }
+    if Look.glass && !root.traced: Image {
+        source: Ui.glass;
+        // A little larger than the scene, as a thick pane shows it.
+        x: -root.absolute-position.x - Ui.win-w * 0.018;
+        y: -root.absolute-position.y - Ui.win-h * 0.018;
+        width: Ui.win-w * 1.036;
+        height: Ui.win-h * 1.036;
+        image-fit: fill;
+    }
+    if !root.traced: Rectangle { background: Look.glass ? Look.surface.with-alpha(root.depth) : Look.surface.with-alpha(0.94); }
+    if Look.glass && root.lit && !root.traced: Rectangle {
+        // Light from the top left, as on the phone's panes.
+        background: @linear-gradient(150deg, #ffffff2b 0%, #ffffff0a 26%, #ffffff00 60%, #ffffff0f 100%);
+    }
+    if !root.traced: Rectangle {
+        border-radius: root.radius;
+        border-width: max(1px, 1.2 * Ui.u);
+        border-color: Look.glass ? @linear-gradient(160deg, #ffffff8c 0%, #ffffff2e 34%, #ffffff14 70%, #ffffff47 100%) : Look.border;
+    }
+    @children
+}
+
+// What marks the chosen place in a glass bar.
+export component Bead inherits Rectangle {
+    in property <bool> on: true;
+    in property <bool> focused;
+    border-radius: min(min(self.width, self.height) / 2, Look.button-corner * Ui.u);
+    background: root.focused ? Ink.focus
+        : Look.glass ? @linear-gradient(180deg, #ffffff52, #ffffff24) : Ink.accent.with-alpha(0.26);
+    border-width: max(1px, 1.4 * Ui.u);
+    border-color: root.focused ? Ink.focus : Look.glass ? @linear-gradient(170deg, #ffffffc4, #ffffff3d) : Ink.accent.with-alpha(0.7);
+    opacity: root.on ? 1 : 0;
+    animate opacity, background { duration: Feel.glow; }
+}
+
+// The trailer over the art, melting into the background where words and shelves lie on it.
+export component Trailer inherits Rectangle {
+    clip: true;
+    opacity: Ui.preview-on ? 1 : 0;
+    animate opacity { duration: Ui.reduce-motion ? 0ms : 900ms; easing: ease-in-out; }
+    if root.opacity > 0: Image {
+        // A 16 to 9 picture that fills the window, as the art does.
+        property <length> wide: max(root.width, root.height * 16 / 9) * Ui.preview-zoom;
+        width: self.wide;
+        height: self.wide * 9 / 16;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        source: Ui.preview;
+        image-fit: fill;
+    }
+    if root.opacity > 0: Rectangle {
+        background: @linear-gradient(90deg, Look.background.with-alpha(0.92) 0%, Look.background.with-alpha(0.88) 28%, Look.background.with-alpha(0.70) 48%, Look.background.with-alpha(0) 74%);
+    }
+    if root.opacity > 0: Rectangle {
+        background: @linear-gradient(180deg, Look.background-end.with-alpha(0.25) 0%, Look.background-end.with-alpha(0) 16%, Look.background-end.with-alpha(0) 38%, Look.background-end.with-alpha(0.9) 72%, Look.background-end 100%);
+    }
+}
+
+// Tells the background where the focus is, also while the row under it still slides.
+export component Spot inherits Rectangle {
+    in property <bool> on;
+    private property <bool> tells: root.on && (Ui.tv || Ui.by-keys);
+    private property <length> across: root.tells ? root.absolute-position.x + root.width / 2 : -1px;
+    private property <length> down: root.tells ? root.absolute-position.y + root.height / 2 : -1px;
+    changed tells => { root.tell(true); }
+    changed across => { root.tell(false); }
+    changed down => { root.tell(false); }
+    function tell(arrived: bool) { if (root.tells) { Ui.spot(root.across, root.down, arrived); } }
+}
+
+export component Tap inherits Touch {
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    mouse-cursor: pointer;
+    changed mouse-x => { if (self.has-hover) { Ui.hover(root.zone, root.at-row, root.at-col); } }
+    clicked => {
+        root.sink();
+        Ui.click(root.zone, root.at-row, root.at-col);
+    }
+    scroll-event(event) => { Ui.wheel(event.delta-x / 1px, event.delta-y / 1px); accept }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> focused;
+    in property <bool> primary;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    private property <color> ink: root.focused ? Ink.ink : Ink.text;
+    private property <float> lift: root.focused ? 1.05 : 1;
+    animate ink { duration: Feel.glow; }
+    animate lift { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+    height: 54 * Ui.u;
+    width: root.text == "" ? self.height : content.preferred-width;
+    border-radius: min(self.height / 2, Look.button-corner * Ui.u);
+    background: root.focused ? Ink.focus : root.primary ? Ink.veil(0.24) : Ink.veil(0.13);
+    border-width: max(1px, 1.2 * Ui.u);
+    border-color: root.focused ? Ink.focus : Look.glass ? @linear-gradient(170deg, #ffffff8c, #ffffff1f) : Look.border;
+    animate background { duration: Feel.glow; }
+    transform-scale: root.lift * tap.squash;
+    accessible-role: button;
+    accessible-label: Ui.say(root.text);
+    accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
+    Spot { on: root.focused; width: 100%; height: 100%; }
+    content := HorizontalLayout {
+        padding-left: root.text == "" ? 0 : 24 * Ui.u;
+        padding-right: root.text == "" ? 0 : 26 * Ui.u;
+        spacing: 10 * Ui.u;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: 24 * Ui.u;
+                height: 24 * Ui.u;
+                colorize: root.ink;
+            }
+        }
+        if root.text != "": Label {
+            text: Ui.say(root.text);
+            color: root.ink;
+            font-size: 17 * Ui.u;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    tap := Tap {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        here: root.focused;
+        zone: root.zone;
+        at-row: root.at-row;
+        at-col: root.at-col;
+    }
+}
+
+// The name of a row: its first word strong, the rest light.
+// The way back on the screens that the TV and the desktop share. Only the mouse needs it.
+export component BackButton inherits Rectangle {
+    width: 44 * Ui.u;
+    height: 44 * Ui.u;
+    border-radius: 22 * Ui.u;
+    background: Ink.veil(back.has-hover ? 0.22 : 0.12);
+    animate background { duration: Feel.glow; }
+    transform-scale: back.squash;
+    Image { width: 22 * Ui.u; source: @image-url("icons/back.svg"); colorize: Ink.text; }
+    back := Touch { width: root.width / self.squash; height: root.height / self.squash; depth: 0.92; mouse-cursor: pointer; clicked => { Ui.back(); } }
+}
+
+export component Heading2 inherits HorizontalLayout {
+    // Another language says both in its own order, or leaves out the second when it has no words for it.
+    private property <string> whole: root.kind == "" ? "" : Ui.say(root.name + " " + root.kind);
+    private property <bool> joined: root.kind != "" && root.whole != root.name + " " + root.kind;
+    in property <string> name;
+    in property <string> kind;
+    height: 32 * Ui.u;
+    alignment: start;
+    spacing: 9 * Ui.u;
+    Label { text: root.joined ? root.whole : Ui.say(root.name); font-size: 24 * Ui.u; font-weight: 700; }
+    if root.kind != "" && !root.joined && (Ui.tongue == "" || Ui.say(root.kind) != root.kind): Label { text: Ui.say(root.kind); font-size: 24 * Ui.u; color: Ink.soft; }
+}
+
+export component Poster inherits Rectangle {
+    in property <Card> card;
+    in property <length> art-h: self.width * 3 / 2;
+    in property <bool> focused;
+    in property <bool> captioned: true;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <int> at-col;
+    // It fades out under the title, so it no longer throws a shadow.
+    in property <bool> away;
+    private property <bool> round: root.card.person || Look.poster-corner > 60;
+    private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
+    private property <float> lift: root.focused ? 1.06 : 1;
+    animate lift { duration: Ui.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
+    Solid { there: !root.away && (root.card.has-art || root.card.tile); radius: root.corner; width: 100%; height: root.art-h; y: 0; }
+    height: root.art-h + (root.captioned ? 46 * Ui.u : 0px);
+
+    art := Rectangle {
+        y: 0;
+        height: root.art-h;
+        border-radius: root.corner;
+        background: root.card.has-art ? transparent : Ink.veil(0.10);
+        transform-scale: root.lift * tap.squash;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.card.art;
+            image-fit: fill;
+            opacity: root.card.has-art ? 1 : 0;
+            animate opacity { duration: Ui.fade / 2; }
+        }
+        if !root.card.has-art && !root.card.tile: Label {
+            x: 12 * Ui.u;
+            width: parent.width - 24 * Ui.u;
+            height: 100%;
+            text: root.card.person ? root.card.badge : root.card.tile ? Ui.say(root.card.title) : root.card.title;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: (root.card.person ? 30 : 15) * Ui.u;
+            font-weight: 600;
+        }
+        if root.card.tile && !(root.card.branded && root.card.has-art): Label {
+            x: 16 * Ui.u;
+            y: parent.height - self.height - 13 * Ui.u;
+            width: parent.width - 28 * Ui.u;
+            text: root.card.tile ? Ui.say(root.card.title) : root.card.title;
+            wrap: word-wrap;
+            font-size: 19 * Ui.u;
+            font-weight: 700;
+            color: root.card.has-art ? #ffffff : Ink.text;
+        }
+        if root.card.badge != "" && !root.card.person: Rectangle {
+            x: 8 * Ui.u;
+            y: 8 * Ui.u;
+            width: badge.preferred-width + 14 * Ui.u;
+            height: 24 * Ui.u;
+            border-radius: 8 * Ui.u;
+            background: #0c0a12d9;
+            badge := Label { text: Ui.say(root.card.badge); font-size: 13 * Ui.u; font-weight: 600; color: #ffffff; }
+        }
+        if root.card.rating != "" && !root.round: Rectangle {
+            x: parent.width - self.width - 8 * Ui.u;
+            y: 8 * Ui.u;
+            width: rating.preferred-width + 34 * Ui.u;
+            height: 25 * Ui.u;
+            border-radius: self.height / 2;
+            background: #0c0a12b8;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: #ffffff2e;
+            Image { x: 9 * Ui.u; width: 13 * Ui.u; height: 13 * Ui.u; source: @image-url("icons/star.svg"); }
+            rating := Label { x: 26 * Ui.u; text: root.card.rating; font-size: 13 * Ui.u; font-weight: 600; color: #ffffff; }
+        }
+        if root.card.rank != "": Rectangle {
+            y: parent.height - self.height;
+            height: parent.height * 0.5;
+            border-radius: root.corner;
+            background: @linear-gradient(0deg, #000000d9, #00000000);
+            Label {
+                x: 12 * Ui.u;
+                y: parent.height - self.height + 4 * Ui.u;
+                text: root.card.rank;
+                font-size: 82 * Ui.u;
+                font-weight: 700;
+                letter-spacing: -5 * Ui.u;
+                color: #ffffff;
+            }
+        }
+        if root.card.progress > 0: Rectangle {
+            x: 12 * Ui.u;
+            y: parent.height - 14 * Ui.u;
+            width: parent.width - 24 * Ui.u;
+            height: 5 * Ui.u;
+            border-radius: self.height / 2;
+            background: #0c0a12b0;
+            Rectangle {
+                x: 0;
+                width: parent.width * min(1, root.card.progress);
+                border-radius: self.height / 2;
+                background: Look.glass ? #ffffff : Ink.accent;
+            }
+        }
+        Rectangle {
+            opacity: root.focused ? 1 : 0;
+            animate opacity { duration: Feel.glow; }
+            x: -5 * Ui.u;
+            y: -5 * Ui.u;
+            width: parent.width + 10 * Ui.u;
+            height: parent.height + 10 * Ui.u;
+            border-radius: root.corner + 5 * Ui.u;
+            border-width: 3 * Ui.u;
+            border-color: Ink.ring;
+        }
+    }
+    if root.captioned: VerticalLayout {
+        y: root.art-h + 15 * Ui.u;
+        height: 44 * Ui.u;
+        alignment: start;
+        spacing: 1 * Ui.u;
+        Label { text: root.card.tile ? Ui.say(root.card.title) : root.card.title; font-weight: 600; opacity: root.focused ? 1 : 0.86; horizontal-alignment: root.round ? center : left; }
+        if root.card.caption != "": Label { text: Ui.say(root.card.caption); font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
+    }
+    tap := Tap { height: root.art-h; y: 0; here: root.focused; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+}
+
+// A row of cards that only builds the ones near the window.
+export component CardRow inherits Rectangle {
+    in property <[Card]> cards;
+    in property <length> card-w: 148 * Ui.u;
+    in property <length> art-h: root.card-w * 3 / 2;
+    in property <length> gap: 20 * Ui.u;
+    in property <int> scroll;
+    in property <bool> active;
+    in property <bool> captioned: true;
+    in property <int> zone;
+    in property <int> at-row;
+    in property <bool> away;
+    private property <length> step: root.card-w + root.gap;
+    private property <int> shown: ceil(Ui.win-w / root.step) + 2;
+    in property <length> left;
+    height: root.art-h + (root.captioned ? 62 : 0) * Ui.u;
+    slide := Spring { target: root.scroll * root.step / Ui.u; }
+    Rectangle {
+        x: root.left - slide.value * Ui.u;
+        y: 0;
+        width: 1px;
+        height: 100%;
+        for card[c] in root.cards: Rectangle {
+            x: c * root.step;
+            y: 0;
+            width: root.card-w;
+            height: 100%;
+            if c > min(root.scroll, slide.value * Ui.u / root.step) - 3 && c < root.scroll + root.shown: Poster {
+                y: 0;
+                card: card;
+                art-h: root.art-h;
+                width: parent.width;
+                captioned: root.captioned;
+                focused: root.active && Ui.zone == root.zone && Ui.row == root.at-row && Ui.col == c;
+                zone: root.zone;
+                at-row: root.at-row;
+                at-col: c;
+                away: root.away;
+            }
+        }
+    }
+}
+
+// Key-by-key typing with a remote. Shown on TV only.
+export component KeyGrid inherits Rectangle {
+    in property <int> zone;
+    in property <bool> active;
+    in property <int> columns: 6;
+    in property <[string]> keys: Ui.keys;
+    property <length> cell: 56 * Ui.u;
+    width: root.columns * root.cell;
+    height: ceil(root.keys.length / root.columns) * root.cell;
+    for key[i] in root.keys: Rectangle {
+        property <bool> focused: root.active && Ui.row == floor(i / root.columns) && Ui.col == mod(i, root.columns);
+        x: mod(i, root.columns) * root.cell;
+        y: floor(i / root.columns) * root.cell;
+        width: root.cell - 6 * Ui.u;
+        height: self.width;
+        border-radius: min(14, Look.button-corner) * Ui.u;
+        background: self.focused ? Ink.focus : Ink.veil(0.12);
+        animate background { duration: Feel.glow; }
+        transform-scale: tap.squash;
+        Label {
+            text: key;
+            font-size: (key.character-count > 1 ? 14 : 20) * Ui.u;
+            font-weight: 600;
+            color: parent.focused ? Ink.ink : Ink.text;
+            animate color { duration: Feel.glow; }
+        }
+        tap := Tap { depth: 0.9; here: parent.focused; zone: root.zone; at-row: floor(i / root.columns); at-col: mod(i, root.columns); }
+    }
+}
+
+// What a page shows while it has nothing of its own: a picture, a few words and what to do about it.
+// Alone on the page it stands tall. With suggestions below it, it is a band.
+export component Empty inherits Glass {
+    in property <image> icon;
+    in property <string> headline;
+    in property <string> note;
+    in property <bool> tall;
+    // Letters and spaces, for the distance it is read from.
+    in property <float> size: 1;
+    // Room for a button: below the text, or at the end of the band.
+    in property <bool> button;
+    private property <length> unit: root.size * Ui.u;
+    private property <length> bubble: (root.tall ? 92 : 68) * root.unit;
+    private property <length> text-w: root.tall ? min(520 * root.unit, root.width - 56 * root.unit)
+        : root.width - root.bubble - (root.button ? 262 : 72) * root.unit;
+    private property <float> breath: Ui.reduce-motion ? 0 : sin(Ui.drift * 60deg);
+    private property <float> come: 0;
+    init => { root.come = 1; }
+    animate come { duration: Ui.fade; easing: ease-out; }
+    opacity: root.come;
+    height: root.tall ? (root.button ? 356 : 300) * root.unit : 124 * root.unit;
+    radius: max(12, min(28, Look.card-corner)) * Ui.u;
+    depth: 0.42;
+    Rectangle {
+        x: root.tall ? (root.width - self.width) / 2 : 28 * root.unit;
+        y: root.tall ? 44 * root.unit : (root.height - self.height) / 2;
+        width: root.bubble;
+        height: root.bubble;
+        Rectangle {
+            property <length> grown: root.bubble * (1.24 + 0.05 * root.breath);
+            width: self.grown;
+            height: self.grown;
+            border-radius: self.grown / 2;
+            background: @radial-gradient(circle, Ink.accent.with-alpha(0.34) 0%, Ink.accent.with-alpha(0.10) 58%, Ink.accent.with-alpha(0) 100%);
+        }
+        Rectangle {
+            border-radius: self.height / 2;
+            background: @linear-gradient(150deg, Ink.accent.with-alpha(0.62), Ink.accent.with-alpha(0.24));
+            border-width: max(1px, 1.2 * Ui.u);
+            border-color: Ink.veil(0.32);
+        }
+        Image { width: parent.width * 0.44; height: self.width; source: root.icon; colorize: Ink.text; }
+    }
+    VerticalLayout {
+        x: root.tall ? (root.width - self.width) / 2 : root.bubble + 50 * root.unit;
+        y: root.tall ? 160 * root.unit : 0;
+        width: root.text-w;
+        height: root.tall ? 128 * root.unit : root.height;
+        alignment: root.tall ? start : center;
+        spacing: (root.tall ? 10 : 5) * root.unit;
+        Label { text: Ui.say(root.headline); font-size: (root.tall ? 26 : 20) * root.unit; font-weight: 700; letter-spacing: -0.4 * root.unit; horizontal-alignment: root.tall ? center : left; }
+        if root.note != "": Label { text: Ui.say(root.note); font-size: 15 * root.unit; color: Ink.soft; wrap: word-wrap; horizontal-alignment: root.tall ? center : left; }
+    }
+    @children
+}
+
+// Titles from the viewer's own catalogs, on the TV's pages with little of their own.
+export component IdeaRow inherits Rectangle {
+    in property <string> name;
+    in property <string> kind;
+    in property <length> left: Look.left * Ui.u;
+    x: 0;
+    width: Ui.win-w;
+    height: 292 * Ui.u;
+    if Ui.ideas.length > 0: Heading2 { x: root.left; y: 0; name: root.name; kind: root.kind; }
+    if Ui.ideas.length > 0: Rectangle {
+        x: root.left - 14 * Ui.u;
+        y: 32 * Ui.u;
+        width: root.width - self.x;
+        height: 280 * Ui.u;
+        clip: Ui.idea-scroll > 0;
+        CardRow {
+            left: 14 * Ui.u;
+            y: 12 * Ui.u;
+            cards: Ui.ideas;
+            card-w: 132 * Ui.u;
+            scroll: Ui.idea-scroll;
+            active: !Ui.dock-focused;
+            zone: 4;
+            away: root.opacity < 0.8;
+        }
+    }
+}

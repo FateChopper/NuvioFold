@@ -1,0 +1,1266 @@
+Home	Kezdőlap
+Search	Keresés
+Live TV	Élő TV
+Music	Zene
+Library	Könyvtár
+Downloads	Letöltések
+Add-ons	Bővítmények
+Settings	Beállítások
+Sign in	Bejelentkezés
+Sign out	Kijelentkezés
+Friends	Barátok
+Account	Fiók
+Look	Megjelenés
+Playback	Lejátszás
+Streams	Források
+Sound and subtitles	Hang és feliratok
+Services	Szolgáltatások
+Privacy	Adatvédelem
+About	Névjegy
+Back	Vissza
+Close	Bezárás
+Cancel	Mégse
+Clear	Törlés
+Add	Hozzáadás
+Open	Megnyitás
+Save	Mentés
+Saved	Mentve
+Delete	Törlés
+Remove	Eltávolítás
+Send	Küldés
+Join	Csatlakozás
+Leave	Kilépés
+Later	Később
+Now	Most
+New	Új
+More	Több
+On	Be
+Off	Ki
+None	Nincs
+Loading…	Betöltés…
+Searching…	Keresés…
+Waiting…	Várakozás…
+One moment…	Egy pillanat…
+Try again	Újra
+Press again	Nyomd meg újra
+Films	Filmek
+Series	Sorozatok
+films	filmek
+series	sorozatok
+Episodes	Epizódok
+Genres	Műfajok
+Popular	Népszerű
+Recent	Legutóbbi
+All	Mind
+See all	Összes megtekintése
+Details	Részletek
+Play	Lejátszás
+Play {}	{} lejátszása
+Resume {} from {}	{} folytatása innen: {}
+Resume from {}	Folytatás innen: {}
+Start over	Elölről
+Trailer	Előzetes
+Watched	Megnézve
+Mark watched	Megjelölés megnézettként
+Watch together	Közös nézés
+Surprise me	Lepj meg
+Shuffle episodes	Véletlen epizódok
+Where was I?	Hol tartottam?
+Download	Letöltés
+Download season	Évad letöltése
+Downloaded	Letöltve
+Downloading	Letöltés folyamatban
+Season {}	{}. évad
+Specials	Különkiadások
+Cast	Szereplők
+Directed by	Rendező
+Written by	Forgatókönyv
+Released	Megjelenés
+Country	Ország
+For parents	Szülőknek
+Continue	Folytatás
+Up next	Következik
+New and coming up	Új és hamarosan
+Next: {}	Következő: {}
+Next episode	Következő epizód
+Yes, play {}	Igen, {} lejátszása
+No, stop here	Nem, álljon meg itt
+Are you still watching?	Még nézed?
+Search films and series	Filmek és sorozatok keresése
+Search channels	Csatornák keresése
+Search music	Zene keresése
+Results for "{}"	Találatok erre: „{}”
+There is nothing in this list	Ez a lista üres
+This list couldn't be loaded. Check your connection and try again.	A lista nem tölthető be. Ellenőrizd a kapcsolatot, és próbáld újra.
+Loading your catalogs…	Katalógusok betöltése…
+Loading episodes…	Epizódok betöltése…
+No history yet. What you finish shows here, day by day.	Még nincs előzmény. Amit végignézel, itt jelenik meg, napról napra.
+Nothing saved yet. Open a title and choose Save to keep it here.	Még nincs semmi mentve. Nyiss meg egy címet, és válaszd a Mentés gombot, hogy itt maradjon.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Még nem néztél semmit. Az elkezdett címek itt jelennek meg, hogy visszatérhess hozzájuk.
+Today	Ma
+Yesterday	Tegnap
+Tomorrow	Holnap
+Days in a row	Egymást követő napok
+Watched each month	Megnézve havonta
+{} episodes	{} epizód
+{} left	Még {}
+{} min	{} perc
+{} h {} min	{} ó {} p
+Remove from Continue watching	Eltávolítás a Nézd tovább sorból
+Save to library	Mentés a könyvtárba
+Saved to your library	Mentve a könyvtáradba
+Removed from your library	Eltávolítva a könyvtáradból
+Add to favourites	Hozzáadás a kedvencekhez
+In your favourites	A kedvenceid között
+Marked as watched	Megnézettként megjelölve
+Not watched any more	Már nincs megnézettként megjelölve
+Choose a stream	Válassz forrást
+Best match	Legjobb választás
+All add-ons	Minden bővítmény
+Any quality	Bármilyen minőség
+Best first	Legjobb elöl
+Download instead	Inkább letöltés
+Play instead	Inkább lejátszás
+Type to search {} streams	Gépelj a kereséshez {} forrás között
+No stream fits. Choose another quality, or clear the search.	Egy forrás sem felel meg. Válassz más minőséget, vagy töröld a keresést.
+Your add-ons have no streams for this.	A bővítményeidnek ehhez nincs forrása.
+None of your add-ons bring streams. Add one that does in Add-ons.	Egyik bővítményed sem ad forrásokat. Adj hozzá olyat a Bővítményekben, amelyik ad.
+Asking your add-ons…	Bővítmények lekérdezése…
+That stream stopped working. Trying the next one…	Ez a forrás leállt. Próbálkozás a következővel…
+Paused	Szüneteltetve
+Pause	Szünet
+Audio	Hang
+Subtitles	Feliratok
+Speed	Sebesség
+Volume	Hangerő
+Chapters	Fejezetek
+Chapter {}	{}. fejezet
+Full screen	Teljes képernyő
+Leave full screen	Kilépés a teljes képernyőből
+Small window	Kis ablak
+Other streams	További források
+Another stream	Másik forrás
+Channels	Csatornák
+Next channel	Következő csatorna
+Picture, sound and more	Kép, hang és egyebek
+Sleep timer	Elalvási időzítő
+Picture	Kép
+Fit	Igazítás
+Fill the screen	Képernyő kitöltése
+Stretch	Nyújtás
+Smooth motion	Sima mozgás
+Subtitles at the top	Feliratok felül
+Subtitle size	Felirat mérete
+Subtitle colour	Felirat színe
+Subtitle background	Felirat háttere
+Subtitle position	Felirat helye
+At the bottom	Alul
+{}% higher	{}%-kal feljebb
+Subtitle delay	Felirat késleltetése
+Audio delay	Hang késleltetése
+Volume normalization	Hangerő kiegyenlítése
+Night mode	Éjszakai mód
+About this video	A videóról
+Open in another player	Megnyitás másik lejátszóban
+Keys	Billentyűk
+Skip intro	Bevezető átugrása
+Skip recap	Összefoglaló átugrása
+In {} minutes	{} perc múlva
+When this ends	Amikor ez véget ér
+Ends at {}	Vége: {}
+Translate to	Fordítás erre
+Another language	Másik nyelv
+Volume {}%	Hangerő: {}%
+Sound off	Hang ki
+Sound on	Hang be
+Live	Élő
+Guide	Műsor
+Side by side	Egymás mellett
+Add a playlist	Lista hozzáadása
+This playlist has no guide for this channel.	Ebben a listában nincs műsor ehhez a csatornához.
+You will be reminded	Emlékeztetőt kapsz
+Playing live TV	Élő TV lejátszása
+Songs	Dalok
+Albums	Albumok
+Artists	Előadók
+Podcasts	Podcastok
+Audiobooks	Hangoskönyvek
+Radio	Rádió
+Stations	Állomások
+Your music	A te zenéd
+Videos & live	Videók és élő adások
+On this device	Ezen az eszközön
+In your cloud	A felhődben
+Free songs	Ingyenes dalok
+Concerts	Koncertek
+Recently	Nemrég
+1 song	1 dal
+{} songs	{} dal
+Queue	Várólista
+Shuffle	Keverés
+Repeat	Ismétlés
+Lyrics	Dalszöveg
+No lyrics for this song	Ehhez a dalhoz nincs dalszöveg
+Previous	Előző
+Next	Következő
+Play next	Lejátszás következőként
+Add to the queue	Hozzáadás a várólistához
+Add to a playlist	Hozzáadás lejátszási listához
+A new playlist	Új lejátszási lista
+Remove from the queue	Eltávolítás a várólistáról
+Remove the download	Letöltés eltávolítása
+Stop the download	Letöltés leállítása
+Stop playing	Lejátszás leállítása
+Ready to hear offline	Kapcsolat nélkül is hallgatható
+Open in your browser	Megnyitás a böngésződben
+Open in browser	Megnyitás böngészőben
+Search songs, artists, podcasts, books and stations.	Keress dalokat, előadókat, podcastokat, könyveket és állomásokat.
+Nothing here yet. Add songs from their menu.	Itt még nincs semmi. Adj hozzá dalokat a menüjükből.
+There is nothing to play here.	Itt nincs mit lejátszani.
+Nothing downloaded yet	Még nincs letöltés
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Nyiss meg egy filmet vagy sorozatot, és válaszd a Letöltést. Ezen a számítógépen marad, kapcsolat nélkül is nézhető.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Nyiss meg egy filmet vagy sorozatot, és válaszd a Letöltést. Ezen az eszközön marad, kapcsolat nélkül is nézhető.
+No add-ons yet	Még nincsenek bővítmények
+They bring the catalogs, details and streams, and you choose which ones to use.	Katalógusokat, részleteket és forrásokat hoznak, te pedig kiválasztod, melyiket használod.
+Paste an add-on or TV playlist link	Illeszd be egy bővítmény vagy TV-lista linkjét
+Add-on or TV playlist link	Bővítmény vagy TV-lista linkje
+Sign in to a server	Bejelentkezés szerverre
+Add them from your phone	Add hozzá őket a telefonodról
+Or use your phone	Vagy használd a telefonodat
+Welcome to NUVIO MAX	Üdv a NUVIO MAX-ban
+Films and series from the add-ons you choose. How would you like to start?	Filmek és sorozatok az általad választott bővítményekből. Hogyan szeretnéd kezdeni?
+Start with catalogs	Kezdés katalógusokkal
+Add my own add-ons	Saját bővítmények hozzáadása
+Sign in to Nuvio	Bejelentkezés a Nuvióba
+Who	Ki
+is watching?	nézi?
+Welcome	Üdv
+Not now	Most nem
+Everyone has their own library and progress.	Mindenkinek saját könyvtára és haladása van.
+Themes	Témák
+Theme	Téma
+In use	Használatban
+Your own theme	Saját témád
+Colours, letters, navigation and Home	Színek, betűk, navigáció és Kezdőlap
+Living background	Élő háttér
+The theme's moving wallpaper behind the screens	A téma mozgó háttere a képernyők mögött
+Silent previews	Néma előnézetek
+After a moment a title's trailer moves behind it. It comes from YouTube	Egy pillanat múlva a cím mögött elindul az előzetes. A YouTube-ról jön
+Resting screen	Pihenő képernyő
+Large art and a clock when nobody touches the app for a while	Nagy képek és óra, ha egy ideig senki sem nyúl az alkalmazáshoz
+Reduce motion	Kevesebb mozgás
+Change screens without sliding or zooming	Képernyőváltás csúsztatás és nagyítás nélkül
+Clock	Óra
+Shows the time beside the navigation	Az időt mutatja a navigáció mellett
+App language	Alkalmazás nyelve
+Menus, buttons and settings	Menük, gombok és beállítások
+Like this device	Mint ezen az eszközön
+Ray tracing	Sugárkövetés
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Az üveg megtöri és tükrözi a környezetét, a plakátok árnyékot vetnek és tükröződnek az oldalon
+Global illumination	Globális megvilágítás
+Posters light the page and each other	A plakátok megvilágítják az oldalt és egymást
+Loading animation	Betöltési animáció
+What moves while a video loads	Mi mozogjon, amíg egy videó betölt
+Size of everything	Minden mérete
+Also Ctrl and + or -	Ctrl és + vagy - is
+Also F11	F11 is
+Immersive	Magával ragadó
+No window frame, and menus fade away while you only look	Nincs ablakkeret, és a menük eltűnnek, amíg csak nézel
+The menu fades away while you only look	A menü eltűnik, amíg csak nézel
+Ratings on posters	Értékelések a plakátokon
+The IMDb score in the corner	Az IMDb-pontszám a sarokban
+Rows made for you	Neked készült sorok
+From what you watched and saved. They change every day	Abból, amit néztél és mentettél. Naponta változnak
+Posters that tell more	Többet mondó plakátok
+Row on Home	Sor a Kezdőlapon
+Play the best match	Legjobb választás lejátszása
+Start the first stream in the list without asking	Kérdés nélkül elindítja a lista első forrását
+Try another stream	Másik forrás kipróbálása
+When the one it chose doesn't start or breaks off, go on with the next best	Ha a választott nem indul vagy megszakad, a következő legjobbal folytatja
+Play the next episode	Következő epizód lejátszása
+Continue when an episode ends	Folytatja, amikor egy epizód véget ér
+Ask if you are still watching	Kérdezze meg, hogy még nézed-e
+After three episodes without a button pressed	Három epizód után gombnyomás nélkül
+Suggest a film	Film ajánlása
+A similar one you haven't seen, during the credits, or after the film	Egy hasonló, amit még nem láttál, a stáblista alatt vagy a film után
+Skip intros by themselves	Bevezetők automatikus átugrása
+Off shows a button instead	Kikapcsolva inkább egy gombot mutat
+Look up intros and credits	Bevezetők és stáblisták keresése
+Asks IntroDB and AniSkip which part to skip	Megkérdezi az IntroDB-t és az AniSkipet, melyik részt ugorja át
+Skip forward and back	Ugrás előre és hátra
+What the arrow keys jump	Mennyit ugranak a nyílbillentyűk
+{} seconds	{} másodperc
+Counts as watched	Megnézettnek számít
+How much of a video has to be seen	Mennyit kell látni egy videóból
+AI upscaling	AI-felskálázás
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Élesíti a képernyőd felbontása alatti videót. A Maximum a legfinomabb, és a legtöbbet fogyasztja
+Sharpness	Élesség
+Automatic	Automatikus
+Finest picture	Legfinomabb kép
+Sharper edges and smoother skies, as far as the graphics card keeps up	Élesebb szélek és simább égbolt, amíg a grafikus kártya bírja
+Match colours to the screen	Színek igazítása a képernyőhöz
+Suits films and the app to what your screen can show	A filmeket és az alkalmazást ahhoz igazítja, amit a képernyőd tud
+Films glide evenly, or get new pictures between their frames	A filmek egyenletesen futnak, vagy új képeket kapnak a képkockák közé
+Pause scene	Szünetjelenet
+A paused film shows its title, its story and when it ends	A szüneteltetett film mutatja a címét, a történetét és hogy mikor ér véget
+Preferred quality	Előnyben részesített minőség
+Streams above it go lower in the list	A nála magasabb források lejjebb kerülnek a listán
+Best available	Az elérhető legjobb
+Up to {}	Legfeljebb {}
+Largest stream	Legnagyobb forrás
+Bigger ones are left out	A nagyobbak kimaradnak
+Any size	Bármilyen méret
+Fit streams to your connection	Források igazítása a kapcsolathoz
+Prefers ones that play without waiting, once it has seen how fast yours come in	Előnyben részesíti a várakozás nélkül játszhatókat, ha már látta, milyen gyorsak a tieid
+Biggest first	Legnagyobb elöl
+Sort by file size instead of by the best match	Rendezés fájlméret szerint a legjobb választás helyett
+Hide cinema recordings	Mozis felvételek elrejtése
+Leaves out CAM, TS and similar early copies	Kihagyja a CAM, TS és hasonló korai másolatokat
+Torrents	Torrentek
+Other people sharing a torrent can see your IP address	A torrentet megosztó többi ember láthatja az IP-címedet
+Audio language	Hang nyelve
+Used when a video has it	Akkor használja, ha a videóban van
+Original	Eredeti
+Second audio language	Második hangnyelv
+When the first is missing	Ha az első hiányzik
+Brings films and channels to about the same loudness while they play	Lejátszás közben nagyjából azonos hangerőn tartja a filmeket és csatornákat
+Makes quiet voices louder and loud scenes quieter	A halk hangokat felerősíti, a hangos jeleneteket lehalkítja
+Surround for a receiver	Térhangzás erősítőhöz
+Loudest volume	Legnagyobb hangerő
+Above 100% is louder than the video itself	100% felett hangosabb, mint maga a videó
+Turned on when a video has them, or when they can be translated	Bekapcsolnak, ha a videóban vannak, vagy ha lefordíthatók
+Second subtitle language	Második feliratnyelv
+A second language at the same time, for learning one or watching with someone	Egy második nyelv egyszerre, tanuláshoz vagy közös nézéshez
+Subtitles after going back	Felirat visszaugrás után
+If you skip back to hear a line again, it is shown too, until you are where you were	Ha visszaugrasz, hogy újra halld a mondatot, meg is jelenik, amíg vissza nem érsz oda, ahol voltál
+Translate missing subtitles	Hiányzó feliratok fordítása
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	Az eszközön futó AI megírja őket a nyelveden. Nyelvenként egyszer 15–80 MB-ot tölt le
+Subtitles in step with the speech	Feliratok igazítása a beszédhez
+AI on this device listens, and moves an add-on's subtitles that come early or late	Az eszközön futó AI figyel, és a helyükre tolja a bővítmények korai vagy késő feliratait
+A dark box behind the words	Sötét doboz a szavak mögött
+Your own free key adds cast photos, studios, decades and franchises	A saját ingyenes kulcsod szereplőfotókat, stúdiókat, évtizedeket és filmsorozatokat ad hozzá
+Your own free key adds what critics and other sites say	A saját ingyenes kulcsod hozzáadja, mit mondanak a kritikusok és más oldalak
+Your own account there makes torrents start at once	Saját ottani fiókkal a torrentek azonnal indulnak
+Add key	Kulcs hozzáadása
+Keeps what you watch, and brings your watchlist and history	Megjegyzi, mit nézel, és elhozza a listádat és az előzményeidet
+Profile	Profil
+Who is watching	Ki nézi
+Sync now	Szinkronizálás most
+It also happens by itself	Magától is megtörténik
+Keeps your library, add-ons and progress the same on every device	Minden eszközön azonosan tartja a könyvtárat, a bővítményeket és a haladást
+See what they watch, and invite them to watch together	Nézd meg, mit néznek, és hívd meg őket közös nézésre
+The same video at the same time as others, each on their own device	Ugyanaz a videó ugyanabban a pillanatban, mindenki a saját eszközén
+What is only on this device stays here	Ami csak ezen az eszközön van, itt marad
+Save a backup	Biztonsági mentés készítése
+Your settings, library and history in one file. It holds no sign-ins or keys	Beállítások, könyvtár és előzmények egy fájlban. Nincs benne bejelentkezés vagy kulcs
+Bring back a backup	Biztonsági mentés visszaállítása
+Adds to what is here, and replaces the settings	Hozzáadja az itt lévőkhöz, és lecseréli a beállításokat
+Private viewing	Privát nézés
+Nothing you play now is remembered	Semmit sem jegyez meg abból, amit most lejátszol
+Clear watch history	Nézési előzmények törlése
+Removes Continue Watching and episode progress	Eltávolítja a Nézd tovább sort és az epizódok haladását
+Clear searches	Keresések törlése
+Clear saved pictures	Mentett képek törlése
+Empty	Üres
+Version {}	Verzió: {}
+Updates	Frissítések
+Tell me about new versions	Értesítés új verziókról
+Source code	Forráskód
+Made with	Ezekkel készült
+White	Fehér
+Yellow	Sárga
+Green	Zöld
+Grey	Szürke
+Join with a code	Csatlakozás kóddal
+Your code	A kódod
+Invite friends	Barátok meghívása
+Connecting…	Csatlakozás…
+{} online	{} online
+Drama	Dráma
+Comedy	Vígjáték
+Thriller	Thriller
+Action	Akció
+Adventure	Kaland
+Animation	Animáció
+Crime	Krimi
+Documentary	Dokumentumfilm
+Family	Családi
+Fantasy	Fantasy
+History	Történelmi
+Horror	Horror
+Mystery	Rejtély
+Romance	Romantikus
+Sci-Fi	Sci-fi
+War	Háborús
+Western	Western
+Continue watching	Nézd tovább
+Popular films	Népszerű filmek
+Popular series	Népszerű sorozatok
+Popular in your catalogs	Népszerű a katalógusaidban
+Trending now	Most felkapott
+New films	Új filmek
+Highest rated	Legjobbra értékelt
+Something to start with	Valami kezdésnek
+Something to take along	Valami az útra
+More like this	Hasonlók
+In the mood for	Ehhez van kedved
+Calendar	Naptár
+Pick for me	Válassz helyettem
+Nothing saved yet	Még nincs semmi mentve
+Open a title and choose Save to keep it here.	Nyiss meg egy címet, és válaszd a Mentés gombot, hogy itt maradjon.
+Bring your own channels	Hozd a saját csatornáidat
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	A NUVIO MAX-ban nincsenek csatornák. Adj hozzá egy M3U-linket a szolgáltatódtól vagy egy ingyenes listát, és a csatornák a műsorral itt jelennek meg.
+Maximum	Maximum
+Suits the theme	A témához igazodik
+Glass	Üveg
+Corners	Sarkok
+Letters	Betűk
+Navigation	Navigáció
+Background	Háttér
+Main colour	Fő szín
+Second colour	Második szín
+Links in the backup	Linkek a mentésben
+Free songs from their artists	Ingyenes dalok az előadóiktól
+Free albums from small labels	Ingyenes albumok kis kiadóktól
+Concerts recorded live	Élőben felvett koncertek
+Albums by this artist	Az előadó albumai
+Posters	Plakátok
+Check again	Ellenőrzés újra
+This is the newest version	Ez a legújabb verzió
+Open page	Oldal megnyitása
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Olvasd be ugyanazon a Wi-Fi-n linkek beillesztéséhez, bejelentkezéshez a Jellyfin, Emby, Plex vagy egy TV-szolgáltató fiókodba, vagy biztonsági mentéshez.
+Standard	Normál
+Speak	Beszéd
+Stop	Leállítás
+Whole screen	Egész képernyő
+Forward	Előre
+In 1 minute	1 perc múlva
+Yes, play the next episode	Igen, a következő epizód lejátszása
+Good night	Jó éjszakát
+Load again	Újratöltés
+Opening {}…	{} megnyitása…
+This TV can't play this kind of sound	Ez a tévé nem tudja lejátszani ezt a hangformátumot
+This TV can't play this many at once	Ez a tévé nem tud ennyit egyszerre lejátszani
+This channel doesn't play now	Ez a csatorna most nem működik
+Press OK to try again	Nyomd meg az OK gombot az újrapróbáláshoz
+{} seconds back	{} másodperc vissza
+{} seconds on	{} másodperc előre
+New code	Új kód
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	A könyvtár, a bővítmények, a haladás, a kulcsok és az élő TV ugyanaz lesz, mint a telefonodon.
+Scan this with your phone, or open {} and type	Olvasd be a telefonoddal, vagy nyisd meg: {}, és írd be
+This screen moves on by itself once you agree there.	Ez a képernyő magától továbblép, amint ott jóváhagyod.
+Awards	Díjak
+Look up a word	Szó keresése
+Meaning	Jelentés
+Look up	Keresés
+The dictionary doesn't have this word	A szótárban nincs meg ez a szó
+No subtitles were shown yet	Még nem jelent meg felirat
+The dictionary can't be reached	A szótár nem érhető el
+Play on a TV	Lejátszás tévén
+Play on this computer	Lejátszás ezen a számítógépen
+Looking for TVs…	Tévék keresése…
+On the same Wi-Fi, with Google Cast	Ugyanazon a Wi-Fin, Google Casttal
+Playing on {}	Lejátszás itt: {}
+Connecting to {}	Csatlakozás: {}
+{} can't be reached. It plays here again	{} nem érhető el. Újra itt játszódik le
+The TV can't play this file. Another stream may work	A tévé nem tudja lejátszani ezt a fájlt. Egy másik forrás működhet
+Stopped on {}	Leállítva itt: {}
+AI search	MI-keresés
+Ask AI	Kérdezd az MI-t
+Search by name	Keresés név szerint
+Describe what to watch	Írd le, mit néznél
+Something cosy for a rainy evening	Valami meghitt egy esős estére
+Man relives the same day	Egy férfi újra és újra átéli ugyanazt a napot
+Clever heists with a twist	Ravasz rablások csavarral
+Funny series with short episodes	Vicces sorozatok rövid részekkel
+Remove the AI from this computer	Az MI eltávolítása erről a gépről
+Remove it now and free 3.3 GB	Eltávolítás most, 3,3 GB felszabadítása
+Turn on AI search	MI-keresés bekapcsolása
+Downloading the AI: {}%	Az MI letöltése: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Közben használhatod az alkalmazást. Szünet után onnan folytatja, ahol abbahagyta.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Ezen a számítógépen fut, ezért nem kell fiók, és a kérdéseid nálad maradnak. Egy 3,3 GB-os letöltés kell hozzá.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Írj le egy hangulatot, egy történetet vagy egy jelenetet, amelyre félig emlékszel, majd nyomj Entert. Egy kis MI ezen a számítógépen címeket keres, a bővítményeid legújabbjai között is. Tévedhet, és egy-két percre lehet szüksége.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Az ezen a számítógépen futó MI találta, amely tévedhet. A kérdéseid itt maradnak.
+The AI couldn't answer. Try again in a moment.	Az MI nem tudott válaszolni. Próbáld újra egy kicsit később.
+The AI found no titles for this. Try describing it another way.	Az MI nem talált ehhez címeket. Próbáld másképp leírni.
+No AI results	Nincs MI-találat
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	A bővítményeidben nincsenek meg az MI által javasolt címek. Próbáld másképp leírni.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Nincs elég szabad hely ezen a számítógépen. Az MI-nek körülbelül 4 GB kell.
+The download didn't finish. Check your connection and try again.	A letöltés nem fejeződött be. Ellenőrizd a kapcsolatot, és próbáld újra.
+Finding titles…	Címek keresése…
+AI search is ready	Az MI-keresés készen áll
+Plugins	Pluginek
+Add plugins	Pluginek hozzáadása
+Paste the link of a plugin repository in Add-ons, or send it there	Illeszd be egy plugintároló linkjét a Bővítményeknél, vagy küldd oda
+Open Add-ons	Bővítmények megnyitása
+Use plugins	Pluginek használata
+Small programs by others that look for streams. Add only those of people you trust	Mások kis programjai, amelyek forrásokat keresnek. Csak olyanokét add hozzá, akikben megbízol
+One entry for each repository	Tárolónként egy bejegyzés
+The list of streams then names the repository instead of each plugin	A források listája ekkor a tárolót nevezi meg az egyes pluginek helyett
+Choose	Választás
+Use this plugin	Plugin használata
+Its repository has paused it	A tárolója szünetelteti
+Try it	Kipróbálás
+Try	Próba
+Looks for streams of a well-known title	Egy ismert cím forrásait keresi
+Looking…	Keresés…
+Found nothing	Nincs találat
+1 stream	1 forrás
+{} streams	{} forrás
+It failed	Nem sikerült
+Added {}. Its plugins are in Settings under Plugins	Hozzáadva: {}. A pluginjei a Beállításokban, a Pluginek alatt vannak
+{} of {} plugins on	{} bekapcsolva {} pluginből
+Not loaded	Nincs betöltve
+Press again to remove these plugins	Nyomd meg újra a pluginek eltávolításához
+This link has no plugins any more	Ezen a linken már nincsenek pluginek
+The repository has no name	A tárolónak nincs neve
+The repository has no plugins	A tárolóban nincsenek pluginek
+None of its plugins could be loaded	Egyik pluginjét sem sikerült betölteni
+It took longer than a minute	Egy percnél tovább tartott
+Catalogs	Katalógusok
+TV playlist	TV-lista
+It didn't answer. It is tried again later.	Nem válaszolt. Később újra próbáljuk.
+Frames	Képkockák
+Colours	Színek
+Video format	Videóformátum
+Sound format	Hangformátum
+Sound channels	Hangcsatornák
+Loaded ahead	Előre betöltve
+Frames left out	Kihagyott képkockák
+Ends at	Vége
+Dictionary	Szótár
+Say a film, a series or a name	Mondjon egy filmet, sorozatot vagy nevet
+{} left, ends at {} if you continue now	Még {}, vége {}, ha most folytatja
+It took too long.	Túl sokáig tartott.
+Translated by AI	MI fordította
+There is nothing here to translate	Itt nincs mit lefordítani
+No {} subtitles. {}	Nincs felirat: {}. {}
+Getting {} subtitles ready: {}%	Feliratok készítése ({}): {}%
+{} subtitles, translated by AI	Feliratok ({}), MI fordította
+OK opens one large. Hold OK for more	Az OK egyet nagyban nyit meg. Tartsa nyomva az OK gombot a továbbiakért
+Syncing…	Szinkronizálás…
+Not synced yet	Még nincs szinkronizálva
+Synced just now	Éppen most szinkronizálva
+Synced {} minutes ago	Szinkronizálva {} perce
+Nuvio account	Nuvio-fiók
+Your account	Az Ön fiókja
+Watching now	Most nézi
+Getting a code…	Kód lekérése…
+PIN for {}	PIN-kód: {}
+Signed out	Kijelentkezve
+Everything is up to date	Minden naprakész
+Checking the link…	Link ellenőrzése…
+Not added. {}	Nem lett hozzáadva. {}
+Updated {}	Frissítve: {}
+Added {}	Hozzáadva: {}
+Added {} channels from {}	{} csatorna hozzáadva innen: {}
+Press again to remove this add-on	Nyomja meg újra a bővítmény eltávolításához
+Press again to remove this playlist	Nyomja meg újra a lista eltávolításához
+Added {}. It is on under Music	Hozzáadva: {}. A Zene részben működik
+Starting…	Indítás…
+The backup is saved	A biztonsági mentés elkészült
+Nothing found for “{}”	Nincs találat erre: „{}”
+No new episodes yet	Még nincsenek új epizódok
+Save or watch a series, and its next episodes show here with their days.	Mentsen el vagy nézzen meg egy sorozatot, és a következő epizódjai itt jelennek meg a napjukkal.
+No history yet	Még nincs előzmény
+Titles you start show here, so you can go back to them.	Amit elkezd, itt jelenik meg, hogy visszatérhessen hozzá.
+What you finish shows here, day by day.	Amit végignéz, itt jelenik meg, napról napra.
+Nothing watched yet	Még semmit sem nézett meg
+All channels	Minden csatorna
+Favourites	Kedvencek
+{} didn't load. {}	Nem töltődött be: {}. {}
+TV playlist with {} channels	TV-lista {} csatornával
+Loading your channels…	Csatornák betöltése…
+No channel has that name	Nincs ilyen nevű csatorna
+Added to your favourite channels	Hozzáadva a kedvenc csatornákhoz
+Removed from your favourite channels	Eltávolítva a kedvenc csatornák közül
+This video is gone	Ez a videó már nem létezik
+Your cloud is empty. Streams that aren't ready can be saved to it.	A felhője üres. A még nem kész forrásokat oda mentheti.
+Getting the video…	Videó lekérése…
+Saved to {}. Follow it in your library, under Cloud	Mentve ide: {}. A könyvtárban, a Felhő alatt követheti
+Trending	Felkapott
+Trending films	Felkapott filmek
+Trending series	Felkapott sorozatok
+New series	Új sorozatok
+Coming soon	Hamarosan
+Best of the year	Az év legjobbjai
+Christmas	Karácsony
+Christmas films	Karácsonyi filmek
+Christmas with the family	Családi karácsony
+Snowed in together	Együtt a hóban
+Christmas classics	Karácsonyi klasszikusok
+For everyone on the sofa	Mindenkinek a kanapén
+By the fire	A kandalló mellett
+A little magic	Egy kis varázslat
+Love stories	Szerelmes történetek
+Romantic comedies	Romantikus vígjátékok
+Big feelings	Nagy érzelmek
+Old romances	Régi románcok
+Great dramas	Nagy drámák
+True stories	Igaz történetek
+Documentaries	Dokumentumfilmek
+Summer	Nyár
+Explosions	Robbanások
+To the stars	A csillagokig
+For the whole family	Az egész családnak
+Summer laughs	Nyári nevetés
+Halloween films	Halloweeni filmek
+Pure horror	Tiszta horror
+Spooky, not scary	Hátborzongató, nem ijesztő
+Dark mysteries	Sötét rejtélyek
+Old monsters	Régi szörnyek
+In the mood	Hangulat:
+Feeling good	Jókedv
+Edge of your seat	Körömrágós
+Mind-bending	Agytornák
+Date night	Este kettesben
+A good scare	Egy jó ijedtség
+Epic journeys	Epikus utazások
+A good cry	Egy jó sírás
+Through	Végig
+the decades	az évtizedeken
+Classics	Klasszikusok
+Studios	Stúdiók
+and networks	és csatornák
+Franchises	Filmsorozatok
+Action & Adventure	Akció és kaland
+Science Fiction	Sci-fi
+Sci-Fi & Fantasy	Sci-fi és fantasy
+War & Politics	Háború és politika
+{} can't be reached	Nem érhető el: {}
+{} doesn't accept your key, or your plan there has ended	{} nem fogadja el a kulcsát, vagy lejárt ott az előfizetése
+{} doesn't have this one ready. Choose another stream	{}: ez még nem kész. Válasszon másik forrást
+Watch	Megnézem
+Side by side with others	Mások mellett
+Watch it large	Megnézem nagyban
+Take it away	Levétel
+In your library	A könyvtárában
+Watched up to here	Eddig megnézve
+The file was moved or deleted	A fájlt áthelyezték vagy törölték
+Torrents are off. You can turn them on in Settings.	A torrentek ki vannak kapcsolva. A Beállításokban bekapcsolhatja őket.
+This stream can't be downloaded. Choose another one.	Ez a forrás nem tölthető le. Válasszon másikat.
+{} is ready to watch offline	Offline is megnézhető: {}
+{} couldn't be downloaded	Nem sikerült letölteni: {}
+Every episode of this season is in your downloads	Az évad minden epizódja a letöltések között van
+Looking for {} episodes…	{} epizód keresése…
+The season is in your downloads	Az évad a letöltések között van
+Kept in {}	Itt tárolva: {}
+Waiting	Várakozik
+Paused, {}	Szüneteltetve, {}
+Press again to delete this download	Nyomja meg újra a letöltés törléséhez
+The server can't be reached	A kiszolgáló nem érhető el
+There isn't enough free space	Nincs elég szabad hely
+The connection broke off	A kapcsolat megszakadt
+Nobody has that code	Senkinek sincs ilyen kódja
+You're already friends	Már barátok
+That didn't work. Try again	Nem sikerült. Próbálja újra
+just now	éppen most
+{} min ago	{} perce
+{} h ago	{} órája
+{} d ago	{} napja
+Watching {}	Ezt nézi: {}
+Finished {}, {}	Végignézte: {}, {}
+Watched {}, {}	Megnézte: {}, {}
+Nothing shared yet	Még semmit sem osztott meg
+Not sharing	Nem oszt meg
+{} and {} more	{} és még {}
+Watching this too	Ő is ezt nézi
+Online	Online
+You've watched together	Már néztek együtt
+Your playlists bring no guide	A listáiban nincs műsor
+Press to be reminded	Nyomja meg az emlékeztetőhöz
+The guide doesn't tell what is on	A műsor nem írja, mi megy
+You will be told when {} starts, while NUVIO MAX is open	Szólunk, amikor elkezdődik: {}, amíg a NUVIO MAX nyitva van
+The reminder is gone	Az emlékeztető törölve
+{} starts now on {}	{} most kezdődik itt: {}
+and coming up	és hamarosan
+Bring your own films and series	Hozza a saját filmjeit és sorozatait
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	A bővítmények töltik meg ezt az oldalt a katalógusaikkal. Adja hozzá az elsőt, és minden, amit ismer, itt jelenik meg.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	A bővítményei nem küldtek katalógust. Ellenőrizze a kapcsolatot, vagy adjon hozzá olyat, amelynek van.
+Open it to see every film and series inside.	Nyissa meg, és lássa a benne lévő összes filmet és sorozatot.
+Connect this computer to a network first	Először csatlakoztassa a számítógépet egy hálózathoz
+Channel {}	{}. csatorna
+Playlist	Lista
+Your own	Saját
+Colours, letters and shapes that you choose	Színek, betűk és formák, ahogy Ön szeretné
+The saved pictures are gone	A mentett képek törölve
+{} key, easier from a phone in Add-ons	{}-kulcs, könnyebb telefonról a Bővítményekben
+Your {} API key	Az Ön {} API-kulcsa
+Pictures a second, from 30 to 500	Kép másodpercenként, 30-tól 500-ig
+Checking the key…	Kulcs ellenőrzése…
+{} is on. Torrents now play through it	{} be van kapcsolva. A torrentek most ezen át mennek
+MDBList is on. Title pages now show more ratings	Az MDBList be van kapcsolva. Az adatlapok most több értékelést mutatnak
+TMDB is on. Home has more collections now	A TMDB be van kapcsolva. A Kezdőlapon most több gyűjtemény van
+Critics	Kritikusok
+Audience	Közönség
+Even pace	Egyenletes
+Your own: {}	Saját: {}
+{} a second	{} másodpercenként
+Electronic	Elektronikus
+Classical	Klasszikus
+More by {}	Továbbiak: {}
+Remove from this playlist	Eltávolítás a listáról
+Forget where I was	Felejtse el, hol tartottam
+Delete this playlist	A lista törlése
+At the end of this one	Ennek a végén
+The music stops in {} minutes	A zene {} perc múlva megáll
+Plays next	Ez következik
+Added to the queue	Hozzáadva a sorhoz
+Added to {}	Hozzáadva ide: {}
+Saved to your music	Mentve a zenéi közé
+Removed from your music	Eltávolítva a zenéi közül
+Only songs that are in your cloud can be kept	Csak a felhőjében lévő dalok tarthatók meg
+This can't be kept offline	Ez nem tartható meg offline
+Downloading it	Letöltés folyamatban
+Downloading them	Az összes letöltése folyamatban
+Removed from this device	Eltávolítva erről az eszközről
+from their artists	maguktól az előadóktól
+Free albums	Ingyenes albumok
+from small labels	kis kiadóktól
+recorded live	élő felvételek
+Free books	Ingyenes könyvek
+read by volunteers	önkéntesek felolvasásában
+Top albums	Legjobb albumok
+albums	albumok
+videos and channels	videók és csatornák
+Hold OK on a song or an album to save it here.	Tartsa nyomva az OK gombot egy dalon vagy albumon, hogy ide mentse.
+Right-click a song or an album to save it here.	Kattintson jobb gombbal egy dalra vagy albumra, hogy ide mentse.
+The lists couldn't be loaded. Check your connection and try again.	A listák nem töltődtek be. Ellenőrizze a kapcsolatot, és próbálja újra.
+from {}	innen: {}
+on the sites	az oldalakon
+Nobody answers. Check your connection and try again	Senki sem válaszol. Ellenőrizze a kapcsolatot, és próbálja újra
+Remove download	Letöltés eltávolítása
+Stop download	Letöltés leállítása
+Album	Album
+Artist	Előadó
+Podcast	Podcast
+Audiobook	Hangoskönyv
+Press again to delete this playlist	Nyomja meg újra a lista törléséhez
+Getting it ready…	Előkészítés…
+There is nothing to play here	Itt nincs mit lejátszani
+End of song	A dal vége
+My playlist {}	Saját listám {}
+Sign in again to go on	A folytatáshoz jelentkezzen be újra
+That PIN is wrong	Ez a PIN-kód hibás
+Playing in {}	Lejátszás itt: {}
+Black	Fekete
+Night	Éjszaka
+Ink blue	Tintakék
+Deep sea	Mélytenger
+Forest	Erdő
+Olive	Olíva
+Coffee	Kávé
+Wine	Bor
+Plum	Szilva
+Slate	Pala
+Snow	Hó
+Cream	Krém
+Blush	Halvány rózsaszín
+Mint	Menta
+Sky	Ég
+Lilac	Lila
+Cyan	Cián
+Blue	Kék
+Purple	Bíbor
+Magenta	Magenta
+Pink	Rózsaszín
+Red	Piros
+Coral	Korall
+Orange	Narancs
+Lime	Lime
+Teal	Kékeszöld
+Narrow	Keskeny
+Modern	Modern
+Slight	Enyhe
+Round	Kerek
+Dock at the side	Dokk oldalt
+Bar at the side	Sáv oldalt
+Tabs on top	Fülek felül
+Capsule on top	Kapszula felül
+In a frame	Keretben
+Small	Kicsi
+Wide pictures	Széles képek
+Squares	Négyzetek
+No add-on has this title's episodes.	Egyik bővítményben sincsenek meg ennek a címnek az epizódjai.
+The trailer opens in YouTube	Az előzetes a YouTube-on nyílik meg
+Space or K	Szóköz vagy K
+Back and forward	Vissza és előre
+Left and Right	Balra és jobbra
+10 seconds back and forward	10 másodperc vissza és előre
+J and L	J és L
+Picture by picture	Képről képre
+Comma and full stop	Vessző és pont
+Episodes or channels	Epizódok vagy csatornák
+These keys	Ezek a billentyűk
+Special	Különkiadás
+pressed play	elindította a lejátszást
+went to {}	ide ugrott: {}
+Someone	Valaki
+The party is over	A buli véget ért
+Only the host pauses and seeks now	Mostantól csak a házigazda szüneteltet és teker
+Everyone can pause and seek	Mindenki szüneteltethet és tekerhet
+{} joined	{} csatlakozott
+Loading	Betöltés
+A little behind	Kicsit lemaradva
+Looking around	Nézelődik
+Host	Házigazda
+{} (you)	{} (Ön)
+Waiting for {}	Várakozás rá: {}
+Only the host pauses and seeks	Csak a házigazda szüneteltet és teker
+Sign in to your Nuvio account first	Először jelentkezzen be a Nuvio-fiókjába
+No party has that code	Nincs ilyen kódú buli
+{} invites you to watch {}	{} meghívja Önt erre: {}
+An invite	Meghívó
+A request	Kérés
+Their code	A barát kódja
+Your friends key	Az Ön barátkulcsa
+The same friends as in the phone app.	Ugyanazok a barátok, mint a telefonos alkalmazásban.
+Request sent. You're friends once they accept	Kérés elküldve. Barátok lesznek, amint elfogadja
+Invite copied	Meghívó másolva
+Friends key copied	Barátkulcs másolva
+You have a new code	Új kódja van
+Invited	Meghívva
+Invites to watch together	Meghívók közös nézésre
+Invites you to watch {}	Meghívja Önt erre: {}
+Answer	Válasz
+Friend requests	Barátkérések
+Wants to be friends	Szeretne a barátja lenni
+Request sent	Kérés elküldve
+No friends yet. Send someone your code to get started.	Még nincsenek barátok. Kezdésként küldje el valakinek a kódját.
+Add a friend	Barát hozzáadása
+With their code, or by showing them yours	A kódjával, vagy a sajátja megmutatásával
+Sharing and privacy	Megosztás és adatvédelem
+Share what I watch	Megosztom, amit nézek
+What friends see	Amit a barátok látnak
+Take away what they shouldn't	Vegye le, amit nem kell látniuk
+Keeps the same friends on another device	Ugyanazokat a barátokat tartja meg egy másik eszközön
+Friends key	Barátkulcs
+Show	Megjelenítés
+Delete friends profile	Barátprofil törlése
+Removes you and everything you shared	Eltávolítja Önt és mindent, amit megosztott
+Blocked	Letiltva
+Unblock	Letiltás feloldása
+Friends need a Nuvio account	A barátokhoz Nuvio-fiók kell
+Use this key	A kulcs használata
+Brings your friends to this device	Áthozza a barátait erre az eszközre
+Start	Kezdés
+If you have friends in the phone app already	Ha már vannak barátai a telefonos alkalmazásban
+Get started	Kezdjük
+Friends see your profile's name and picture	A barátok a profilja nevét és képét látják
+I have a friends key	Van barátkulcsom
+Type it	Beírom
+Loading your friends…	Barátok betöltése…
+Block	Letiltás
+They can't see you, add you or invite you, and aren't told	Nem láthatja, nem adhatja hozzá és nem hívhatja meg Önt, és nem kap róla értesítést
+Remove friend	Barát eltávolítása
+You no longer see what the other watches	Többé nem látják, mit néz a másik
+Accept	Elfogadás
+Decline	Elutasítás
+They aren't told	Nem kap róla értesítést
+Watch it at the same time, each on their own device	Nézzék egyszerre, mindenki a saját eszközén
+Send a request	Kérés küldése
+You're friends once they accept	Barátok lesznek, amint elfogadja
+Copy my invite	Meghívóm másolása
+A message with your code, to send to someone	Üzenet a kódjával, amelyet elküldhet valakinek
+Copy	Másolás
+Change	Módosítás
+Get a new code	Új kód kérése
+Your old code and its links stop working	A régi kód és a linkjei többé nem működnek
+Whoever has it can use your friends profile. Use it only on your own devices.	Akinél megvan, használhatja a barátprofilját. Csak a saját eszközein használja.
+Copy friends key	Barátkulcs másolása
+Nothing yet. A title appears here after you play it for two minutes.	Még semmi. Egy cím két perc lejátszás után jelenik meg itt.
+Invite to the party	Meghívás a buliba
+None of your friends can be invited to this one.	Egyik barátja sem hívható meg erre.
+Invite	Meghívás
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Nézze meg, mit néznek a barátai, merítsen ötletet, és hívja meg őket közös nézésre. Használhatják a telefonos alkalmazást, egy tévét vagy egy számítógépet.
+Live TV, files and home servers are never shared.	Az élő tévé, a fájlok és az otthoni kiszolgálók soha nincsenek megosztva.
+Watch with friends	Nézés barátokkal
+{} doesn't share anything yet.	{} még semmit sem oszt meg.
+What {} watches	Amit {} néz
+Ideas appear here when friends share what they watch.	Itt ötletek jelennek meg, amikor a barátok megosztják, mit néznek.
+Because friends watch	Mert a barátok nézik
+Because	Mert megnézte:
+you watched {}	{}
+for you	Önnek
+Highest	Legjobbra értékelt
+this week	ezen a héten
+right now	éppen most
+in {}	{}
+From	Az Ön
+your watchlist	listájáról
+Anything	Bármi
+Under 100 minutes	100 perc alatt
+Only what I saved	Csak amit elmentettem
+Show everything	Összes megjelenítése
+Something else	Valami más
+The only title that suits	Az egyetlen illő cím
+One of {} titles that suit	Egy a(z) {} illő cím közül
+Nothing suits	Semmi sem illik
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	A mentett és a Kezdőlapon látható címek között nincs ilyen. Vegyen le egy kívánságot, vagy adjon hozzá további bővítményeket.
+Try next: {}	Következő próba: {}
+This channel	Ez a csatorna
+This stream	Ez a forrás
+{} didn't play. {}	Nem indult el: {}. {}
+The video can't be read.	A videó nem olvasható.
+The sound of this video can't be played here.	A videó hangja itt nem játszható le.
+Waiting for the host to go on	Várakozás, hogy a házigazda folytassa
+Not while you watch together	Közös nézés közben nem lehet
+No stream found for the next episode	Nincs forrás a következő epizódhoz
+Download {}	Letöltés: {}
+Not ready. Save it to your cloud	Nem kész. Mentse a felhőjébe
+Torrent, {} sharing	Torrent, {} megosztó
+Ready	Kész
+Opens in your browser	A böngészőben nyílik meg
+May stop to load	Megállhat betölteni
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Ez egy torrent, ezért mások láthatják az IP-címét. Nyomja meg újra a torrentek engedélyezéséhez.
+Added to your downloads	Hozzáadva a letöltésekhez
+Most shared first	Legtöbbet megosztott elöl
+{} weeks	{} hete
+{} months	{} hónapja
+{} years	{} éve
+You last watched {} ago and stopped {} minutes into {}.	Utoljára {} nézte, és {} perc után állt meg ({}).
+You last watched {} ago.	Utoljára {} nézte.
+This screen shows HDR and Dolby Vision, so streams with them come first	Ez a képernyő HDR-t és Dolby Visiont tud, ezért az ilyen források vannak elöl
+This screen shows HDR, so streams with it come first	Ez a képernyő HDR-t tud, ezért az ilyen források vannak elöl
+This TV shows no HDR, so streams made without it come first	Ez a tévé nem tud HDR-t, ezért a HDR nélküli források vannak elöl
+Your screen shows standard colours. Films and the app are matched to it	A képernyője szokásos színeket mutat. A filmek és az alkalmazás ehhez igazodnak
+Your screen shows wide colour (P3). Films and the app are matched to it	A képernyője széles színtartományt (P3) mutat. A filmek és az alkalmazás ehhez igazodnak
+Another	Egyéb
+Sync	Szinkronizálás
+Keys in the account	Kulcsok a fiókban
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	TMDB-, MDBList-, debrid- és élőtévé-belépések minden eszközéhez. A Nuvio el tudná olvasni őket
+Light ones turn the letters dark	A világosak sötétté teszik a betűket
+Fades into	Átmenet ebbe
+Towards the bottom	Lefelé
+Buttons, bars and what you have chosen	Gombok, sávok és amit kiválasztott
+The lights behind the screens	A képernyők mögötti fények
+Of covers, buttons and panels	Borítók, gombok és panelek
+Top of Home	A Kezdőlap teteje
+The picture of the title you are on	Annak a címnek a képe, amelyen áll
+Rows of Home	A Kezdőlap sorai
+Panels let the background through	A paneleken átlátszik a háttér
+Big numbers	Nagy számok
+On the first row of Home	A Kezdőlap első sorában
+From BTTTR, with scores, genres and what is new or trending on them	A BTTTR-től, értékelésekkel, műfajokkal és azzal, ami új vagy felkapott
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	Az AMD FSR kiemeli a finom részleteket. Az Automatikus akkor a legerősebb, ha az MI-felskálázás Maximumon van
+Your streams came in at {} Mbit/s lately	A forrásai legutóbb {} Mbit/s sebességgel érkeztek
+The TV takes on the film's own pace. It may turn black for a moment	A tévé átveszi a film ütemét. Egy pillanatra elsötétülhet
+Films glide evenly on screens whose pace doesn't fit theirs	A filmek egyenletesen futnak az eltérő ütemű képernyőkön
+New pictures between the frames. This screen shows {} a second, so it gets those	Új képek a képkockák között. Ez a képernyő {} képet mutat másodpercenként, ezért annyit kap
+New pictures between the frames, as many as the TV keeps up with	Új képek a képkockák között, amennyit a tévé bír
+New pictures between the frames, as many as the graphics card keeps up with	Új képek a képkockák között, amennyit a videokártya bír
+Your own frame rate	Saját képkockasebesség
+For smooth motion. Any number from 30 to 500	Sima mozgáshoz. Bármely szám 30 és 500 között
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	A Dolbyt és a DTS-t érintetlenül küldi, a többi térhangot Dolby Digitalként. A hangerőt az erősítőn állítsa be
+Keeps what you watch. Free key at {}	Megjegyzi, mit néz. Ingyenes kulcs: {}
+Sign out of {}	Kijelentkezés innen: {}
+What came from there stays on this device	Ami onnan jött, ezen az eszközön marad
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	A bővítmények és a TV-listák is. A linkek kulcsot tartalmazhatnak, ezért tartsa meg magának a fájlt
+Backup	Biztonsági mentés
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	A telefonja őrzi. Olvassa be a kódot a Bővítményekben, és ott válassza a Biztonsági mentés lehetőséget
+Forgets what you searched for	Elfelejti, mire keresett
+They are loaded again when needed	Szükség esetén újra betöltődnek
+For Android TV, Linux, Windows and Mac	Android TV-re, Linuxra, Windowsra és Macre
+Version	Verzió
+Asks the NUVIO MAX website after the start	Indítás után megkérdezi a NUVIO MAX webhelyét
+Free software under the GPL 3.0, built on Nuvio	Szabad szoftver a GPL 3.0 alatt, a Nuvióra épül
+{} and fonts under the Open Font License	{} és betűtípusok az Open Font License alatt
+News	Hírek
+Gaming	Játékok
+Sports	Sport
+Nature	Természet
+Travel	Utazás
+Children	Gyerekeknek
+Talk	Beszélgetés
+Trains	Vonatok
+Football	Labdarúgás
+Cooking	Főzés
+Open the site	Webhely megnyitása
+Everything	Minden
+{} live	{} élőben
+Live now	Most élőben
+on YouTube	a YouTube-on
+on Twitch	a Twitchen
+Open this page	Oldal megnyitása
+Search for “{}”	Keresés: „{}”
+Opening {} in your browser	Megnyitás a böngészőben: {}
+Subtitles moved by {} s to fit the speech	A feliratok {} mp-cel eltolva, hogy illeszkedjenek a beszédhez
+Created by	Alkotók
+Studio	Stúdió
+One moment	Egy pillanat
+Go on	Folytatás
+Start a party with this	Buli indítása ezzel
+Only I pause and seek	Csak én szüneteltetek és tekerek
+Bring everyone to this video	Mindenki jöjjön ehhez a videóhoz
+Leave the party	Kilépés a buliból
+Nobody else yet	Még nincs itt más
+With {} more	És még {}
+Change to {}	Váltás erre: {}
+End for everyone	Befejezés mindenkinek
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Nézzék ugyanazt egyszerre másokkal, mindenki a saját eszközén. Nuvio-fiók kell hozzá.
+Watch the same thing at the same time as others, each on their own device.	Nézzék ugyanazt egyszerre másokkal, mindenki a saját eszközén.
+A code has six letters. You find it in the other app.	A kód hat betűből áll. A másik alkalmazásban találja.
+Press again to end the party for everyone	Nyomja meg újra, hogy mindenkinek véget érjen a buli
+Joining…	Csatlakozás…
+Now sign in to {} in Settings, under Services	Most jelentkezzen be ide: {}, a Beállítások Szolgáltatások részében
+What you watch here is kept there, and your watchlist and history come here.	Amit itt néz, azt ott megőrzik, a listája és az előzményei pedig ide kerülnek.
+Sign in to {}	Bejelentkezés: {}
+Signed in to {}. Getting your watchlist and history…	Bejelentkezve: {}. Lista és előzmények lekérése…
+Signed out of {}	Kijelentkezve: {}
+Looks on the NUVIO MAX website	Megnézi a NUVIO MAX webhelyét
+Check now	Ellenőrzés most
+Looking on the NUVIO MAX website…	A NUVIO MAX webhelyének ellenőrzése…
+A new version is ready	Új verzió érhető el
+Get {}	Letöltés: {}
+Loading version {}	{} verzió betöltése
+The website can't be reached	A webhely nem érhető el
+The new version is there. Start the app again.	Az új verzió a helyén van. Indítsa újra az alkalmazást.
+NUVIO MAX {} is out. Get it in Settings, under About.	Megjelent a NUVIO MAX {}. A Beállításokban, a Névjegy alatt érheti el.
+Four channels fit side by side. Take one away first	Négy csatorna fér el egymás mellett. Előbb vegyen le egyet
+in your catalogs	a katalógusaiban
+to explore	felfedezésre
+Something	Valami
+to start with	kezdésnek
+to take along	az útra
+seconds back	mp vissza
+seconds on	mp előre
+Large window	Nagy ablak
+Playing on	Lejátszás itt
+Minimize	Kis méret
+Maximize	Teljes méret
+by this artist	ettől az előadótól
+like this	ehhez hasonló
+More buttons	További gombok
+Type to search	Írjon a kereséshez
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Mindegyik megváltoztatja a színeket, a betűket, a navigációt és a Kezdőlapot. A sajátjaink, nem a névadó szolgáltatások készítették őket.
+Eight letters	Nyolc betű
+They type it in their app, or scan it with a phone.	A barátja beírja a saját alkalmazásába, vagy beolvassa telefonnal.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Még nincsenek bővítmények. A bővítmények adják a katalógusokat, a részleteket és a forrásokat, és Ön választja ki, melyiket használja.
+Add one	Hozzáadás
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Ugyanazon a Wi-Fi-n olvassa be ezt, hogy linkeket illesszen be, bejelentkezzen a Jellyfin, Emby, Plex vagy egy TV-szolgáltató fiókjába, vagy biztonsági mentést készítsen.
+Scan this with your phone, or open	Olvassa be ezt a telefonjával, vagy nyissa meg
+and type	és írja be
+Your library, add-ons, progress and profiles from your phone, kept in step.	A telefon könyvtára, bővítményei, haladása és profiljai, mindig egyformán.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Hozzáadja a Cinemetát, a Stremio ingyenes bővítményét, plakátokhoz, részletekhez és listákhoz. Forrásai nincsenek.
+Paste a link here, or scan a code and paste it on your phone.	Illesszen be ide egy linket, vagy olvasson be egy kódot, és illessze be a telefonján.
+Shuffle is on	A keverés be van kapcsolva
+Repeats all	Mindent ismétel
+Repeats this song	Ezt a dalt ismétli
+Stops: {}	Megáll: {}
+Full view	Teljes nézet
+Sound	Hang
+Whoever started it sees the six letters.	A hat betűt az látja, aki elindította.
+Six letters	Hat betű
+Or start one	Vagy indítson egyet
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Nyisson meg egy filmet vagy epizódot, és válassza a Közös nézés lehetőséget. A többiek a kóddal csatlakoznak telefonon, tévén vagy számítógépen.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Mindenki a saját bővítményeiről játszik le. A szünet és a tekerés mindenkire érvényes, a buli pedig megvárja, akinél még tölt.
+Scan it with a phone, or type the code under Watch together in another app.	Olvassa be telefonnal, vagy írja be a kódot egy másik alkalmazás Közös nézés részében.
+Here	Itt
+Chat	Csevegés
+Nobody has said anything yet.	Még senki sem írt semmit.
+Say something	Írjon valamit
+Click to try again	Kattintson az újrapróbáláshoz
+{} wins and {} nominations	{} díj és {} jelölés
+Your streams	Az Ön forrásai
+Use Usenet	Usenet használata
+Finds releases at your own indexers and plays them from your own news servers	Kiadásokat keres a saját indexelőiben, és a saját hírkiszolgálóiról játssza le őket
+Add a news server	Hírkiszolgáló hozzáadása
+Your Usenet provider tells you its address, name and password	A címet, a nevet és a jelszót a Usenet-szolgáltatója adja
+Add an indexer	Indexelő hozzáadása
+Your page there shows its link and your key	Az ottani oldala mutatja a linket és a kulcsát
+New news server	Új hírkiszolgáló
+News server	Hírkiszolgáló
+New indexer	Új indexelő
+Indexer	Indexelő
+Not finished	Nincs befejezve
+Use it	Használat
+Address	Cím
+Such as {}	Például {}
+User name	Felhasználónév
+Password	Jelszó
+It stays on this device	Ezen az eszközön marad
+Port	Port
+Mostly 563 with encryption and 119 without	Többnyire 563 titkosítással és 119 anélkül
+Encryption	Titkosítás
+Without it others can see your password	Enélkül mások láthatják a jelszavát
+Connections	Kapcsolatok
+No more than your provider allows	Nem több, mint amennyit a szolgáltató enged
+Only as a backup	Csak tartaléknak
+It gives what the others don't have	Azt adja, ami a többinek nincs meg
+Link	Link
+Key	Kulcs
+Test it	Kipróbálás
+Signs in once	Egyszer bejelentkezik
+Test	Próba
+Remove it	Eltávolítás
+It works	Működik
+{} days old	{} napos
+{} years old	{} éves
+Parts of this release are gone. Choose another one	A kiadás részei hiányoznak. Válasszon másikat
+English	Angol
+Afrikaans	Afrikaans
+Albanian	Albán
+Arabic	Arab
+Azerbaijani	Azerbajdzsáni
+Basque	Baszk
+Belarusian	Belarusz
+Bengali	Bangla
+Bosnian	Bosnyák
+Bulgarian	Bolgár
+Catalan	Katalán
+Chinese	Kínai
+Chinese, traditional	Hagyományos kínai
+Croatian	Horvát
+Czech	Cseh
+Danish	Dán
+Dutch	Holland
+Estonian	Észt
+Filipino	Filippínó
+Finnish	Finn
+French	Francia
+Galician	Gallego
+German	Német
+Greek	Görög
+Gujarati	Gudzsaráti
+Hebrew	Héber
+Hindi	Hindi
+Hungarian	Magyar
+Icelandic	Izlandi
+Indonesian	Indonéz
+Italian	Olasz
+Japanese	Japán
+Kannada	Kannada
+Korean	Koreai
+Latvian	Lett
+Lithuanian	Litván
+Malay	Maláj
+Malayalam	Malajálam
+Marathi	Maráthi
+Norwegian	Norvég
+Persian	Perzsa
+Polish	Lengyel
+Portuguese	Portugál
+Romanian	Román
+Russian	Orosz
+Serbian	Szerb
+Slovak	Szlovák
+Slovenian	Szlovén
+Spanish	Spanyol
+Swedish	Svéd
+Tamil	Tamil
+Telugu	Telugu
+Thai	Thai
+Turkish	Török
+Ukrainian	Ukrán
+Urdu	Urdu
+Uyghur	Ujgur
+Vietnamese	Vietnámi
+the Emirates	Egyesült Arab Emírségek
+Argentina	Argentína
+Austria	Ausztria
+Australia	Ausztrália
+Belgium	Belgium
+Bulgaria	Bulgária
+Brazil	Brazília
+Canada	Kanada
+Switzerland	Svájc
+Chile	Chile
+Colombia	Kolumbia
+Cyprus	Ciprus
+Czechia	Csehország
+Germany	Németország
+Denmark	Dánia
+Estonia	Észtország
+Egypt	Egyiptom
+Spain	Spanyolország
+Finland	Finnország
+France	Franciaország
+the UK	Egyesült Királyság
+Greece	Görögország
+Hong Kong	Hongkong
+Croatia	Horvátország
+Hungary	Magyarország
+Indonesia	Indonézia
+Ireland	Írország
+Israel	Izrael
+India	India
+Iceland	Izland
+Italy	Olaszország
+Japan	Japán
+South Korea	Dél-Korea
+Lithuania	Litvánia
+Luxembourg	Luxemburg
+Latvia	Lettország
+Malta	Málta
+Mexico	Mexikó
+Malaysia	Malajzia
+the Netherlands	Hollandia
+Norway	Norvégia
+New Zealand	Új-Zéland
+Peru	Peru
+the Philippines	Fülöp-szigetek
+Poland	Lengyelország
+Portugal	Portugália
+Romania	Románia
+Serbia	Szerbia
+Saudi Arabia	Szaúd-Arábia
+Sweden	Svédország
+Singapore	Szingapúr
+Slovenia	Szlovénia
+Slovakia	Szlovákia
+Thailand	Thaiföld
+Turkey	Törökország
+Taiwan	Tajvan
+Ukraine	Ukrajna
+the US	Egyesült Államok
+Vietnam	Vietnám
+South Africa	Dél-afrikai Köztársaság
+Jan	Jan.
+Feb	Febr.
+Mar	Márc.
+Apr	Ápr.
+May	Máj.
+Jun	Jún.
+Jul	Júl.
+Aug	Aug.
+Sep	Szept.
+Oct	Okt.
+Nov	Nov.
+Dec	Dec.
+Monday	Hétfő
+Tuesday	Kedd
+Wednesday	Szerda
+Thursday	Csütörtök
+Friday	Péntek
+Saturday	Szombat
+Sunday	Vasárnap
+{} Jan {}	{2}. jan. {1}.
+{} Jan	jan. {}.
+{} Feb {}	{2}. febr. {1}.
+{} Feb	febr. {}.
+{} Mar {}	{2}. márc. {1}.
+{} Mar	márc. {}.
+{} Apr {}	{2}. ápr. {1}.
+{} Apr	ápr. {}.
+{} May {}	{2}. máj. {1}.
+{} May	máj. {}.
+{} Jun {}	{2}. jún. {1}.
+{} Jun	jún. {}.
+{} Jul {}	{2}. júl. {1}.
+{} Jul	júl. {}.
+{} Aug {}	{2}. aug. {1}.
+{} Aug	aug. {}.
+{} Sep {}	{2}. szept. {1}.
+{} Sep	szept. {}.
+{} Oct {}	{2}. okt. {1}.
+{} Oct	okt. {}.
+{} Nov {}	{2}. nov. {1}.
+{} Nov	nov. {}.
+{} Dec {}	{2}. dec. {1}.
+{} Dec	dec. {}.
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Lágy
+Plain	Egyszerű
+All films	Minden film
+All series	Minden sorozat

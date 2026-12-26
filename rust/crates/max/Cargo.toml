@@ -1,0 +1,97 @@
+[package]
+name = "nuvio-max"
+version = "1.0.0-beta.12"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "NUVIO MAX for TV and desktop."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "nuvio_max"
+
+[[bin]]
+name = "nuvio-max"
+path = "src/main.rs"
+
+[dependencies]
+nuvio-core = { path = "../core" }
+nuvio-plug = { path = "../plug" }
+nuvio-translate = { path = "../translate" }
+anyhow = "1"
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
+base64 = "0.22"
+chardetng = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+encoding_rs = "0.8"
+flate2 = "1"
+fs4 = "0.13"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+fast_image_resize = "6.2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
+quick-xml = "0.41"
+qrcode = { version = "0.14", default-features = false }
+rand = "0.9"
+percent-encoding = "2"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "brotli", "http2", "stream", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sys-locale = "0.3"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "fs"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+tokio-util = { version = "0.7", features = ["io"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keepawake = "0.6"
+libloading = "0.8"
+nuvio-ask = { path = "../ask" }
+network-interface = "2"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility", "unstable-winit-030"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", default-features = false, features = ["randr"] }
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+raw-window-handle = "0.6"
+souvlaki = "0.8"
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["raw-window-handle-06"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Devices_Display",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_UI_ColorSystem",
+] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+glutin = { version = "0.32", default-features = false, features = ["egl"] }
+# Slint's own crate, so its version has to be exactly that of `slint`.
+i-slint-renderer-femtovg = { version = "=1.19.1", default-features = false, features = ["opengl"] }
+jni = "0.22"
+ndk = "0.9"
+raw-window-handle = "0.6"
+rustls-platform-verifier = "0.7"
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
+
+[build-dependencies]
+flate2 = "1"
+slint-build = "1.19"
+winresource = "0.1"

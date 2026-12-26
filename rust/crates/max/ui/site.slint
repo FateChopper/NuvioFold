@@ -1,0 +1,33 @@
+import { Ui } from "state.slint";
+import { Label } from "widgets.slint";
+import { Button } from "desktop/parts.slint";
+
+// The bar above a page of YouTube, Twitch or Kick. The page itself is the system's web view and lies on top of this.
+// Its place is in `sites/window.rs`.
+export component SitePage inherits Rectangle {
+    background: #0c0b10;
+    private property <bool> keys: Ui.by-keys || Ui.tv;
+    // A Mac has its own buttons at the left of the window, the other desktops have ours at the right.
+    private property <length> before: Ui.mac && Ui.frameless && !Ui.full ? 84 * Ui.u : 8 * Ui.u;
+    private property <length> after: Ui.frameless && !Ui.mac ? 170 * Ui.u : 8 * Ui.u;
+    if !Ui.site-whole: HorizontalLayout {
+        x: root.before;
+        y: 8 * Ui.u;
+        width: root.width - root.before - root.after;
+        height: 40 * Ui.u;
+        spacing: 6 * Ui.u;
+        Button { icon: @image-url("icons/close.svg"); quiet: true; focused: root.keys && Ui.col == 0; at-col: 0; accessible-label: Ui.say("Close"); }
+        Button { icon: @image-url("icons/back.svg"); quiet: true; focused: root.keys && Ui.col == 1; at-col: 1; accessible-label: Ui.say("Back"); }
+        Button { icon: @image-url("icons/replay.svg"); quiet: true; focused: root.keys && Ui.col == 2; at-col: 2; accessible-label: Ui.say("Load again"); }
+        Label { horizontal-stretch: 1; min-width: 0px; text: Ui.say(Ui.site-title); font-size: 16 * Ui.u; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        Button { text: Ui.site-saved ? "Saved" : "Save"; icon: Ui.site-saved ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"); quiet: true; focused: root.keys && Ui.col == 3; at-col: 3; opacity: Ui.site-can-save ? 1 : 0.45; }
+        Button { text: "Open in browser"; icon: @image-url("icons/link.svg"); quiet: true; focused: root.keys && Ui.col == 4; at-col: 4; }
+    }
+    if Ui.site-note != "": Label {
+        width: min(620 * Ui.u, root.width - 60 * Ui.u);
+        text: Ui.say(Ui.site-note);
+        font-size: 18 * Ui.u;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}

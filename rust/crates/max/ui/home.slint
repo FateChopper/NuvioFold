@@ -1,0 +1,163 @@
+import { Ui, Look, Top, Score } from "state.slint";
+import { Spring, Arriving } from "motion.slint";
+import { Ink, Label, Glass, CardRow, Heading2, Empty, Pill } from "widgets.slint";
+
+component ScoreChip inherits HorizontalLayout {
+    in property <Score> score;
+    spacing: 8 * Ui.u;
+    Rectangle {
+        width: name.preferred-width + 14 * Ui.u;
+        height: 21 * Ui.u;
+        border-radius: 5 * Ui.u;
+        background: root.score.colour;
+        name := Label { text: Ui.say(root.score.name); font-size: 13 * Ui.u; font-weight: 700; color: root.score.dark ? #000000 : #ffffff; }
+    }
+    Label { text: root.score.value; font-size: 17 * Ui.u; font-weight: 600; }
+}
+
+export component HeroText inherits Rectangle {
+    in property <length> bottom;
+    in property <int> overview-lines: 3;
+    in property <float> title-size: 66;
+    x: Look.left * Ui.u;
+    y: 0;
+    width: 640 * Ui.u;
+    height: root.bottom;
+    VerticalLayout {
+        alignment: end;
+        spacing: 12 * Ui.u;
+        if Ui.hero.has-logo: HorizontalLayout {
+            alignment: start;
+            Image {
+                source: Ui.hero.logo;
+                height: min(root.title-size * 2 * Ui.u, 440 * Ui.u * self.source.height / max(1, self.source.width));
+                width: self.height * self.source.width / max(1, self.source.height);
+                image-fit: contain;
+            }
+        }
+        if !Ui.hero.has-logo: Label {
+            text: Ui.hero.title;
+            font-size: (Ui.hero.title.character-count > 34 ? root.title-size * 0.7 : root.title-size) * Ui.u;
+            font-weight: 700;
+            letter-spacing: -1.6 * Ui.u;
+            wrap: word-wrap;
+            min-height: 0px;
+            max-height: root.title-size * 2.3 * Ui.u;
+        }
+        if Ui.hero.meta.length > 0 || Ui.hero.scores.length > 0: HorizontalLayout {
+            spacing: 20 * Ui.u;
+            alignment: start;
+            for item in Ui.hero.meta: Label { text: Ui.say(item); font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
+            if Ui.hero.scores.length == 1: ScoreChip { score: Ui.hero.scores[0]; }
+        }
+        // Several sites need a line of their own, which may be longer than the text.
+        if Ui.hero.scores.length > 1: Rectangle {
+            height: 22 * Ui.u;
+            HorizontalLayout {
+                x: 0;
+                width: self.preferred-width;
+                spacing: 20 * Ui.u;
+                for score in Ui.hero.scores: HorizontalLayout {
+                    spacing: 7 * Ui.u;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle { width: 9 * Ui.u; height: 9 * Ui.u; border-radius: 4.5 * Ui.u; background: score.colour; }
+                    }
+                    Label { text: Ui.say(score.name); font-size: 15 * Ui.u; font-weight: 500; color: Ink.soft; vertical-alignment: center; }
+                    Label { text: score.value; font-size: 16 * Ui.u; font-weight: 700; vertical-alignment: center; }
+                }
+            }
+        }
+        if Ui.hero.overview != "" && root.overview-lines > 0: Label {
+            text: Ui.hero.overview;
+            font-size: 17 * Ui.u;
+            color: Ink.soft;
+            wrap: word-wrap;
+            min-height: 0px;
+            max-height: root.overview-lines * 23 * Ui.u;
+        }
+    }
+}
+
+export component Home inherits Arriving {
+    private property <length> shift: Ui.win-h - 810 * Ui.u;
+    private property <length> top: Look.shelf-top * Ui.u + (Look.top == Top.compact ? 0px : root.shift);
+    if Look.top == Top.framed: Rectangle {
+        x: Look.left * Ui.u;
+        y: (Look.heading - 16) * Ui.u;
+        width: Ui.win-w - self.x - 56 * Ui.u;
+        height: root.top - self.y - 26 * Ui.u;
+        border-radius: Look.card-corner * Ui.u;
+        border-width: max(1px, 1.5 * Ui.u);
+        border-color: Look.border;
+        clip: true;
+        // The scene again, lined up with the window, so its own darkening keeps the text readable.
+        Image { width: 100%; height: 100%; source: Ui.scene-a; image-fit: cover; vertical-alignment: ImageVerticalAlignment.top; }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Ui.scene-b;
+            image-fit: cover;
+            vertical-alignment: ImageVerticalAlignment.top;
+            opacity: Ui.scene-front ? 1 : 0;
+            animate opacity { duration: Ui.fade; easing: ease-in-out; }
+        }
+        if Ui.wallpapered: Image { width: 100%; height: 100%; source: Ui.wallpaper; image-fit: cover; }
+    }
+    HeroText {
+        x: (Look.left + (Look.top == Top.framed ? 36 : 0)) * Ui.u;
+        bottom: Look.hero-bottom * Ui.u + (Look.top == Top.compact ? 0px : root.shift);
+        title-size: Look.top == Top.compact ? 40 : Look.top == Top.framed ? 56 : 66;
+        overview-lines: Look.top == Top.compact ? 2 : 3;
+    }
+    slide := Spring { target: Ui.shelf-scroll; }
+    Rectangle {
+        y: root.top;
+        height: Ui.win-h - self.y;
+        for shelf[r] in Ui.shelves: Rectangle {
+            property <float> top: shelf.y - slide.value;
+            // Only what can be seen is built, so long homes stay light on a TV.
+            property <bool> near: self.top > -360 && self.top * Ui.u < root.height - root.top + 40 * Ui.u;
+            x: 0;
+            y: self.top * Ui.u;
+            width: 100%;
+            height: (shelf.art-h + 112) * Ui.u;
+            // Rows fade out as they slide up under the title.
+            opacity: max(0, min(1, 1 + self.top / 150));
+            if self.near && Look.panes: Glass {
+                x: (Look.left - 28) * Ui.u;
+                y: -16 * Ui.u;
+                width: Ui.win-w - self.x + 60 * Ui.u;
+                height: (shelf.art-h + (shelf.captioned ? 124 : 86)) * Ui.u;
+                radius: Look.card-corner * Ui.u;
+                depth: 0.12;
+            }
+            if self.near: Heading2 { x: Look.left * Ui.u; y: 0; name: shelf.name; kind: shelf.kind; }
+            if self.near: CardRow {
+                left: Look.left * Ui.u;
+                y: 46 * Ui.u;
+                cards: shelf.cards;
+                card-w: shelf.card-w * Ui.u;
+                art-h: shelf.art-h * Ui.u;
+                captioned: shelf.captioned;
+                scroll: shelf.scroll;
+                active: !Ui.dock-focused;
+                zone: 0;
+                at-row: r;
+                away: parent.top < -30;
+            }
+        }
+    }
+    if Ui.notice-headline != "": Empty {
+        x: Look.left * Ui.u;
+        y: max(Look.heading * Ui.u, (root.height - self.height) / 2);
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.2;
+        tall: true;
+        button: true;
+        icon: @image-url("icons/addons.svg");
+        headline: Ui.notice-headline;
+        note: Ui.notice;
+        Pill { x: (parent.width - self.width) / 2; y: parent.height - 92 * Ui.u; text: "Open Add-ons"; icon: @image-url("icons/plus.svg"); focused: !Ui.dock-focused; }
+    }
+}

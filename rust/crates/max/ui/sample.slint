@@ -1,0 +1,152 @@
+import { Ui, Card, Nav, Top, ThemeRow } from "state.slint";
+
+// One of the viewer's titles in the shape a theme gives it.
+component SampleCard inherits Rectangle {
+    in property <ThemeRow> theme;
+    in property <image> art;
+    in property <bool> has-art;
+    in property <int> index;
+    clip: true;
+    background: mod(root.index, 2) == 0 ? root.theme.accent.mix(root.theme.surface, 0.45) : root.theme.accent-alt.mix(root.theme.surface, 0.55);
+    if root.has-art: Image { width: 100%; height: 100%; source: root.art; image-fit: cover; }
+}
+
+// Home in a theme, small: this device's own layout with the viewer's titles in it.
+export component Sample inherits Rectangle {
+    in property <ThemeRow> theme;
+    // Every theme starts at another title.
+    in property <int> index;
+    private property <length> k: root.width / (Ui.tv ? 1280 : 1440);
+    private property <int> count: max(1, Ui.examples.length);
+    private property <Card> hero: Ui.example-wides[mod(root.index, root.count)];
+    private property <bool> side: root.theme.nav == Nav.dock || root.theme.nav == Nav.rail;
+    private property <bool> framed: root.theme.top == Top.framed;
+    private property <bool> low: root.theme.top == Top.compact;
+    private property <length> left: (root.side ? (Ui.tv ? 136 : 262) : 72) * root.k;
+    private property <length> shelf-y: (Ui.tv ? (root.low ? 330 : 410) : (root.low ? 400 : 500)) * root.k;
+    private property <length> card-h: (root.theme.wide ? 158 : root.theme.square ? 176 : 232) * root.k;
+    private property <length> card-w: root.theme.wide ? root.card-h * 16 / 9 : root.theme.square ? root.card-h : root.card-h * 2 / 3;
+    private property <length> corner: root.theme.corner > 60 ? root.card-h / 2 : root.theme.corner * 1.3 * root.k;
+    private property <brush> pane: root.theme.glass ? root.theme.surface.with-alpha(0.62) : root.theme.surface;
+    clip: true;
+    background: @linear-gradient(165deg, root.theme.background, root.theme.background-end);
+    // The art, up to the edges or in a frame.
+    Rectangle {
+        x: root.framed ? root.left : 0px;
+        y: (root.framed ? (root.side ? 40 : 96) : 0) * root.k;
+        width: root.width - self.x - (root.framed ? 40 * root.k : 0px);
+        height: root.shelf-y - self.y + (root.framed ? -56 : root.low ? -30 : 90) * root.k;
+        border-radius: root.framed ? min(30, root.theme.card-corner) * root.k : 0px;
+        // Another clip inside the rounded one would show its square corners.
+        clip: root.framed;
+        if root.hero.has-art: Image { width: 100%; height: 100%; source: root.hero.art; image-fit: cover; vertical-alignment: ImageVerticalAlignment.top; }
+        Rectangle { background: @linear-gradient(90deg, root.theme.background.with-alpha(0.92) 0%, root.theme.background.with-alpha(0.5) 38%, root.theme.background.with-alpha(0) 78%); }
+        // It reaches over the art's lower edge, which would show as a line.
+        if !root.framed: Rectangle { y: 0; height: parent.height + 2px; background: @linear-gradient(0deg, root.theme.background-end 0%, root.theme.background-end 4%, root.theme.background-end.with-alpha(0) 60%); }
+    }
+    // Its name, a line about it and the buttons.
+    Rectangle {
+        property <length> foot: root.shelf-y - (root.framed ? 90 : 40) * root.k;
+        x: root.left + (root.framed ? 34 * root.k : 0px);
+        y: 0;
+        width: root.width * 0.56;
+        height: root.height;
+        Text {
+            x: 0;
+            y: parent.foot - 104 * root.k - self.height;
+            width: 100%;
+            text: root.hero.title;
+            color: root.theme.ink;
+            font-family: root.theme.font;
+            font-size: (root.low ? 58 : 76) * root.k;
+            font-weight: 700;
+            overflow: elide;
+        }
+        Rectangle { x: 0; y: parent.foot - 88 * root.k; width: 380 * root.k; height: 13 * root.k; border-radius: self.height / 2; background: root.theme.ink.with-alpha(0.55); }
+        Rectangle {
+            x: 0;
+            y: parent.foot - self.height;
+            width: 132 * root.k;
+            height: 52 * root.k;
+            border-radius: min(self.height / 2, root.theme.button-corner * root.k);
+            background: root.theme.focus;
+            Path { width: 17 * root.k; height: 20 * root.k; viewbox-width: 10; viewbox-height: 12; commands: "M0 0 L10 6 L0 12 Z"; fill: root.theme.on-focus; }
+        }
+        Rectangle { x: 146 * root.k; y: parent.foot - self.height; width: 120 * root.k; height: 52 * root.k; border-radius: min(self.height / 2, root.theme.button-corner * root.k); background: root.theme.ink.with-alpha(0.2); }
+    }
+    // A row, and the start of the next.
+    Rectangle { x: root.left; y: root.shelf-y; width: 210 * root.k; height: 17 * root.k; border-radius: self.height / 2; background: root.theme.ink.with-alpha(0.9); }
+    for i in root.theme.wide ? 5 : 8: SampleCard {
+        x: root.left + i * (root.card-w + 20 * root.k);
+        y: root.shelf-y + 36 * root.k;
+        width: root.card-w;
+        height: root.card-h;
+        border-radius: root.corner;
+        theme: root.theme;
+        index: i;
+        property <Card> card: root.theme.wide ? Ui.example-wides[mod(root.index + 1 + i, root.count)] : Ui.examples[mod(root.index + 1 + i, root.count)];
+        art: self.card.art;
+        has-art: self.card.has-art;
+    }
+    if root.theme.ranks: Rectangle {
+        for i in root.theme.wide ? 4 : 6: Text {
+            x: root.left + i * (root.card-w + 20 * root.k) + 8 * root.k;
+            y: root.shelf-y + 36 * root.k + root.card-h - self.height * 0.92;
+            text: i + 1;
+            color: root.theme.ink;
+            font-family: root.theme.font;
+            font-size: 84 * root.k;
+            font-weight: 700;
+        }
+    }
+    if root.shelf-y + 36 * root.k + root.card-h < root.height - 60 * root.k: Rectangle {
+        x: root.left;
+        y: root.shelf-y + root.card-h + 76 * root.k;
+        width: 170 * root.k;
+        height: 17 * root.k;
+        border-radius: self.height / 2;
+        background: root.theme.ink.with-alpha(0.9);
+    }
+    // The way around: beside the page on a computer with its names, on a TV only with pictures.
+    if root.side: Rectangle {
+        property <bool> dock: root.theme.nav == Nav.dock;
+        property <length> step: (Ui.tv ? 64 : 52) * root.k;
+        x: (self.dock ? (Ui.tv ? 28 : 14) : 0) * root.k;
+        y: self.dock && !Ui.tv ? 14 * root.k : (root.height - self.height) / 2;
+        width: (Ui.tv ? 78 : self.dock ? 214 : 228) * root.k;
+        height: self.dock ? (Ui.tv ? 8 * self.step + 20 * root.k : root.height - 28 * root.k) : root.height;
+        border-radius: self.dock ? (Ui.tv ? self.width / 2 : min(28, root.theme.card-corner) * root.k) : 0px;
+        background: root.pane;
+        border-width: self.dock ? 1px : 0px;
+        border-color: root.theme.ink.with-alpha(0.3);
+        for i in 8: Rectangle {
+            x: 10 * root.k;
+            y: (Ui.tv ? (root.theme.nav == Nav.dock ? 10 : 104) : 92) * root.k + i * parent.step;
+            width: parent.width - 20 * root.k;
+            height: parent.step - 6 * root.k;
+            border-radius: Ui.tv && root.theme.nav == Nav.dock ? self.height / 2 : min(16, root.theme.button-corner) * root.k;
+            background: i == 0 ? (root.theme.glass ? root.theme.ink.with-alpha(0.26) : root.theme.accent.with-alpha(0.34)) : transparent;
+            Rectangle { x: Ui.tv ? (parent.width - self.width) / 2 : 14 * root.k; width: 22 * root.k; height: self.width; border-radius: self.width / 3; background: root.theme.ink.with-alpha(i == 0 ? 1 : 0.7); }
+            if !Ui.tv: Rectangle { x: 52 * root.k; width: (66 + mod(i * 29, 48)) * root.k; height: 12 * root.k; border-radius: self.height / 2; background: root.theme.ink.with-alpha(i == 0 ? 1 : 0.7); }
+        }
+    }
+    if !root.side: Rectangle {
+        property <bool> pill: root.theme.nav == Nav.capsule;
+        property <length> step: 108 * root.k;
+        x: self.pill && Ui.tv ? (root.width - self.width) / 2 : self.pill ? 56 * root.k : 72 * root.k;
+        y: 24 * root.k;
+        width: 7 * self.step + 12 * root.k;
+        height: 58 * root.k;
+        border-radius: self.height / 2;
+        background: self.pill ? root.pane : transparent;
+        for i in 7: Rectangle {
+            x: 6 * root.k + i * parent.step;
+            width: parent.step;
+            height: 46 * root.k;
+            border-radius: self.height / 2;
+            background: i == 0 && parent.pill ? root.theme.ink.with-alpha(0.26) : transparent;
+            Rectangle { width: (52 + mod(i * 17, 24)) * root.k; height: 12 * root.k; border-radius: self.height / 2; background: root.theme.ink.with-alpha(i == 0 ? 1 : 0.7); }
+            if i == 0 && !parent.pill: Rectangle { y: parent.height - 5 * root.k; width: 56 * root.k; height: 5 * root.k; border-radius: 2 * root.k; background: root.theme.accent; }
+        }
+    }
+}

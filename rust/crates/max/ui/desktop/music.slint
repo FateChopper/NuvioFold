@@ -1,0 +1,331 @@
+import { Ui, Look } from "../state.slint";
+import { Tunes, SongRow } from "../music-state.slint";
+import { Ink, Label, Glass } from "../widgets.slint";
+import { Beat, Cover, SongLine, Seek } from "../music.slint";
+import { Touch } from "../motion.slint";
+import { PlayMark } from "film.slint";
+import { Desk, Page, Shelf2, Button, Click, Strip } from "parts.slint";
+
+// What the mouse is on in the bar, for the small sign above it.
+global Hint {
+    in-out property <string> words;
+    in-out property <length> at;
+    in-out property <bool> on;
+    public function tell(words: string, at: length) { root.words = words; root.at = at; root.on = true; }
+    public function hush(words: string) { if (root.words == words) { root.on = false; } }
+}
+
+component Small inherits Rectangle {
+    in property <int> tool;
+    in property <bool> main;
+    in property <bool> hints: true;
+    private property <string> name: Tunes.name(root.tool);
+    width: (root.main ? 42 : 34) * Ui.u;
+    height: self.width;
+    changed name => { if (tap.has-hover && root.hints) { Hint.tell(root.name, root.absolute-position.x + root.width / 2); } }
+    Rectangle {
+        border-radius: self.width / 2;
+        background: root.main ? Ink.focus : tap.has-hover ? Ink.veil(0.16) : Ink.veil(0);
+        transform-scale: tap.pressed ? 0.86 : tap.has-hover ? 1.08 : 1;
+        animate background { duration: 150ms; }
+        animate transform-scale { duration: Ui.reduce-motion ? 0ms : tap.pressed ? 80ms : 280ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
+        if root.tool == 2: PlayMark { width: 24 * Ui.u; height: self.width; paused: Tunes.paused; ink: root.main ? Ink.ink : Ink.text; }
+        if root.tool != 2: Image {
+            width: root.width * 0.6;
+            height: self.width;
+            source: Tunes.icon(root.tool);
+            colorize: root.main ? Ink.ink : Tunes.lit(root.tool) ? Look.accent : Ink.text;
+            animate colorize { duration: 160ms; }
+        }
+    }
+    tap := TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if (root.hints) {
+                if (self.has-hover) { Hint.tell(root.name, root.absolute-position.x + root.width / 2); } else { Hint.hush(root.name); }
+            }
+        }
+        clicked => { Tunes.tool(root.tool); }
+    }
+    accessible-role: button;
+    accessible-label: Ui.say(root.name);
+    accessible-action-default => { Tunes.tool(root.tool); }
+}
+
+component Loudness inherits Rectangle {
+    private property <float> level: area.pressed ? root.at(area.mouse-x) : Tunes.volume / 100;
+    private property <float> glide: root.level;
+    animate glide { duration: area.pressed || Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; }
+    pure function at(x: length) -> float { return max(0, min(1, x / max(1px, area.width))); }
+    height: 24 * Ui.u;
+    Rectangle {
+        height: (area.has-hover || area.pressed ? 6 : 4) * Ui.u;
+        border-radius: self.height / 2;
+        background: Ink.veil(0.22);
+        animate height { duration: 140ms; }
+        Rectangle { x: 0; width: parent.width * root.glide; border-radius: self.height / 2; background: Ink.text; }
+    }
+    Rectangle {
+        property <bool> on: area.has-hover || area.pressed;
+        x: root.width * root.glide - self.width / 2;
+        width: (area.pressed ? 15 : self.on ? 12 : 6) * Ui.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Ink.text;
+        opacity: self.on ? 1 : 0;
+        animate width { duration: Ui.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.2, 1.4, 0.4, 1); }
+        animate opacity { duration: 140ms; }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        moved => { Tunes.loud(root.at(self.mouse-x)); }
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { Tunes.loud(root.at(self.mouse-x)); } }
+        scroll-event(e) => { Tunes.loud(max(0, min(1, root.level + (e.delta-y > 0px ? 0.05 : -0.05)))); accept }
+    }
+}
+
+// What plays, at the foot of every page.
+export component PlayerBar inherits Rectangle {
+    private property <length> middle: min(520 * Ui.u, root.width * 0.42);
+    private property <length> aside: (root.width - root.middle) / 2;
+    // In a narrow window only what is needed stays.
+    private property <bool> narrow: root.width < 860 * Ui.u;
+    // A new song's names come in from the side it was reached from: below, like the next line of a list.
+    private property <float> fresh: 1;
+    private property <int> song: Tunes.song-turn;
+    private property <duration> takes;
+    animate fresh { duration: root.takes; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    init => { Hint.on = false; }
+    changed song => { if (!Ui.reduce-motion) { root.takes = 0ms; root.fresh = 0; arrive.running = true; } }
+    arrive := Timer { interval: 16ms; running: false; triggered => { self.running = false; root.takes = 420ms; root.fresh = 1; } }
+    Glass { radius: min(26, max(8, Look.card-corner)) * Ui.u; depth: 0.72; away: root.opacity < 0.05; }
+    TouchArea { scroll-event(e) => { accept } }
+    Rectangle {
+        x: 12 * Ui.u;
+        width: root.aside - 28 * Ui.u;
+        Cover { x: 0; width: 60 * Ui.u; height: self.width; art: Tunes.cover; has-art: Tunes.has-cover; }
+        VerticalLayout {
+            x: 74 * Ui.u;
+            width: parent.width - self.x - (root.narrow ? 0px : 40 * Ui.u);
+            y: (1 - root.fresh) * 12 * Ui.u;
+            opacity: root.fresh;
+            alignment: center;
+            spacing: 2 * Ui.u;
+            Label { text: Tunes.title; font-size: 14.5 * Ui.u; font-weight: 600; }
+            Label { text: Ui.say(Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by); font-size: 12.5 * Ui.u; color: Ink.soft; }
+        }
+        TouchArea { width: parent.width - (root.narrow ? 0px : 40 * Ui.u); x: 0; mouse-cursor: pointer; clicked => { Tunes.tool(10); } }
+        if !root.narrow: Small { x: parent.width - self.width; tool: 5; }
+    }
+    HorizontalLayout {
+        x: root.aside;
+        y: 10 * Ui.u;
+        width: root.middle;
+        height: 42 * Ui.u;
+        alignment: center;
+        spacing: 10 * Ui.u;
+        for tool in Tunes.spoken ? [1, 13, 2, 14, 3] : Tunes.live ? [1, 2, 3] : [0, 1, 2, 3, 4]: VerticalLayout { alignment: center; Small { tool: tool; main: tool == 2; } }
+    }
+    Label { x: root.aside; y: 58 * Ui.u; width: 48 * Ui.u; text: Tunes.live ? "" : Tunes.time; font-size: 12 * Ui.u; color: Ink.soft; horizontal-alignment: right; }
+    Seek { x: root.aside + 58 * Ui.u; y: 54 * Ui.u; width: root.middle - 116 * Ui.u; thick: 4 * Ui.u; }
+    Label { x: root.aside + root.middle - 48 * Ui.u; y: 58 * Ui.u; text: Ui.say(Tunes.waiting ? "…" : Tunes.left); font-size: 12 * Ui.u; color: Ink.soft; }
+    HorizontalLayout {
+        x: root.width - self.preferred-width - 14 * Ui.u;
+        width: self.preferred-width;
+        spacing: 4 * Ui.u;
+        if Tunes.spoken: VerticalLayout { alignment: center; Small { tool: 8; } }
+        if !Tunes.spoken && !Tunes.live && !root.narrow: VerticalLayout { alignment: center; Small { tool: 15; } }
+        if !root.narrow: VerticalLayout { alignment: center; Small { tool: 7; } }
+        VerticalLayout { alignment: center; Small { tool: 6; } }
+        if !root.narrow: VerticalLayout { alignment: center; Small { tool: 11; } }
+        if !root.narrow: VerticalLayout { alignment: center; Loudness { width: 84 * Ui.u; } }
+        VerticalLayout { alignment: center; Small { tool: 12; } }
+    }
+    Rectangle {
+        property <length> goal: max(0px, min(root.width - self.width, Hint.at - root.absolute-position.x - self.width / 2));
+        x: self.goal;
+        y: -self.height - (Hint.on ? 9 : 4) * Ui.u;
+        width: hint.preferred-width + 26 * Ui.u;
+        height: 32 * Ui.u;
+        border-radius: self.height / 2;
+        background: #17151ef0;
+        border-width: max(1px, 1 * Ui.u);
+        border-color: #ffffff33;
+        opacity: Hint.on ? 1 : 0;
+        animate opacity { delay: Hint.on ? 180ms : 0ms; duration: 140ms; }
+        animate y { duration: Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; }
+        animate x { duration: self.opacity < 0.1 || Ui.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        hint := Label { text: Ui.say(Hint.words); font-size: 13.5 * Ui.u; font-weight: 600; color: #ffffff; }
+    }
+}
+
+component Row inherits Rectangle {
+    in property <SongRow> song;
+    in property <bool> focused;
+    in property <float> size: 14.5;
+    callback opened();
+    callback menu(float, float);
+    border-radius: min(14, max(4, Look.card-corner)) * Ui.u;
+    background: root.focused ? Ink.veil(0.2) : tap.has-hover ? Ink.veil(0.12) : transparent;
+    border-width: root.focused ? 1.5 * Ui.u : 0px;
+    border-color: Ink.ring;
+    animate background { duration: 120ms; }
+    transform-scale: tap.squash;
+    SongLine { song: root.song; size: root.size; }
+    tap := Touch {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        depth: 0.985;
+        here: root.focused;
+        mouse-cursor: pointer;
+        changed has-hover => { Ui.pointer(); }
+        clicked => { root.opened(); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                root.menu((self.absolute-position.x + self.mouse-x) / Ui.u, (self.absolute-position.y + self.mouse-y) / Ui.u);
+            }
+        }
+    }
+}
+
+// The queue, which opens beside any page.
+export component QueuePanel inherits Glass {
+    private property <length> line: 58 * Ui.u;
+    private property <float> in: 30;
+    in property <length> rest;
+    x: root.rest + root.in * Ui.u;
+    radius: min(26, max(8, Look.card-corner)) * Ui.u;
+    depth: 0.8;
+    opacity: 0;
+    init => { root.in = 0; root.opacity = 1; }
+    animate in { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    animate opacity { duration: Ui.move / 2; }
+    TouchArea { scroll-event(e) => { accept } }
+    Label { x: 20 * Ui.u; y: 18 * Ui.u; text: Ui.say("Queue"); font-size: 19 * Ui.u; font-weight: 700; }
+    Small { x: parent.width - self.width - 12 * Ui.u; y: 12 * Ui.u; tool: 6; hints: false; }
+    list := Page {
+        y: 56 * Ui.u;
+        height: parent.height - self.y - 6 * Ui.u;
+        tells: false;
+        margin-top: root.line;
+        margin-bottom: root.line;
+        content-height: Tunes.queue.length * root.line + 10 * Ui.u;
+        property <int> at: Tunes.queue-at;
+        changed at => { self.reveal(self.at * root.line, (self.at + 1) * root.line); }
+        init => { self.reveal(self.at * root.line, (self.at + 1) * root.line); }
+        for song[i] in Tunes.queue: Rectangle {
+            y: i * root.line;
+            x: 8 * Ui.u;
+            width: parent.width - 22 * Ui.u;
+            height: root.line - 4 * Ui.u;
+            if self.y - list.offset > -2 * root.line && self.y - list.offset < list.height + root.line: Row {
+                init => { Ui.seen(12, i, 0); }
+                song: song;
+                size: 13.5;
+                opened => { Tunes.pick(i); }
+                menu(x, y) => { Tunes.about(i, x, y); }
+            }
+        }
+    }
+}
+
+component DeskAlbum inherits Page {
+    private property <bool> stacked: root.width - Desk.left < 760 * Ui.u;
+    private property <length> art: root.stacked ? 170 * Ui.u : 220 * Ui.u;
+    private property <length> wide: min(1100 * Ui.u, root.width - Desk.left - Desk.right);
+    private property <length> line: 56 * Ui.u;
+    private property <length> head: Desk.top + 14 * Ui.u + root.art + 28 * Ui.u;
+    private property <length> songs-end: root.head + max(1, Tunes.rows.length) * root.line + 20 * Ui.u;
+    content-height: root.songs-end + (Tunes.page-albums.length > 0 ? 270 : 20) * Ui.u;
+    private property <int> line-at: Ui.by-keys && !Ui.dock-focused && Ui.zone == 3 ? Ui.row : -1;
+    changed line-at => { if (root.line-at >= 0) { root.reveal(root.head + root.line-at * root.line, root.head + (root.line-at + 1) * root.line); } }
+    private property <int> part: Ui.by-keys ? Ui.zone : -1;
+    changed part => { if (root.part == 2) { root.aim = 0; } else if (root.part == 4) { root.reveal(root.songs-end, root.songs-end + 240 * Ui.u); } }
+    private property <string> what: Tunes.page-title + Tunes.page-by;
+    changed what => { root.to-top(); }
+    Cover { x: Desk.left; y: Desk.top + 14 * Ui.u; width: root.art; height: self.width; art: Tunes.page-art; has-art: Tunes.page-has-art; round: Tunes.page-round; }
+    VerticalLayout {
+        x: Desk.left + root.art + 28 * Ui.u;
+        y: Desk.top + 14 * Ui.u;
+        width: root.width - self.x - Desk.right;
+        height: root.art;
+        alignment: end;
+        spacing: 6 * Ui.u;
+        Label { text: Ui.say(Tunes.page-kind); font-size: 13.5 * Ui.u; font-weight: 600; color: Ink.soft; }
+        Label { text: Tunes.page-title; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 88 * Ui.u; }
+        Label { text: Ui.say(Tunes.page-by + (Tunes.page-by != "" && Tunes.page-facts != "" ? "  ·  " : "") + Tunes.page-facts); font-size: 14.5 * Ui.u; color: Ink.soft; }
+        HorizontalLayout {
+            padding-top: 8 * Ui.u;
+            spacing: 8 * Ui.u;
+            alignment: start;
+            for action[i] in Tunes.actions: Button {
+                text: action;
+                icon: action == "Play" ? @image-url("../icons/play.svg") : action == "Shuffle" ? @image-url("../icons/shuffle.svg") : action == "Saved" ? @image-url("../icons/check.svg") : action == "Save" ? @image-url("../icons/plus.svg") : action == "Download" ? @image-url("../icons/download.svg") : action == "Stop download" ? @image-url("../icons/close.svg") : @image-url("../icons/trash.svg");
+                primary: i == 0;
+                ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 2 && Ui.col == i;
+                zone: 2;
+                at-col: i;
+            }
+        }
+    }
+    if Tunes.page-note != "": Label { x: Desk.left; y: root.head; width: root.wide; text: Ui.say(Tunes.page-note); font-size: 16 * Ui.u; color: Ink.soft; }
+    for song[i] in Tunes.rows: Rectangle {
+        x: Desk.left - 10 * Ui.u;
+        y: root.head + i * root.line;
+        width: root.wide + 20 * Ui.u;
+        height: root.line - 3 * Ui.u;
+        if self.y - root.offset > -2 * root.line && self.y - root.offset < root.height + root.line: Row {
+            init => { Ui.seen(3, i, 0); }
+            song: song;
+            focused: root.line-at == i;
+            opened => { Ui.click(3, i, 0); }
+            menu(x, y) => { Ui.context(3, i, 0, x, y); }
+        }
+    }
+    if Tunes.page-albums.length > 0: Shelf2 {
+        y: root.songs-end;
+        width: root.width;
+        name: "Albums";
+        kind: "by this artist";
+        cards: Tunes.page-albums;
+        card-w: 164 * Ui.u;
+        art-h: self.card-w;
+        zone: 4;
+    }
+}
+
+export component DeskMusic inherits Rectangle {
+    private property <length> head: Desk.top + (Tunes.searching ? 74 : 134) * Ui.u;
+    if Tunes.page: DeskAlbum { width: 100%; height: 100%; }
+    if !Tunes.page: page := Page {
+        content-height: root.head + (Tunes.shelves.length > 0 ? Tunes.shelves[Tunes.shelves.length - 1].y + Tunes.shelves[Tunes.shelves.length - 1].art-h + 116 : 200) * Ui.u;
+        property <int> line-at: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 ? Ui.row : -1;
+        changed line-at => {
+            if (self.line-at == 0) { self.aim = 0; }
+            else if (self.line-at > 0 && self.line-at < Tunes.shelves.length) { self.reveal(root.head + Tunes.shelves[self.line-at].y * Ui.u, root.head + (Tunes.shelves[self.line-at].y + Tunes.shelves[self.line-at].art-h + 100) * Ui.u); }
+        }
+        property <int> what: Tunes.tab;
+        changed what => { self.to-top(); }
+        Label { x: Desk.left; y: Desk.top + 10 * Ui.u; width: root.width - self.x - Desk.right; text: Ui.say(Tunes.searching ? "Results for \"" + Ui.query + "\"" : "Music"); font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+        if !Tunes.searching: Strip { x: Desk.left; y: Desk.top + 70 * Ui.u; width: root.width - Desk.left - Desk.right; names: Tunes.tabs; chosen: Tunes.tab; zone: 0; }
+        if Tunes.note != "": Label { x: Desk.left; y: root.head + 6 * Ui.u; width: min(640 * Ui.u, root.width - 2 * Desk.left); text: Ui.say(Tunes.note); font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        for shelf[r] in Tunes.shelves: Rectangle {
+            property <length> top: root.head + shelf.y * Ui.u;
+            x: 0;
+            y: self.top;
+            width: root.width;
+            height: (shelf.art-h + 100) * Ui.u;
+            if self.top - page.offset < root.height + 300 * Ui.u && self.top + self.height - page.offset > -300 * Ui.u: Shelf2 {
+                y: 0;
+                width: parent.width;
+                name: shelf.name;
+                kind: shelf.kind;
+                cards: shelf.cards;
+                card-w: shelf.card-w * Ui.u;
+                art-h: shelf.art-h * Ui.u;
+                zone: 1;
+                at-row: r;
+            }
+        }
+    }
+}

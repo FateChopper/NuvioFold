@@ -1,0 +1,1266 @@
+Home	Domov
+Search	Hľadať
+Live TV	Živá TV
+Music	Hudba
+Library	Knižnica
+Downloads	Stiahnuté
+Add-ons	Doplnky
+Settings	Nastavenia
+Sign in	Prihlásiť sa
+Sign out	Odhlásiť sa
+Friends	Priatelia
+Account	Účet
+Look	Vzhľad
+Playback	Prehrávanie
+Streams	Streamy
+Sound and subtitles	Zvuk a titulky
+Services	Služby
+Privacy	Súkromie
+About	O aplikácii
+Back	Späť
+Close	Zavrieť
+Cancel	Zrušiť
+Clear	Vymazať
+Add	Pridať
+Open	Otvoriť
+Save	Uložiť
+Saved	Uložené
+Delete	Zmazať
+Remove	Odstrániť
+Send	Odoslať
+Join	Pripojiť sa
+Leave	Odísť
+Later	Neskôr
+Now	Teraz
+New	Nové
+More	Viac
+On	Zapnuté
+Off	Vypnuté
+None	Žiadne
+Loading…	Načítava sa…
+Searching…	Hľadá sa…
+Waiting…	Čaká sa…
+One moment…	Chvíľu…
+Try again	Skúsiť znova
+Press again	Stlačte znova
+Films	Filmy
+Series	Seriály
+films	filmy
+series	seriály
+Episodes	Epizódy
+Genres	Žánre
+Popular	Obľúbené
+Recent	Nedávne
+All	Všetko
+See all	Zobraziť všetko
+Details	Podrobnosti
+Play	Prehrať
+Play {}	Prehrať {}
+Resume {} from {}	Pokračovať v {} od {}
+Resume from {}	Pokračovať od {}
+Start over	Od začiatku
+Trailer	Ukážka
+Watched	Pozreté
+Mark watched	Označiť ako pozreté
+Watch together	Pozerať spolu
+Surprise me	Prekvapte ma
+Shuffle episodes	Náhodné epizódy
+Where was I?	Kde som skončil?
+Download	Stiahnuť
+Download season	Stiahnuť sériu
+Downloaded	Stiahnuté
+Downloading	Sťahuje sa
+Season {}	Séria {}
+Specials	Špeciály
+Cast	Obsadenie
+Directed by	Réžia
+Written by	Scenár
+Released	Premiéra
+Country	Krajina
+For parents	Pre rodičov
+Continue	Pokračovať
+Up next	Nasleduje
+New and coming up	Nové a pripravované
+Next: {}	Ďalej: {}
+Next episode	Ďalšia epizóda
+Yes, play {}	Áno, prehrať {}
+No, stop here	Nie, skončiť tu
+Are you still watching?	Ešte pozeráte?
+Search films and series	Hľadať filmy a seriály
+Search channels	Hľadať kanály
+Search music	Hľadať hudbu
+Results for "{}"	Výsledky pre „{}“
+There is nothing in this list	Tento zoznam je prázdny
+This list couldn't be loaded. Check your connection and try again.	Zoznam sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.
+Loading your catalogs…	Načítavajú sa vaše katalógy…
+Loading episodes…	Načítavajú sa epizódy…
+No history yet. What you finish shows here, day by day.	Zatiaľ žiadna história. Čo dopozeráte, zobrazí sa tu, deň po dni.
+Nothing saved yet. Open a title and choose Save to keep it here.	Zatiaľ nič uložené. Otvorte titul a zvoľte Uložiť, aby tu zostal.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Zatiaľ nič pozreté. Začaté tituly sa zobrazia tu, aby ste sa k nim mohli vrátiť.
+Today	Dnes
+Yesterday	Včera
+Tomorrow	Zajtra
+Days in a row	Dni po sebe
+Watched each month	Pozreté po mesiacoch
+{} episodes	Epizódy: {}
+{} left	Zostáva {}
+{} min	{} min
+{} h {} min	{} h {} min
+Remove from Continue watching	Odstrániť z Pokračovať v pozeraní
+Save to library	Uložiť do knižnice
+Saved to your library	Uložené vo vašej knižnici
+Removed from your library	Odstránené z vašej knižnice
+Add to favourites	Pridať k obľúbeným
+In your favourites	Vo vašich obľúbených
+Marked as watched	Označené ako pozreté
+Not watched any more	Už nie je označené ako pozreté
+Choose a stream	Vyberte stream
+Best match	Najlepšia voľba
+All add-ons	Všetky doplnky
+Any quality	Akákoľvek kvalita
+Best first	Najlepšie prvé
+Download instead	Radšej stiahnuť
+Play instead	Radšej prehrať
+Type to search {} streams	Píšte a hľadajte v streamoch ({})
+No stream fits. Choose another quality, or clear the search.	Žiadny stream nevyhovuje. Zvoľte inú kvalitu alebo vymažte hľadanie.
+Your add-ons have no streams for this.	Vaše doplnky pre toto nemajú streamy.
+None of your add-ons bring streams. Add one that does in Add-ons.	Žiadny z vašich doplnkov neponúka streamy. Pridajte taký v Doplnkoch.
+Asking your add-ons…	Pýtajú sa vaše doplnky…
+That stream stopped working. Trying the next one…	Tento stream prestal fungovať. Skúša sa ďalší…
+Paused	Pozastavené
+Pause	Pozastaviť
+Audio	Zvuk
+Subtitles	Titulky
+Speed	Rýchlosť
+Volume	Hlasitosť
+Chapters	Kapitoly
+Chapter {}	Kapitola {}
+Full screen	Celá obrazovka
+Leave full screen	Ukončiť celú obrazovku
+Small window	Malé okno
+Other streams	Ďalšie streamy
+Another stream	Iný stream
+Channels	Kanály
+Next channel	Ďalší kanál
+Picture, sound and more	Obraz, zvuk a ďalšie
+Sleep timer	Časovač vypnutia
+Picture	Obraz
+Fit	Prispôsobiť
+Fill the screen	Vyplniť obrazovku
+Stretch	Roztiahnuť
+Smooth motion	Plynulý pohyb
+Subtitles at the top	Titulky hore
+Subtitle size	Veľkosť titulkov
+Subtitle colour	Farba titulkov
+Subtitle background	Pozadie titulkov
+Subtitle position	Poloha titulkov
+At the bottom	Dole
+{}% higher	o {} % vyššie
+Subtitle delay	Oneskorenie titulkov
+Audio delay	Oneskorenie zvuku
+Volume normalization	Vyrovnanie hlasitosti
+Night mode	Nočný režim
+About this video	O tomto videu
+Open in another player	Otvoriť v inom prehrávači
+Keys	Klávesy
+Skip intro	Preskočiť úvod
+Skip recap	Preskočiť zhrnutie
+In {} minutes	O {} min
+When this ends	Keď sa toto skončí
+Ends at {}	Končí o {}
+Translate to	Preložiť do
+Another language	Iný jazyk
+Volume {}%	Hlasitosť {} %
+Sound off	Zvuk vypnutý
+Sound on	Zvuk zapnutý
+Live	Naživo
+Guide	Program
+Side by side	Vedľa seba
+Add a playlist	Pridať playlist
+This playlist has no guide for this channel.	Tento playlist nemá program pre tento kanál.
+You will be reminded	Dostanete pripomienku
+Playing live TV	Prehráva sa živá TV
+Songs	Skladby
+Albums	Albumy
+Artists	Interpreti
+Podcasts	Podcasty
+Audiobooks	Audioknihy
+Radio	Rádio
+Stations	Stanice
+Your music	Vaša hudba
+Videos & live	Videá a živé vysielania
+On this device	V tomto zariadení
+In your cloud	Vo vašom cloude
+Free songs	Skladby zadarmo
+Concerts	Koncerty
+Recently	Nedávno
+1 song	1 skladba
+{} songs	Skladby: {}
+Queue	Poradie
+Shuffle	Náhodne
+Repeat	Opakovať
+Lyrics	Text
+No lyrics for this song	K tejto skladbe nie je text
+Previous	Predchádzajúca
+Next	Ďalšia
+Play next	Prehrať ako ďalšie
+Add to the queue	Pridať do poradia
+Add to a playlist	Pridať do playlistu
+A new playlist	Nový playlist
+Remove from the queue	Odstrániť z poradia
+Remove the download	Odstrániť stiahnuté
+Stop the download	Zastaviť sťahovanie
+Stop playing	Zastaviť prehrávanie
+Ready to hear offline	Pripravené na počúvanie offline
+Open in your browser	Otvoriť v prehliadači
+Open in browser	Otvoriť v prehliadači
+Search songs, artists, podcasts, books and stations.	Hľadajte skladby, interpretov, podcasty, knihy a stanice.
+Nothing here yet. Add songs from their menu.	Zatiaľ tu nič nie je. Pridajte skladby z ich ponuky.
+There is nothing to play here.	Tu nie je čo prehrať.
+Nothing downloaded yet	Zatiaľ nič stiahnuté
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Otvorte film alebo seriál a zvoľte Stiahnuť. Zostane v tomto počítači na pozeranie bez pripojenia.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Otvorte film alebo seriál a zvoľte Stiahnuť. Zostane v tomto zariadení na pozeranie bez pripojenia.
+No add-ons yet	Zatiaľ žiadne doplnky
+They bring the catalogs, details and streams, and you choose which ones to use.	Prinášajú katalógy, podrobnosti a streamy, a vy si vyberiete, ktoré použiť.
+Paste an add-on or TV playlist link	Vložte odkaz na doplnok alebo TV playlist
+Add-on or TV playlist link	Odkaz na doplnok alebo TV playlist
+Sign in to a server	Prihlásiť sa na server
+Add them from your phone	Pridajte ich z telefónu
+Or use your phone	Alebo použite telefón
+Welcome to NUVIO MAX	Vitajte v NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Filmy a seriály z doplnkov, ktoré si vyberiete. Ako chcete začať?
+Start with catalogs	Začať s katalógmi
+Add my own add-ons	Pridať vlastné doplnky
+Sign in to Nuvio	Prihlásiť sa do Nuvio
+Who	Kto
+is watching?	pozerá?
+Welcome	Vitajte
+Not now	Teraz nie
+Everyone has their own library and progress.	Každý má vlastnú knižnicu a postup.
+Themes	Motívy
+Theme	Motív
+In use	Používa sa
+Your own theme	Váš vlastný motív
+Colours, letters, navigation and Home	Farby, písmo, navigácia a Domov
+Living background	Živé pozadie
+The theme's moving wallpaper behind the screens	Pohyblivá tapeta motívu za obrazovkami
+Silent previews	Tiché ukážky
+After a moment a title's trailer moves behind it. It comes from YouTube	Po chvíli sa za názvom rozbehne ukážka. Pochádza z YouTube
+Resting screen	Pokojová obrazovka
+Large art and a clock when nobody touches the app for a while	Veľké obrazy a hodiny, keď sa aplikácie chvíľu nikto nedotkne
+Reduce motion	Obmedziť pohyb
+Change screens without sliding or zooming	Meniť obrazovky bez posúvania a približovania
+Clock	Hodiny
+Shows the time beside the navigation	Zobrazí čas vedľa navigácie
+App language	Jazyk aplikácie
+Menus, buttons and settings	Ponuky, tlačidlá a nastavenia
+Like this device	Podľa tohto zariadenia
+Ray tracing	Ray tracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Sklo láme a odráža svoje okolie a plagáty vrhajú tiene a zrkadlia sa v stránke
+Global illumination	Globálne osvetlenie
+Posters light the page and each other	Plagáty osvetľujú stránku aj seba navzájom
+Loading animation	Animácia načítavania
+What moves while a video loads	Čo sa hýbe, kým sa video načítava
+Size of everything	Veľkosť všetkého
+Also Ctrl and + or -	Aj Ctrl a + alebo -
+Also F11	Aj F11
+Immersive	Pohlcujúci režim
+No window frame, and menus fade away while you only look	Bez rámu okna a ponuky zmiznú, keď sa len pozeráte
+The menu fades away while you only look	Ponuka zmizne, keď sa len pozeráte
+Ratings on posters	Hodnotenia na plagátoch
+The IMDb score in the corner	Skóre IMDb v rohu
+Rows made for you	Riadky vytvorené pre vás
+From what you watched and saved. They change every day	Z toho, čo ste pozreli a uložili. Menia sa každý deň
+Posters that tell more	Plagáty, ktoré povedia viac
+Row on Home	Riadok na Domov
+Play the best match	Prehrať najlepšiu voľbu
+Start the first stream in the list without asking	Spustí prvý stream v zozname bez pýtania
+Try another stream	Skúsiť iný stream
+When the one it chose doesn't start or breaks off, go on with the next best	Keď sa vybraný nespustí alebo vypadne, pokračuje ďalším najlepším
+Play the next episode	Prehrať ďalšiu epizódu
+Continue when an episode ends	Pokračuje, keď sa epizóda skončí
+Ask if you are still watching	Pýtať sa, či ešte pozeráte
+After three episodes without a button pressed	Po troch epizódach bez stlačenia tlačidla
+Suggest a film	Navrhnúť film
+A similar one you haven't seen, during the credits, or after the film	Podobný, ktorý ste nevideli, počas titulkov alebo po filme
+Skip intros by themselves	Preskakovať úvody automaticky
+Off shows a button instead	Vypnuté namiesto toho zobrazí tlačidlo
+Look up intros and credits	Vyhľadávať úvody a záverečné titulky
+Asks IntroDB and AniSkip which part to skip	Spýta sa IntroDB a AniSkip, ktorú časť preskočiť
+Skip forward and back	Skok dopredu a späť
+What the arrow keys jump	O koľko skočia šípky
+{} seconds	{} s
+Counts as watched	Počíta sa ako pozreté
+How much of a video has to be seen	Koľko z videa treba vidieť
+AI upscaling	Zväčšovanie pomocou AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Zaostrí video pod rozlíšením vašej obrazovky. Maximum je najjemnejšie a spotrebuje najviac
+Sharpness	Ostrosť
+Automatic	Automaticky
+Finest picture	Najjemnejší obraz
+Sharper edges and smoother skies, as far as the graphics card keeps up	Ostrejšie hrany a hladšia obloha, kým grafická karta stačí
+Match colours to the screen	Zladiť farby s obrazovkou
+Suits films and the app to what your screen can show	Prispôsobí filmy a aplikáciu tomu, čo vaša obrazovka dokáže
+Films glide evenly, or get new pictures between their frames	Filmy plynú rovnomerne alebo dostanú nové snímky medzi pôvodné
+Pause scene	Scéna pri pauze
+A paused film shows its title, its story and when it ends	Pozastavený film ukáže názov, dej a kedy sa skončí
+Preferred quality	Preferovaná kvalita
+Streams above it go lower in the list	Streamy nad ňou klesnú v zozname
+Best available	Najlepšia dostupná
+Up to {}	Do {}
+Largest stream	Najväčší stream
+Bigger ones are left out	Väčšie sa vynechajú
+Any size	Akákoľvek veľkosť
+Fit streams to your connection	Zladiť streamy s pripojením
+Prefers ones that play without waiting, once it has seen how fast yours come in	Uprednostní tie, ktoré hrajú bez čakania, keď spozná rýchlosť vašich
+Biggest first	Najväčšie prvé
+Sort by file size instead of by the best match	Radiť podľa veľkosti súboru namiesto najlepšej voľby
+Hide cinema recordings	Skryť nahrávky z kina
+Leaves out CAM, TS and similar early copies	Vynechá CAM, TS a podobné skoré kópie
+Torrents	Torrenty
+Other people sharing a torrent can see your IP address	Ostatní, ktorí zdieľajú torrent, môžu vidieť vašu IP adresu
+Audio language	Jazyk zvuku
+Used when a video has it	Použije sa, keď ho video má
+Original	Pôvodný
+Second audio language	Druhý jazyk zvuku
+When the first is missing	Keď prvý chýba
+Brings films and channels to about the same loudness while they play	Vyrovná hlasitosť filmov a kanálov počas prehrávania
+Makes quiet voices louder and loud scenes quieter	Zosilní tiché hlasy a stíši hlasné scény
+Surround for a receiver	Priestorový zvuk pre receiver
+Loudest volume	Najvyššia hlasitosť
+Above 100% is louder than the video itself	Nad 100 % je hlasnejšie než samotné video
+Turned on when a video has them, or when they can be translated	Zapnú sa, keď ich video má alebo keď sa dajú preložiť
+Second subtitle language	Druhý jazyk titulkov
+A second language at the same time, for learning one or watching with someone	Druhý jazyk súčasne, na učenie alebo spoločné pozeranie
+Subtitles after going back	Titulky po skoku späť
+If you skip back to hear a line again, it is shown too, until you are where you were	Keď sa vrátite, aby ste vetu počuli znova, aj sa zobrazí, kým nie ste tam, kde ste boli
+Translate missing subtitles	Prekladať chýbajúce titulky
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI v tomto zariadení ich napíše vo vašom jazyku. Raz stiahne 15 až 80 MB na jazyk
+Subtitles in step with the speech	Zladiť titulky s rečou
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI v tomto zariadení počúva a posunie titulky z doplnkov, ktoré idú skoro alebo neskoro
+A dark box behind the words	Tmavý rámik za slovami
+Your own free key adds cast photos, studios, decades and franchises	Váš vlastný bezplatný kľúč pridá fotky hercov, štúdiá, dekády a filmové série
+Your own free key adds what critics and other sites say	Váš vlastný bezplatný kľúč pridá názory kritikov a ďalších webov
+Your own account there makes torrents start at once	S vlastným účtom tam torrenty začnú hneď
+Add key	Pridať kľúč
+Keeps what you watch, and brings your watchlist and history	Pamätá si, čo pozeráte, a prinesie váš zoznam a históriu
+Profile	Profil
+Who is watching	Kto pozerá
+Sync now	Synchronizovať teraz
+It also happens by itself	Deje sa to aj samo
+Keeps your library, add-ons and progress the same on every device	Udržiava knižnicu, doplnky a postup rovnaké na všetkých zariadeniach
+See what they watch, and invite them to watch together	Pozrite sa, čo pozerajú, a pozvite ich pozerať spolu
+The same video at the same time as others, each on their own device	To isté video v rovnakom okamihu, každý na svojom zariadení
+What is only on this device stays here	Čo je len v tomto zariadení, zostane tu
+Save a backup	Uložiť zálohu
+Your settings, library and history in one file. It holds no sign-ins or keys	Nastavenia, knižnica a história v jednom súbore. Neobsahuje prihlásenia ani kľúče
+Bring back a backup	Obnoviť zálohu
+Adds to what is here, and replaces the settings	Pridá k tomu, čo tu je, a nahradí nastavenia
+Private viewing	Súkromné pozeranie
+Nothing you play now is remembered	Nič, čo teraz prehráte, sa nezapamätá
+Clear watch history	Vymazať históriu pozerania
+Removes Continue Watching and episode progress	Odstráni Pokračovať v pozeraní a postup epizód
+Clear searches	Vymazať hľadania
+Clear saved pictures	Vymazať uložené obrázky
+Empty	Prázdne
+Version {}	Verzia {}
+Updates	Aktualizácie
+Tell me about new versions	Oznamovať nové verzie
+Source code	Zdrojový kód
+Made with	Vytvorené pomocou
+White	Biela
+Yellow	Žltá
+Green	Zelená
+Grey	Sivá
+Join with a code	Pripojiť sa kódom
+Your code	Váš kód
+Invite friends	Pozvať priateľov
+Connecting…	Pripája sa…
+{} online	{} online
+Drama	Dráma
+Comedy	Komédia
+Thriller	Triler
+Action	Akčný
+Adventure	Dobrodružný
+Animation	Animovaný
+Crime	Krimi
+Documentary	Dokument
+Family	Rodinný
+Fantasy	Fantasy
+History	Historický
+Horror	Horor
+Mystery	Záhada
+Romance	Romantický
+Sci-Fi	Sci-fi
+War	Vojnový
+Western	Western
+Continue watching	Pokračovať v pozeraní
+Popular films	Obľúbené filmy
+Popular series	Obľúbené seriály
+Popular in your catalogs	Obľúbené vo vašich katalógoch
+Trending now	Práve populárne
+New films	Nové filmy
+Highest rated	Najlepšie hodnotené
+Something to start with	Niečo na začiatok
+Something to take along	Niečo na cestu
+More like this	Podobné
+In the mood for	V nálade na
+Calendar	Kalendár
+Pick for me	Vyberte za mňa
+Nothing saved yet	Zatiaľ nič uložené
+Open a title and choose Save to keep it here.	Otvorte titul a zvoľte Uložiť, aby tu zostal.
+Bring your own channels	Prineste si vlastné kanály
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX žiadne neobsahuje. Pridajte odkaz M3U od poskytovateľa alebo bezplatný zoznam a kanály aj program sa zobrazia tu.
+Maximum	Maximum
+Suits the theme	Podľa motívu
+Glass	Sklo
+Corners	Rohy
+Letters	Písmo
+Navigation	Navigácia
+Background	Pozadie
+Main colour	Hlavná farba
+Second colour	Druhá farba
+Links in the backup	Odkazy v zálohe
+Free songs from their artists	Skladby zadarmo od ich interpretov
+Free albums from small labels	Albumy zadarmo od malých vydavateľstiev
+Concerts recorded live	Koncerty nahrané naživo
+Albums by this artist	Albumy tohto interpreta
+Posters	Plagáty
+Check again	Skontrolovať znova
+This is the newest version	Toto je najnovšia verzia
+Open page	Otvoriť stránku
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Naskenujte v rovnakej Wi-Fi a vkladajte odkazy, prihláste sa do Jellyfin, Emby, Plex alebo k poskytovateľovi TV, alebo si uložte zálohu.
+Standard	Štandardné
+Speak	Hovoriť
+Stop	Zastaviť
+Whole screen	Celá obrazovka
+Forward	Dopredu
+In 1 minute	O 1 minútu
+Yes, play the next episode	Áno, prehrať ďalšiu epizódu
+Good night	Dobrú noc
+Load again	Načítať znova
+Opening {}…	Otvára sa {}…
+This TV can't play this kind of sound	Tento televízor tento druh zvuku neprehrá
+This TV can't play this many at once	Tento televízor ich toľko naraz neprehrá
+This channel doesn't play now	Tento kanál teraz nehrá
+Press OK to try again	Stlačte OK a skúste to znova
+{} seconds back	{} s späť
+{} seconds on	{} s dopredu
+New code	Nový kód
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Knižnica, doplnky, postup, kľúče a živá TV budú rovnaké ako v telefóne.
+Scan this with your phone, or open {} and type	Naskenujte telefónom alebo otvorte {} a napíšte
+This screen moves on by itself once you agree there.	Táto obrazovka bude pokračovať sama, keď tam udelíte súhlas.
+Awards	Ocenenia
+Look up a word	Vyhľadať slovo
+Meaning	Význam
+Look up	Vyhľadať
+The dictionary doesn't have this word	Slovník toto slovo nemá
+No subtitles were shown yet	Zatiaľ sa nezobrazili žiadne titulky
+The dictionary can't be reached	Slovník nie je dostupný
+Play on a TV	Prehrať na televízore
+Play on this computer	Prehrať na tomto počítači
+Looking for TVs…	Hľadajú sa televízory…
+On the same Wi-Fi, with Google Cast	V rovnakej sieti Wi-Fi, s Google Cast
+Playing on {}	Prehráva sa na {}
+Connecting to {}	Pripájanie k {}
+{} can't be reached. It plays here again	{} nie je dostupné. Prehráva sa znova tu
+The TV can't play this file. Another stream may work	Televízor tento súbor neprehrá. Iný zdroj môže fungovať
+Stopped on {}	Zastavené na {}
+AI search	Hľadanie s AI
+Ask AI	Opýtať sa AI
+Search by name	Hľadať podľa názvu
+Describe what to watch	Opíšte, čo chcete vidieť
+Something cosy for a rainy evening	Niečo útulné na daždivý večer
+Man relives the same day	Muž prežíva stále ten istý deň
+Clever heists with a twist	Šikovné lúpeže s prekvapením
+Funny series with short episodes	Vtipné seriály s krátkymi časťami
+Remove the AI from this computer	Odstrániť AI z tohto počítača
+Remove it now and free 3.3 GB	Odstrániť teraz a uvoľniť 3,3 GB
+Turn on AI search	Zapnúť hľadanie s AI
+Downloading the AI: {}%	Sťahuje sa AI: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	Aplikáciu môžete zatiaľ používať. Po prestávke sa pokračuje tam, kde sa skončilo.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Beží na tomto počítači, takže nepotrebuje účet a vaše otázky zostanú súkromné. Potrebuje jedno stiahnutie 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Opíšte náladu, dej alebo scénu, ktorú si matne pamätáte, a stlačte Enter. Malá AI na tomto počítači nájde tituly, aj medzi najnovšími vo vašich doplnkoch. Môže sa mýliť a potrebovať minútu alebo dve.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Našla to AI na tomto počítači, ktorá sa môže mýliť. Vaše otázky zostávajú tu.
+The AI couldn't answer. Try again in a moment.	AI nedokázala odpovedať. Skúste to o chvíľu znova.
+The AI found no titles for this. Try describing it another way.	AI k tomu nenašla žiadne tituly. Skúste to opísať inak.
+No AI results	Žiadne výsledky AI
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Vaše doplnky nemajú tituly, ktoré AI navrhla. Skúste to opísať inak.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Na tomto počítači nie je dosť voľného miesta. AI potrebuje asi 4 GB.
+The download didn't finish. Check your connection and try again.	Sťahovanie sa nedokončilo. Skontrolujte pripojenie a skúste to znova.
+Finding titles…	Hľadajú sa tituly…
+AI search is ready	Hľadanie s AI je pripravené
+Plugins	Pluginy
+Add plugins	Pridať pluginy
+Paste the link of a plugin repository in Add-ons, or send it there	Vložte odkaz na repozitár pluginov v Doplnkoch alebo ho tam pošlite
+Open Add-ons	Otvoriť Doplnky
+Use plugins	Používať pluginy
+Small programs by others that look for streams. Add only those of people you trust	Malé programy od iných ľudí, ktoré hľadajú streamy. Pridávajte len od tých, ktorým dôverujete
+One entry for each repository	Jedna položka na repozitár
+The list of streams then names the repository instead of each plugin	Zoznam streamov potom uvádza repozitár namiesto jednotlivých pluginov
+Choose	Vybrať
+Use this plugin	Používať tento plugin
+Its repository has paused it	Jeho repozitár ho pozastavil
+Try it	Vyskúšať ho
+Try	Vyskúšať
+Looks for streams of a well-known title	Hľadá streamy známeho titulu
+Looking…	Hľadá sa…
+Found nothing	Nič sa nenašlo
+1 stream	1 stream
+{} streams	Streamy: {}
+It failed	Nepodarilo sa
+Added {}. Its plugins are in Settings under Plugins	Pridané: {}. Pluginy sú v Nastaveniach v časti Pluginy
+{} of {} plugins on	Zapnuté pluginy: {} z {}
+Not loaded	Nenačítané
+Press again to remove these plugins	Ďalším stlačením tieto pluginy odstránite
+This link has no plugins any more	Na tomto odkaze už nie sú žiadne pluginy
+The repository has no name	Repozitár nemá názov
+The repository has no plugins	Repozitár nemá žiadne pluginy
+None of its plugins could be loaded	Žiadny z jeho pluginov sa nepodarilo načítať
+It took longer than a minute	Trvalo to dlhšie ako minútu
+Catalogs	Katalógy
+TV playlist	TV playlist
+It didn't answer. It is tried again later.	Neodpovedal. Neskôr sa to skúsi znova.
+Frames	Snímky
+Colours	Farby
+Video format	Formát videa
+Sound format	Formát zvuku
+Sound channels	Zvukové kanály
+Loaded ahead	Načítané dopredu
+Frames left out	Vynechané snímky
+Ends at	Končí o
+Dictionary	Slovník
+Say a film, a series or a name	Povedzte film, seriál alebo meno
+{} left, ends at {} if you continue now	Zostáva {}, koniec o {}, ak budete pokračovať teraz
+It took too long.	Trvalo to príliš dlho.
+Translated by AI	Preložené pomocou AI
+There is nothing here to translate	Nie je tu nič na preklad
+No {} subtitles. {}	Žiadne titulky: {}. {}
+Getting {} subtitles ready: {}%	Pripravujem titulky ({}): {} %
+{} subtitles, translated by AI	Titulky ({}), preložené pomocou AI
+OK opens one large. Hold OK for more	OK otvorí jeden veľký. Podržte OK pre ďalšie
+Syncing…	Synchronizujem…
+Not synced yet	Zatiaľ nesynchronizované
+Synced just now	Práve synchronizované
+Synced {} minutes ago	Synchronizované pred {} min
+Nuvio account	Účet Nuvio
+Your account	Váš účet
+Watching now	Práve pozerá
+Getting a code…	Získavam kód…
+PIN for {}	PIN pre {}
+Signed out	Odhlásené
+Everything is up to date	Všetko je aktuálne
+Checking the link…	Kontrolujem odkaz…
+Not added. {}	Nepridané. {}
+Updated {}	Aktualizované: {}
+Added {}	Pridané: {}
+Added {} channels from {}	Pridané kanály: {}, zdroj: {}
+Press again to remove this add-on	Stlačte znova na odstránenie tohto doplnku
+Press again to remove this playlist	Stlačte znova na odstránenie tohto playlistu
+Added {}. It is on under Music	Pridané: {}. Je zapnuté v sekcii Hudba
+Starting…	Spúšťam…
+The backup is saved	Záloha je uložená
+Nothing found for “{}”	Pre „{}“ sa nič nenašlo
+No new episodes yet	Zatiaľ žiadne nové epizódy
+Save or watch a series, and its next episodes show here with their days.	Uložte alebo pozerajte seriál a jeho ďalšie epizódy sa tu zobrazia aj s dňami.
+No history yet	Zatiaľ žiadna história
+Titles you start show here, so you can go back to them.	Čo začnete, objaví sa tu, aby ste sa mohli vrátiť.
+What you finish shows here, day by day.	Čo dopozeráte, objaví sa tu, deň po dni.
+Nothing watched yet	Zatiaľ nič nevidené
+All channels	Všetky kanály
+Favourites	Obľúbené
+{} didn't load. {}	{} sa nenačítal. {}
+TV playlist with {} channels	TV playlist, kanály: {}
+Loading your channels…	Načítavam vaše kanály…
+No channel has that name	Žiadny kanál sa tak nevolá
+Added to your favourite channels	Pridané k obľúbeným kanálom
+Removed from your favourite channels	Odstránené z obľúbených kanálov
+This video is gone	Toto video už neexistuje
+Your cloud is empty. Streams that aren't ready can be saved to it.	Váš cloud je prázdny. Môžete doň ukladať streamy, ktoré ešte nie sú pripravené.
+Getting the video…	Získavam video…
+Saved to {}. Follow it in your library, under Cloud	Uložené do {}. Nájdete to v knižnici pod Cloud
+Trending	Populárne
+Trending films	Populárne filmy
+Trending series	Populárne seriály
+New series	Nové seriály
+Coming soon	Už čoskoro
+Best of the year	Najlepšie v tomto roku
+Christmas	Vianoce
+Christmas films	Vianočné filmy
+Christmas with the family	Vianoce s rodinou
+Snowed in together	Spolu pod snehom
+Christmas classics	Vianočná klasika
+For everyone on the sofa	Pre všetkých na gauči
+By the fire	Pri krbe
+A little magic	Trochu kúziel
+Love stories	Príbehy lásky
+Romantic comedies	Romantické komédie
+Big feelings	Veľké city
+Old romances	Staré romance
+Great dramas	Veľké drámy
+True stories	Skutočné príbehy
+Documentaries	Dokumenty
+Summer	Leto
+Explosions	Výbuchy
+To the stars	Ku hviezdam
+For the whole family	Pre celú rodinu
+Summer laughs	Letný smiech
+Halloween films	Halloweenske filmy
+Pure horror	Čistý horor
+Spooky, not scary	Strašidelné, nie desivé
+Dark mysteries	Temné záhady
+Old monsters	Staré monštrá
+In the mood	Nálada na
+Feeling good	Dobrá nálada
+Edge of your seat	Napätie do konca
+Mind-bending	Hlavolamy
+Date night	Večer vo dvojici
+A good scare	Poriadne sa báť
+Epic journeys	Epické cesty
+A good cry	Na poplakanie
+Through	Naprieč
+the decades	desaťročiami
+Classics	Klasika
+Studios	Štúdiá
+and networks	a stanice
+Franchises	Filmové série
+Action & Adventure	Akcia a dobrodružstvo
+Science Fiction	Sci-fi
+Sci-Fi & Fantasy	Sci-fi a fantasy
+War & Politics	Vojna a politika
+{} can't be reached	{} nie je dostupný
+{} doesn't accept your key, or your plan there has ended	{} neprijíma váš kľúč alebo vám tam skončil tarif
+{} doesn't have this one ready. Choose another stream	{} toto nemá pripravené. Vyberte iný stream
+Watch	Pozerať
+Side by side with others	Vedľa ostatných
+Watch it large	Pozerať veľké
+Take it away	Odobrať
+In your library	Vo vašej knižnici
+Watched up to here	Videné až sem
+The file was moved or deleted	Súbor bol presunutý alebo vymazaný
+Torrents are off. You can turn them on in Settings.	Torrenty sú vypnuté. Zapnete ich v Nastaveniach.
+This stream can't be downloaded. Choose another one.	Tento stream sa nedá stiahnuť. Vyberte iný.
+{} is ready to watch offline	{}: pripravené na pozeranie offline
+{} couldn't be downloaded	Nepodarilo sa stiahnuť: {}
+Every episode of this season is in your downloads	Všetky epizódy tejto série máte v stiahnutých
+Looking for {} episodes…	Hľadám epizódy ({})…
+The season is in your downloads	Séria je v stiahnutých
+Kept in {}	Uložené v {}
+Waiting	Čaká
+Paused, {}	Pozastavené, {}
+Press again to delete this download	Stlačte znova na vymazanie tohto stiahnutia
+The server can't be reached	Server nie je dostupný
+There isn't enough free space	Nie je dosť voľného miesta
+The connection broke off	Spojenie sa prerušilo
+Nobody has that code	Tento kód nikto nemá
+You're already friends	Už ste priatelia
+That didn't work. Try again	Nepodarilo sa. Skúste to znova
+just now	práve teraz
+{} min ago	pred {} min
+{} h ago	pred {} h
+{} d ago	pred {} d
+Watching {}	Pozerá {}
+Finished {}, {}	Dopozerané: {}, {}
+Watched {}, {}	Videné: {}, {}
+Nothing shared yet	Zatiaľ nič nezdieľané
+Not sharing	Nezdieľa
+{} and {} more	{} a ďalší {}
+Watching this too	Pozerá to tiež
+Online	Online
+You've watched together	Už ste pozerali spolu
+Your playlists bring no guide	Vaše playlisty nemajú program
+Press to be reminded	Stlačte pre pripomienku
+The guide doesn't tell what is on	Program neuvádza, čo beží
+You will be told when {} starts, while NUVIO MAX is open	Dáme vedieť, keď sa začne {}, kým je NUVIO MAX otvorený
+The reminder is gone	Pripomienka je zrušená
+{} starts now on {}	{} sa práve začína na {}
+and coming up	a čo príde
+Bring your own films and series	Prineste si vlastné filmy a seriály
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Doplnky napĺňajú túto stránku svojimi katalógmi. Pridajte prvý a všetko, čo pozná, sa zobrazí tu.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Vaše doplnky neposlali žiadne katalógy. Skontrolujte pripojenie alebo pridajte taký, ktorý ich má.
+Open it to see every film and series inside.	Otvorením uvidíte všetky filmy a seriály vo vnútri.
+Connect this computer to a network first	Najprv pripojte tento počítač k sieti
+Channel {}	Kanál {}
+Playlist	Playlist
+Your own	Vlastný
+Colours, letters and shapes that you choose	Farby, písmo a tvary podľa vás
+The saved pictures are gone	Uložené obrázky sú preč
+{} key, easier from a phone in Add-ons	Kľúč {}, ľahšie z telefónu v Doplnkoch
+Your {} API key	Váš API kľúč {}
+Pictures a second, from 30 to 500	Obrazy za sekundu, od 30 do 500
+Checking the key…	Kontrolujem kľúč…
+{} is on. Torrents now play through it	{} je zapnutý. Torrenty teraz idú cez neho
+MDBList is on. Title pages now show more ratings	MDBList je zapnutý. Stránky titulov teraz ukazujú viac hodnotení
+TMDB is on. Home has more collections now	TMDB je zapnutý. Domov má teraz viac kolekcií
+Critics	Kritici
+Audience	Diváci
+Even pace	Rovnomerne
+Your own: {}	Vlastné: {}
+{} a second	{} za sekundu
+Electronic	Elektronická
+Classical	Klasická
+More by {}	Ďalšie od {}
+Remove from this playlist	Odstrániť z tohto playlistu
+Forget where I was	Zabudnúť, kde som bol
+Delete this playlist	Vymazať tento playlist
+At the end of this one	Na konci tohto
+The music stops in {} minutes	Hudba sa zastaví o {} min
+Plays next	Hrá ako ďalšie
+Added to the queue	Pridané do poradia
+Added to {}	Pridané do {}
+Saved to your music	Uložené vo vašej hudbe
+Removed from your music	Odstránené z vašej hudby
+Only songs that are in your cloud can be kept	Ponechať sa dajú len skladby z vášho cloudu
+This can't be kept offline	Toto sa nedá ponechať offline
+Downloading it	Sťahujem
+Downloading them	Sťahujem všetky
+Removed from this device	Odstránené z tohto zariadenia
+from their artists	od samotných umelcov
+Free albums	Albumy zadarmo
+from small labels	od malých vydavateľstiev
+recorded live	nahrané naživo
+Free books	Knihy zadarmo
+read by volunteers	čítané dobrovoľníkmi
+Top albums	Najlepšie albumy
+albums	albumy
+videos and channels	videá a kanály
+Hold OK on a song or an album to save it here.	Podržte OK na skladbe alebo albume a uložíte ich sem.
+Right-click a song or an album to save it here.	Kliknite pravým tlačidlom na skladbu alebo album a uložíte ich sem.
+The lists couldn't be loaded. Check your connection and try again.	Zoznamy sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.
+from {}	z {}
+on the sites	na stránkach
+Nobody answers. Check your connection and try again	Nikto neodpovedá. Skontrolujte pripojenie a skúste to znova
+Remove download	Odstrániť stiahnuté
+Stop download	Zastaviť sťahovanie
+Album	Album
+Artist	Umelec
+Podcast	Podcast
+Audiobook	Audiokniha
+Press again to delete this playlist	Stlačte znova na vymazanie tohto playlistu
+Getting it ready…	Pripravujem…
+There is nothing to play here	Nie je tu čo prehrať
+End of song	Koniec skladby
+My playlist {}	Môj playlist {}
+Sign in again to go on	Ak chcete pokračovať, znova sa prihláste
+That PIN is wrong	Tento PIN je nesprávny
+Playing in {}	Prehráva sa v {}
+Black	Čierna
+Night	Noc
+Ink blue	Atramentová
+Deep sea	Hlboké more
+Forest	Les
+Olive	Olivová
+Coffee	Káva
+Wine	Víno
+Plum	Slivka
+Slate	Bridlica
+Snow	Sneh
+Cream	Krémová
+Blush	Bledoružová
+Mint	Mäta
+Sky	Obloha
+Lilac	Orgovánová
+Cyan	Azúrová
+Blue	Modrá
+Purple	Fialová
+Magenta	Purpurová
+Pink	Ružová
+Red	Červená
+Coral	Koralová
+Orange	Oranžová
+Lime	Limetková
+Teal	Modrozelená
+Narrow	Úzke
+Modern	Moderné
+Slight	Mierne
+Round	Guľaté
+Dock at the side	Dok na boku
+Bar at the side	Lišta na boku
+Tabs on top	Karty hore
+Capsule on top	Kapsula hore
+In a frame	V ráme
+Small	Malé
+Wide pictures	Široké obrázky
+Squares	Štvorce
+No add-on has this title's episodes.	Žiadny doplnok nemá epizódy tohto titulu.
+The trailer opens in YouTube	Trailer sa otvorí v YouTube
+Space or K	Medzerník alebo K
+Back and forward	Späť a dopredu
+Left and Right	Vľavo a vpravo
+10 seconds back and forward	10 sekúnd späť a dopredu
+J and L	J a L
+Picture by picture	Snímka po snímke
+Comma and full stop	Čiarka a bodka
+Episodes or channels	Epizódy alebo kanály
+These keys	Tieto klávesy
+Special	Špeciál
+pressed play	spúšťa prehrávanie
+went to {}	prechádza na {}
+Someone	Niekto
+The party is over	Párty sa skončila
+Only the host pauses and seeks now	Teraz pozastavuje a posúva len hostiteľ
+Everyone can pause and seek	Pozastavovať a posúvať môžu všetci
+{} joined	{} sa pripája
+Loading	Načítava sa
+A little behind	Trochu pozadu
+Looking around	Obzerá sa
+Host	Hostiteľ
+{} (you)	{} (vy)
+Waiting for {}	Čakáme na {}
+Only the host pauses and seeks	Pozastavuje a posúva len hostiteľ
+Sign in to your Nuvio account first	Najprv sa prihláste do účtu Nuvio
+No party has that code	Žiadna párty nemá tento kód
+{} invites you to watch {}	{} vás pozýva na {}
+An invite	Pozvánka
+A request	Žiadosť
+Their code	Kód druhého
+Your friends key	Váš kľúč priateľov
+The same friends as in the phone app.	Tí istí priatelia ako v aplikácii v telefóne.
+Request sent. You're friends once they accept	Žiadosť odoslaná. Budete priatelia, keď ju prijme
+Invite copied	Pozvánka skopírovaná
+Friends key copied	Kľúč priateľov skopírovaný
+You have a new code	Máte nový kód
+Invited	Pozvané
+Invites to watch together	Pozvánky na spoločné pozeranie
+Invites you to watch {}	Pozýva vás na {}
+Answer	Odpovedať
+Friend requests	Žiadosti o priateľstvo
+Wants to be friends	Chce byť priateľom
+Request sent	Žiadosť odoslaná
+No friends yet. Send someone your code to get started.	Zatiaľ žiadni priatelia. Začnite tým, že niekomu pošlete svoj kód.
+Add a friend	Pridať priateľa
+With their code, or by showing them yours	Kódom druhého alebo ukázaním svojho
+Sharing and privacy	Zdieľanie a súkromie
+Share what I watch	Zdieľať, čo pozerám
+What friends see	Čo vidia priatelia
+Take away what they shouldn't	Odoberte, čo vidieť nemajú
+Keeps the same friends on another device	Zachová tých istých priateľov na inom zariadení
+Friends key	Kľúč priateľov
+Show	Zobraziť
+Delete friends profile	Vymazať profil priateľov
+Removes you and everything you shared	Odstráni vás a všetko, čo ste zdieľali
+Blocked	Blokovaní
+Unblock	Odblokovať
+Friends need a Nuvio account	Pre priateľov je potrebný účet Nuvio
+Use this key	Použiť tento kľúč
+Brings your friends to this device	Prenesie vašich priateľov do tohto zariadenia
+Start	Začať
+If you have friends in the phone app already	Ak už máte priateľov v aplikácii v telefóne
+Get started	Začať
+Friends see your profile's name and picture	Priatelia vidia meno a obrázok vášho profilu
+I have a friends key	Mám kľúč priateľov
+Type it	Napísať ho
+Loading your friends…	Načítavam vašich priateľov…
+Block	Zablokovať
+They can't see you, add you or invite you, and aren't told	Nemôže vás vidieť, pridať ani pozvať a nedozvie sa o tom
+Remove friend	Odstrániť priateľa
+You no longer see what the other watches	Už neuvidíte, čo ten druhý pozerá
+Accept	Prijať
+Decline	Odmietnuť
+They aren't told	Nedozvie sa o tom
+Watch it at the same time, each on their own device	Pozerať v rovnakom čase, každý na svojom zariadení
+Send a request	Poslať žiadosť
+You're friends once they accept	Budete priatelia, keď ju prijme
+Copy my invite	Kopírovať moju pozvánku
+A message with your code, to send to someone	Správa s vaším kódom na odoslanie
+Copy	Kopírovať
+Change	Zmeniť
+Get a new code	Získať nový kód
+Your old code and its links stop working	Starý kód a jeho odkazy prestanú fungovať
+Whoever has it can use your friends profile. Use it only on your own devices.	Kto ho má, môže používať váš profil priateľov. Používajte ho len na vlastných zariadeniach.
+Copy friends key	Kopírovať kľúč priateľov
+Nothing yet. A title appears here after you play it for two minutes.	Zatiaľ nič. Titul sa tu objaví po dvoch minútach prehrávania.
+Invite to the party	Pozvať na párty
+None of your friends can be invited to this one.	Na toto nemožno pozvať nikoho z vašich priateľov.
+Invite	Pozvať
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Pozrite sa, čo sledujú priatelia, inšpirujte sa a pozvite ich na spoločné pozeranie. Môžu použiť aplikáciu v telefóne, televízor alebo počítač.
+Live TV, files and home servers are never shared.	Živá TV, súbory a domáce servery sa nikdy nezdieľajú.
+Watch with friends	Pozerať s priateľmi
+{} doesn't share anything yet.	{} zatiaľ nič nezdieľa.
+What {} watches	Čo pozerá {}
+Ideas appear here when friends share what they watch.	Nápady sa tu objavia, keď priatelia zdieľajú, čo pozerajú.
+Because friends watch	Pretože priatelia pozerajú
+Because	Pretože poznáte
+you watched {}	{}
+for you	pre vás
+Highest	Najlepšie hodnotené
+this week	tento týždeň
+right now	práve teraz
+in {}	{}
+From	Z
+your watchlist	vášho zoznamu
+Anything	Čokoľvek
+Under 100 minutes	Do 100 minút
+Only what I saved	Len čo mám uložené
+Show everything	Zobraziť všetko
+Something else	Niečo iné
+The only title that suits	Jediný vhodný titul
+One of {} titles that suit	Jeden z {} vhodných titulov
+Nothing suits	Nič nevyhovuje
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Žiadny z uložených titulov ani tých na Domove taký nie je. Uberte želanie alebo pridajte ďalšie doplnky.
+Try next: {}	Skúsiť ďalšie: {}
+This channel	Tento kanál
+This stream	Tento stream
+{} didn't play. {}	{} sa neprehral. {}
+The video can't be read.	Video sa nedá prečítať.
+The sound of this video can't be played here.	Zvuk tohto videa sa tu nedá prehrať.
+Waiting for the host to go on	Čakáme, kým bude hostiteľ pokračovať
+Not while you watch together	Nie počas spoločného pozerania
+No stream found for the next episode	Pre ďalšiu epizódu sa nenašiel stream
+Download {}	Stiahnuť {}
+Not ready. Save it to your cloud	Nepripravené. Uložte do svojho cloudu
+Torrent, {} sharing	Torrent, zdieľa {}
+Ready	Pripravené
+Opens in your browser	Otvorí sa v prehliadači
+May stop to load	Môže sa zastavovať pre načítanie
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Toto je torrent, takže ostatní môžu vidieť vašu IP adresu. Stlačte znova na povolenie torrentov.
+Added to your downloads	Pridané do stiahnutých
+Most shared first	Najprv najviac zdieľané
+{} weeks	{} týždňami
+{} months	{} mesiacmi
+{} years	{} rokmi
+You last watched {} ago and stopped {} minutes into {}.	Naposledy pozerané pred {}, zastavené po {} min: {}.
+You last watched {} ago.	Naposledy pozerané pred {}.
+This screen shows HDR and Dolby Vision, so streams with them come first	Táto obrazovka podporuje HDR a Dolby Vision, takže takéto streamy sú prvé
+This screen shows HDR, so streams with it come first	Táto obrazovka podporuje HDR, takže takéto streamy sú prvé
+This TV shows no HDR, so streams made without it come first	Tento televízor nepodporuje HDR, takže streamy bez HDR sú prvé
+Your screen shows standard colours. Films and the app are matched to it	Vaša obrazovka má štandardné farby. Filmy aj aplikácia sú jej prispôsobené
+Your screen shows wide colour (P3). Films and the app are matched to it	Vaša obrazovka má široký rozsah farieb (P3). Filmy aj aplikácia sú jej prispôsobené
+Another	Ďalšie
+Sync	Synchronizácia
+Keys in the account	Kľúče v účte
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Prihlásenia k TMDB, MDBList, debrid a živej TV pre všetky vaše zariadenia. Nuvio by ich mohlo čítať
+Light ones turn the letters dark	Svetlé stmavia písmo
+Fades into	Prechádza do
+Towards the bottom	Smerom nadol
+Buttons, bars and what you have chosen	Tlačidlá, lišty a to, čo je vybrané
+The lights behind the screens	Svetlá za obrazovkami
+Of covers, buttons and panels	Obalov, tlačidiel a panelov
+Top of Home	Horná časť Domova
+The picture of the title you are on	Obrázok titulu, na ktorom ste
+Rows of Home	Riadky na Domove
+Panels let the background through	Panely prepúšťajú pozadie
+Big numbers	Veľké čísla
+On the first row of Home	V prvom riadku na Domove
+From BTTTR, with scores, genres and what is new or trending on them	Z BTTTR, s hodnotením, žánrami a tým, čo je nové alebo populárne
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR zvýrazní jemné detaily. Automaticky je najsilnejšie, keď je AI upscaling na maxime
+Your streams came in at {} Mbit/s lately	Vaše streamy v poslednom čase chodili rýchlosťou {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	Televízor prevezme tempo filmu. Môže na chvíľu sčernieť
+Films glide evenly on screens whose pace doesn't fit theirs	Filmy plynú rovnomerne aj na obrazovkách s iným tempom
+New pictures between the frames. This screen shows {} a second, so it gets those	Nové obrazy medzi snímkami. Táto obrazovka ich ukazuje {} za sekundu, toľko ich teda dostane
+New pictures between the frames, as many as the TV keeps up with	Nové obrazy medzi snímkami, koľko ich televízor zvládne
+New pictures between the frames, as many as the graphics card keeps up with	Nové obrazy medzi snímkami, koľko ich grafická karta zvládne
+Your own frame rate	Vlastná snímková frekvencia
+For smooth motion. Any number from 30 to 500	Pre plynulý pohyb. Akékoľvek číslo od 30 do 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Posiela Dolby a DTS bez zmeny a iný priestorový zvuk ako Dolby Digital. Hlasitosť nastavte na receiveri
+Keeps what you watch. Free key at {}	Pamätá si, čo pozeráte. Kľúč zadarmo na {}
+Sign out of {}	Odhlásiť sa z {}
+What came from there stays on this device	Čo odtiaľ prišlo, zostáva na tomto zariadení
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Aj doplnky a TV playlisty. Odkazy môžu obsahovať kľúč, preto si súbor nechajte pre seba
+Backup	Záloha
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Uchováva ju telefón. Naskenujte kód v Doplnkoch a zvoľte tam Záloha
+Forgets what you searched for	Zabudne, čo ste hľadali
+They are loaded again when needed	Podľa potreby sa načítajú znova
+For Android TV, Linux, Windows and Mac	Pre Android TV, Linux, Windows a Mac
+Version	Verzia
+Asks the NUVIO MAX website after the start	Po spustení sa opýta webu NUVIO MAX
+Free software under the GPL 3.0, built on Nuvio	Slobodný softvér pod GPL 3.0, postavený na Nuvio
+{} and fonts under the Open Font License	{} a písma pod Open Font License
+News	Správy
+Gaming	Hry
+Sports	Šport
+Nature	Príroda
+Travel	Cestovanie
+Children	Pre deti
+Talk	Rozhovory
+Trains	Vlaky
+Football	Futbal
+Cooking	Varenie
+Open the site	Otvoriť stránku
+Everything	Všetko
+{} live	{} naživo
+Live now	Práve naživo
+on YouTube	na YouTube
+on Twitch	na Twitchi
+Open this page	Otvoriť túto stránku
+Search for “{}”	Hľadať „{}“
+Opening {} in your browser	Otváram {} v prehliadači
+Subtitles moved by {} s to fit the speech	Titulky posunuté o {} s, aby sedeli k reči
+Created by	Tvorcovia
+Studio	Štúdio
+One moment	Okamih
+Go on	Pokračovať
+Start a party with this	Začať s týmto párty
+Only I pause and seek	Pozastavujem a posúvam len ja
+Bring everyone to this video	Priviesť všetkých k tomuto videu
+Leave the party	Opustiť párty
+Nobody else yet	Zatiaľ nikto ďalší
+With {} more	A ďalší {}
+Change to {}	Prepnúť na {}
+End for everyone	Ukončiť pre všetkých
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Pozerajte to isté v rovnakom čase, každý na svojom zariadení. Je na to potrebný účet Nuvio.
+Watch the same thing at the same time as others, each on their own device.	Pozerajte to isté v rovnakom čase, každý na svojom zariadení.
+A code has six letters. You find it in the other app.	Kód má šesť písmen. Nájdete ho v druhej aplikácii.
+Press again to end the party for everyone	Stlačte znova na ukončenie párty pre všetkých
+Joining…	Pripájam sa…
+Now sign in to {} in Settings, under Services	Teraz sa prihláste do {} v Nastaveniach, pod Služby
+What you watch here is kept there, and your watchlist and history come here.	Čo tu pozeráte, sa tam ukladá, a váš zoznam a história prídu sem.
+Sign in to {}	Prihlásiť sa do {}
+Signed in to {}. Getting your watchlist and history…	Prihlásené do {}. Získavam zoznam a históriu…
+Signed out of {}	Odhlásené z {}
+Looks on the NUVIO MAX website	Pozrie sa na web NUVIO MAX
+Check now	Skontrolovať
+Looking on the NUVIO MAX website…	Pozerám na web NUVIO MAX…
+A new version is ready	Nová verzia je pripravená
+Get {}	Získať {}
+Loading version {}	Načítavam verziu {}
+The website can't be reached	Web nie je dostupný
+The new version is there. Start the app again.	Nová verzia je tu. Spustite aplikáciu znova.
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} je vonku. Získate ho v Nastaveniach, pod O aplikácii.
+Four channels fit side by side. Take one away first	Vedľa seba sa zmestia štyri kanály. Najprv jeden odoberte
+in your catalogs	vo vašich katalógoch
+to explore	na objavovanie
+Something	Niečo
+to start with	na začiatok
+to take along	so sebou
+seconds back	s späť
+seconds on	s dopredu
+Large window	Veľké okno
+Playing on	Prehráva sa na
+Minimize	Minimalizovať
+Maximize	Maximalizovať
+by this artist	od tohto umelca
+like this	ako tento
+More buttons	Ďalšie tlačidlá
+Type to search	Píšte a hľadajte
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Každý mení farby, písmo, navigáciu a Domov. Sú to naše vlastné vzhľady, nie dielo služieb, po ktorých sa volajú.
+Eight letters	Osem písmen
+They type it in their app, or scan it with a phone.	Druhý ho napíše vo svojej aplikácii alebo naskenuje telefónom.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Zatiaľ žiadne doplnky. Doplnky prinášajú katalógy, podrobnosti a streamy a vy si vyberiete, ktoré používať.
+Add one	Pridať jeden
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Na rovnakej Wi-Fi toto naskenujte a vložte odkazy, prihláste sa do Jellyfin, Emby, Plex alebo k poskytovateľovi TV, alebo si uložte zálohu.
+Scan this with your phone, or open	Naskenujte to telefónom alebo otvorte
+and type	a napíšte
+Your library, add-ons, progress and profiles from your phone, kept in step.	Knižnica, doplnky, postup a profily z telefónu, vždy rovnaké.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Pridá Cinemeta, bezplatný doplnok Stremia, pre plagáty, podrobnosti a zoznamy. Nemá streamy.
+Paste a link here, or scan a code and paste it on your phone.	Vložte odkaz sem alebo naskenujte kód a vložte ho v telefóne.
+Shuffle is on	Náhodné prehrávanie je zapnuté
+Repeats all	Opakuje všetko
+Repeats this song	Opakuje túto skladbu
+Stops: {}	Zastaví sa: {}
+Full view	Celý pohľad
+Sound	Zvuk
+Whoever started it sees the six letters.	Kto ju začal, vidí šesť písmen.
+Six letters	Šesť písmen
+Or start one	Alebo začnite vlastnú
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Otvorte film alebo epizódu a zvoľte Pozerať spolu. Ostatní sa pripoja kódom v telefóne, na TV alebo počítači.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Každý prehráva zo svojich doplnkov. Pauza a posúvanie platia pre všetkých a párty čaká na toho, komu sa ešte načítava.
+Scan it with a phone, or type the code under Watch together in another app.	Naskenujte ho telefónom alebo kód napíšte pod Pozerať spolu v inej aplikácii.
+Here	Tu
+Chat	Chat
+Nobody has said anything yet.	Zatiaľ nikto nič nenapísal.
+Say something	Napíšte niečo
+Click to try again	Kliknite a skúste to znova
+{} wins and {} nominations	Ceny: {}, nominácie: {}
+Your streams	Vaše streamy
+Use Usenet	Používať Usenet
+Finds releases at your own indexers and plays them from your own news servers	Nájde vydania u vašich vlastných indexerov a prehrá ich z vašich vlastných news serverov
+Add a news server	Pridať news server
+Your Usenet provider tells you its address, name and password	Adresu, meno a heslo vám povie poskytovateľ Usenetu
+Add an indexer	Pridať indexer
+Your page there shows its link and your key	Vaša stránka tam ukazuje odkaz a kľúč
+New news server	Nový news server
+News server	News server
+New indexer	Nový indexer
+Indexer	Indexer
+Not finished	Nedokončené
+Use it	Používať
+Address	Adresa
+Such as {}	Napríklad {}
+User name	Používateľské meno
+Password	Heslo
+It stays on this device	Zostáva na tomto zariadení
+Port	Port
+Mostly 563 with encryption and 119 without	Väčšinou 563 so šifrovaním a 119 bez neho
+Encryption	Šifrovanie
+Without it others can see your password	Bez neho môžu ostatní vidieť vaše heslo
+Connections	Pripojenia
+No more than your provider allows	Nie viac, než dovoľuje poskytovateľ
+Only as a backup	Len ako záloha
+It gives what the others don't have	Dodá to, čo ostatné nemajú
+Link	Odkaz
+Key	Kľúč
+Test it	Vyskúšať
+Signs in once	Raz sa prihlási
+Test	Test
+Remove it	Odstrániť
+It works	Funguje to
+{} days old	Staré {} dní
+{} years old	Staré {} rokov
+Parts of this release are gone. Choose another one	Časti tohto vydania chýbajú. Vyberte iné
+English	Angličtina
+Afrikaans	Afrikánčina
+Albanian	Albánčina
+Arabic	Arabčina
+Azerbaijani	Azerbajdžančina
+Basque	Baskičtina
+Belarusian	Bieloruština
+Bengali	Bengálčina
+Bosnian	Bosniačtina
+Bulgarian	Bulharčina
+Catalan	Katalánčina
+Chinese	Čínština
+Chinese, traditional	Čínština (tradičná)
+Croatian	Chorvátčina
+Czech	Čeština
+Danish	Dánčina
+Dutch	Holandčina
+Estonian	Estónčina
+Filipino	Filipínčina
+Finnish	Fínčina
+French	Francúzština
+Galician	Galícijčina
+German	Nemčina
+Greek	Gréčtina
+Gujarati	Gudžarátčina
+Hebrew	Hebrejčina
+Hindi	Hindčina
+Hungarian	Maďarčina
+Icelandic	Islandčina
+Indonesian	Indonézština
+Italian	Taliančina
+Japanese	Japončina
+Kannada	Kannadčina
+Korean	Kórejčina
+Latvian	Lotyština
+Lithuanian	Litovčina
+Malay	Malajčina
+Malayalam	Malajálamčina
+Marathi	Maráthčina
+Norwegian	Nórčina
+Persian	Perzština
+Polish	Poľština
+Portuguese	Portugalčina
+Romanian	Rumunčina
+Russian	Ruština
+Serbian	Srbčina
+Slovak	Slovenčina
+Slovenian	Slovinčina
+Spanish	Španielčina
+Swedish	Švédčina
+Tamil	Tamilčina
+Telugu	Telugčina
+Thai	Thajčina
+Turkish	Turečtina
+Ukrainian	Ukrajinčina
+Urdu	Urdčina
+Uyghur	Ujgurčina
+Vietnamese	Vietnamčina
+the Emirates	Spojené arabské emiráty
+Argentina	Argentína
+Austria	Rakúsko
+Australia	Austrália
+Belgium	Belgicko
+Bulgaria	Bulharsko
+Brazil	Brazília
+Canada	Kanada
+Switzerland	Švajčiarsko
+Chile	Čile
+Colombia	Kolumbia
+Cyprus	Cyprus
+Czechia	Česko
+Germany	Nemecko
+Denmark	Dánsko
+Estonia	Estónsko
+Egypt	Egypt
+Spain	Španielsko
+Finland	Fínsko
+France	Francúzsko
+the UK	Spojené kráľovstvo
+Greece	Grécko
+Hong Kong	Hongkong
+Croatia	Chorvátsko
+Hungary	Maďarsko
+Indonesia	Indonézia
+Ireland	Írsko
+Israel	Izrael
+India	India
+Iceland	Island
+Italy	Taliansko
+Japan	Japonsko
+South Korea	Južná Kórea
+Lithuania	Litva
+Luxembourg	Luxembursko
+Latvia	Lotyšsko
+Malta	Malta
+Mexico	Mexiko
+Malaysia	Malajzia
+the Netherlands	Holandsko
+Norway	Nórsko
+New Zealand	Nový Zéland
+Peru	Peru
+the Philippines	Filipíny
+Poland	Poľsko
+Portugal	Portugalsko
+Romania	Rumunsko
+Serbia	Srbsko
+Saudi Arabia	Saudská Arábia
+Sweden	Švédsko
+Singapore	Singapur
+Slovenia	Slovinsko
+Slovakia	Slovensko
+Thailand	Thajsko
+Turkey	Turecko
+Taiwan	Taiwan
+Ukraine	Ukrajina
+the US	Spojené štáty
+Vietnam	Vietnam
+South Africa	Južná Afrika
+Jan	Jan
+Feb	Feb
+Mar	Mar
+Apr	Apr
+May	Máj
+Jun	Jún
+Jul	Júl
+Aug	Aug
+Sep	Sep
+Oct	Okt
+Nov	Nov
+Dec	Dec
+Monday	Pondelok
+Tuesday	Utorok
+Wednesday	Streda
+Thursday	Štvrtok
+Friday	Piatok
+Saturday	Sobota
+Sunday	Nedeľa
+{} Jan {}	{1}. 1. {2}
+{} Jan	{}. 1.
+{} Feb {}	{1}. 2. {2}
+{} Feb	{}. 2.
+{} Mar {}	{1}. 3. {2}
+{} Mar	{}. 3.
+{} Apr {}	{1}. 4. {2}
+{} Apr	{}. 4.
+{} May {}	{1}. 5. {2}
+{} May	{}. 5.
+{} Jun {}	{1}. 6. {2}
+{} Jun	{}. 6.
+{} Jul {}	{1}. 7. {2}
+{} Jul	{}. 7.
+{} Aug {}	{1}. 8. {2}
+{} Aug	{}. 8.
+{} Sep {}	{1}. 9. {2}
+{} Sep	{}. 9.
+{} Oct {}	{1}. 10. {2}
+{} Oct	{}. 10.
+{} Nov {}	{1}. 11. {2}
+{} Nov	{}. 11.
+{} Dec {}	{1}. 12. {2}
+{} Dec	{}. 12.
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Mäkké
+Plain	Prosté
+All films	Všetky filmy
+All series	Všetky seriály

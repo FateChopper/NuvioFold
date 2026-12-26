@@ -1,0 +1,668 @@
+{
+ "version": 2,
+ "colorFormat": "#AARRGGBB",
+ "nameNote": "\"name\" is after the service that inspired the theme, in every build and on the website. \"ownName\" is a name of our own to switch to if that is ever needed. Ids never change.",
+ "themes": [
+  {
+   "id": "nuvio",
+   "name": "Nuvio",
+   "ownName": "Nuvio",
+   "group": "Nuvio",
+   "tagline": "The original, in your colours",
+   "description": "The app as you know it: a tall hero, calm shelves and a glass dock at your thumb. It follows the colours you pick in Appearance.",
+   "home": "Nuvio",
+   "navigation": "Dock",
+   "typeface": "App",
+   "glass": true,
+   "corners": {
+    "card": 24,
+    "button": 16,
+    "poster": 12
+   },
+   "palettes": []
+  },
+  {
+   "id": "liquid-glass",
+   "name": "Liquid Glass",
+   "ownName": "Liquid Glass",
+   "group": "Nuvio",
+   "tagline": "Clear panes over northern lights",
+   "description": "Everything floats. Rows sit in panes of clear glass over bright colour, and search has a bubble of its own beside the bar.",
+   "home": "Panes",
+   "navigation": "SplitCapsule",
+   "typeface": "Glass",
+   "glass": true,
+   "corners": {
+    "card": 32,
+    "button": 28,
+    "poster": 20
+   },
+   "palettes": [
+    {
+     "name": "Aurora",
+     "background": "#FF14245C",
+     "surface": "#FF23306B",
+     "card": "#FF2B3A7A",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFD9DEF5",
+     "accent": "#FF8FE3FF",
+     "onAccent": "#FF06223A",
+     "accentAlt": "#FFFFA8D9",
+     "border": "#55FFFFFF"
+    }
+   ]
+  },
+  {
+   "id": "plaza",
+   "name": "Wii U",
+   "ownName": "Plaza",
+   "group": "Consoles",
+   "tagline": "Your titles, gathered in a square",
+   "description": "Titles stand around in a sunny plaza and tell you about themselves. Below them are pages of glossy tiles to flick through.",
+   "home": "TileGrid",
+   "navigation": "GlossyButtons",
+   "typeface": "Rounded",
+   "glass": false,
+   "corners": {
+    "card": 26,
+    "button": 24,
+    "poster": 18
+   },
+   "palettes": [
+    {
+     "name": "Daylight",
+     "background": "#FFF7FAFC",
+     "backgroundEnd": "#FFCFE6F1",
+     "surface": "#FFFFFFFF",
+     "card": "#FFEAF2F7",
+     "ink": "#FF33424E",
+     "inkSoft": "#FF55656F",
+     "accent": "#FF00759A",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF9BD9EE",
+     "border": "#FFC3D3DD",
+     "light": true
+    },
+    {
+     "name": "Night",
+     "background": "#FF16232E",
+     "backgroundEnd": "#FF0B4058",
+     "surface": "#FF223542",
+     "card": "#FF2A414F",
+     "ink": "#FFF2F8FB",
+     "inkSoft": "#FFB9CBD6",
+     "accent": "#FF5FD0F0",
+     "onAccent": "#FF06222E",
+     "accentAlt": "#FF2F7E9A",
+     "border": "#FF45606F"
+    }
+   ]
+  },
+  {
+   "id": "handheld",
+   "name": "Switch",
+   "ownName": "Handheld",
+   "group": "Consoles",
+   "tagline": "One row, big tiles, nothing else",
+   "description": "Pick a shelf, then slide through large square tiles. The one you stop on is outlined, named and described.",
+   "home": "TileRow",
+   "navigation": "RoundButtons",
+   "typeface": "Plain",
+   "glass": false,
+   "corners": {
+    "card": 14,
+    "button": 12,
+    "poster": 12
+   },
+   "palettes": [
+    {
+     "name": "White",
+     "background": "#FFEBEBEB",
+     "surface": "#FFF7F7F7",
+     "card": "#FFFDFDFD",
+     "ink": "#FF2D2D2D",
+     "inkSoft": "#FF5E5E5E",
+     "accent": "#FF2B50D8",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF13B9D6",
+     "border": "#FFCDCDCD",
+     "light": true
+    },
+    {
+     "name": "Black",
+     "background": "#FF2D2D2D",
+     "surface": "#FF383838",
+     "card": "#FF434343",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFC6C6C6",
+     "accent": "#FF00FFCB",
+     "onAccent": "#FF06312A",
+     "accentAlt": "#FF22C3E6",
+     "border": "#FF5A5A5A"
+    }
+   ]
+  },
+  {
+   "id": "binge-night",
+   "name": "Netflix",
+   "ownName": "Binge Night",
+   "group": "Streaming",
+   "tagline": "Lights off, volume up",
+   "description": "Black, red and loud: a billboard, giant numbers on your first row, and one-tap filters for series and films.",
+   "home": "Billboard",
+   "navigation": "HeaderTabs",
+   "typeface": "Condensed",
+   "glass": false,
+   "corners": {
+    "card": 10,
+    "button": 6,
+    "poster": 8
+   },
+   "palettes": [
+    {
+     "name": "Black",
+     "background": "#FF000000",
+     "surface": "#FF181818",
+     "card": "#FF262626",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFB8B8B8",
+     "accent": "#FFE32636",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF7A0F18",
+     "border": "#FF3D3D3D"
+    }
+   ]
+  },
+  {
+   "id": "blue-hour",
+   "name": "Prime Video",
+   "ownName": "Blue Hour",
+   "group": "Streaming",
+   "tagline": "Wide cards on midnight blue",
+   "description": "A wide carousel melts into rows of landscape cards. Unfolded, the tabs move to a pill at the top.",
+   "home": "Wide",
+   "navigation": "PillTabs",
+   "typeface": "Source",
+   "glass": false,
+   "corners": {
+    "card": 12,
+    "button": 8,
+    "poster": 8
+   },
+   "palettes": [
+    {
+     "name": "Dusk",
+     "background": "#FF050B14",
+     "surface": "#FF131F2D",
+     "card": "#FF1D2C3D",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFAFBFCD",
+     "accent": "#FF2E9BFF",
+     "onAccent": "#FF04192B",
+     "accentAlt": "#FF1B5E95",
+     "border": "#FF2C3F52"
+    }
+   ]
+  },
+  {
+   "id": "storybook",
+   "name": "Disney+",
+   "ownName": "Storybook",
+   "group": "Streaming",
+   "tagline": "A night sky full of stories",
+   "description": "A soft carousel on deep teal, glowing tiles that open whole catalogs, and a rail of icons when unfolded.",
+   "home": "Worlds",
+   "navigation": "Rail",
+   "typeface": "Commissioner",
+   "glass": false,
+   "corners": {
+    "card": 20,
+    "button": 28,
+    "poster": 14
+   },
+   "palettes": [
+    {
+     "name": "Midnight",
+     "background": "#FF071A33",
+     "backgroundEnd": "#FF0A4354",
+     "surface": "#FF12304C",
+     "card": "#FF1C3F5E",
+     "ink": "#FFF9F9FF",
+     "inkSoft": "#FFC3D8E6",
+     "accent": "#FF9FE4F2",
+     "onAccent": "#FF06263A",
+     "accentAlt": "#FF8FB8FF",
+     "border": "#FF3F6684"
+    }
+   ]
+  },
+  {
+   "id": "channels",
+   "name": "Twitch",
+   "ownName": "Channels",
+   "group": "Streaming",
+   "tagline": "Started titles on top, big previews below",
+   "description": "What you are watching waits in a row of circles, one tap away. Below it, wide previews fill the screen under quick tabs, and on a big screen your titles stay listed at the side.",
+   "home": "Channels",
+   "navigation": "ChannelBar",
+   "typeface": "Glass",
+   "glass": false,
+   "corners": {
+    "card": 12,
+    "button": 20,
+    "poster": 8
+   },
+   "palettes": [
+    {
+     "name": "Dark",
+     "background": "#FF0E0E10",
+     "surface": "#FF18181B",
+     "card": "#FF26262C",
+     "ink": "#FFEFEFF1",
+     "inkSoft": "#FFADADB8",
+     "accent": "#FF8A3FFC",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FFBF94FF",
+     "border": "#FF3A3A44"
+    },
+    {
+     "name": "Light",
+     "background": "#FFF7F7F8",
+     "surface": "#FFFFFFFF",
+     "card": "#FFE9E9EE",
+     "ink": "#FF0E0E10",
+     "inkSoft": "#FF53535F",
+     "accent": "#FF772CE8",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF6A1FD6",
+     "border": "#FFD3D3D9",
+     "light": true
+    }
+   ]
+  },
+  {
+   "id": "spotlight",
+   "name": "PlayStation",
+   "ownName": "Spotlight",
+   "group": "Consoles",
+   "tagline": "One title fills the screen",
+   "description": "The title you stop on fills the whole screen. The others wait as small squares above it, and a swipe or a tap brings the next one in.",
+   "home": "Spotlight",
+   "navigation": "Symbols",
+   "typeface": "Source",
+   "glass": false,
+   "corners": {
+    "card": 14,
+    "button": 28,
+    "poster": 12
+   },
+   "palettes": [
+    {
+     "name": "Midnight",
+     "background": "#FF05070D",
+     "surface": "#FF10141E",
+     "card": "#FF1B2130",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFB9C2D3",
+     "accent": "#FF4DA6FF",
+     "onAccent": "#FF03152B",
+     "accentAlt": "#FF0070D1",
+     "border": "#FF333C50"
+    }
+   ]
+  },
+  {
+   "id": "mosaic",
+   "name": "Xbox",
+   "ownName": "Mosaic",
+   "group": "Consoles",
+   "tagline": "A wall of tiles, large and small",
+   "description": "Your last title is the largest tile, and the rest of your shelves fit around it without a gap. Dark or light.",
+   "home": "Mosaic",
+   "navigation": "Squares",
+   "typeface": "Source",
+   "glass": false,
+   "corners": {
+    "card": 8,
+    "button": 6,
+    "poster": 6
+   },
+   "palettes": [
+    {
+     "name": "Dark",
+     "background": "#FF0E100E",
+     "surface": "#FF1A1D1A",
+     "card": "#FF272B27",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFBBC3BB",
+     "accent": "#FF52B752",
+     "onAccent": "#FF04140A",
+     "accentAlt": "#FF107C10",
+     "border": "#FF3A423A"
+    },
+    {
+     "name": "Light",
+     "background": "#FFF3F5F3",
+     "surface": "#FFFFFFFF",
+     "card": "#FFE4E9E4",
+     "ink": "#FF14181A",
+     "inkSoft": "#FF4B554C",
+     "accent": "#FF107C10",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF54B054",
+     "border": "#FFC4CDC4",
+     "light": true
+    }
+   ]
+  },
+  {
+   "id": "swipe",
+   "name": "TikTok",
+   "ownName": "Swipe",
+   "group": "Streaming",
+   "tagline": "Swipe up for the next one",
+   "description": "One title to a page. Swipe up until something looks good; opening and saving it are right at your thumb.",
+   "home": "Swipe",
+   "navigation": "SwipeBar",
+   "typeface": "Commissioner",
+   "glass": false,
+   "corners": {
+    "card": 18,
+    "button": 10,
+    "poster": 8
+   },
+   "palettes": [
+    {
+     "name": "Black",
+     "background": "#FF000000",
+     "surface": "#FF161618",
+     "card": "#FF28282C",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFBDBDC4",
+     "accent": "#FFE0194A",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FF25F4EE",
+     "border": "#FF3C3C42"
+    }
+   ]
+  },
+  {
+   "id": "mixtape",
+   "name": "Spotify",
+   "ownName": "Mixtape",
+   "group": "Streaming",
+   "tagline": "Shortcuts first, covers after",
+   "description": "Eight shortcuts to what you started sit at the top. Below them are square covers, and a bar to carry on follows you down the page.",
+   "home": "Shortcuts",
+   "navigation": "FadeBar",
+   "typeface": "Glass",
+   "glass": false,
+   "corners": {
+    "card": 10,
+    "button": 24,
+    "poster": 6
+   },
+   "palettes": [
+    {
+     "name": "Dark",
+     "background": "#FF121212",
+     "surface": "#FF1F1F1F",
+     "card": "#FF2A2A2A",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFB8B8B8",
+     "accent": "#FF1ED760",
+     "onAccent": "#FF04160A",
+     "accentAlt": "#FF1AA34A",
+     "border": "#FF3E3E3E"
+    }
+   ]
+  },
+  {
+   "id": "rewind",
+   "name": "Blockbuster",
+   "ownName": "Rewind",
+   "group": "Streaming",
+   "tagline": "Friday night at the video shop",
+   "description": "Your last tape lies ready on the counter, boxes stand on the shelves and the rest is in piles. Blue walls, yellow tickets.",
+   "home": "Tapes",
+   "navigation": "Tickets",
+   "typeface": "Condensed",
+   "glass": false,
+   "corners": {
+    "card": 10,
+    "button": 6,
+    "poster": 3
+   },
+   "palettes": [
+    {
+     "name": "Shop",
+     "background": "#FF0A2566",
+     "backgroundEnd": "#FF061740",
+     "surface": "#FF12327F",
+     "card": "#FF1B3F96",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFC6D3F5",
+     "accent": "#FFFFC72C",
+     "onAccent": "#FF1A1400",
+     "accentAlt": "#FFF26B3A",
+     "border": "#FF4563B4"
+    }
+   ]
+  },
+  {
+   "id": "bubbles",
+   "name": "PS Vita",
+   "ownName": "Bubbles",
+   "group": "Consoles",
+   "tagline": "Bubbles afloat on living water",
+   "description": "Every title is a glossy bubble that floats, wobbles when you touch it and leans as you tilt. The waves behind take the colours of the title in front.",
+   "home": "Bubbles",
+   "navigation": "Bubbles",
+   "typeface": "Rounded",
+   "glass": false,
+   "corners": {
+    "card": 26,
+    "button": 28,
+    "poster": 22
+   },
+   "palettes": [
+    {
+     "name": "Ocean",
+     "background": "#FF0A2A66",
+     "backgroundEnd": "#FF0A416E",
+     "surface": "#FF12397C",
+     "card": "#FF194690",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFD0DFF6",
+     "accent": "#FF7FD8FF",
+     "onAccent": "#FF04223A",
+     "accentAlt": "#FFB9A6FF",
+     "border": "#FF4A74BE"
+    }
+   ]
+  },
+  {
+   "id": "screening",
+   "name": "Apple TV",
+   "ownName": "Screening",
+   "group": "Streaming",
+   "tagline": "The lights go down, the film comes up",
+   "description": "One film fills the screen from edge to edge. Below it are large cards, a numbered chart and a small capsule that floats over it all.",
+   "home": "Screening",
+   "navigation": "Capsule",
+   "typeface": "Glass",
+   "glass": false,
+   "corners": {
+    "card": 22,
+    "button": 28,
+    "poster": 16
+   },
+   "palettes": [
+    {
+     "name": "Black",
+     "background": "#FF000000",
+     "surface": "#FF161617",
+     "card": "#FF272729",
+     "ink": "#FFF5F5F7",
+     "inkSoft": "#FFB4B4BA",
+     "accent": "#FFF5F5F7",
+     "onAccent": "#FF0B0B0C",
+     "accentAlt": "#FF5E5E63",
+     "border": "#FF3A3A3D"
+    }
+   ]
+  },
+  {
+   "id": "tonal",
+   "name": "Material You",
+   "ownName": "Tonal",
+   "group": "Nuvio",
+   "tagline": "In the colours of your wallpaper",
+   "description": "Playful shapes, big type and a floating toolbar in the colours your phone makes from its wallpaper. Light or dark.",
+   "home": "Tonal",
+   "navigation": "Toolbar",
+   "typeface": "Rounded",
+   "glass": false,
+   "corners": {
+    "card": 28,
+    "button": 28,
+    "poster": 20
+   },
+   "palettes": [
+    {
+     "name": "Light",
+     "background": "#FFF7FBF1",
+     "surface": "#FFEBF0E5",
+     "card": "#FFDDE5D6",
+     "ink": "#FF181D16",
+     "inkSoft": "#FF42493F",
+     "accent": "#FF3B6939",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FFBCF0B4",
+     "border": "#FFC2C9BD",
+     "light": true
+    },
+    {
+     "name": "Dark",
+     "background": "#FF10140F",
+     "surface": "#FF1D211B",
+     "card": "#FF2B3129",
+     "ink": "#FFE1E4DB",
+     "inkSoft": "#FFC2C9BD",
+     "accent": "#FFA1D39A",
+     "onAccent": "#FF0A390F",
+     "accentAlt": "#FF235024",
+     "border": "#FF42493F"
+    }
+   ]
+  },
+  {
+   "id": "marquee",
+   "name": "Max",
+   "ownName": "Marquee",
+   "group": "Streaming",
+   "tagline": "Tall strips that open at a tap",
+   "description": "Titles stand side by side like posters outside a cinema. Tap one and it opens up while the others make room, under slow beams of violet light.",
+   "home": "Strips",
+   "navigation": "Frame",
+   "typeface": "Commissioner",
+   "glass": false,
+   "corners": {
+    "card": 22,
+    "button": 14,
+    "poster": 14
+   },
+   "palettes": [
+    {
+     "name": "Violet",
+     "background": "#FF0B0618",
+     "backgroundEnd": "#FF171040",
+     "surface": "#FF1A1233",
+     "card": "#FF281C4D",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFC4BBDD",
+     "accent": "#FFA98BFF",
+     "onAccent": "#FF160B33",
+     "accentAlt": "#FF4D8DFF",
+     "border": "#FF4A3B78"
+    }
+   ]
+  },
+  {
+   "id": "greenroom",
+   "name": "Hulu",
+   "ownName": "Green Room",
+   "group": "Streaming",
+   "tagline": "A deck of cards, fresh green",
+   "description": "Flick through a deck of large cards, with the next one always in sight. The bar rises around the tab you are on.",
+   "home": "Deck",
+   "navigation": "Bump",
+   "typeface": "Plain",
+   "glass": false,
+   "corners": {
+    "card": 24,
+    "button": 12,
+    "poster": 12
+   },
+   "palettes": [
+    {
+     "name": "Night",
+     "background": "#FF0B0C0F",
+     "backgroundEnd": "#FF06291F",
+     "surface": "#FF15191D",
+     "card": "#FF212A2C",
+     "ink": "#FFFFFFFF",
+     "inkSoft": "#FFB4C2BF",
+     "accent": "#FF1CE783",
+     "onAccent": "#FF04170D",
+     "accentAlt": "#FF0E7A56",
+     "border": "#FF35433F"
+    }
+   ]
+  },
+  {
+   "id": "uploads",
+   "name": "YouTube",
+   "ownName": "Uploads",
+   "group": "Streaming",
+   "tagline": "Scroll, scroll, play",
+   "description": "A feed of large previews from edge to edge, with tall clips and your shelves in between. The bar is a timeline you can drag. Dark or light.",
+   "home": "Feed",
+   "navigation": "Scrubber",
+   "typeface": "Source",
+   "glass": false,
+   "corners": {
+    "card": 14,
+    "button": 24,
+    "poster": 10
+   },
+   "palettes": [
+    {
+     "name": "Dark",
+     "background": "#FF0F0F0F",
+     "surface": "#FF1C1C1C",
+     "card": "#FF2A2A2A",
+     "ink": "#FFF1F1F1",
+     "inkSoft": "#FFB0B0B0",
+     "accent": "#FFFF4E45",
+     "onAccent": "#FF1A0000",
+     "accentAlt": "#FF8E1B17",
+     "border": "#FF3D3D3D"
+    },
+    {
+     "name": "Light",
+     "background": "#FFFFFFFF",
+     "surface": "#FFF6F6F6",
+     "card": "#FFECECEC",
+     "ink": "#FF0F0F0F",
+     "inkSoft": "#FF555555",
+     "accent": "#FFC4001A",
+     "onAccent": "#FFFFFFFF",
+     "accentAlt": "#FFFF8A80",
+     "border": "#FFD5D5D5",
+     "light": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1266 @@
+Home	Начало
+Search	Търсене
+Live TV	Телевизия на живо
+Music	Музика
+Library	Библиотека
+Downloads	Изтегляния
+Add-ons	Добавки
+Settings	Настройки
+Sign in	Вход
+Sign out	Изход
+Friends	Приятели
+Account	Профил
+Look	Облик
+Playback	Възпроизвеждане
+Streams	Източници
+Sound and subtitles	Звук и субтитри
+Services	Услуги
+Privacy	Поверителност
+About	Относно
+Back	Назад
+Close	Затвори
+Cancel	Отказ
+Clear	Изчисти
+Add	Добави
+Open	Отвори
+Save	Запази
+Saved	Запазено
+Delete	Изтрий
+Remove	Премахни
+Send	Изпрати
+Join	Присъедини се
+Leave	Напусни
+Later	По-късно
+Now	Сега
+New	Ново
+More	Още
+On	Вкл.
+Off	Изкл.
+None	Няма
+Loading…	Зареждане…
+Searching…	Търсене…
+Waiting…	Изчакване…
+One moment…	Един момент…
+Try again	Опитай отново
+Press again	Натисни отново
+Films	Филми
+Series	Сериали
+films	филми
+series	сериали
+Episodes	Епизоди
+Genres	Жанрове
+Popular	Популярни
+Recent	Скорошни
+All	Всички
+See all	Виж всички
+Details	Подробности
+Play	Пусни
+Play {}	Пусни {}
+Resume {} from {}	Продължи {} от {}
+Resume from {}	Продължи от {}
+Start over	От началото
+Trailer	Трейлър
+Watched	Гледано
+Mark watched	Отбележи като гледано
+Watch together	Гледайте заедно
+Surprise me	Изненадай ме
+Shuffle episodes	Случайни епизоди
+Where was I?	Докъде стигнах?
+Download	Изтегли
+Download season	Изтегли сезона
+Downloaded	Изтеглено
+Downloading	Изтегля се
+Season {}	Сезон {}
+Specials	Специални епизоди
+Cast	Актьори
+Directed by	Режисьор
+Written by	Сценарий
+Released	Премиера
+Country	Държава
+For parents	За родители
+Continue	Продължи
+Up next	Следва
+New and coming up	Нови и предстоящи
+Next: {}	Следва: {}
+Next episode	Следващ епизод
+Yes, play {}	Да, пусни {}
+No, stop here	Не, спри дотук
+Are you still watching?	Още ли гледате?
+Search films and series	Търси филми и сериали
+Search channels	Търси канали
+Search music	Търси музика
+Results for "{}"	Резултати за „{}“
+There is nothing in this list	Този списък е празен
+This list couldn't be loaded. Check your connection and try again.	Списъкът не можа да се зареди. Проверете връзката и опитайте отново.
+Loading your catalogs…	Зареждане на каталозите…
+Loading episodes…	Зареждане на епизодите…
+No history yet. What you finish shows here, day by day.	Още няма история. Каквото изгледате, се появява тук, ден по ден.
+Nothing saved yet. Open a title and choose Save to keep it here.	Още няма запазено. Отворете заглавие и изберете „Запази“, за да остане тук.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Още нищо не е гледано. Започнатите заглавия се появяват тук, за да се върнете към тях.
+Today	Днес
+Yesterday	Вчера
+Tomorrow	Утре
+Days in a row	Поредни дни
+Watched each month	Гледано по месеци
+{} episodes	Епизоди: {}
+{} left	Остават {}
+{} min	{} мин
+{} h {} min	{} ч {} мин
+Remove from Continue watching	Премахни от „Продължи гледането“
+Save to library	Запази в библиотеката
+Saved to your library	Запазено във вашата библиотека
+Removed from your library	Премахнато от вашата библиотека
+Add to favourites	Добави в любими
+In your favourites	Сред любимите ви
+Marked as watched	Отбелязано като гледано
+Not watched any more	Вече не е отбелязано като гледано
+Choose a stream	Изберете източник
+Best match	Най-добър избор
+All add-ons	Всички добавки
+Any quality	Всяко качество
+Best first	Първо най-добрите
+Download instead	Вместо това изтегли
+Play instead	Вместо това пусни
+Type to search {} streams	Пишете, за да търсите в източниците ({})
+No stream fits. Choose another quality, or clear the search.	Няма подходящ източник. Изберете друго качество или изчистете търсенето.
+Your add-ons have no streams for this.	Вашите добавки нямат източници за това.
+None of your add-ons bring streams. Add one that does in Add-ons.	Никоя от добавките ви не предлага източници. Добавете такава в „Добавки“.
+Asking your add-ons…	Запитване към добавките…
+That stream stopped working. Trying the next one…	Този източник спря да работи. Опитва се следващият…
+Paused	На пауза
+Pause	Пауза
+Audio	Звук
+Subtitles	Субтитри
+Speed	Скорост
+Volume	Сила на звука
+Chapters	Глави
+Chapter {}	Глава {}
+Full screen	Цял екран
+Leave full screen	Изход от цял екран
+Small window	Малък прозорец
+Other streams	Други източници
+Another stream	Друг източник
+Channels	Канали
+Next channel	Следващ канал
+Picture, sound and more	Картина, звук и още
+Sleep timer	Таймер за заспиване
+Picture	Картина
+Fit	Побери
+Fill the screen	Запълни екрана
+Stretch	Разтегни
+Smooth motion	Плавно движение
+Subtitles at the top	Субтитри отгоре
+Subtitle size	Размер на субтитрите
+Subtitle colour	Цвят на субтитрите
+Subtitle background	Фон на субтитрите
+Subtitle position	Място на субтитрите
+At the bottom	Най-долу
+{}% higher	{}% по-високо
+Subtitle delay	Закъснение на субтитрите
+Audio delay	Закъснение на звука
+Volume normalization	Изравняване на звука
+Night mode	Нощен режим
+About this video	За това видео
+Open in another player	Отвори в друг плейър
+Keys	Клавиши
+Skip intro	Прескочи началото
+Skip recap	Прескочи обобщението
+In {} minutes	След {} минути
+When this ends	Когато това свърши
+Ends at {}	Свършва в {}
+Translate to	Преведи на
+Another language	Друг език
+Volume {}%	Звук {}%
+Sound off	Звукът е изключен
+Sound on	Звукът е включен
+Live	На живо
+Guide	Програма
+Side by side	Един до друг
+Add a playlist	Добави плейлист
+This playlist has no guide for this channel.	Този плейлист няма програма за този канал.
+You will be reminded	Ще получите напомняне
+Playing live TV	Телевизия на живо
+Songs	Песни
+Albums	Албуми
+Artists	Изпълнители
+Podcasts	Подкасти
+Audiobooks	Аудиокниги
+Radio	Радио
+Stations	Станции
+Your music	Вашата музика
+Videos & live	Видео и предавания на живо
+On this device	На това устройство
+In your cloud	Във вашия облак
+Free songs	Безплатни песни
+Concerts	Концерти
+Recently	Наскоро
+1 song	1 песен
+{} songs	Песни: {}
+Queue	Опашка
+Shuffle	Разбъркано
+Repeat	Повтаряне
+Lyrics	Текст
+No lyrics for this song	Няма текст за тази песен
+Previous	Предишна
+Next	Следваща
+Play next	Пусни след това
+Add to the queue	Добави в опашката
+Add to a playlist	Добави в плейлист
+A new playlist	Нов плейлист
+Remove from the queue	Премахни от опашката
+Remove the download	Премахни изтегленото
+Stop the download	Спри изтеглянето
+Stop playing	Спри възпроизвеждането
+Ready to hear offline	Готово за слушане без връзка
+Open in your browser	Отвори във вашия браузър
+Open in browser	Отвори в браузър
+Search songs, artists, podcasts, books and stations.	Търсете песни, изпълнители, подкасти, книги и станции.
+Nothing here yet. Add songs from their menu.	Тук още няма нищо. Добавете песни от менюто им.
+There is nothing to play here.	Тук няма какво да се пусне.
+Nothing downloaded yet	Още няма изтеглено
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Отворете филм или сериал и изберете „Изтегли“. Остава на този компютър за гледане без връзка.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Отворете филм или сериал и изберете „Изтегли“. Остава на това устройство за гледане без връзка.
+No add-ons yet	Още няма добавки
+They bring the catalogs, details and streams, and you choose which ones to use.	Те носят каталозите, подробностите и източниците, а вие избирате кои да ползвате.
+Paste an add-on or TV playlist link	Поставете връзка към добавка или ТВ списък
+Add-on or TV playlist link	Връзка към добавка или ТВ списък
+Sign in to a server	Вход в сървър
+Add them from your phone	Добавете ги от телефона си
+Or use your phone	Или използвайте телефона си
+Welcome to NUVIO MAX	Добре дошли в NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Филми и сериали от добавките, които изберете. Как искате да започнете?
+Start with catalogs	Започни с каталози
+Add my own add-ons	Добави мои добавки
+Sign in to Nuvio	Вход в Nuvio
+Who	Кой
+is watching?	гледа?
+Welcome	Добре дошли
+Not now	Не сега
+Everyone has their own library and progress.	Всеки има своя библиотека и напредък.
+Themes	Теми
+Theme	Тема
+In use	Използва се
+Your own theme	Ваша собствена тема
+Colours, letters, navigation and Home	Цветове, букви, навигация и Начало
+Living background	Жив фон
+The theme's moving wallpaper behind the screens	Движещият се фон на темата зад екраните
+Silent previews	Тихи прегледи
+After a moment a title's trailer moves behind it. It comes from YouTube	След миг трейлърът тръгва зад заглавието. Идва от YouTube
+Resting screen	Екран за почивка
+Large art and a clock when nobody touches the app for a while	Големи картини и часовник, когато никой не докосва приложението известно време
+Reduce motion	По-малко движение
+Change screens without sliding or zooming	Смяна на екраните без плъзгане и мащабиране
+Clock	Часовник
+Shows the time beside the navigation	Показва часа до навигацията
+App language	Език на приложението
+Menus, buttons and settings	Менюта, бутони и настройки
+Like this device	Като на това устройство
+Ray tracing	Проследяване на лъчи
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Стъклото пречупва и отразява всичко наоколо, а плакатите хвърлят сенки и се оглеждат в страницата
+Global illumination	Глобално осветление
+Posters light the page and each other	Плакатите осветяват страницата и един друг
+Loading animation	Анимация при зареждане
+What moves while a video loads	Какво се движи, докато се зарежда видео
+Size of everything	Размер на всичко
+Also Ctrl and + or -	Също Ctrl и + или -
+Also F11	Също F11
+Immersive	Потапящ режим
+No window frame, and menus fade away while you only look	Без рамка на прозореца, а менютата изчезват, докато само гледате
+The menu fades away while you only look	Менюто изчезва, докато само гледате
+Ratings on posters	Оценки върху плакатите
+The IMDb score in the corner	Оценката от IMDb в ъгъла
+Rows made for you	Редове, направени за вас
+From what you watched and saved. They change every day	От гледаното и запазеното. Променят се всеки ден
+Posters that tell more	Плакати, които казват повече
+Row on Home	Ред в Начало
+Play the best match	Пускай най-добрия избор
+Start the first stream in the list without asking	Пуска първия източник в списъка, без да пита
+Try another stream	Опитай друг източник
+When the one it chose doesn't start or breaks off, go on with the next best	Когато избраният не тръгне или прекъсне, продължава със следващия най-добър
+Play the next episode	Пускай следващия епизод
+Continue when an episode ends	Продължава, когато епизод свърши
+Ask if you are still watching	Питай дали още гледате
+After three episodes without a button pressed	След три епизода без натиснат бутон
+Suggest a film	Предложи филм
+A similar one you haven't seen, during the credits, or after the film	Подобен, който не сте гледали, по време на надписите или след филма
+Skip intros by themselves	Прескачай началата автоматично
+Off shows a button instead	Изключено показва бутон вместо това
+Look up intros and credits	Търси начала и финални надписи
+Asks IntroDB and AniSkip which part to skip	Пита IntroDB и AniSkip коя част да прескочи
+Skip forward and back	Скок напред и назад
+What the arrow keys jump	Колко прескачат стрелките
+{} seconds	{} секунди
+Counts as watched	Счита се за гледано
+How much of a video has to be seen	Колко от видеото трябва да се види
+AI upscaling	Увеличаване с ИИ
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Изостря видео под разделителната способност на екрана. Максимум е най-фино и хаби най-много
+Sharpness	Острота
+Automatic	Автоматично
+Finest picture	Най-фина картина
+Sharper edges and smoother skies, as far as the graphics card keeps up	По-остри ръбове и по-гладко небе, докато видеокартата насмогва
+Match colours to the screen	Съгласувай цветовете с екрана
+Suits films and the app to what your screen can show	Приспособява филмите и приложението към възможностите на екрана
+Films glide evenly, or get new pictures between their frames	Филмите текат равномерно или получават нови кадри между своите
+Pause scene	Сцена на пауза
+A paused film shows its title, its story and when it ends	Филм на пауза показва заглавието, сюжета и кога свършва
+Preferred quality	Предпочитано качество
+Streams above it go lower in the list	Източниците над него слизат надолу в списъка
+Best available	Най-доброто налично
+Up to {}	До {}
+Largest stream	Най-голям източник
+Bigger ones are left out	По-големите се пропускат
+Any size	Всякакъв размер
+Fit streams to your connection	Съгласувай източниците с връзката
+Prefers ones that play without waiting, once it has seen how fast yours come in	Предпочита тези, които вървят без чакане, щом види колко бързи са вашите
+Biggest first	Първо най-големите
+Sort by file size instead of by the best match	Подреждане по размер на файла вместо по най-добър избор
+Hide cinema recordings	Скрий записи от кино
+Leaves out CAM, TS and similar early copies	Пропуска CAM, TS и подобни ранни копия
+Torrents	Торенти
+Other people sharing a torrent can see your IP address	Другите, които споделят торент, могат да видят вашия IP адрес
+Audio language	Език на звука
+Used when a video has it	Използва се, когато видеото го има
+Original	Оригинален
+Second audio language	Втори език на звука
+When the first is missing	Когато първият липсва
+Brings films and channels to about the same loudness while they play	Държи филмите и каналите на приблизително еднаква сила, докато вървят
+Makes quiet voices louder and loud scenes quieter	Усилва тихите гласове и заглушава шумните сцени
+Surround for a receiver	Съраунд за ресийвър
+Loudest volume	Най-силен звук
+Above 100% is louder than the video itself	Над 100% е по-силно от самото видео
+Turned on when a video has them, or when they can be translated	Включват се, когато видеото ги има или когато могат да се преведат
+Second subtitle language	Втори език на субтитрите
+A second language at the same time, for learning one or watching with someone	Втори език едновременно, за учене или гледане с някого
+Subtitles after going back	Субтитри след връщане назад
+If you skip back to hear a line again, it is shown too, until you are where you were	Ако се върнете, за да чуете реплика отново, тя се и показва, докато стигнете където бяхте
+Translate missing subtitles	Превеждай липсващите субтитри
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	ИИ на това устройство ги пише на вашия език. Зарежда от 15 до 80 MB веднъж за език
+Subtitles in step with the speech	Нагласяй субтитрите към говора
+AI on this device listens, and moves an add-on's subtitles that come early or late	ИИ на това устройство слуша и мести субтитри от добавки, които избързват или закъсняват
+A dark box behind the words	Тъмно поле зад думите
+Your own free key adds cast photos, studios, decades and franchises	Ваш безплатен ключ добавя снимки на актьори, студиа, десетилетия и поредици
+Your own free key adds what critics and other sites say	Ваш безплатен ключ добавя какво казват критиците и други сайтове
+Your own account there makes torrents start at once	С ваш профил там торентите тръгват веднага
+Add key	Добави ключ
+Keeps what you watch, and brings your watchlist and history	Пази какво гледате и носи списъка и историята ви
+Profile	Профил
+Who is watching	Кой гледа
+Sync now	Синхронизирай сега
+It also happens by itself	Случва се и от само себе си
+Keeps your library, add-ons and progress the same on every device	Държи библиотеката, добавките и напредъка еднакви на всяко устройство
+See what they watch, and invite them to watch together	Вижте какво гледат и ги поканете да гледате заедно
+The same video at the same time as others, each on their own device	Същото видео в същия момент с други, всеки на своето устройство
+What is only on this device stays here	Каквото е само на това устройство, остава тук
+Save a backup	Запази резервно копие
+Your settings, library and history in one file. It holds no sign-ins or keys	Настройки, библиотека и история в един файл. Не съдържа входове или ключове
+Bring back a backup	Върни резервно копие
+Adds to what is here, and replaces the settings	Добавя към наличното и заменя настройките
+Private viewing	Частно гледане
+Nothing you play now is remembered	Нищо, което пуснете сега, не се запомня
+Clear watch history	Изчисти историята на гледане
+Removes Continue Watching and episode progress	Премахва „Продължи гледането“ и напредъка по епизодите
+Clear searches	Изчисти търсенията
+Clear saved pictures	Изчисти запазените картини
+Empty	Празно
+Version {}	Версия {}
+Updates	Обновявания
+Tell me about new versions	Съобщавай за нови версии
+Source code	Изходен код
+Made with	Направено с
+White	Бяло
+Yellow	Жълто
+Green	Зелено
+Grey	Сиво
+Join with a code	Присъедини се с код
+Your code	Вашият код
+Invite friends	Покани приятели
+Connecting…	Свързване…
+{} online	{} онлайн
+Drama	Драма
+Comedy	Комедия
+Thriller	Трилър
+Action	Екшън
+Adventure	Приключенски
+Animation	Анимация
+Crime	Криминален
+Documentary	Документален
+Family	Семеен
+Fantasy	Фентъзи
+History	Исторически
+Horror	Ужаси
+Mystery	Мистерия
+Romance	Романтичен
+Sci-Fi	Научна фантастика
+War	Военен
+Western	Уестърн
+Continue watching	Продължи гледането
+Popular films	Популярни филми
+Popular series	Популярни сериали
+Popular in your catalogs	Популярни във вашите каталози
+Trending now	Актуално сега
+New films	Нови филми
+Highest rated	Най-високо оценени
+Something to start with	Нещо за начало
+Something to take along	Нещо за из път
+More like this	Подобни
+In the mood for	В настроение за
+Calendar	Календар
+Pick for me	Избери вместо мен
+Nothing saved yet	Още няма запазено
+Open a title and choose Save to keep it here.	Отворете заглавие и изберете „Запази“, за да остане тук.
+Bring your own channels	Донесете свои канали
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX идва без канали. Добавете M3U връзка от доставчика си или безплатен списък и каналите с програмата им ще се появят тук.
+Maximum	Максимум
+Suits the theme	Според темата
+Glass	Стъкло
+Corners	Ъгли
+Letters	Букви
+Navigation	Навигация
+Background	Фон
+Main colour	Основен цвят
+Second colour	Втори цвят
+Links in the backup	Връзки в резервното копие
+Free songs from their artists	Безплатни песни от изпълнителите им
+Free albums from small labels	Безплатни албуми от малки издатели
+Concerts recorded live	Концерти, записани на живо
+Albums by this artist	Албуми на този изпълнител
+Posters	Плакати
+Check again	Провери отново
+This is the newest version	Това е най-новата версия
+Open page	Отвори страницата
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Сканирайте в същата Wi-Fi мрежа, за да поставите връзки, да влезете в Jellyfin, Emby, Plex или ТВ доставчик или да запазите резервно копие.
+Standard	Стандартно
+Speak	Говори
+Stop	Спри
+Whole screen	Целият екран
+Forward	Напред
+In 1 minute	След 1 минута
+Yes, play the next episode	Да, пусни следващия епизод
+Good night	Лека нощ
+Load again	Зареди отново
+Opening {}…	Отваряне на {}…
+This TV can't play this kind of sound	Този телевизор не може да пусне този вид звук
+This TV can't play this many at once	Този телевизор не може да пусне толкова наведнъж
+This channel doesn't play now	Този канал сега не работи
+Press OK to try again	Натиснете OK, за да опитате отново
+{} seconds back	{} секунди назад
+{} seconds on	{} секунди напред
+New code	Нов код
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Библиотеката, добавките, напредъкът, ключовете и телевизията на живо ще са като на телефона ви.
+Scan this with your phone, or open {} and type	Сканирайте с телефона или отворете {} и въведете
+This screen moves on by itself once you agree there.	Този екран продължава сам, щом се съгласите там.
+Awards	Награди
+Look up a word	Потърси дума
+Meaning	Значение
+Look up	Потърси
+The dictionary doesn't have this word	Речникът няма тази дума
+No subtitles were shown yet	Още не са показани субтитри
+The dictionary can't be reached	Няма връзка с речника
+Play on a TV	Пусни на телевизор
+Play on this computer	Пусни на този компютър
+Looking for TVs…	Търсене на телевизори…
+On the same Wi-Fi, with Google Cast	В същата Wi-Fi мрежа, с Google Cast
+Playing on {}	Възпроизвежда се на {}
+Connecting to {}	Свързване с {}
+{} can't be reached. It plays here again	Няма връзка с {}. Възпроизвежда се отново тук
+The TV can't play this file. Another stream may work	Телевизорът не може да пусне този файл. Друг източник може да работи
+Stopped on {}	Спряно на {}
+AI search	Търсене с ИИ
+Ask AI	Попитай ИИ
+Search by name	Търсене по име
+Describe what to watch	Опишете какво искате да гледате
+Something cosy for a rainy evening	Нещо уютно за дъждовна вечер
+Man relives the same day	Мъж преживява един и същи ден
+Clever heists with a twist	Хитри обири с обрат
+Funny series with short episodes	Забавни сериали с кратки епизоди
+Remove the AI from this computer	Премахни ИИ от този компютър
+Remove it now and free 3.3 GB	Премахни сега и освободи 3,3 GB
+Turn on AI search	Включи търсенето с ИИ
+Downloading the AI: {}%	Изтегляне на ИИ: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Междувременно можете да използвате приложението. След прекъсване продължава оттам, където е спряло.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Работи на този компютър, затова не е нужен акаунт и въпросите ви остават лични. Нужно е едно изтегляне от 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Опишете настроение, сюжет или сцена, която помните наполовина, и натиснете Enter. Малък ИИ на този компютър намира заглавия, и сред най-новите в добавките ви. Може да сгреши и да му трябват минута-две.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Намерено от ИИ на този компютър, който може да греши. Въпросите ви остават тук.
+The AI couldn't answer. Try again in a moment.	ИИ не успя да отговори. Опитайте отново след малко.
+The AI found no titles for this. Try describing it another way.	ИИ не намери заглавия за това. Опитайте да го опишете по друг начин.
+No AI results	Няма резултати от ИИ
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Добавките ви нямат заглавията, които ИИ предложи. Опитайте да го опишете по друг начин.
+There isn't enough free space on this computer. The AI needs about 4 GB.	На този компютър няма достатъчно свободно място. ИИ се нуждае от около 4 GB.
+The download didn't finish. Check your connection and try again.	Изтеглянето не завърши. Проверете връзката и опитайте отново.
+Finding titles…	Търсене на заглавия…
+AI search is ready	Търсенето с ИИ е готово
+Plugins	Плъгини
+Add plugins	Добавяне на плъгини
+Paste the link of a plugin repository in Add-ons, or send it there	Поставете връзката на хранилище с плъгини в „Добавки“ или я изпратете там
+Open Add-ons	Отваряне на „Добавки“
+Use plugins	Използване на плъгини
+Small programs by others that look for streams. Add only those of people you trust	Малки програми от други хора, които търсят източници. Добавяйте само от хора, на които имате доверие
+One entry for each repository	По един запис за хранилище
+The list of streams then names the repository instead of each plugin	Тогава списъкът с източници показва хранилището вместо всеки плъгин
+Choose	Избор
+Use this plugin	Използване на този плъгин
+Its repository has paused it	Хранилището му го е спряло временно
+Try it	Изпробване
+Try	Изпробвай
+Looks for streams of a well-known title	Търси източници за известно заглавие
+Looking…	Търси се…
+Found nothing	Нищо не е намерено
+1 stream	1 източник
+{} streams	{} източника
+It failed	Неуспешно
+Added {}. Its plugins are in Settings under Plugins	Добавено: {}. Плъгините са в „Настройки“, раздел „Плъгини“
+{} of {} plugins on	Включени плъгини: {} от {}
+Not loaded	Не е заредено
+Press again to remove these plugins	Натиснете отново, за да премахнете тези плъгини
+This link has no plugins any more	На тази връзка вече няма плъгини
+The repository has no name	Хранилището няма име
+The repository has no plugins	Хранилището няма плъгини
+None of its plugins could be loaded	Нито един от плъгините му не можа да се зареди
+It took longer than a minute	Отне повече от минута
+Catalogs	Каталози
+TV playlist	ТВ списък
+It didn't answer. It is tried again later.	Не отговори. По-късно ще се опита отново.
+Frames	Кадри
+Colours	Цветове
+Video format	Видеоформат
+Sound format	Аудиоформат
+Sound channels	Звукови канали
+Loaded ahead	Заредено напред
+Frames left out	Пропуснати кадри
+Ends at	Свършва в
+Dictionary	Речник
+Say a film, a series or a name	Кажете филм, сериал или име
+{} left, ends at {} if you continue now	Остават {}, свършва в {}, ако продължите сега
+It took too long.	Отне твърде много време.
+Translated by AI	Преведено от ИИ
+There is nothing here to translate	Тук няма нищо за превод
+No {} subtitles. {}	Без субтитри: {}. {}
+Getting {} subtitles ready: {}%	Подготвяме субтитрите ({}): {}%
+{} subtitles, translated by AI	Субтитри ({}), преведени от ИИ
+OK opens one large. Hold OK for more	OK отваря един на голям екран. Задръжте OK за още
+Syncing…	Синхронизиране…
+Not synced yet	Все още не е синхронизирано
+Synced just now	Синхронизирано току-що
+Synced {} minutes ago	Синхронизирано преди {} мин
+Nuvio account	Акаунт в Nuvio
+Your account	Вашият акаунт
+Watching now	Гледа сега
+Getting a code…	Получаваме код…
+PIN for {}	ПИН за {}
+Signed out	Излязохте
+Everything is up to date	Всичко е обновено
+Checking the link…	Проверяваме връзката…
+Not added. {}	Не е добавено. {}
+Updated {}	Обновено: {}
+Added {}	Добавено: {}
+Added {} channels from {}	Добавени са {} канала от {}
+Press again to remove this add-on	Натиснете отново, за да премахнете тази добавка
+Press again to remove this playlist	Натиснете отново, за да премахнете този списък
+Added {}. It is on under Music	Добавено: {}. Работи в Музика
+Starting…	Стартиране…
+The backup is saved	Резервното копие е запазено
+Nothing found for “{}”	Няма нищо за „{}“
+No new episodes yet	Все още няма нови епизоди
+Save or watch a series, and its next episodes show here with their days.	Запазете или гледайте сериал и следващите му епизоди ще се появят тук с дните си.
+No history yet	Все още няма история
+Titles you start show here, so you can go back to them.	Започнатото се появява тук, за да можете да се върнете към него.
+What you finish shows here, day by day.	Изгледаното се появява тук, ден след ден.
+Nothing watched yet	Все още нищо не е гледано
+All channels	Всички канали
+Favourites	Любими
+{} didn't load. {}	{} не се зареди. {}
+TV playlist with {} channels	ТВ списък с {} канала
+Loading your channels…	Зареждаме каналите ви…
+No channel has that name	Няма канал с такова име
+Added to your favourite channels	Добавено към любимите ви канали
+Removed from your favourite channels	Премахнато от любимите ви канали
+This video is gone	Това видео вече не съществува
+Your cloud is empty. Streams that aren't ready can be saved to it.	Облакът ви е празен. В него можете да запазвате източници, които още не са готови.
+Getting the video…	Получаваме видеото…
+Saved to {}. Follow it in your library, under Cloud	Запазено в {}. Следете го в библиотеката си, в Облак
+Trending	Популярно
+Trending films	Популярни филми
+Trending series	Популярни сериали
+New series	Нови сериали
+Coming soon	Очаквайте скоро
+Best of the year	Най-доброто за годината
+Christmas	Коледа
+Christmas films	Коледни филми
+Christmas with the family	Семейна Коледа
+Snowed in together	Заедно в снега
+Christmas classics	Коледна класика
+For everyone on the sofa	За всички на дивана
+By the fire	Край камината
+A little magic	Малко магия
+Love stories	Любовни истории
+Romantic comedies	Романтични комедии
+Big feelings	Големи чувства
+Old romances	Стари романси
+Great dramas	Големи драми
+True stories	Истински истории
+Documentaries	Документални
+Summer	Лято
+Explosions	Експлозии
+To the stars	Към звездите
+For the whole family	За цялото семейство
+Summer laughs	Летен смях
+Halloween films	Филми за Хелоуин
+Pure horror	Чист ужас
+Spooky, not scary	Зловещо, но не страшно
+Dark mysteries	Мрачни загадки
+Old monsters	Стари чудовища
+In the mood	Настроение за
+Feeling good	Добро настроение
+Edge of your seat	Със затаен дъх
+Mind-bending	Главоблъсканици
+Date night	Вечер за двама
+A good scare	Хубаво стряскане
+Epic journeys	Епични пътешествия
+A good cry	За поплакване
+Through	През
+the decades	десетилетията
+Classics	Класика
+Studios	Студиа
+and networks	и мрежи
+Franchises	Филмови поредици
+Action & Adventure	Екшън и приключения
+Science Fiction	Научна фантастика
+Sci-Fi & Fantasy	Фантастика и фентъзи
+War & Politics	Война и политика
+{} can't be reached	Няма връзка с {}
+{} doesn't accept your key, or your plan there has ended	{} не приема ключа ви или абонаментът ви там е изтекъл
+{} doesn't have this one ready. Choose another stream	{} няма това готово. Изберете друг източник
+Watch	Гледане
+Side by side with others	До други
+Watch it large	Гледане на голямо
+Take it away	Махане
+In your library	В библиотеката ви
+Watched up to here	Гледано дотук
+The file was moved or deleted	Файлът е преместен или изтрит
+Torrents are off. You can turn them on in Settings.	Торентите са изключени. Можете да ги включите в Настройки.
+This stream can't be downloaded. Choose another one.	Този източник не може да се изтегли. Изберете друг.
+{} is ready to watch offline	{} е готово за гледане офлайн
+{} couldn't be downloaded	{} не можа да се изтегли
+Every episode of this season is in your downloads	Всички епизоди от този сезон са в изтеглянията ви
+Looking for {} episodes…	Търсим {} епизода…
+The season is in your downloads	Сезонът е в изтеглянията ви
+Kept in {}	Пази се в {}
+Waiting	Изчаква
+Paused, {}	На пауза, {}
+Press again to delete this download	Натиснете отново, за да изтриете това изтегляне
+The server can't be reached	Няма връзка със сървъра
+There isn't enough free space	Няма достатъчно свободно място
+The connection broke off	Връзката прекъсна
+Nobody has that code	Никой няма такъв код
+You're already friends	Вече сте приятели
+That didn't work. Try again	Не се получи. Опитайте отново
+just now	току-що
+{} min ago	преди {} мин
+{} h ago	преди {} ч
+{} d ago	преди {} дни
+Watching {}	Гледа {}
+Finished {}, {}	Изгледано: {}, {}
+Watched {}, {}	Гледано: {}, {}
+Nothing shared yet	Все още нищо не е споделено
+Not sharing	Не споделя
+{} and {} more	{} и още {}
+Watching this too	Също гледа това
+Online	Онлайн
+You've watched together	Гледали сте заедно
+Your playlists bring no guide	Списъците ви нямат програма
+Press to be reminded	Натиснете за напомняне
+The guide doesn't tell what is on	Програмата не казва какво се излъчва
+You will be told when {} starts, while NUVIO MAX is open	Ще ви известим, когато започне {}, докато NUVIO MAX е отворен
+The reminder is gone	Напомнянето е премахнато
+{} starts now on {}	{} започва сега по {}
+and coming up	и какво предстои
+Bring your own films and series	Донесете свои филми и сериали
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Добавките пълнят тази страница с каталозите си. Добавете първата и всичко, което тя знае, ще се появи тук.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Добавките ви не изпратиха каталози. Проверете връзката си или добавете такава с каталози.
+Open it to see every film and series inside.	Отворете я, за да видите всички филми и сериали в нея.
+Connect this computer to a network first	Първо свържете този компютър към мрежа
+Channel {}	Канал {}
+Playlist	Списък
+Your own	Ваш собствен
+Colours, letters and shapes that you choose	Цветове, букви и форми по ваш избор
+The saved pictures are gone	Запазените изображения са изтрити
+{} key, easier from a phone in Add-ons	Ключ за {}, по-лесно от телефон в Добавки
+Your {} API key	Вашият API ключ за {}
+Pictures a second, from 30 to 500	Кадри в секунда, от 30 до 500
+Checking the key…	Проверяваме ключа…
+{} is on. Torrents now play through it	{} е включено. Торентите вече минават през него
+MDBList is on. Title pages now show more ratings	MDBList е включено. Страниците вече показват повече оценки
+TMDB is on. Home has more collections now	TMDB е включено. Началото вече има повече колекции
+Critics	Критици
+Audience	Публика
+Even pace	Равномерно
+Your own: {}	Собствена: {}
+{} a second	{} в секунда
+Electronic	Електронна
+Classical	Класическа
+More by {}	Още от {}
+Remove from this playlist	Премахване от този списък
+Forget where I was	Забрави докъде бях
+Delete this playlist	Изтриване на този списък
+At the end of this one	В края на това
+The music stops in {} minutes	Музиката спира след {} мин
+Plays next	Следва веднага
+Added to the queue	Добавено в опашката
+Added to {}	Добавено към {}
+Saved to your music	Запазено в музиката ви
+Removed from your music	Премахнато от музиката ви
+Only songs that are in your cloud can be kept	Могат да се пазят само песни от облака ви
+This can't be kept offline	Това не може да се пази офлайн
+Downloading it	Изтегля се
+Downloading them	Изтеглят се всички
+Removed from this device	Премахнато от това устройство
+from their artists	от самите изпълнители
+Free albums	Безплатни албуми
+from small labels	от малки издатели
+recorded live	записани на живо
+Free books	Безплатни книги
+read by volunteers	четени от доброволци
+Top albums	Топ албуми
+albums	албуми
+videos and channels	видеа и канали
+Hold OK on a song or an album to save it here.	Задръжте OK върху песен или албум, за да запазите тук.
+Right-click a song or an album to save it here.	Щракнете с десния бутон върху песен или албум, за да запазите тук.
+The lists couldn't be loaded. Check your connection and try again.	Списъците не можаха да се заредят. Проверете връзката си и опитайте отново.
+from {}	от {}
+on the sites	в сайтовете
+Nobody answers. Check your connection and try again	Никой не отговаря. Проверете връзката си и опитайте отново
+Remove download	Премахване на изтеглянето
+Stop download	Спиране на изтеглянето
+Album	Албум
+Artist	Изпълнител
+Podcast	Подкаст
+Audiobook	Аудиокнига
+Press again to delete this playlist	Натиснете отново, за да изтриете този списък
+Getting it ready…	Подготвяме…
+There is nothing to play here	Тук няма нищо за възпроизвеждане
+End of song	Край на песента
+My playlist {}	Моят списък {}
+Sign in again to go on	Влезте отново, за да продължите
+That PIN is wrong	Този ПИН е грешен
+Playing in {}	Възпроизвежда се в {}
+Black	Черно
+Night	Нощ
+Ink blue	Мастилено
+Deep sea	Дълбоко море
+Forest	Гора
+Olive	Маслинено
+Coffee	Кафе
+Wine	Вино
+Plum	Слива
+Slate	Шисти
+Snow	Сняг
+Cream	Кремаво
+Blush	Бледорозово
+Mint	Мента
+Sky	Небе
+Lilac	Люляк
+Cyan	Циан
+Blue	Синьо
+Purple	Лилаво
+Magenta	Магента
+Pink	Розово
+Red	Червено
+Coral	Корал
+Orange	Оранжево
+Lime	Лайм
+Teal	Синьо-зелено
+Narrow	Тясно
+Modern	Модерно
+Slight	Леко
+Round	Заоблено
+Dock at the side	Док отстрани
+Bar at the side	Лента отстрани
+Tabs on top	Раздели горе
+Capsule on top	Капсула горе
+In a frame	В рамка
+Small	Малко
+Wide pictures	Широки изображения
+Squares	Квадрати
+No add-on has this title's episodes.	Никоя добавка няма епизодите на това заглавие.
+The trailer opens in YouTube	Трейлърът се отваря в YouTube
+Space or K	Интервал или K
+Back and forward	Назад и напред
+Left and Right	Наляво и надясно
+10 seconds back and forward	10 секунди назад и напред
+J and L	J и L
+Picture by picture	Кадър по кадър
+Comma and full stop	Запетая и точка
+Episodes or channels	Епизоди или канали
+These keys	Тези клавиши
+Special	Специален
+pressed play	пусна възпроизвеждането
+went to {}	отиде на {}
+Someone	Някой
+The party is over	Партито приключи
+Only the host pauses and seeks now	Сега само домакинът поставя на пауза и превърта
+Everyone can pause and seek	Всеки може да поставя на пауза и да превърта
+{} joined	{} се присъедини
+Loading	Зареждане
+A little behind	Малко назад
+Looking around	Разглежда
+Host	Домакин
+{} (you)	{} (вие)
+Waiting for {}	Изчакваме {}
+Only the host pauses and seeks	Само домакинът поставя на пауза и превърта
+Sign in to your Nuvio account first	Първо влезте в акаунта си в Nuvio
+No party has that code	Няма парти с такъв код
+{} invites you to watch {}	{} ви кани да гледате {}
+An invite	Покана
+A request	Заявка
+Their code	Кодът на приятеля
+Your friends key	Вашият ключ за приятели
+The same friends as in the phone app.	Същите приятели като в приложението за телефон.
+Request sent. You're friends once they accept	Заявката е изпратена. Ще сте приятели, щом бъде приета
+Invite copied	Поканата е копирана
+Friends key copied	Ключът за приятели е копиран
+You have a new code	Имате нов код
+Invited	Поканен
+Invites to watch together	Покани за гледане заедно
+Invites you to watch {}	Кани ви да гледате {}
+Answer	Отговор
+Friend requests	Заявки за приятелство
+Wants to be friends	Иска да бъдете приятели
+Request sent	Заявката е изпратена
+No friends yet. Send someone your code to get started.	Все още няма приятели. Изпратете кода си на някого, за да започнете.
+Add a friend	Добавяне на приятел
+With their code, or by showing them yours	С неговия код или като покажете своя
+Sharing and privacy	Споделяне и поверителност
+Share what I watch	Споделяне на това, което гледам
+What friends see	Какво виждат приятелите
+Take away what they shouldn't	Махнете това, което не бива да виждат
+Keeps the same friends on another device	Запазва същите приятели на друго устройство
+Friends key	Ключ за приятели
+Show	Показване
+Delete friends profile	Изтриване на профила за приятели
+Removes you and everything you shared	Премахва вас и всичко, което сте споделили
+Blocked	Блокирани
+Unblock	Отблокиране
+Friends need a Nuvio account	За приятели е нужен акаунт в Nuvio
+Use this key	Използване на този ключ
+Brings your friends to this device	Пренася приятелите ви на това устройство
+Start	Старт
+If you have friends in the phone app already	Ако вече имате приятели в приложението за телефон
+Get started	Започнете
+Friends see your profile's name and picture	Приятелите виждат името и снимката на профила ви
+I have a friends key	Имам ключ за приятели
+Type it	Въведете го
+Loading your friends…	Зареждаме приятелите ви…
+Block	Блокиране
+They can't see you, add you or invite you, and aren't told	Не може да ви вижда, добавя или кани и не получава известие за това
+Remove friend	Премахване на приятел
+You no longer see what the other watches	Вече не виждате какво гледа другият
+Accept	Приемане
+Decline	Отказ
+They aren't told	Не получава известие за това
+Watch it at the same time, each on their own device	Гледане по едно и също време, всеки на своето устройство
+Send a request	Изпращане на заявка
+You're friends once they accept	Ще сте приятели, щом бъде приета
+Copy my invite	Копиране на поканата ми
+A message with your code, to send to someone	Съобщение с кода ви, което да изпратите на някого
+Copy	Копиране
+Change	Промяна
+Get a new code	Получаване на нов код
+Your old code and its links stop working	Старият код и връзките му спират да работят
+Whoever has it can use your friends profile. Use it only on your own devices.	Който го има, може да използва профила ви за приятели. Използвайте го само на свои устройства.
+Copy friends key	Копиране на ключа за приятели
+Nothing yet. A title appears here after you play it for two minutes.	Още нищо. Заглавието се появява тук след две минути гледане.
+Invite to the party	Покана за партито
+None of your friends can be invited to this one.	Никой от приятелите ви не може да бъде поканен за това.
+Invite	Покана
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Вижте какво гледат приятелите ви, вземете идеи и ги поканете да гледате заедно. Могат да използват приложението за телефон, телевизор или компютър.
+Live TV, files and home servers are never shared.	Телевизия на живо, файлове и домашни сървъри никога не се споделят.
+Watch with friends	Гледане с приятели
+{} doesn't share anything yet.	{} още не споделя нищо.
+What {} watches	Какво гледа {}
+Ideas appear here when friends share what they watch.	Тук се появяват идеи, когато приятели споделят какво гледат.
+Because friends watch	Защото приятели гледат
+Because	Защото
+you watched {}	гледахте {}
+for you	за вас
+Highest	С най-висока оценка
+this week	тази седмица
+right now	в момента
+in {}	{}
+From	От
+your watchlist	списъка ви
+Anything	Каквото и да е
+Under 100 minutes	Под 100 минути
+Only what I saved	Само запазеното от мен
+Show everything	Показване на всичко
+Something else	Нещо друго
+The only title that suits	Единственото подходящо заглавие
+One of {} titles that suit	Едно от {} подходящи заглавия
+Nothing suits	Нищо не пасва
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Никое от запазените заглавия или тези в Начало не е такова. Махнете едно желание или добавете още добавки.
+Try next: {}	Следващ опит: {}
+This channel	Този канал
+This stream	Този източник
+{} didn't play. {}	{} не тръгна. {}
+The video can't be read.	Видеото не може да се прочете.
+The sound of this video can't be played here.	Звукът на това видео не може да се възпроизведе тук.
+Waiting for the host to go on	Изчакваме домакинът да продължи
+Not while you watch together	Не докато гледате заедно
+No stream found for the next episode	Няма намерен източник за следващия епизод
+Download {}	Изтегляне на {}
+Not ready. Save it to your cloud	Не е готово. Запазете го в облака си
+Torrent, {} sharing	Торент, споделят го {}
+Ready	Готово
+Opens in your browser	Отваря се в браузъра
+May stop to load	Може да спира за зареждане
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Това е торент, затова други могат да видят IP адреса ви. Натиснете отново, за да разрешите торентите.
+Added to your downloads	Добавено към изтеглянията ви
+Most shared first	Първо най-споделяните
+{} weeks	{} седмици
+{} months	{} месеца
+{} years	{} години
+You last watched {} ago and stopped {} minutes into {}.	Последно гледано преди {}, спряно след {} мин от {}.
+You last watched {} ago.	Последно гледано преди {}.
+This screen shows HDR and Dolby Vision, so streams with them come first	Този екран показва HDR и Dolby Vision, затова тези източници са първи
+This screen shows HDR, so streams with it come first	Този екран показва HDR, затова тези източници са първи
+This TV shows no HDR, so streams made without it come first	Този телевизор не показва HDR, затова източниците без HDR са първи
+Your screen shows standard colours. Films and the app are matched to it	Екранът ви показва стандартни цветове. Филмите и приложението са съобразени с него
+Your screen shows wide colour (P3). Films and the app are matched to it	Екранът ви показва широка гама цветове (P3). Филмите и приложението са съобразени с него
+Another	Други
+Sync	Синхронизация
+Keys in the account	Ключове в акаунта
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Данни за TMDB, MDBList, debrid и телевизия на живо за всички ваши устройства. Nuvio би могла да ги прочете
+Light ones turn the letters dark	Светлите правят буквите тъмни
+Fades into	Прелива в
+Towards the bottom	Към долния край
+Buttons, bars and what you have chosen	Бутони, ленти и избраното от вас
+The lights behind the screens	Светлините зад екраните
+Of covers, buttons and panels	На обложки, бутони и панели
+Top of Home	Върхът на Начало
+The picture of the title you are on	Изображението на избраното заглавие
+Rows of Home	Редове в Начало
+Panels let the background through	През панелите се вижда фонът
+Big numbers	Големи цифри
+On the first row of Home	На първия ред в Начало
+From BTTTR, with scores, genres and what is new or trending on them	От BTTTR, с оценки, жанрове и какво е ново или популярно
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR подчертава фините детайли. Автоматично е най-силно, когато мащабирането с ИИ е на Максимум
+Your streams came in at {} Mbit/s lately	Напоследък източниците ви идваха с {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	Телевизорът приема ритъма на филма. Може да почернее за миг
+Films glide evenly on screens whose pace doesn't fit theirs	Филмите текат равномерно на екрани с друг ритъм
+New pictures between the frames. This screen shows {} a second, so it gets those	Нови изображения между кадрите. Този екран показва {} в секунда и толкова получава
+New pictures between the frames, as many as the TV keeps up with	Нови изображения между кадрите, колкото телевизорът успява
+New pictures between the frames, as many as the graphics card keeps up with	Нови изображения между кадрите, колкото видеокартата успява
+Your own frame rate	Ваша честота на кадрите
+For smooth motion. Any number from 30 to 500	За плавно движение. Всяко число от 30 до 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Изпраща Dolby и DTS непроменени, а другия съраунд като Dolby Digital. Настройте силата на звука от ресийвъра
+Keeps what you watch. Free key at {}	Помни какво гледате. Безплатен ключ на {}
+Sign out of {}	Изход от {}
+What came from there stays on this device	Дошлото оттам остава на това устройство
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	И добавките, и ТВ списъците. Връзките може да съдържат ключ, затова пазете файла само за себе си
+Backup	Резервно копие
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Телефонът ви го пази. Сканирайте кода в Добавки и изберете там Резервно копие
+Forgets what you searched for	Забравя какво сте търсили
+They are loaded again when needed	Зареждат се отново при нужда
+For Android TV, Linux, Windows and Mac	За Android TV, Linux, Windows и Mac
+Version	Версия
+Asks the NUVIO MAX website after the start	Пита сайта на NUVIO MAX след стартиране
+Free software under the GPL 3.0, built on Nuvio	Свободен софтуер под GPL 3.0, създаден върху Nuvio
+{} and fonts under the Open Font License	{} и шрифтове под Open Font License
+News	Новини
+Gaming	Игри
+Sports	Спорт
+Nature	Природа
+Travel	Пътуване
+Children	Детски
+Talk	Разговори
+Trains	Влакове
+Football	Футбол
+Cooking	Готвене
+Open the site	Отваряне на сайта
+Everything	Всичко
+{} live	{} на живо
+Live now	Сега на живо
+on YouTube	в YouTube
+on Twitch	в Twitch
+Open this page	Отваряне на тази страница
+Search for “{}”	Търсене на „{}“
+Opening {} in your browser	Отваряме {} в браузъра
+Subtitles moved by {} s to fit the speech	Субтитрите са изместени с {} сек, за да съвпадат с говора
+Created by	Създадено от
+Studio	Студио
+One moment	Един момент
+Go on	Продължаване
+Start a party with this	Започване на парти с това
+Only I pause and seek	Само аз поставям на пауза и превъртам
+Bring everyone to this video	Доведи всички на това видео
+Leave the party	Напускане на партито
+Nobody else yet	Все още няма никой друг
+With {} more	С още {}
+Change to {}	Превключване на {}
+End for everyone	Край за всички
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Гледайте едно и също по едно и също време с други, всеки на своето устройство. Нужен е акаунт в Nuvio.
+Watch the same thing at the same time as others, each on their own device.	Гледайте едно и също по едно и също време с други, всеки на своето устройство.
+A code has six letters. You find it in the other app.	Кодът има шест букви. Ще го намерите в другото приложение.
+Press again to end the party for everyone	Натиснете отново, за да приключите партито за всички
+Joining…	Присъединяване…
+Now sign in to {} in Settings, under Services	Сега влезте в {} от Настройки, в Услуги
+What you watch here is kept there, and your watchlist and history come here.	Гледаното тук се пази там, а списъкът и историята ви идват тук.
+Sign in to {}	Вход в {}
+Signed in to {}. Getting your watchlist and history…	Влязохте в {}. Получаваме списъка и историята ви…
+Signed out of {}	Излязохте от {}
+Looks on the NUVIO MAX website	Поглежда в сайта на NUVIO MAX
+Check now	Проверка сега
+Looking on the NUVIO MAX website…	Проверяваме сайта на NUVIO MAX…
+A new version is ready	Готова е нова версия
+Get {}	Вземете {}
+Loading version {}	Зареждаме версия {}
+The website can't be reached	Няма връзка със сайта
+The new version is there. Start the app again.	Новата версия е на мястото си. Стартирайте приложението отново.
+NUVIO MAX {} is out. Get it in Settings, under About.	Излезе NUVIO MAX {}. Вземете го от Настройки, в Относно.
+Four channels fit side by side. Take one away first	Побират се четири канала един до друг. Първо махнете един
+in your catalogs	в каталозите ви
+to explore	за разглеждане
+Something	Нещо
+to start with	за начало
+to take along	за из път
+seconds back	секунди назад
+seconds on	секунди напред
+Large window	Голям прозорец
+Playing on	Възпроизвежда се на
+Minimize	Минимизиране
+Maximize	Максимизиране
+by this artist	от този изпълнител
+like this	като това
+More buttons	Още бутони
+Type to search	Пишете, за да търсите
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Всеки променя цветовете, буквите, навигацията и Начало. Те са наши собствени и не са направени от услугите, чиито имена носят.
+Eight letters	Осем букви
+They type it in their app, or scan it with a phone.	Приятелят го въвежда в своето приложение или го сканира с телефон.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Все още няма добавки. Те носят каталозите, подробностите и източниците, а вие избирате кои да използвате.
+Add one	Добавете една
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	В същата Wi-Fi мрежа сканирайте това, за да поставите връзки, да влезете в Jellyfin, Emby, Plex или ТВ доставчик, или да запазите резервно копие.
+Scan this with your phone, or open	Сканирайте това с телефона си или отворете
+and type	и въведете
+Your library, add-ons, progress and profiles from your phone, kept in step.	Библиотеката, добавките, напредъкът и профилите от телефона ви, винаги еднакви.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Добавя Cinemeta, безплатната добавка на Stremio, за плакати, подробности и списъци. Няма източници.
+Paste a link here, or scan a code and paste it on your phone.	Поставете връзка тук или сканирайте код и я поставете на телефона си.
+Shuffle is on	Разбъркването е включено
+Repeats all	Повтаря всичко
+Repeats this song	Повтаря тази песен
+Stops: {}	Спира: {}
+Full view	Пълен изглед
+Sound	Звук
+Whoever started it sees the six letters.	Шестте букви вижда този, който го е започнал.
+Six letters	Шест букви
+Or start one	Или започнете свое
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Отворете филм или епизод и изберете Гледайте заедно. Другите се присъединяват с кода на телефон, телевизор или компютър.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Всеки гледа от собствените си добавки. Паузата и превъртането важат за всички, а партито изчаква тези, при които още се зарежда.
+Scan it with a phone, or type the code under Watch together in another app.	Сканирайте го с телефон или въведете кода в Гледайте заедно в друго приложение.
+Here	Тук
+Chat	Чат
+Nobody has said anything yet.	Все още никой не е казал нищо.
+Say something	Кажете нещо
+Click to try again	Щракнете, за да опитате отново
+{} wins and {} nominations	{} награди и {} номинации
+Your streams	Вашите източници
+Use Usenet	Използване на Usenet
+Finds releases at your own indexers and plays them from your own news servers	Намира издания във вашите индексатори и ги пуска от вашите сървъри за новини
+Add a news server	Добавяне на сървър за новини
+Your Usenet provider tells you its address, name and password	Доставчикът ви на Usenet дава адреса, името и паролата
+Add an indexer	Добавяне на индексатор
+Your page there shows its link and your key	Страницата ви там показва връзката и ключа ви
+New news server	Нов сървър за новини
+News server	Сървър за новини
+New indexer	Нов индексатор
+Indexer	Индексатор
+Not finished	Незавършено
+Use it	Използване
+Address	Адрес
+Such as {}	Например {}
+User name	Потребителско име
+Password	Парола
+It stays on this device	Остава на това устройство
+Port	Порт
+Mostly 563 with encryption and 119 without	Обикновено 563 с шифроване и 119 без
+Encryption	Шифроване
+Without it others can see your password	Без него други могат да видят паролата ви
+Connections	Връзки
+No more than your provider allows	Не повече, отколкото позволява доставчикът ви
+Only as a backup	Само като резерва
+It gives what the others don't have	Дава това, което другите нямат
+Link	Връзка
+Key	Ключ
+Test it	Проверка
+Signs in once	Влиза веднъж
+Test	Проба
+Remove it	Премахване
+It works	Работи
+{} days old	Отпреди {} дни
+{} years old	Отпреди {} години
+Parts of this release are gone. Choose another one	Липсват части от това издание. Изберете друго
+English	Английски
+Afrikaans	Африканс
+Albanian	Албански
+Arabic	Арабски
+Azerbaijani	Азербайджански
+Basque	Баски
+Belarusian	Беларуски
+Bengali	Бенгалски
+Bosnian	Босненски
+Bulgarian	Български
+Catalan	Каталонски
+Chinese	Китайски
+Chinese, traditional	Китайски (традиционен)
+Croatian	Хърватски
+Czech	Чешки
+Danish	Датски
+Dutch	Нидерландски
+Estonian	Естонски
+Filipino	Филипински
+Finnish	Фински
+French	Френски
+Galician	Галисийски
+German	Немски
+Greek	Гръцки
+Gujarati	Гуджарати
+Hebrew	Иврит
+Hindi	Хинди
+Hungarian	Унгарски
+Icelandic	Исландски
+Indonesian	Индонезийски
+Italian	Италиански
+Japanese	Японски
+Kannada	Каннада
+Korean	Корейски
+Latvian	Латвийски
+Lithuanian	Литовски
+Malay	Малайски
+Malayalam	Малаялам
+Marathi	Марати
+Norwegian	Норвежки
+Persian	Персийски
+Polish	Полски
+Portuguese	Португалски
+Romanian	Румънски
+Russian	Руски
+Serbian	Сръбски
+Slovak	Словашки
+Slovenian	Словенски
+Spanish	Испански
+Swedish	Шведски
+Tamil	Тамилски
+Telugu	Телугу
+Thai	Тайски
+Turkish	Турски
+Ukrainian	Украински
+Urdu	Урду
+Uyghur	Уйгурски
+Vietnamese	Виетнамски
+the Emirates	Обединени арабски емирства
+Argentina	Аржентина
+Austria	Австрия
+Australia	Австралия
+Belgium	Белгия
+Bulgaria	България
+Brazil	Бразилия
+Canada	Канада
+Switzerland	Швейцария
+Chile	Чили
+Colombia	Колумбия
+Cyprus	Кипър
+Czechia	Чехия
+Germany	Германия
+Denmark	Дания
+Estonia	Естония
+Egypt	Египет
+Spain	Испания
+Finland	Финландия
+France	Франция
+the UK	Обединеното кралство
+Greece	Гърция
+Hong Kong	Хонконг
+Croatia	Хърватия
+Hungary	Унгария
+Indonesia	Индонезия
+Ireland	Ирландия
+Israel	Израел
+India	Индия
+Iceland	Исландия
+Italy	Италия
+Japan	Япония
+South Korea	Южна Корея
+Lithuania	Литва
+Luxembourg	Люксембург
+Latvia	Латвия
+Malta	Малта
+Mexico	Мексико
+Malaysia	Малайзия
+the Netherlands	Нидерландия
+Norway	Норвегия
+New Zealand	Нова Зеландия
+Peru	Перу
+the Philippines	Филипини
+Poland	Полша
+Portugal	Португалия
+Romania	Румъния
+Serbia	Сърбия
+Saudi Arabia	Саудитска Арабия
+Sweden	Швеция
+Singapore	Сингапур
+Slovenia	Словения
+Slovakia	Словакия
+Thailand	Тайланд
+Turkey	Турция
+Taiwan	Тайван
+Ukraine	Украйна
+the US	Съединени щати
+Vietnam	Виетнам
+South Africa	Южна Африка
+Jan	Яну
+Feb	Фев
+Mar	Март
+Apr	Апр
+May	Май
+Jun	Юни
+Jul	Юли
+Aug	Авг
+Sep	Сеп
+Oct	Окт
+Nov	Ное
+Dec	Дек
+Monday	Понеделник
+Tuesday	Вторник
+Wednesday	Сряда
+Thursday	Четвъртък
+Friday	Петък
+Saturday	Събота
+Sunday	Неделя
+{} Jan {}	{1}.01.{2} г.
+{} Jan	{}.01.
+{} Feb {}	{1}.02.{2} г.
+{} Feb	{}.02.
+{} Mar {}	{1}.03.{2} г.
+{} Mar	{}.03.
+{} Apr {}	{1}.04.{2} г.
+{} Apr	{}.04.
+{} May {}	{1}.05.{2} г.
+{} May	{}.05.
+{} Jun {}	{1}.06.{2} г.
+{} Jun	{}.06.
+{} Jul {}	{1}.07.{2} г.
+{} Jul	{}.07.
+{} Aug {}	{1}.08.{2} г.
+{} Aug	{}.08.
+{} Sep {}	{1}.09.{2} г.
+{} Sep	{}.09.
+{} Oct {}	{1}.10.{2} г.
+{} Oct	{}.10.
+{} Nov {}	{1}.11.{2} г.
+{} Nov	{}.11.
+{} Dec {}	{1}.12.{2} г.
+{} Dec	{}.12.
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Меко
+Plain	Семпло
+All films	Всички филми
+All series	Всички сериали
