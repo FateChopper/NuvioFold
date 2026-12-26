@@ -24,6 +24,8 @@ class Delays(context: Context) : DefaultRenderersFactory(context) {
     @Volatile var words = 0L
     /** Volume normalization, which has to sit in the sound that is built here. */
     @Volatile var evenVolume = false
+    /** Quiet voices are lifted by the TV, in `Choices.listen`. */
+    @Volatile var nightMode = false
     /** Reads the subtitles ahead of the picture, for translation. */
     @Volatile var ahead = false
     /** Whether [hears] gets the sound: from this millisecond on, its samples, their rate and channels, and whether they are floating. */
@@ -32,19 +34,29 @@ class Delays(context: Context) : DefaultRenderersFactory(context) {
 
     override fun buildAudioSink(context: Context, floatOutput: Boolean, outputParameters: Boolean): AudioSink {
         val outputLayout = OutputLayout()
-        val sink = DefaultAudioSink.Builder(context)
+        val plain = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(floatOutput)
             .setEnableAudioOutputPlaybackParameters(outputParameters)
             // Mixed down first, so that the volume is that of what is heard.
             .setAudioProcessors(
                 arrayOf(
-                    DownmixProcessor(outputLayout::layout),
+                    DownmixProcessor({ outputLayout.layout?.unpacked }),
                     VolumeNormalizationProcessor(LoudnessLeveler.Pace.VIDEO) { evenVolume },
                 ),
             )
             .build()
+        val sink = DolbySink(
+            plain,
+            outputLayout::layout,
+            listOf(
+                DownmixProcessor({ SpeakerLayout.Surround51 }),
+                VolumeNormalizationProcessor(LoudnessLeveler.Pace.VIDEO) { evenVolume },
+            ),
+        )
+        // The TV's own sound effects can't reach into packed sound.
+        val look = { context.outputLayout { !nightMode && plain.supportsFormat(DolbySink.FORMAT) } }
         // The picture follows the clock of the sound.
-        return object : ForwardingAudioSink(SpeakerSink(sink, outputLayout, look = context::outputLayout)) {
+        return object : ForwardingAudioSink(SpeakerSink(sink, outputLayout, look = look)) {
             override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
                 val at = super.getCurrentPositionUs(sourceEnded)
                 return if (at == AudioSink.CURRENT_POSITION_NOT_SET) at else at + sound

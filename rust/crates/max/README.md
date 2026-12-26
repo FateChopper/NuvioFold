@@ -22,6 +22,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Colours that suit the screen | `src/screen.rs` finds out what the screen can show and who converts to it, `src/tint.rs` and `src/tint.glsl` convert the app's own picture, mpv the film's |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl`, `ui/solid.slint` |
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
+| Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Music, podcasts and radio | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |

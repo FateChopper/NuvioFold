@@ -149,6 +149,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
     fun listen(session: Int) {
         night?.release()
         night = null
+        delays.nightMode = flag("night_mode")
         if (!flag("night_mode") || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         night = try {
             val band = DynamicsProcessing.MbcBand(true, 20_000f, 8f, 260f, 5f, -24f, 6f, -90f, 1f, 0f, 10f)

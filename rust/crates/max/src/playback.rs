@@ -716,6 +716,7 @@ impl App {
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             playing.opened = false;
             playing.started = false;
+            playing.opening = Some(Instant::now());
             playing.request.start = start;
             player.play(&playing.request);
         }

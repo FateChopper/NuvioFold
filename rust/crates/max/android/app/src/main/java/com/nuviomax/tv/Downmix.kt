@@ -27,7 +27,12 @@ internal enum class Speaker { Left, Right, Center, Subwoofer, BackLeft, BackRigh
 internal enum class SpeakerLayout(val speakers: List<Speaker>) {
     Stereo(listOf(Left, Right)),
     Surround51(listOf(Left, Right, Center, Subwoofer, BackLeft, BackRight)),
+    /** The same, packed as Dolby Digital by [DolbySink]. */
+    Dolby51(Surround51.speakers),
     ;
+
+    /** What the output takes when the sound isn't packed. */
+    val unpacked get() = if (this == Dolby51) Stereo else this
 
     companion object {
         /** The best fit for an output that takes [channels] at most, or null when it takes everything. */

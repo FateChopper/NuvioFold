@@ -198,7 +198,7 @@ class MusicService : MediaSessionService() {
                 .setEnableAudioOutputPlaybackParameters(outputParameters)
                 .setAudioProcessors(arrayOf(DownmixProcessor(outputLayout::layout), even))
                 .build()
-            return SpeakerSink(sink, outputLayout, look = context::outputLayout)
+            return SpeakerSink(sink, outputLayout, look = { context.outputLayout { false } })
         }
     }
 

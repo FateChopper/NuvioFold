@@ -10,6 +10,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.os.Build
 import android.util.Log
+import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -19,14 +20,19 @@ import java.nio.ByteBuffer
 
 private const val TAG = "Downmix"
 
-/** What the output that media plays on now can take, or null when sound should go there as it is. */
-internal fun Context.outputLayout(): SpeakerLayout? = runCatching {
+/**
+ * What the output that media plays on now can take, or null when sound should go there as it is. [takesDolby] tells
+ * whether it takes Dolby Digital.
+ */
+internal fun Context.outputLayout(takesDolby: () -> Boolean): SpeakerLayout? = runCatching {
     val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     // Spatial audio makes headphones sound like surround, and needs every channel for it.
     if (audio.spatializesSurround()) return null
     val device = audio.mediaOutputDevice() ?: return null
     val isTv = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
-    outputChannels(device.type, device.pcmChannels(), isTv)?.let(SpeakerLayout::forOutput)
+    val layout = outputChannels(device.type, device.pcmChannels(), isTv)?.let(SpeakerLayout::forOutput)
+    // An ordinary ARC or optical cable has room for two channels, or for six that are packed.
+    if (layout == SpeakerLayout.Stereo && device.type in CABLES && takesDolby()) SpeakerLayout.Dolby51 else layout
 }.getOrNull()
 
 /** How many channels an output of this [type] plays, or null when only the system knows. */
@@ -96,6 +102,22 @@ private val LIKELIEST_FIRST = listOf(
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
 )
 
+private val CABLES = listOf(
+    AudioDeviceInfo.TYPE_HDMI,
+    AudioDeviceInfo.TYPE_HDMI_ARC,
+    AudioDeviceInfo.TYPE_HDMI_EARC,
+    AudioDeviceInfo.TYPE_LINE_DIGITAL,
+)
+
+internal fun AudioSink.AudioSinkConfig.with(format: Format): AudioSink.AudioSinkConfig =
+    AudioSink.AudioSinkConfig.Builder(format)
+        .setTimeline(timeline)
+        .apply {
+            outputChannelMapping?.let(::setOutputChannelMapping)
+            mediaPeriodId?.let(::setMediaPeriodId)
+        }
+        .build()
+
 /** What the output was found to take, for the processor to read when the sink is set up. */
 internal class OutputLayout {
     @Volatile
@@ -126,12 +148,7 @@ internal class SpeakerSink(
         isInsideBuffer = false
         channels = config.format.channelCount
         // What an encoder put before the sound is already gone then.
-        val rest = AudioSink.AudioSinkConfig.Builder(config.format.buildUpon().setEncoderDelay(0).build())
-            .setPreferredBufferSizeOverride(config.preferredBufferSizeOverride)
-            .setOutputChannelMapping(config.outputChannelMapping)
-            .setTimeline(config.timeline)
-            .setMediaPeriodId(config.mediaPeriodId)
-            .build()
+        val rest = config.with(config.format.buildUpon().setEncoderDelay(0).build())
         again = { super.configure(rest) }.takeIf { config.format.sampleMimeType == MimeTypes.AUDIO_RAW }
     }
 
@@ -159,7 +176,9 @@ internal class SpeakerSink(
         val after = current.layout
         if (before == after) return
         // Stereo sounds the same on every output.
-        val matters = listOfNotNull(before, after).any { Downmix.matrix(channels, it) != null }
+        val matters = listOfNotNull(before, after).any {
+            Downmix.matrix(channels, it) != null || it == SpeakerLayout.Dolby51 && Downmix.speakersOf(channels) != null
+        }
         if (!matters) return
         Log.i(TAG, "The output changed: $channels channels, mixed down to ${after ?: "nothing"}")
         try {
