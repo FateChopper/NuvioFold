@@ -225,7 +225,7 @@ mod desktop {
             let start = number(entry + 4)? as usize;
             let part = |at: usize| Some(f64::from(number(start.checked_add(8 + at * 4)?)?.cast_signed()) / 65536.0);
             let (x, y, z) = (part(0)?, part(1)?, part(2)?);
-            (x + y + z > 0.01).then(|| [x / (x + y + z), y / (x + y + z)])
+            (x + y + z > 0.01).then_some([x / (x + y + z), y / (x + y + z)])
         };
         let found = [corner(b"rXYZ")?, corner(b"gXYZ")?, corner(b"bXYZ")?];
         Some(Range::closest(found, |range| {

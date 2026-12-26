@@ -24,12 +24,16 @@
         android:allowBackup="true"
         android:appCategory="video"
         android:banner="@drawable/banner"
-        android:icon="@mipmap/icon"
+        android:icon="@drawable/icon"
         android:label="NUVIO MAX"
         android:theme="@style/App"
         android:usesCleartextTraffic="true">
+        <!-- Fire TV doesn't look at the banner of an app that isn't from Amazon's store. It fills the tile with the icon of
+             this activity when that is a wide picture, and else shows a small square on grey. -->
         <activity
             android:name=".MainActivity"
+            android:banner="@drawable/banner"
+            android:icon="@drawable/banner"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"

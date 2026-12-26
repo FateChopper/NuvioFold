@@ -17,10 +17,10 @@ img{display:block;width:100%;height:100%}</style>${body}`;
 const jobs = [
   // macOS and Linux leave a margin around the plate, so does Windows for its larger sizes.
   ['pack/icons/icon.png', 1024, 1024, `<div style="width:860px;height:860px;border-radius:200px;background:${plate};box-shadow:inset 0 0 0 4px #ffffff24"></div>`],
-  [`${res}/mipmap-xxxhdpi/icon.png`, 192, 192, `<div style="width:176px;height:176px;border-radius:42px;background:${plate}"></div>`],
-  [`${res}/mipmap-xxxhdpi/icon_mark.png`, 432, 432, `<div style="width:216px;height:216px">${logo}</div>`],
-  [`${res}/mipmap-xxxhdpi/icon_white.png`, 432, 432, `<div style="width:196px;height:196px">${white}</div>`],
-  [`${res}/drawable-xxxhdpi/banner.png`, 640, 360, `<div style="width:640px;height:360px;background:radial-gradient(circle at 15% 0, #1d3a8f 0, transparent 55%), radial-gradient(circle at 95% 100%, #6b1c4f 0, transparent 60%), #0c0d24;display:flex;align-items:center;justify-content:center;gap:26px"><div style="width:150px;height:150px">${logo}</div><div style="font-size:68px;font-weight:700;letter-spacing:-0.03em">NUVIO MAX</div></div>`],
+  [`${res}/drawable-xxxhdpi/icon_mark.png`, 432, 432, `<div style="width:216px;height:216px">${logo}</div>`],
+  [`${res}/drawable-xxxhdpi/icon_white.png`, 432, 432, `<div style="width:196px;height:196px">${white}</div>`],
+  // Fire TV lays its marks over the edges, so the logo and the name keep to the middle 441 x 224.
+  [`${res}/drawable-xhdpi/banner.png`, 640, 360, `<div style="width:640px;height:360px;background:radial-gradient(circle at 15% 0, #2348b4 0, transparent 58%), radial-gradient(circle at 95% 100%, #7d2160 0, transparent 60%), #0c0d24;display:flex;align-items:center;justify-content:center;gap:26px"><div style="width:178px;height:178px;margin-left:-14px">${logo}</div><div style="font-size:76px;line-height:.98;font-weight:700;letter-spacing:-0.03em">NUVIO<br>MAX</div></div>`],
 ];
 (async () => {
   const browser = await chromium.launch();
