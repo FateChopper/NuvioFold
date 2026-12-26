@@ -37,10 +37,12 @@ export component Sample inherits Rectangle {
         width: root.width - self.x - (root.framed ? 40 * root.k : 0px);
         height: root.shelf-y - self.y + (root.framed ? -56 : root.low ? -30 : 90) * root.k;
         border-radius: root.framed ? min(30, root.theme.card-corner) * root.k : 0px;
-        clip: true;
+        // Another clip inside the rounded one would show its square corners.
+        clip: root.framed;
         if root.hero.has-art: Image { width: 100%; height: 100%; source: root.hero.art; image-fit: cover; vertical-alignment: ImageVerticalAlignment.top; }
         Rectangle { background: @linear-gradient(90deg, root.theme.background.with-alpha(0.92) 0%, root.theme.background.with-alpha(0.5) 38%, root.theme.background.with-alpha(0) 78%); }
-        if !root.framed: Rectangle { background: @linear-gradient(0deg, root.theme.background-end 0%, root.theme.background-end.with-alpha(0) 60%); }
+        // It reaches over the art's lower edge, which would show as a line.
+        if !root.framed: Rectangle { y: 0; height: parent.height + 2px; background: @linear-gradient(0deg, root.theme.background-end 0%, root.theme.background-end 4%, root.theme.background-end.with-alpha(0) 60%); }
     }
     // Its name, a line about it and the buttons.
     Rectangle {
