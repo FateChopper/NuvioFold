@@ -21,7 +21,7 @@ case "$ID" in
       pipewire-libs pulseaudio-libs xkeyboard-config >/dev/null
     ;;
   arch)
-    pacman -Syu --noconfirm --needed python python-pillow xorg-server-xvfb openbox xdotool imagemagick sway wtype grim \
+    pacman -Syu --noconfirm --needed python python-pillow xorg-server-xvfb xorg-xrandr openbox xdotool imagemagick sway wtype grim \
       dbus ttf-dejavu mesa libglvnd libxkbcommon-x11 libxcursor libxi libpipewire libpulse xkeyboard-config >/dev/null
     ;;
   opensuse*)
@@ -52,4 +52,9 @@ else
   openbox >/dev/null 2>&1 &
   sleep 1
 fi
-dbus-run-session -- python3 "$here/desktop.py" "$1" "$2"
+screens() { ! command -v xrandr >/dev/null || [ -z "${DISPLAY:-}" ] || xrandr | head -12; }
+screens
+code=0
+dbus-run-session -- python3 "$here/desktop.py" "$1" "$2" || code=$?
+screens
+exit $code
