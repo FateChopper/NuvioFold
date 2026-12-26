@@ -12,6 +12,7 @@ import android.os.Build
 import android.util.Log
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
@@ -48,13 +49,13 @@ internal fun outputChannels(type: Int, reported: Int?, isTv: Boolean): Int? = wh
 }
 
 /** The most channels of decoded sound that this output says it takes, or null when it doesn't say. */
-private fun AudioDeviceInfo.pcmChannels(): Int? {
+internal fun AudioDeviceInfo.pcmChannels(): Int? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        audioProfiles.filter { it.format == AudioFormat.ENCODING_PCM_16BIT }
-            .flatMap { profile -> profile.channelMasks.map(Integer::bitCount) }
+        audioProfiles.filter { Util.isEncodingLinearPcm(it.format) }
+            .flatMap { profile -> (profile.channelMasks + profile.channelIndexMasks).map(Integer::bitCount) }
             .maxOrNull()?.let { return it }
     }
-    return (channelCounts.toList() + channelMasks.map(Integer::bitCount)).maxOrNull()
+    return (channelCounts.toList() + (channelMasks + channelIndexMasks).map(Integer::bitCount)).maxOrNull()
 }
 
 private fun AudioManager.spatializesSurround(): Boolean {
