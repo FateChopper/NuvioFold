@@ -73,7 +73,7 @@ internal class DolbySink(
     }
 
     private fun fits(format: Format) = layout() == SpeakerLayout.Dolby51 && speed == 1f &&
-        format.sampleMimeType == MimeTypes.AUDIO_RAW && format.sampleRate in Ac3Encoder.RATES &&
+        format.sampleMimeType == MimeTypes.AUDIO_RAW && format.sampleRate == FORMAT.sampleRate &&
         (format.pcmEncoding == C.ENCODING_PCM_16BIT || format.pcmEncoding == C.ENCODING_PCM_FLOAT) &&
         Downmix.speakersOf(format.channelCount) != null
 
@@ -144,7 +144,8 @@ internal class DolbySink(
         for (channel in waiting) channel.copyInto(channel, 0, Ac3Encoder.FRAME, Ac3Encoder.FRAME + waits)
         frameAt = at
         at += Ac3Encoder.FRAME * C.MICROS_PER_SECOND / config!!.format.sampleRate
-        return ByteBuffer.allocateDirect(bytes.size).put(bytes).also {
+        // ExoPlayer's sink takes no other order.
+        return ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.LITTLE_ENDIAN).put(bytes).also {
             it.flip()
             frame = it
         }
