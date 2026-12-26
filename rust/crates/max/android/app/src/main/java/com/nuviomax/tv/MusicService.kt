@@ -185,12 +185,16 @@ class MusicService : MediaSessionService() {
             setExtensionRendererMode(EXTENSION_RENDERER_MODE_ON)
         }
 
-        override fun buildAudioSink(context: Context, floatOutput: Boolean, outputParameters: Boolean): AudioSink =
-            DefaultAudioSink.Builder(context)
+        override fun buildAudioSink(context: Context, floatOutput: Boolean, outputParameters: Boolean): AudioSink {
+            val outputLayout = OutputLayout()
+            val even = VolumeNormalizationProcessor(LoudnessLeveler.Pace.MUSIC) { evenVolume }
+            val sink = DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(floatOutput)
                 .setEnableAudioOutputPlaybackParameters(outputParameters)
-                .setAudioProcessors(arrayOf(VolumeNormalizationProcessor(LoudnessLeveler.Pace.MUSIC) { evenVolume }))
+                .setAudioProcessors(arrayOf(DownmixProcessor(outputLayout::layout), even))
                 .build()
+            return SpeakerSink(sink, outputLayout, look = context::outputLayout)
+        }
     }
 
     companion object {

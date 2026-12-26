@@ -3,7 +3,7 @@
 //! libmpv is opened when the first video plays. A copy shipped with the app is preferred over the
 //! system's.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
@@ -21,6 +21,7 @@ use crate::boot::gl;
 use crate::panels::{Picture as Fitting, Tuning};
 use crate::scaling::Scaling;
 use crate::screen::Range;
+use crate::speakers::{Mix, SoundServer};
 use crate::store::Settings;
 
 use super::{Chapter, PlayRequest, State, Track};
@@ -73,12 +74,16 @@ const EVENT_NONE: c_int = 0;
 const EVENT_LOG: c_int = 2;
 const EVENT_REPLY: c_int = 5;
 const EVENT_END_FILE: c_int = 7;
+const EVENT_PROPERTY: c_int = 22;
+const FORMAT_STRING: c_int = 1;
 const END_ERROR: c_int = 4;
 const GENERIC: c_int = -20;
 /// The link doesn't work, or isn't a video.
 const UNREADABLE: [c_int; 3] = [-13, -17, -18];
 
 const TIMED_FRAMES: usize = 5;
+/// How long a new output needs before the sound goes to it.
+const SETTLES: Duration = Duration::from_millis(1500);
 const TIME_EVERY: Duration = Duration::from_millis(500);
 
 /// How far ahead of the picture the video's own subtitles are read for translation, in seconds.
@@ -114,6 +119,7 @@ api! {
     mpv_get_property_string: fn(Handle, *const c_char) -> *mut c_char;
     mpv_command: fn(Handle, *const *const c_char) -> c_int;
     mpv_command_async: fn(Handle, u64, *const *const c_char) -> c_int;
+    mpv_observe_property: fn(Handle, u64, *const c_char, c_int) -> c_int;
     mpv_wait_event: fn(Handle, f64) -> *mut Event;
     mpv_request_log_messages: fn(Handle, *const c_char) -> c_int;
     mpv_free: fn(*mut c_void);
@@ -211,6 +217,9 @@ pub struct Player {
     stepped_back: Cell<bool>,
     /// What the sound goes through now.
     sound_filters: RefCell<String>,
+    /// The viewer's own filters among them.
+    chosen_filters: RefCell<String>,
+    output: Output,
     sound_only: bool,
     subtitles_hidden: Cell<bool>,
     /// The delay the viewer chose, in seconds.
@@ -224,6 +233,21 @@ pub struct Player {
     piece_saved: bool,
     /// The app's own subtitle file, with the name and language that mpv forgets when it reads it again.
     own_file: RefCell<Option<(PathBuf, String, String)>>,
+}
+
+/// What is known about the speakers or headphones.
+#[derive(Default)]
+struct Output {
+    mix: Cell<Mix>,
+    /// Sound with up to this many channels is known to be mixed right.
+    known: Cell<u32>,
+    server: OnceCell<SoundServer>,
+    /// The sound server's latest answer. It is `None` inside where only mpv can tell.
+    answer: Cell<Option<Option<u32>>>,
+    /// Since when mpv reports outputs that come and go. The first reports are only about the ones that are there.
+    watched: Cell<Option<Instant>>,
+    /// When to look again. An output needs a moment before sound goes to it.
+    wait: Cell<Option<Instant>>,
 }
 
 impl Api {
@@ -428,6 +452,8 @@ impl Player {
             range: Cell::default(),
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
+            chosen_filters: RefCell::default(),
+            output: Output::default(),
             sound_only,
             subtitles_hidden: Cell::default(),
             subtitle_delay: Cell::default(),
@@ -738,11 +764,84 @@ impl Player {
     }
 
     pub fn tune_sound(&self, settings: &Settings) {
+        *self.chosen_filters.borrow_mut() = sound_filters(settings);
+        self.set_sound_filters();
+    }
+
+    fn set_sound_filters(&self) {
+        // Mixed down first, so that the others work on what is heard.
+        let chosen = self.chosen_filters.borrow();
+        let filters: Vec<String> =
+            self.output.mix.get().filter().into_iter().chain((!chosen.is_empty()).then(|| chosen.clone())).collect();
+        let filters = filters.join(",");
         // Setting the same filters again would interrupt the sound.
-        let filters = sound_filters(settings);
         if *self.sound_filters.borrow() != filters {
             self.set("af", &filters);
             *self.sound_filters.borrow_mut() = filters;
+        }
+    }
+
+    /// Mixes surround sound down to what the output can play, also when that changes during a film.
+    fn follow_output(&self) {
+        let output = &self.output;
+        let channels = self.number("audio-params/channel-count") as u32;
+        if channels <= 2 {
+            return;
+        }
+        if let Some(answer) = output.server.get_or_init(SoundServer::follow).news() {
+            output.answer.set(Some(answer));
+            output.known.set(0);
+        }
+        let waits = output.wait.get().is_some_and(|until| Instant::now() < until);
+        if waits || channels <= output.known.get() {
+            return;
+        }
+        output.wait.set(None);
+        let mix = match output.answer.get() {
+            None => return,
+            Some(Some(server)) => {
+                output.known.set(u32::MAX);
+                Mix::onto(server)
+            }
+            Some(None) => {
+                self.watch_outputs();
+                if output.mix.get() == Mix::None {
+                    let taken = self.number("audio-out-params/channel-count") as u32;
+                    if taken == 0 {
+                        return;
+                    }
+                    let fits = taken >= channels;
+                    output.known.set(if fits { channels } else { u32::MAX });
+                    if fits { Mix::None } else { Mix::onto(taken) }
+                } else {
+                    // mpv tells what the output takes, but only without a mix.
+                    output.wait.set(Some(Instant::now() + SETTLES));
+                    Mix::None
+                }
+            }
+        };
+        output.mix.set(mix);
+        self.set_sound_filters();
+    }
+
+    fn watch_outputs(&self) {
+        if self.output.watched.get().is_some() {
+            return;
+        }
+        self.output.watched.set(Some(Instant::now()));
+        // mpv only looks for changes once the list was read, which asking for its text does. The other one also
+        // reports that another output became the default, which leaves the text as it is.
+        for format in [0, FORMAT_STRING] {
+            // SAFETY: the handle is valid.
+            unsafe { (self.api.mpv_observe_property)(self.handle, 0, c"audio-device-list".as_ptr(), format) };
+        }
+    }
+
+    /// An output came or went, or another one became the default.
+    fn output_changed(&self) {
+        if self.output.watched.get().is_some_and(|since| since.elapsed() > SETTLES) {
+            self.output.known.set(0);
+            self.output.wait.set(Some(Instant::now() + SETTLES));
         }
     }
 
@@ -784,7 +883,12 @@ impl Player {
         add("Decoded by", Some(if card { "The graphics card" } else { "The processor" }.to_owned()));
         add("Video data", rate("video-bitrate").map(|rate| format!("{:.1} Mbit/s", rate / 1e6)));
         add("Sound format", text("audio-codec-name").map(|name| name.to_uppercase()));
-        add("Sound channels", text("audio-params/channel-count"));
+        let mix = self.output.mix.get().name().filter(|_| self.number("audio-params/channel-count") > 2.0);
+        add(
+            "Sound channels",
+            text("audio-params/channel-count")
+                .map(|count| mix.map_or(count.clone(), |mix| format!("{count}, played as {mix}"))),
+        );
         add("Loaded ahead", rate("demuxer-cache-duration").map(|seconds| format!("{seconds:.0} seconds")));
         add("Scaling", self.scaling.get().map(|scaling| scaling.name().to_owned()));
         add("Frames left out", text("frame-drop-count"));
@@ -1058,6 +1162,7 @@ impl Player {
 
     pub fn state(&mut self) -> State {
         self.read_events();
+        self.follow_output();
         let position = self.number("time-pos");
         let duration = self.number("duration");
         self.started |= duration > 0.0 || position > 0.0;
@@ -1159,6 +1264,9 @@ impl Player {
             if id == EVENT_NONE {
                 return;
             }
+            if id == EVENT_PROPERTY {
+                self.output_changed();
+            }
             self.shaders_failed |= shader && self.has_shaders.get();
             if let Some((END_ERROR, error)) = end {
                 self.failed = Some(match error {
@@ -1256,6 +1364,42 @@ mod tests {
         std::fs::write(&file, wav).unwrap();
         let sound = sound_of(&file, 16_000).unwrap();
         assert!((15_000..17_500).contains(&sound.len()), "{} samples", sound.len());
+    }
+
+    /// Needs PulseAudio with the outputs `two` and `six`, named after their channels, and `two` as the default.
+    #[test]
+    #[ignore = "needs libmpv and a sound server"]
+    fn surround_follows_the_output() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("sound.wav");
+        // Half a minute of silence: 48000 samples of 16 bits each second, eight channels.
+        let size = 48_000 * 16 * 30_u32;
+        let mut wav = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x08\0".to_vec();
+        for number in [48_000, 48_000 * 16] {
+            wav.extend(u32::to_le_bytes(number));
+        }
+        wav.extend(b"\x10\0\x10\0data");
+        wav.extend(size.to_le_bytes());
+        wav.resize(44 + size as usize, 0);
+        std::fs::write(&file, wav).unwrap();
+        let mut player = Player::for_sound().unwrap();
+        player.play(&PlayRequest { url: file.to_string_lossy().into_owned(), ..PlayRequest::default() });
+        let mut reaches = |mix: Mix, channels: f64| {
+            let began = Instant::now();
+            while player.output.mix.get() != mix || player.number("audio-out-params/channel-count") != channels {
+                assert!(began.elapsed() < Duration::from_secs(10), "not {mix:?}: {:?}", player.facts());
+                player.state();
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        let pactl =
+            |words: &[&str]| assert!(std::process::Command::new("pactl").args(words).status().unwrap().success());
+        reaches(Mix::Stereo, 2.0);
+        // Another output is chosen, and the sound goes there.
+        pactl(&["set-default-sink", "six"]);
+        reaches(Mix::Surround, 6.0);
+        pactl(&["set-default-sink", "two"]);
+        reaches(Mix::Stereo, 2.0);
     }
 
     #[test]
