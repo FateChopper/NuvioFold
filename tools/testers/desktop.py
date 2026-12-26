@@ -468,10 +468,8 @@ def use(tester, system, folder):
         with tester.step("Add an add-on by typing its link", needed=True):
             system.key(str(pages.index("Add-ons") + 1), control=True)
             time.sleep(2)
-            # In 0.9.0 the field takes no letters until the focus has moved once.
-            system.key("Down")
-            system.key("Up")
-            time.sleep(0.5 + slow / 4)
+            # The field has to take letters at once, without a click or a key before.
+            time.sleep(1 + slow / 2)
             system.write(ADDON)
             look("link", 0.5)
             system.key("Enter")
