@@ -11,6 +11,8 @@ uniform sampler2D artB;
 uniform sampler2D softA;
 uniform sampler2D softB;
 uniform float shown;
+// 1 on a slow card: the art glides as one, without depth.
+uniform float flat_;
 // The theme's own moving light, small and out of focus.
 uniform sampler2D air;
 uniform float airy;
@@ -33,14 +35,17 @@ float focus(vec2 at) {
 }
 
 vec3 seen(sampler2D art, sampler2D soft, vec2 at, float out_of_focus) {
-    float near = TEX(soft, at).a;
-    // All of it glides, and what is near glides furthest.
-    vec2 to = at - eye * (0.25 + 0.65 * near);
-    near = TEX(soft, to).a;
-    to = at - eye * (0.25 + 0.65 * near);
-    // What is far away, such as sky, smoke and water, flows a little.
-    float far = 1.0 - near;
-    to += far * far * 0.0052 * vec2(sin(to.y * 11.0 + time * 0.62) + sin(to.x * 7.0 - time * 0.44), sin(to.x * 9.0 + time * 0.53));
+    vec2 to = at - eye * 0.5;
+    if (flat_ < 0.5) {
+        float near = TEX(soft, at).a;
+        // All of it glides, and what is near glides furthest.
+        to = at - eye * (0.25 + 0.65 * near);
+        near = TEX(soft, to).a;
+        to = at - eye * (0.25 + 0.65 * near);
+        // What is far away, such as sky, smoke and water, flows a little.
+        float far = 1.0 - near;
+        to += far * far * 0.0052 * vec2(sin(to.y * 11.0 + time * 0.62) + sin(to.x * 7.0 - time * 0.44), sin(to.x * 9.0 + time * 0.53));
+    }
     vec3 blurred = TEX(soft, to).rgb;
     if (out_of_focus > 0.97) return blurred;
     return mix(TEX_SOFT(art, to, out_of_focus * 3.0).rgb, blurred, out_of_focus * out_of_focus);

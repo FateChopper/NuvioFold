@@ -285,7 +285,7 @@ impl Painter {
     }
 
     /// Makes the pictures for a new size. False when the graphics card can't draw into them.
-    fn fit(&mut self, size: (i32, i32), window: (i32, i32)) -> bool {
+    fn fit(&mut self, size: (i32, i32)) -> bool {
         if self.size == size {
             return true;
         }
@@ -294,7 +294,7 @@ impl Painter {
             (self.gl.delete_textures)(1, &self.texture);
             (self.gl.delete_textures)(1, &self.air);
         }
-        self.air_size = ((window.0 / SMALLER).max(16), (window.1 / SMALLER).max(9));
+        self.air_size = ((size.0 / SMALLER).max(16), (size.1 / SMALLER).max(9));
         self.air = self.texture(self.air_size, (0x8058, 0x1908), None, true);
         self.texture = self.texture(size, (0x8058, 0x1908), None, true);
         self.size = size;
@@ -450,7 +450,7 @@ impl Painter {
     }
 
     /// Everything together, in the size of the window.
-    fn paint(&mut self, program: u32, time: f32, window: &MainWindow, answer: &Answer) {
+    fn paint(&mut self, program: u32, time: f32, window: &MainWindow, answer: &Answer, depth: bool) {
         let shown = self.arrived();
         let gl = &self.gl;
         let (ui, look) = (window.global::<Ui>(), window.global::<Look>());
@@ -480,6 +480,7 @@ impl Painter {
             let eye = eye(time, answer.hands.lean);
             (gl.uniform2)(place(c"eye"), eye[0], eye[1]);
             (gl.uniform1)(place(c"shown"), shown);
+            (gl.uniform1)(place(c"flat_"), f32::from(u8::from(!depth)));
             (gl.uniform1)(place(c"calm"), answer.calm);
             let plain = newer.sharp == 0;
             (gl.uniform1)(place(c"plain"), f32::from(u8::from(plain)));
@@ -542,19 +543,20 @@ fn eye(time: f32, lean: [f32; 2]) -> [f32; 2] {
     [across * WANDERS[0] + lean[0] * LEANS[0], up * WANDERS[1] - lean[1] * LEANS[1]]
 }
 
-/// What a graphics card can keep up with: first every pixel of every frame, then a quarter of the pixels, then fewer frames.
+/// What a graphics card can keep up with. The art is as sharp as the window at every level: first its depth goes and every
+/// other frame, then all frames but those of the app's slower clock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Effort {
-    /// One pixel of the picture is this many of the window, in both directions.
-    coarse: i32,
+    /// Near parts of the art move further than far ones. Without it all of it glides as one.
+    depth: bool,
     /// Frames follow each other at the screen's pace. Without it the app's slower clock asks for them.
     every: bool,
 }
 
 impl Effort {
-    const FULL: Self = Self { coarse: 1, every: true };
-    const LESS: Self = Self { coarse: 2, every: true };
-    const LEAST: Self = Self { coarse: 2, every: false };
+    const FULL: Self = Self { depth: true, every: true };
+    const LESS: Self = Self { depth: false, every: true };
+    const LEAST: Self = Self { depth: false, every: false };
 }
 
 struct Governor {
@@ -648,11 +650,17 @@ impl Wallpaper {
         }
     }
 
-    /// Whether this frame can do with the last picture: on a slow card, two of three while someone moves about.
+    /// Whether this frame can do with the last picture: on a slow card every other one, and two of three while someone
+    /// moves about.
     fn may_wait(&mut self) -> bool {
         self.frame = self.frame.wrapping_add(1);
         let busy = TOUCHED.get().is_some_and(|touched| touched.elapsed() < HANDS_ON);
-        busy && self.governor.effort != Effort::FULL && !self.frame.is_multiple_of(3)
+        match self.governor.effort {
+            Effort::FULL => false,
+            _ if busy => !self.frame.is_multiple_of(3),
+            // The slower clock leaves out enough by itself.
+            effort => effort.every && !self.frame.is_multiple_of(2),
+        }
     }
 
     /// Whether there is one on this screen.
@@ -711,13 +719,12 @@ impl Wallpaper {
             self.memory.write(self.governor.effort);
         }
         SLOW.set(self.governor.effort != Effort::FULL);
-        let coarse = self.governor.effort.coarse;
-        let size = (full.width as i32 / coarse, full.height as i32 / coarse);
+        let size = (full.width as i32, full.height as i32);
         if self.painter.is_none() {
             self.painter = Some(Painter::new(loader)?);
         }
         let painter = self.painter.as_mut().expect("it was made above");
-        if !painter.fit(size, (full.width as i32, full.height as i32)) {
+        if !painter.fit(size) {
             return Err("the graphics card can't draw into its picture".into());
         }
         if self.shown == size && self.may_wait() {
@@ -733,7 +740,7 @@ impl Wallpaper {
         if !window.global::<Look>().get_light() {
             painter.paint_light(light, scene, time, window, &self.answer);
         }
-        painter.paint(stage, time, window, &self.answer);
+        painter.paint(stage, time, window, &self.answer, self.governor.effort.depth);
         if self.shown != size {
             self.shown = size;
             let id = std::num::NonZeroU32::new(painter.texture).ok_or("there is no picture")?;
