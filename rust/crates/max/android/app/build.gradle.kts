@@ -12,8 +12,8 @@ android {
         applicationId = "com.nuviomax.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.0.0-beta.11"
+        versionCode = 14
+        versionName = "1.0.0-beta.12"
         // Only the processors that `pack/android.sh` built the engine for. The sound decoders come for more, and a
         // device would then take the app and not find its engine.
         ndk { abiFilters += file("src/main/jniLibs").list().orEmpty() }

@@ -736,9 +736,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             toggle("Tell me about new versions", "Asks the NUVIO MAX website after the start", settings.tell_updates)
         }
         Setting::Source => value("Source code", "Free software under the GPL 3.0, built on Nuvio", "Open page"),
-        Setting::Licences => {
-            value("Made with", "Slint, mpv, FFmpeg, Media3, librqbit, Anime4K and fonts under the Open Font License", "")
-        }
+        Setting::Licences => value(
+            "Made with",
+            "Slint, mpv, FFmpeg, Media3, librqbit, Anime4K and fonts under the Open Font License",
+            "",
+        ),
     }
 }
 
