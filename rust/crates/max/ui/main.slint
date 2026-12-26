@@ -32,6 +32,7 @@ import { DragArea, WindowButtons } from "desktop/frame.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
 import { DeskLive } from "desktop/live.slint";
+import { DeskAsk } from "desktop/ask.slint";
 import { Resting } from "resting.slint";
 import { Downloads } from "downloads.slint";
 import { DeskDownloads } from "desktop/downloads.slint";
@@ -164,7 +165,8 @@ export component MainWindow inherits Window {
         if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
         if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings): Navigation { }
         if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
-        if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
+        if !Ui.tv && ((Ui.screen == Screen.search && !Ui.ask-on) || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
+        if !Ui.tv && Ui.screen == Screen.search && Ui.ask-on: DeskAsk { }
         if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
         if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { y: self.rise; height: parent.height - Desk.foot; }
         if !Ui.tv && Ui.screen == Screen.live: DeskLive { y: self.rise; height: parent.height - Desk.foot; }

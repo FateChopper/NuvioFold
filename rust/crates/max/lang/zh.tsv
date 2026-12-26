@@ -465,3 +465,27 @@ Connecting to {}	正在连接 {}
 {} can't be reached. It plays here again	无法连接 {}，已回到这里播放
 The TV can't play this file. Another stream may work	电视无法播放此文件，可以试试其他来源
 Stopped on {}	已在 {} 上停止
+AI search	AI 搜索
+Ask AI	问 AI
+Search by name	按名称搜索
+Describe what to watch	描述想看的内容
+Something cosy for a rainy evening	适合雨夜的温馨作品
+Man relives the same day	男子不断重复同一天
+Clever heists with a twist	有反转的巧妙劫案
+Funny series with short episodes	单集很短的搞笑剧集
+Remove the AI from this computer	从这台电脑移除 AI
+Remove it now and free 3.3 GB	立即移除并释放 3.3 GB
+Turn on AI search	开启 AI 搜索
+Downloading the AI: {}%	正在下载 AI：{}%
+You can use the app meanwhile. After a break it goes on where it stopped.	期间可以继续使用应用。中断后会从停下的地方继续。
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	它在这台电脑上运行，无需账号，你问的内容也不会外传。需要下载一次，大小为 3.3 GB。
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	描述一种心情、一段剧情或一个依稀记得的场景，然后按 Enter。这台电脑上的小型 AI 会查找作品，包括你的插件里最新的作品。它可能出错，也可能需要一两分钟。
+Found by the AI on this computer, which can be wrong. What you ask stays here.	由这台电脑上的 AI 找到，可能有误。你问的内容只留在这里。
+The AI couldn't answer. Try again in a moment.	AI 无法回答。请稍后再试。
+The AI found no titles for this. Try describing it another way.	AI 没有找到相关作品。请换一种方式描述。
+No AI results	没有 AI 结果
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	你的插件里没有 AI 建议的作品。请换一种方式描述。
+There isn't enough free space on this computer. The AI needs about 4 GB.	这台电脑的可用空间不足。AI 大约需要 4 GB。
+The download didn't finish. Check your connection and try again.	下载未完成。请检查网络连接后重试。
+Finding titles…	正在查找作品…
+AI search is ready	AI 搜索已就绪

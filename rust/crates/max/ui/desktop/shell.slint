@@ -21,7 +21,7 @@ component SearchField inherits Rectangle {
     animate border-color, background { duration: 140ms; }
     Image { x: min(14 * Ui.u, (root.width - self.width) / 2); width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
     over := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
-    if Ui.query == "": Label { x: 42 * Ui.u; visible: root.width > 100 * Ui.u; text: Ui.say(root.small ? "Search" : Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : "Search films and series"); font-size: 14 * Ui.u; color: Ink.soft; }
+    if Ui.query == "": Label { x: 42 * Ui.u; visible: root.width > 100 * Ui.u; text: Ui.say(root.small ? "Search" : Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : Ui.screen == Screen.search && Ui.ask-on ? "Describe what to watch" : "Search films and series"); font-size: 14 * Ui.u; color: Ink.soft; }
     input := TextInput {
         x: 42 * Ui.u;
         width: parent.width - 78 * Ui.u;

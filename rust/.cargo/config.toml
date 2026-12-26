@@ -1,0 +1,5 @@
+# For llama.cpp, which `crates/ask` builds with CMake.
+[env]
+CMAKE_PROJECT_INCLUDE = { value = "crates/ask/build.cmake", relative = true }
+# The Windows program brings the C++ library inside it, not as another file.
+CXXSTDLIB_STATIC_x86_64_pc_windows_gnu = "1"

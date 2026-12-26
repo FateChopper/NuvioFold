@@ -1,0 +1,11 @@
+[package]
+name = "nuvio-ask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Asks a language model that runs on the computer itself."
+
+[dependencies]
+anyhow = "1"
+llama-cpp-2 = { version = "0.1.161", default-features = false }

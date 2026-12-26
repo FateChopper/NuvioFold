@@ -125,7 +125,7 @@ pub fn how_many(tv: bool) -> usize {
 }
 
 /// This device's memory in kilobytes, on Android and Linux.
-fn memory() -> Option<u64> {
+pub fn memory() -> Option<u64> {
     total(&std::fs::read_to_string("/proc/meminfo").ok()?)
 }
 

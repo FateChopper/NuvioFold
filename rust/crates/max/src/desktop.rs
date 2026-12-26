@@ -290,6 +290,10 @@ impl App {
                 }
             }
             (Screen::Home, 6) => self.show_pick(col),
+            #[cfg(not(target_os = "android"))]
+            (Screen::Search, crate::asking::BUTTONS) => self.ask_button(col),
+            #[cfg(not(target_os = "android"))]
+            (Screen::Search, crate::asking::SWITCH) => self.switch_asking(),
             (_, 8) => self.press(Press::Back, false),
             (_, 9) => self.open_root(Screen::Addons),
             (Screen::Details, 12) => self.close_sheet(),

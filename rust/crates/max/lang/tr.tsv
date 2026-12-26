@@ -465,3 +465,27 @@ Connecting to {}	{} cihazına bağlanılıyor
 {} can't be reached. It plays here again	{} cihazına ulaşılamıyor. Yeniden burada oynatılıyor
 The TV can't play this file. Another stream may work	TV bu dosyayı oynatamıyor. Başka bir kaynak çalışabilir
 Stopped on {}	{} üzerinde durduruldu
+AI search	Yapay zekâ ile arama
+Ask AI	Yapay zekâya sor
+Search by name	Ada göre ara
+Describe what to watch	Ne izlemek istediğinizi anlatın
+Something cosy for a rainy evening	Yağmurlu bir akşam için sıcacık bir şey
+Man relives the same day	Adam aynı günü tekrar tekrar yaşıyor
+Clever heists with a twist	Ters köşeli zekice soygunlar
+Funny series with short episodes	Kısa bölümlü komik diziler
+Remove the AI from this computer	Yapay zekâyı bu bilgisayardan kaldır
+Remove it now and free 3.3 GB	Şimdi kaldır ve 3,3 GB boşalt
+Turn on AI search	Yapay zekâ ile aramayı aç
+Downloading the AI: {}%	Yapay zekâ indiriliyor: %{}
+You can use the app meanwhile. After a break it goes on where it stopped.	Bu sırada uygulamayı kullanabilirsiniz. Ara verilirse kaldığı yerden devam eder.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Bu bilgisayarda çalışır; hesap gerekmez ve sorduklarınız gizli kalır. 3,3 GB’lık tek bir indirme gerekir.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Bir havayı, konuyu ya da yarım hatırladığınız bir sahneyi anlatın, sonra Enter’a basın. Bu bilgisayardaki küçük bir yapay zekâ, eklentilerinizdeki en yeniler dahil başlıklar bulur. Yanılabilir ve bir iki dakika sürebilir.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Bu bilgisayardaki yapay zekâ buldu, yanılabilir. Sorduklarınız burada kalır.
+The AI couldn't answer. Try again in a moment.	Yapay zekâ yanıt veremedi. Birazdan yeniden deneyin.
+The AI found no titles for this. Try describing it another way.	Yapay zekâ buna uygun başlık bulamadı. Başka türlü anlatmayı deneyin.
+No AI results	Yapay zekâ sonucu yok
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Yapay zekânın önerdiği başlıklar eklentilerinizde yok. Başka türlü anlatmayı deneyin.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Bu bilgisayarda yeterli boş alan yok. Yapay zekâ için yaklaşık 4 GB gerekir.
+The download didn't finish. Check your connection and try again.	İndirme tamamlanmadı. Bağlantınızı denetleyip yeniden deneyin.
+Finding titles…	Başlıklar aranıyor…
+AI search is ready	Yapay zekâ ile arama hazır

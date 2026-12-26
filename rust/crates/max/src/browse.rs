@@ -127,6 +127,8 @@ impl App {
     }
 
     pub fn show_search(&mut self) {
+        #[cfg(not(target_os = "android"))]
+        self.tell_asking();
         self.leave_hero();
         self.scene_of(None, false);
         self.load_live();
@@ -151,6 +153,10 @@ impl App {
     pub fn search(&mut self, query: String) {
         self.query = query.clone();
         self.search_turn += 1;
+        #[cfg(not(target_os = "android"))]
+        if self.shows_asking() {
+            return self.asking_edited();
+        }
         let turn = self.search_turn;
         let shown: SharedString = query.as_str().into();
         let query = query.trim().to_owned();

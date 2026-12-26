@@ -465,3 +465,27 @@ Connecting to {}	{}に接続しています
 {} can't be reached. It plays here again	{}に接続できません。こちらで再生を続けます
 The TV can't play this file. Another stream may work	このファイルはテレビで再生できません。別のソースなら再生できるかもしれません
 Stopped on {}	{}で停止しました
+AI search	AI検索
+Ask AI	AIに聞く
+Search by name	名前で検索
+Describe what to watch	見たいものを説明してください
+Something cosy for a rainy evening	雨の夜にほっとする作品
+Man relives the same day	同じ日を繰り返す男
+Clever heists with a twist	どんでん返しのある巧妙な強盗もの
+Funny series with short episodes	1話が短い笑えるシリーズ
+Remove the AI from this computer	このパソコンからAIを削除
+Remove it now and free 3.3 GB	今すぐ削除して3.3 GBを空ける
+Turn on AI search	AI検索をオンにする
+Downloading the AI: {}%	AIをダウンロード中: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	その間もアプリを使えます。中断しても、止まったところから再開します。
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	このパソコン上で動くので、アカウントは不要で、質問の内容は外に出ません。3.3 GBのダウンロードが1回必要です。
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	気分やあらすじ、うろ覚えの場面を入力してEnterを押してください。このパソコンの小さなAIが、アドオンの最新作も含めて作品を探します。間違えることがあり、1〜2分かかることがあります。
+Found by the AI on this computer, which can be wrong. What you ask stays here.	このパソコンのAIが見つけた結果で、間違いもあります。質問の内容は外に出ません。
+The AI couldn't answer. Try again in a moment.	AIが答えられませんでした。少ししてからもう一度お試しください。
+The AI found no titles for this. Try describing it another way.	AIは作品を見つけられませんでした。別の言い方で説明してみてください。
+No AI results	AIの結果なし
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	AIが挙げた作品はアドオンにありません。別の言い方で説明してみてください。
+There isn't enough free space on this computer. The AI needs about 4 GB.	このパソコンの空き容量が足りません。AIには約4 GB必要です。
+The download didn't finish. Check your connection and try again.	ダウンロードが完了しませんでした。接続を確認して、もう一度お試しください。
+Finding titles…	作品を探しています…
+AI search is ready	AI検索の準備ができました

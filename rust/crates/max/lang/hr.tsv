@@ -465,3 +465,27 @@ Connecting to {}	Povezivanje s {}
 {} can't be reached. It plays here again	{} nije dostupan. Opet se reproducira ovdje
 The TV can't play this file. Another stream may work	TV ne može reproducirati ovu datoteku. Drugi izvor možda radi
 Stopped on {}	Zaustavljeno na {}
+AI search	Pretraživanje uz AI
+Ask AI	Pitaj AI
+Search by name	Traži po nazivu
+Describe what to watch	Opišite što želite gledati
+Something cosy for a rainy evening	Nešto ugodno za kišnu večer
+Man relives the same day	Čovjek iznova proživljava isti dan
+Clever heists with a twist	Pametne pljačke s obratom
+Funny series with short episodes	Smiješne serije s kratkim epizodama
+Remove the AI from this computer	Ukloni AI s ovog računala
+Remove it now and free 3.3 GB	Ukloni sada i oslobodi 3,3 GB
+Turn on AI search	Uključi pretraživanje uz AI
+Downloading the AI: {}%	Preuzimanje AI-ja: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	U međuvremenu možete koristiti aplikaciju. Nakon stanke nastavlja gdje je stalo.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Radi na ovom računalu, pa ne treba račun, a vaša pitanja ostaju privatna. Potrebno je jedno preuzimanje od 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Opišite ugođaj, radnju ili scenu koje se napola sjećate i pritisnite Enter. Mali AI na ovom računalu pronalazi naslove, i među najnovijima u vašim dodacima. Može pogriješiti i trebati minutu-dvije.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Pronašao AI na ovom računalu, koji može pogriješiti. Vaša pitanja ostaju ovdje.
+The AI couldn't answer. Try again in a moment.	AI nije mogao odgovoriti. Pokušajte ponovno za koji trenutak.
+The AI found no titles for this. Try describing it another way.	AI za ovo nije pronašao naslove. Pokušajte to opisati drukčije.
+No AI results	Nema rezultata AI-ja
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Vaši dodaci nemaju naslove koje je AI predložio. Pokušajte to opisati drukčije.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Na ovom računalu nema dovoljno slobodnog prostora. AI treba oko 4 GB.
+The download didn't finish. Check your connection and try again.	Preuzimanje nije dovršeno. Provjerite vezu i pokušajte ponovno.
+Finding titles…	Traženje naslova…
+AI search is ready	Pretraživanje uz AI je spremno

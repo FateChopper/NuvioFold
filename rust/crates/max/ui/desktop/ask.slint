@@ -1,0 +1,172 @@
+import { Ui, Look, Card } from "../state.slint";
+import { Ink, Label, Glass, Empty } from "../widgets.slint";
+import { Arriving, Feel } from "../motion.slint";
+import { Desk, Page, Button, Click } from "parts.slint";
+
+// A title, with why it was chosen beside it.
+component AskCard inherits Rectangle {
+    in property <Card> card;
+    in property <string> reason;
+    in property <int> at-row;
+    in property <int> at-col;
+    private property <bool> focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 && Ui.row == root.at-row && Ui.col == root.at-col;
+    init => { Ui.seen(1, root.at-row, root.at-col); }
+    border-radius: min(18, Look.card-corner) * Ui.u;
+    background: Ink.veil(tap.has-hover || root.focused ? 0.13 : 0.06);
+    border-width: root.focused ? 2.5 * Ui.u : max(1px, 1 * Ui.u);
+    border-color: root.focused ? Ink.ring : Ink.veil(0.12);
+    animate background { duration: Feel.glow; }
+    transform-scale: tap.squash;
+    accessible-role: button;
+    accessible-label: root.card.title + ". " + root.reason;
+    accessible-action-default => { Ui.click(1, root.at-row, root.at-col); }
+    tap := Click {
+        changed has-hover => { if (self.has-hover) { Ui.hover(1, root.at-row, root.at-col); } }
+        zone: 1;
+        at-row: root.at-row;
+        at-col: root.at-col;
+    }
+    Rectangle {
+        x: 12 * Ui.u;
+        width: 92 * Ui.u;
+        height: self.width * 3 / 2;
+        border-radius: min(12, Look.poster-corner) * Ui.u;
+        clip: true;
+        background: Ink.veil(0.10);
+        Image { width: 100%; height: 100%; source: root.card.art; image-fit: cover; opacity: root.card.has-art ? 1 : 0; animate opacity { duration: Ui.fade / 2; } }
+    }
+    VerticalLayout {
+        x: 122 * Ui.u;
+        width: parent.width - self.x - 16 * Ui.u;
+        alignment: center;
+        spacing: 5 * Ui.u;
+        Label { text: root.card.title; font-size: 18 * Ui.u; font-weight: 700; overflow: elide; }
+        if root.card.caption != "": Label { text: root.card.caption + (root.card.rating == "" ? "" : "  ★ " + root.card.rating); font-size: 13 * Ui.u; font-weight: 600; color: Ink.soft; }
+        if root.reason != "": Label { text: root.reason; font-size: 14.5 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 64 * Ui.u; }
+    }
+}
+
+// Search when it is asked in the viewer's own words.
+export component DeskAsk inherits Arriving {
+    private property <length> wide: root.width - Desk.left - Desk.right;
+    private property <length> gap: 16 * Ui.u;
+    private property <int> columns: root.wide < 820 * Ui.u ? 1 : 2;
+    private property <length> card-w: (root.wide - (root.columns - 1) * root.gap) / root.columns;
+    private property <length> step: 162 * Ui.u + root.gap;
+    private property <length> above: Desk.top + 76 * Ui.u;
+    private property <bool> asked: Ui.ask-request != "";
+    // The first time there is one large panel, with its button inside.
+    private property <bool> panel: Ui.ask-headline != "";
+    private property <length> waits: Ui.ask-looking ? 48 * Ui.u : 0px;
+    private property <length> cards: root.above + root.waits;
+    init => { Ui.grid-columns = root.columns; }
+    changed columns => { Ui.grid-columns = root.columns; }
+    page := Page {
+        content-height: root.panel ? root.above + 420 * Ui.u
+            : root.asked ? root.cards + ceil(Ui.grid.length / root.columns) * root.step + 80 * Ui.u
+            : intro.y + intro.height + 40 * Ui.u;
+        property <int> line-at: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 ? Ui.row : -1;
+        changed line-at => { if (self.line-at == 0) { self.aim = 0; } else if (self.line-at > 0) { self.reveal(root.cards + self.line-at * root.step, root.cards + (self.line-at + 1) * root.step); } }
+        Label {
+            x: Desk.left;
+            y: Desk.top + 10 * Ui.u;
+            width: root.wide - switch.width - 20 * Ui.u;
+            text: Ui.say(root.asked ? "Results for \"" + Ui.ask-request + "\"" : "AI search");
+            font-size: 36 * Ui.u;
+            font-weight: 700;
+            letter-spacing: -0.8 * Ui.u;
+            overflow: elide;
+        }
+        switch := Button {
+            x: Desk.left + root.wide - self.width;
+            y: Desk.top + 14 * Ui.u;
+            text: "Search by name";
+            icon: @image-url("../icons/search.svg");
+            zone: 6;
+            ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 6;
+        }
+        if root.panel: Empty {
+            x: Desk.left;
+            y: root.above;
+            width: root.wide;
+            tall: true;
+            button: true;
+            icon: @image-url("../icons/sparkle.svg");
+            headline: Ui.ask-headline;
+            note: Ui.ask-note;
+            for text[i] in Ui.ask-buttons: Button {
+                x: (parent.width - self.width) / 2;
+                y: parent.height - 66 * Ui.u;
+                text: text;
+                primary: true;
+                ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 5 && Ui.col == i;
+                zone: 5;
+                at-col: i;
+            }
+        }
+        intro := VerticalLayout {
+            visible: !root.panel && !root.asked;
+            x: Desk.left;
+            y: root.above;
+            width: min(root.wide, 760 * Ui.u);
+            height: self.preferred-height;
+            spacing: 12 * Ui.u;
+            Label { text: Ui.say(Ui.ask-note); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+            Rectangle { height: 4 * Ui.u; }
+            for text[i] in root.panel || root.asked ? [] : Ui.ask-buttons: HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: text;
+                    icon: i == Ui.ask-buttons.length - 1 ? @image-url("../icons/trash.svg") : @image-url("../icons/sparkle.svg");
+                    ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 5 && Ui.col == i;
+                    quiet: i == Ui.ask-buttons.length - 1;
+                    zone: 5;
+                    at-col: i;
+                }
+            }
+        }
+        if Ui.ask-looking: HorizontalLayout {
+            x: Desk.left;
+            y: root.above;
+            height: 28 * Ui.u;
+            spacing: 10 * Ui.u;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 20 * Ui.u;
+                    height: 20 * Ui.u;
+                    source: @image-url("../icons/sparkle.svg");
+                    colorize: Ink.accent;
+                    opacity: Ui.reduce-motion ? 1 : 0.65 + 0.35 * sin(animation-tick() / 1.4s * 360deg);
+                }
+            }
+            Label { text: Ui.say("Finding titles…"); font-size: 16 * Ui.u; color: Ink.soft; vertical-alignment: center; accessible-role: text; }
+        }
+        if root.asked && !root.panel: Rectangle {
+            x: 0;
+            y: 0;
+            for card[i] in Ui.grid: AskCard {
+                property <int> r: floor(i / root.columns);
+                x: Desk.left + mod(i, root.columns) * (root.card-w + root.gap);
+                y: root.cards + self.r * root.step;
+                width: root.card-w;
+                height: root.step - root.gap;
+                card: card;
+                reason: i < Ui.ask-reasons.length ? Ui.ask-reasons[i] : "";
+                at-row: self.r;
+                at-col: mod(i, root.columns);
+            }
+            // Who starts from normal search never sees the introduction, so this is said here too.
+            Label {
+                x: Desk.left;
+                y: root.cards + ceil(Ui.grid.length / root.columns) * root.step + 6 * Ui.u;
+                width: root.wide;
+                text: Ui.say(Ui.ask-note);
+                font-size: 13 * Ui.u;
+                color: Ink.soft;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

@@ -17,7 +17,7 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
   (cd "$here" && cargo build --release --bin nuvio-max --target "$target")
 done
 lipo -create -output "$app/Contents/MacOS/nuvio-max" "$targets"/{aarch64,x86_64}-apple-darwin/release/nuvio-max
-cp "$here/pack/icons/icon.icns" "$here/../../../LICENSE" "$here/ui/fonts/LICENSES.txt" "$app/Contents/Resources/"
+cp "$here/pack/icons/icon.icns" "$here/../../../LICENSE" "$here/ui/fonts/LICENSES.txt" "$here/pack/ai-license.txt" "$app/Contents/Resources/"
 # macOS reads three numbers only.
 sed -e "s/@NAME@/$version/" -e "s/@VERSION@/${version%%-*}/" -e "s/@SYSTEM@/$MACOSX_DEPLOYMENT_TARGET/" "$here/pack/Info.plist" >"$app/Contents/Info.plist"
 

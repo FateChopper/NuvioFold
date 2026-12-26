@@ -465,3 +465,27 @@ Connecting to {}	Підключення до {}
 {} can't be reached. It plays here again	Немає зв’язку з {}. Знову відтворюється тут
 The TV can't play this file. Another stream may work	Телевізор не може відтворити цей файл. Спробуйте інше джерело
 Stopped on {}	Зупинено на {}
+AI search	Пошук зі ШІ
+Ask AI	Запитати ШІ
+Search by name	Шукати за назвою
+Describe what to watch	Опишіть, що хочете подивитися
+Something cosy for a rainy evening	Щось затишне на дощовий вечір
+Man relives the same day	Чоловік знову й знову проживає той самий день
+Clever heists with a twist	Хитрі пограбування з несподіваним поворотом
+Funny series with short episodes	Смішні серіали з короткими серіями
+Remove the AI from this computer	Видалити ШІ з цього комп’ютера
+Remove it now and free 3.3 GB	Видалити зараз і звільнити 3,3 ГБ
+Turn on AI search	Увімкнути пошук зі ШІ
+Downloading the AI: {}%	Завантаження ШІ: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Тим часом застосунком можна користуватися. Після перерви завантаження піде з того самого місця.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Він працює на цьому комп’ютері, тож не потрібен обліковий запис, а ваші запитання лишаються приватними. Потрібне одне завантаження на 3,3 ГБ.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Опишіть настрій, сюжет або сцену, яку ледь пам’ятаєте, і натисніть Enter. Невеликий ШІ на цьому комп’ютері знайде фільми й серіали, зокрема серед новинок у ваших доповненнях. Він може помилятися, і йому може знадобитися хвилина-дві.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Знайшов ШІ на цьому комп’ютері, він може помилятися. Ваші запитання лишаються тут.
+The AI couldn't answer. Try again in a moment.	ШІ не зміг відповісти. Спробуйте ще раз за мить.
+The AI found no titles for this. Try describing it another way.	ШІ не знайшов нічого для цього. Спробуйте описати інакше.
+No AI results	ШІ нічого не знайшов
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	У ваших доповненнях немає того, що запропонував ШІ. Спробуйте описати інакше.
+There isn't enough free space on this computer. The AI needs about 4 GB.	На цьому комп’ютері замало вільного місця. ШІ потребує близько 4 ГБ.
+The download didn't finish. Check your connection and try again.	Завантаження не завершилося. Перевірте з’єднання й спробуйте ще раз.
+Finding titles…	Триває пошук…
+AI search is ready	Пошук зі ШІ готовий

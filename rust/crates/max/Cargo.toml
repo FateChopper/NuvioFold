@@ -50,6 +50,7 @@ rustix = { version = "1", features = ["process"] }
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keepawake = "0.6"
 libloading = "0.8"
+nuvio-ask = { path = "../ask" }
 network-interface = "2"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility", "unstable-winit-030"] }
@@ -74,6 +75,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_System_Registry",
+    "Win32_System_SystemInformation",
     "Win32_UI_ColorSystem",
 ] }
 

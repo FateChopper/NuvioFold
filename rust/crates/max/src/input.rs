@@ -267,6 +267,16 @@ impl App {
                 if press == Press::Back || self.screen != Screen::Search {
                     return true;
                 }
+                #[cfg(not(target_os = "android"))]
+                if self.asking.on {
+                    (self.zone, self.row, self.col) = (0, 0, 0);
+                    match press {
+                        Press::Ok => self.ask_typed(),
+                        _ => drop(self.asking_press(press)),
+                    }
+                    self.show_focus();
+                    return true;
+                }
                 if !self.grid.is_empty() {
                     (self.zone, self.row, self.col) = (1, 0, 0);
                 }
@@ -609,6 +619,10 @@ impl App {
         if self.picking() && self.zone > 0 {
             return self.picker_press(press);
         }
+        #[cfg(not(target_os = "android"))]
+        if self.screen == Screen::Search && !self.tv && self.asking_press(press) {
+            return;
+        }
         let columns = self.columns();
         let keyboard = self.screen == Screen::Search && self.tv;
         let recent =
@@ -622,7 +636,7 @@ impl App {
             if recent > 0 {
                 (app.zone, app.row, app.col) = (2, 0, 0);
             } else if app.screen == Screen::Search && !keyboard {
-                app.focus_search();
+                app.above_search();
             } else if tabs > 1 {
                 let tab = if app.screen == Screen::Library {
                     app.library_tab
@@ -703,7 +717,7 @@ impl App {
                 }
                 Press::Down => into_grid(self),
                 Press::Up if keyboard => self.press_from_dock(press),
-                Press::Up => self.focus_search(),
+                Press::Up => self.above_search(),
                 Press::Ok => {
                     if let Some(query) = self.store.data.recent.get(self.col).cloned() {
                         (self.zone, self.row, self.col) = (if keyboard { 1 } else { 0 }, 0, 0);
@@ -753,6 +767,16 @@ impl App {
                 _ => self.press_from_dock(press),
             },
         }
+    }
+
+    /// What is above the page of Search: the button for AI search where there is one, or the field.
+    fn above_search(&mut self) {
+        #[cfg(not(target_os = "android"))]
+        if self.asking.offered {
+            (self.zone, self.row, self.col) = (crate::asking::SWITCH, 0, 0);
+            return;
+        }
+        self.focus_search();
     }
 
     fn pick_tab(&mut self) {

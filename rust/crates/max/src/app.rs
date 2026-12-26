@@ -109,6 +109,8 @@ pub struct App {
     #[cfg(not(target_os = "android"))]
     pub preview: crate::preview::Preview,
     pub wall: crate::wall::Wall,
+    #[cfg(not(target_os = "android"))]
+    pub asking: crate::asking::Asking,
     #[cfg(any(windows, target_os = "macos"))]
     pub site: crate::sites::window::Window,
     /// The card that the background follows, and the rest it waits for.
@@ -336,6 +338,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         #[cfg(not(target_os = "android"))]
         preview: Default::default(),
         wall: Default::default(),
+        #[cfg(not(target_os = "android"))]
+        asking: crate::asking::Asking::new(platform.tv, &platform.data),
         #[cfg(any(windows, target_os = "macos"))]
         site: Default::default(),
         followed: None,

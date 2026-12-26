@@ -162,6 +162,17 @@ pub async fn page(
     Ok((page.items.into_iter().map(Title::from).collect(), page.raw_item_count as u32))
 }
 
+/// The start of a list, without what isn't out by `today`.
+#[cfg(not(target_os = "android"))]
+pub async fn released(client: &Client, request: &CatalogRequest, today: &str) -> Result<Vec<Title>> {
+    let url = catalog_url(&request.addon, &request.kind, &request.id, request.genre.as_deref(), None, Some(0));
+    let page = CatalogPage::parse(&fetch_text(client, &url).await?, Some(60))?;
+    // Days are written as year-month-day, so they sort by their letters.
+    let out = |day: &String| day.get(..10).is_none_or(|day| day <= today);
+    let items = page.items.into_iter().filter(|item| item.raw_release_date.as_ref().is_none_or(out));
+    Ok(items.map(Title::from).collect())
+}
+
 /// The first add-on that knows the title answers for it.
 pub async fn details(client: &Client, sources: &[Source], title: &Title) -> Option<Details> {
     for source in sources.iter().filter(|source| source.manifest.supports_resource("meta", &title.kind, &title.id)) {
