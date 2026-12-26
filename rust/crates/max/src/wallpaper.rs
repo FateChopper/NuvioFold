@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use parts::Page;
 use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle};
 
-use crate::pace::Pace;
 use crate::boot::{Arrays, first_lines, gl};
+use crate::pace::Pace;
 use crate::{Look, MainWindow, Screen, Ui};
 
 const VERTEX: &str = "IN vec2 corner;\nvoid main() { gl_Position = vec4(corner, 0.0, 1.0); }\n";
