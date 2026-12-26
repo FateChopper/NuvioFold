@@ -1,0 +1,985 @@
+From 7b302d70df23a6ba8b0b233f7e21e6d44d50e7c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 07:28:30 +0000
+Subject: [PATCH] Media: lyrics, and songs of the catalogue as sound from
+ Audius
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4TdW2dvmncDqgna26c5mj
+---
+ .../app/features/media/AudioPlayerTest.kt     |  31 +++++
+ .../foldable/screens/FoldMediaMatrixTest.kt   |  53 ++++++++-
+ .../features/media/AudioPlaybackService.kt    |   8 ++
+ .../nuvio/app/features/media/FileLyrics.kt    |  39 +++++++
+ .../composeResources/values/strings_media.xml |   8 ++
+ .../kotlin/com/nuvio/app/MainAppContent.kt    |   1 +
+ .../nuvio/app/features/media/AudioPlayer.kt   |   9 ++
+ .../com/nuvio/app/features/media/Lyrics.kt    | 105 +++++++++++++++++
+ .../nuvio/app/features/media/LyricsPane.kt    | 109 ++++++++++++++++++
+ .../nuvio/app/features/media/MediaCatalog.kt  |   5 +
+ .../nuvio/app/features/media/NowPlaying.kt    |  76 ++++++++----
+ .../com/nuvio/app/features/media/PlaySongs.kt |  29 ++++-
+ .../nuvio/app/features/media/RadioCatalog.kt  |   6 +-
+ .../nuvio/app/features/media/SongFinder.kt    |  29 ++++-
+ .../nuvio/app/features/media/LyricsTest.kt    |  55 +++++++++
+ 15 files changed, 530 insertions(+), 33 deletions(-)
+ create mode 100644 composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/FileLyrics.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt
+ create mode 100644 composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/LyricsPane.kt
+ create mode 100644 composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/LyricsTest.kt
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
+index 2d955de..0051ebf 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/media/AudioPlayerTest.kt
+@@ -4,6 +4,10 @@ import android.app.Application
+ import android.content.ComponentName
+ import android.content.Intent
+ import android.os.Looper
++import androidx.annotation.OptIn
++import androidx.media3.common.Metadata
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.extractor.metadata.vorbis.VorbisComment
+ import androidx.media3.session.MediaSessionService
+ import com.nuvio.app.core.storage.ProfileScopedKey
+ import com.nuvio.app.foldable.FoldProfileStorage
+@@ -32,6 +36,7 @@ import kotlin.test.assertTrue
+ /** The player with its real service and session, on silent files. */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [32], application = Application::class)
++@OptIn(UnstableApi::class)
+ class AudioPlayerTest {
+     @get:Rule
+     val folder = TemporaryFolder()
+@@ -178,6 +183,32 @@ class AudioPlayerTest {
+         assertNull(FoldProfileStorage.load(ProfileScopedKey.of("fold_media", 1)))
+     }
+ 
++    /** An MP3 may bring its words along in its ID3 tag, and a FLAC file in its notes. */
++    @Test
++    fun wordsInAFileAreRead() {
++        fun words(encoding: Int, about: ByteArray, text: ByteArray) = unsyncedLyrics(byteArrayOf(encoding.toByte()) + "eng".toByteArray() + about + text)
++        assertEquals("Αργή παλίρροια\nx", words(3, byteArrayOf(0), "Αργή παλίρροια\nx".toByteArray()))
++        assertEquals("Slow", words(1, "note".toByteArray(Charsets.UTF_16) + byteArrayOf(0, 0), "Slow".toByteArray(Charsets.UTF_16)))
++        assertNull(words(0, "no end".toByteArray(), byteArrayOf()))
++        val flac = Metadata(VorbisComment("TITLE", "Slow Tide"), VorbisComment("lyrics", "Plain"), VorbisComment("SYNCEDLYRICS", "[00:01.00]Timed"))
++        assertEquals("[00:01.00]Timed", flac.lyrics())
++        assertNull(Metadata(VorbisComment("TITLE", "Slow Tide")).lyrics())
++    }
++
++    /** The whole way: from the tag at the start of a file, through the service, to the screen. */
++    @Test
++    fun theServiceFindsTheWordsOfTheFileItPlays() {
++        val frame = byteArrayOf(3) + "eng".toByteArray() + byteArrayOf(0) + "[00:01.00]Slow tide".toByteArray()
++        fun size(bytes: Int) = byteArrayOf(0, 0, (bytes shr 7).toByte(), (bytes and 127).toByte())
++        val tag = "USLT".toByteArray() + size(frame.size) + byteArrayOf(0, 0) + frame
++        val sound = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0) + ByteArray(413)
++        val file = File(folder.root, "words.mp3")
++        file.writeBytes("ID3".toByteArray() + byteArrayOf(4, 0, 0) + size(tag.size) + tag + (0 until 400).flatMap { sound.toList() }.toByteArray())
++        AudioPlayer.play(AudioQueue(listOf(AudioTrack("words", "Slow Tide", url = file.toURI().toString()))))
++        waitFor("the words") { LyricsInFile.found.value?.first == "words" }
++        assertEquals(LyricLine("Slow tide", 1_000), LyricsInFile.found.value?.second?.lines?.single())
++    }
++
+     @Test
+     fun signingOutStopsItAndLeavesNothingBehind() {
+         AudioPlayer.play(AudioQueue(tracks(1), book), positionMs = 5_000)
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+index 4ba2726..f199193 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+@@ -2,11 +2,14 @@ package com.nuvio.app.foldable.screens
+ 
+ import android.app.Application
+ import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.test.SemanticsMatcher
+ import androidx.compose.ui.test.hasContentDescription
+ import androidx.compose.ui.test.hasScrollToNodeAction
+ import androidx.compose.ui.test.hasSetTextAction
+ import androidx.compose.ui.test.hasText as hasTextMatcher
++import androidx.compose.ui.test.isSelected
+ import androidx.compose.ui.test.junit4.createEmptyComposeRule
+ import androidx.compose.ui.test.onLast
+ import androidx.compose.ui.test.performClick
+@@ -35,6 +38,7 @@ import com.nuvio.app.features.media.AudioQueue
+ import com.nuvio.app.features.media.AudioTrack
+ import com.nuvio.app.features.media.AudiusCatalog
+ import com.nuvio.app.features.media.EclipseAddons
++import com.nuvio.app.features.media.LyricsCatalog
+ import com.nuvio.app.features.media.MediaCatalog
+ import com.nuvio.app.features.media.MediaRepository
+ import com.nuvio.app.features.media.MediaSection
+@@ -92,6 +96,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         }
+         MediaCatalog.apple = AppleCatalog(::apple)
+         MediaCatalog.feeds = PodcastFeeds { Feed }
++        MediaCatalog.lyrics = LyricsCatalog { Words }
+         MediaCatalog.radio = RadioCatalog { """[{"stationuuid":"u1","name":"Harbour FM","url_resolved":"https://a.test/1","country":"Greece","bitrate":128},{"stationuuid":"u2","name":"Night Waves","url_resolved":"https://a.test/2","country":"Portugal","bitrate":192}]""" }
+         MediaCatalog.forget()
+         MediaRepository.forgetProfile(profile)
+@@ -110,6 +115,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         MediaCatalog.apple = AppleCatalog()
+         MediaCatalog.feeds = PodcastFeeds()
+         MediaCatalog.radio = RadioCatalog()
++        MediaCatalog.lyrics = LyricsCatalog()
+         MediaCatalog.forget()
+     }
+ 
+@@ -430,11 +436,50 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         compose.onAllNodes(hasContentDescription("Remove Slow Tide from the queue"))[0].performClick()
+         advance(500)
+         assertEquals(listOf("Paper Lanterns", "Copper Sky"), AudioPlayer.state.value?.queue?.tracks?.map { it.title })
+-        tapText("Sleep timer")
++        tapText("Sleep")
+         tapText("End of song")
+         assertEquals(SleepTimer.EndOfTrack, AudioPlayer.state.value?.sleep)
+     }
+ 
++    /** The words take the place of the cover, or of the queue on a wide window. The one that is sung stands out, and a tap goes there. */
++    @Test
++    fun lyrics() = onDevice {
++        showApp()
++        AudioPlayer.play(AudioQueue(listOf(AudioTrack("s0", "Paper Lanterns", "Mira Vale", "https://archive.test/0.mp3", durationMs = 187_000))))
++        AudioPlayer.onPlayback(playing = true, loading = false, durationMs = 187_000)
++        advance(1_500)
++        tapText("Paper Lanterns")
++        advance(1_500)
++        tapText("Lyrics")
++        advance(1_500)
++        assertTrue(hasText("Lanterns on the water"))
++        capture("media-lyrics")
++        assertTrue(compose.onAllNodes(hasTextMatcher("Paper boats and paper moons") and isSelected()).fetchSemanticsNodes().isNotEmpty())
++        tapText("Lyrics")
++        advance(1_000)
++        assertFalse(hasText("Lanterns on the water"))
++    }
++
++    /** A song of the catalogue that is on Audius is played as sound. Those that are not leave the queue, for YouTube. */
++    @Test
++    fun catalogSongAsSound() = onDevice {
++        MediaCatalog.audius = AudiusCatalog("https://audius.test") { url -> if ("Slow%20Tide" in url || "Night%20Tram" in url) FreeSongs else """{"data":[]}""" }
++        showApp(route = AudioCollectionRoute(AudioCollection("apple:album:1", AudioKind.Music, "Night Harbour", "Mira Vale")))
++        tapText("Slow Tide")
++        advance(2_500)
++        val state = AudioPlayer.state.value
++        assertEquals("Slow Tide", state?.track?.title)
++        assertEquals(listOf("Copper Sky", "Glasshouse", "Paper Lanterns"), state?.onlyVideo?.map { it.title })
++        assertTrue(state?.queue?.tracks.orEmpty().any { it.title == "Night Tram" })
++        compose.onAllNodes(SemanticsMatcher("opens the player") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open the player" })[0].performClick()
++        advance(1_500)
++        val left = "3 songs of this list are only on YouTube"
++        if (!hasText(left)) tapText("Queue")
++        advance(1_000)
++        assertTrue(hasText(left))
++        capture("media-only-youtube")
++    }
++
+     /** All that can be done with a song is behind one button, and a playlist is made from there. */
+     @Test
+     fun songMenu() = onDevice {
+@@ -551,6 +596,12 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+ 
+         private val FoundSongs = """{"data":[${song(1, "Harbour Lights", "Kestrel")}]}"""
+ 
++        private val FreeSongs = """{"data":[${song(1, "Slow Tide", "Mira Vale")},${song(2, "Night Tram", "Mira Vale")}]}"""
++
++        private val Words = listOf("Paper boats and paper moons", "", "We walked the harbour wall", "Lanterns on the water", "Nobody home at all", "Carry me over", "Carry me on", "Until the morning ferry", "Until the lights are gone")
++            .withIndex().joinToString("\\n") { (index, line) -> "[00:0$index.00]$line" }
++            .let { """[{"trackName":"Paper Lanterns","artistName":"Mira Vale","duration":187.0,"syncedLyrics":"$it","plainLyrics":null}]""" }
++
+         private val Books = listOf(
+             "The Lamp Keeper" to "E. Marsh", "Letters from the Island" to "T. Alder", "The Clockmaker's Daughter and Other Stories" to "Various",
+             "A Winter Garden" to "R. Thorne", "The Red Kite" to "E. Marsh", "Tales of the Low Country" to "H. Brook",
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+index 9723d98..2060bc5 100644
+--- a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/AudioPlaybackService.kt
+@@ -10,6 +10,7 @@ import androidx.media3.common.C
+ import androidx.media3.common.MediaItem
+ import androidx.media3.common.PlaybackException
+ import androidx.media3.common.Player
++import androidx.media3.common.Tracks
+ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.datasource.DataSourceException
+ import androidx.media3.datasource.DataSpec
+@@ -55,6 +56,13 @@ class AudioPlaybackService : MediaSessionService() {
+         player.addListener(object : Player.Listener {
+             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = normalization.onNextItem()
+         })
++        player.addListener(object : Player.Listener {
++            override fun onTracksChanged(tracks: Tracks) {
++                val id = player.currentMediaItem?.mediaId ?: return
++                tracks.groups.firstNotNullOfOrNull { group -> (0 until group.length).firstNotNullOfOrNull { group.getTrackFormat(it).metadata?.lyrics() } }
++                    ?.let { LyricsInFile.found(id, it) }
++            }
++        })
+         setMediaNotificationProvider(
+             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification_small) },
+         )
+diff --git a/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/FileLyrics.kt b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/FileLyrics.kt
+new file mode 100644
+index 0000000..076bc83
+--- /dev/null
++++ b/composeApp/src/androidMain/kotlin/com/nuvio/app/features/media/FileLyrics.kt
+@@ -0,0 +1,39 @@
++package com.nuvio.app.features.media
++
++import androidx.annotation.OptIn
++import androidx.media3.common.Metadata
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.extractor.metadata.id3.BinaryFrame
++import androidx.media3.extractor.metadata.id3.TextInformationFrame
++import androidx.media3.extractor.metadata.vorbis.VorbisComment
++import java.nio.charset.Charset
++
++/** The words of the song as its file has them: in an ID3 tag, in the notes of a FLAC or Ogg file, or in those of an M4A file. */
++@OptIn(UnstableApi::class)
++internal fun Metadata.lyrics(): String? {
++    val entries = (0 until length()).map(::get)
++    // Timed ones are often in there as well, under a name of their own.
++    return VorbisNames.firstNotNullOfOrNull { name -> entries.firstOrNull { it is VorbisComment && it.key.equals(name, ignoreCase = true) }?.let { (it as VorbisComment).value } }
++        ?: entries.firstNotNullOfOrNull { entry ->
++            when {
++                entry is TextInformationFrame && entry.id == UnsyncedLyrics -> entry.values.firstOrNull()
++                entry is BinaryFrame && entry.id == UnsyncedLyrics -> unsyncedLyrics(entry.data)
++                else -> null
++            }
++        }
++}
++
++/** ID3: a byte for the encoding, three for the language, a description that ends in zero, and the words. */
++internal fun unsyncedLyrics(data: ByteArray): String? {
++    if (data.size < 5) return null
++    val wide = data[0].toInt() in 1..2
++    val encoding = listOf("ISO-8859-1", "UTF-16", "UTF-16BE", "UTF-8").getOrNull(data[0].toInt())?.let(Charset::forName) ?: return null
++    val step = if (wide) 2 else 1
++    var end = 4
++    while (end + step <= data.size && (0 until step).any { data[end + it] != 0.toByte() }) end += step
++    val start = end + step
++    return if (start >= data.size) null else String(data, start, data.size - start, encoding).trimEnd('\u0000')
++}
++
++private const val UnsyncedLyrics = "USLT"
++private val VorbisNames = listOf("SYNCEDLYRICS", "LYRICS", "UNSYNCEDLYRICS", "UNSYNCED LYRICS")
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_media.xml b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+index 220d558..0baca20 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_media.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+@@ -24,6 +24,13 @@
+     <string name="media_save_song">Save</string>
+     <string name="media_unsave_song">Remove from saved</string>
+     <string name="media_queue">Queue</string>
++    <string name="media_lyrics">Lyrics</string>
++    <string name="media_lyrics_none">No lyrics found for this song.</string>
++    <string name="media_lyrics_source">Lyrics from LRCLIB, written down by listeners</string>
++    <plurals name="media_only_youtube">
++        <item quantity="one">%1$d song of this list is only on YouTube</item>
++        <item quantity="other">%1$d songs of this list are only on YouTube</item>
++    </plurals>
+     <string name="media_genres_all">All</string>
+     <string name="media_my_music">My music</string>
+     <string name="media_my_books">My books</string>
+@@ -84,6 +91,7 @@
+     <string name="media_track_failed">This could not be played. Tap play to try again.</string>
+     <string name="media_speed">Speed</string>
+     <string name="media_speed_value">%1$s×</string>
++    <string name="media_sleep_short">Sleep</string>
+     <string name="media_sleep">Sleep timer</string>
+     <string name="media_sleep_off">Off</string>
+     <string name="media_sleep_minutes">%1$d min</string>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+index 7151e47..c04124c 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt
+@@ -2437,6 +2437,7 @@ internal fun MainAppContent(
+                 hidden = floatingPlayersHidden,
+                 bottomBarHeight = foldBottomBarHeight.value,
+                 dockInset = foldDockInset.value,
++                onVideo = { navController.navigate(VideoSiteRoute(it)) },
+                 modifier = Modifier.zIndex(16f),
+             )
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+index 0ddea09..f163168 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+@@ -33,6 +33,8 @@ internal data class AudioState(
+     val repeat: Repeat = Repeat.Off,
+     /** The order before it was shuffled; null when it is not. */
+     val ordered: List<AudioTrack>? = null,
++    /** Songs of the same list that only YouTube has. */
++    val onlyVideo: List<AudioTrack> = emptyList(),
+ ) {
+     val track: AudioTrack get() = queue.tracks[index]
+     val hasNext: Boolean get() = index < queue.tracks.lastIndex || repeat == Repeat.All
+@@ -127,6 +129,13 @@ internal object AudioPlayer : AudioEngineListener {
+         if (trackId != state.track.id) arrange(state, state.queue.tracks.filter { it.id != trackId })
+     }
+ 
++    /** Takes a song out that this player cannot play. */
++    fun leaveToVideo(song: AudioTrack) {
++        val state = mutableState.value ?: return
++        if (song.id == state.track.id) return
++        arrange(state.copy(ordered = state.ordered?.filter { it.id != song.id }, onlyVideo = state.onlyVideo + song), state.queue.tracks.filter { it.id != song.id })
++    }
++
+     private fun arrange(state: AudioState, tracks: List<AudioTrack>) {
+         val index = tracks.indexOfFirst { it.id == state.track.id }
+         if (index < 0) return
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt
+new file mode 100644
+index 0000000..425ab0a
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt
+@@ -0,0 +1,105 @@
++package com.nuvio.app.features.media
++
++import com.nuvio.app.features.addons.httpRequestRaw
++import io.ktor.http.encodeURLParameter
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.contentOrNull
++import kotlinx.serialization.json.doubleOrNull
++import kotlin.math.abs
++
++/** [atMs] is when it is sung; null when nobody has timed it. */
++internal data class LyricLine(val text: String, val atMs: Long? = null)
++
++/** The words of a song. Either all [lines] have their time, or none has. */
++internal data class Lyrics(val lines: List<LyricLine>) {
++    val timed: Boolean get() = lines.first().atMs != null
++
++    /** The line that is sung at [positionMs]; -1 before the first. */
++    fun lineAt(positionMs: Long): Int = lines.indexOfLast { it.atMs != null && it.atMs <= positionMs }
++
++    fun untimed() = Lyrics(lines.map { it.copy(atMs = null) })
++}
++
++/** Reads plain words, and those with "[01:02.50]" before each line. Null when there are none. */
++internal fun lyricsOf(text: String): Lyrics? {
++    var offsetMs = 0L
++    val timed = mutableListOf<LyricLine>()
++    val plain = mutableListOf<String>()
++    for (row in text.lines()) {
++        val stamps = Stamps.find(row)
++        if (stamps == null) {
++            // "[ar:Mira Vale]" is about the file.
++            val note = Note.matchEntire(row.trim())
++            if (note == null) plain += row.trim() else if (note.groupValues[1].lowercase() == "offset") offsetMs = note.groupValues[2].trim().toLongOrNull() ?: 0
++            continue
++        }
++        val words = row.substring(stamps.range.last + 1).replace(WordStamp, "").trim()
++        Stamp.findAll(stamps.value).forEach { stamp ->
++            val (minutes, seconds, part) = stamp.destructured
++            timed += LyricLine(words, minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + part.padEnd(3, '0').take(3).toLong())
++        }
++    }
++    if (timed.any { it.text.isNotEmpty() }) {
++        // A positive offset means that the words come sooner.
++        return Lyrics(timed.map { it.copy(atMs = (it.atMs!! - offsetMs).coerceAtLeast(0)) }.sortedBy { it.atMs })
++    }
++    val lines = plain.dropWhile(String::isEmpty).dropLastWhile(String::isEmpty)
++    return if (lines.isEmpty()) null else Lyrics(lines.map { LyricLine(it) })
++}
++
++private val Stamps = Regex("^\\s*(?:\\[\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?]\\s*)+")
++private val Stamp = Regex("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?]")
++private val WordStamp = Regex("<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>")
++private val Note = Regex("\\[([A-Za-z#]+):(.*)]")
++
++/** Words that are in the file of the song itself. The platform's player finds them when it opens the file. */
++internal object LyricsInFile {
++    private val mutableFound = MutableStateFlow<Pair<String, Lyrics>?>(null)
++
++    /** The id of the track, and its words. */
++    val found: StateFlow<Pair<String, Lyrics>?> = mutableFound.asStateFlow()
++
++    fun found(trackId: String, text: String) {
++        lyricsOf(text)?.let { mutableFound.value = trackId to it }
++    }
++}
++
++/** LRCLIB: words that listeners have written down and timed, free for any player and without an account. */
++internal class LyricsCatalog(private val fetch: suspend (url: String) -> String = ::getLyrics) {
++    suspend fun of(song: AudioTrack): Lyrics? {
++        val answer = fetch("https://lrclib.net/api/search?track_name=${withoutNotes(song.title).encodeURLParameter()}&artist_name=${withoutNotes(song.artist).encodeURLParameter()}")
++        val wanted = Wanted(song)
++        val found = (Json.parseToJsonElement(answer) as JsonArray).mapNotNull { row ->
++            val entry = row as? JsonObject ?: return@mapNotNull null
++            val lengthMs = ((entry["duration"] as? JsonPrimitive)?.doubleOrNull ?: 0.0).times(1000).toLong()
++            if (!wanted.matches(AudioTrack("", entry.text("trackName").orEmpty(), entry.text("artistName").orEmpty(), "", durationMs = lengthMs))) return@mapNotNull null
++            Entry(if (song.durationMs > 0) abs(song.durationMs - lengthMs) else 0, entry.text("syncedLyrics")?.let(::lyricsOf), entry.text("plainLyrics")?.let(::lyricsOf))
++        }.sortedBy { it.apartMs }
++        // The times of another recording would run ahead or behind, but its words are the same.
++        return found.firstOrNull { it.timed?.timed == true && it.apartMs <= SameRecordingMs }?.timed
++            ?: found.firstNotNullOfOrNull { it.plain ?: it.timed?.untimed() }
++    }
++
++    private class Entry(val apartMs: Long, val timed: Lyrics?, val plain: Lyrics?)
++
++    private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
++
++    companion object {
++        private const val SameRecordingMs = 3_000L
++
++        /** Its maker has to be known: many songs share a name. A radio station does not say what it plays. */
++        fun canAsk(song: AudioTrack): Boolean = song.artist.isNotBlank() && !song.isStation
++    }
++}
++
++private suspend fun getLyrics(url: String): String {
++    val answer = httpRequestRaw("GET", url, mapOf("Accept" to "application/json", "User-Agent" to "NuvioMax"), "")
++    check(answer.status in 200..299) { "The server answered ${answer.status}" }
++    return answer.body
++}
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/LyricsPane.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/LyricsPane.kt
+new file mode 100644
+index 0000000..0e0dcdb
+--- /dev/null
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/LyricsPane.kt
+@@ -0,0 +1,109 @@
++package com.nuvio.app.features.media
++
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.gestures.animateScrollBy
++import androidx.compose.foundation.interaction.collectIsDraggedAsState
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.nuvio
++import kotlinx.coroutines.delay
++import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.media_lyrics_none
++import nuvio.composeapp.generated.resources.media_lyrics_source
++import org.jetbrains.compose.resources.stringResource
++
++/** The words of the song that plays: those in its own file, unless they have no times and [LyricsCatalog] has some that do. */
++@Composable
++internal fun LyricsPane(state: AudioState, modifier: Modifier = Modifier) {
++    val song = state.track
++    val inFile by LyricsInFile.found.collectAsStateWithLifecycle()
++    val own = inFile?.takeIf { it.first == song.id }?.second
++    BoxWithConstraints(modifier.fillMaxWidth(), Alignment.Center) {
++        val load = if (own?.timed == true) null else rememberLoad(song.id) { MediaCatalog.lyrics(song) }
++        val found = (load as? Load.Ready)?.items?.firstOrNull()
++        val shown = if (own == null || !own.timed && found?.timed == true) found else own
++        when {
++            shown != null -> LyricsList(song.id, shown, state.playing, credit = shown !== own, PaddingValues(vertical = maxHeight * EdgePart))
++            load is Load.Failed -> MediaFailed(load.retry)
++            load == Load.Loading -> MediaLoading()
++            else -> MediaNote(stringResource(Res.string.media_lyrics_none))
++        }
++    }
++}
++
++/** Keeps the line that is sung in the middle, unless the user has just looked elsewhere. A tap goes to a line. */
++@Composable
++private fun LyricsList(songId: String, lyrics: Lyrics, playing: Boolean, credit: Boolean, room: PaddingValues) {
++    val list = remember(songId, lyrics) { LazyListState() }
++    var sung by remember(songId, lyrics) { mutableIntStateOf(lyrics.lineAt(AudioPlayer.positionMs)) }
++    var looksAround by remember(songId) { mutableStateOf(false) }
++    val dragged by list.interactionSource.collectIsDraggedAsState()
++    LaunchedEffect(songId, lyrics, playing) {
++        while (lyrics.timed) {
++            sung = lyrics.lineAt(AudioPlayer.positionMs)
++            delay(if (playing) 200 else 500)
++        }
++    }
++    LaunchedEffect(dragged) {
++        if (dragged) looksAround = true else if (looksAround) {
++            delay(LookAroundMs)
++            looksAround = false
++        }
++    }
++    LaunchedEffect(sung, looksAround) { if (sung >= 0 && !looksAround) list.center(sung) }
++    val colors = MaterialTheme.nuvio.colors
++    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = if (lyrics.timed) room else PaddingValues(vertical = 8.dp)) {
++        itemsIndexed(lyrics.lines, contentType = { _, _ -> "line" }) { index, line ->
++            val now = lyrics.timed && index == sung
++            Text(
++                line.text,
++                Modifier
++                    .fillMaxWidth()
++                    .clip(RowShape)
++                    .then(if (line.atMs == null) Modifier else Modifier.clickable { AudioPlayer.seekTo(line.atMs) }.semantics { selected = now })
++                    .padding(horizontal = 12.dp, vertical = if (lyrics.timed) 10.dp else 4.dp),
++                color = if (now || !lyrics.timed) colors.textPrimary else colors.textPrimary.copy(alpha = 0.5f),
++                style = if (lyrics.timed) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
++                fontWeight = if (lyrics.timed) FontWeight.SemiBold else null,
++            )
++        }
++        if (credit) item(contentType = "credit") { Box(Modifier.padding(horizontal = 12.dp, vertical = 16.dp)) { SourceNote(stringResource(Res.string.media_lyrics_source)) } }
++    }
++}
++
++private suspend fun LazyListState.center(index: Int) {
++    val line = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
++    // The room around the list is as good as half of it, so its start is close to the middle.
++    if (line == null) return animateScrollToItem(index)
++    val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
++    animateScrollBy((line.offset + line.size / 2 - middle).toFloat())
++}
++
++/** What is left free above the first line and below the last, so that they too can be in the middle. */
++private const val EdgePart = 0.4f
++private const val LookAroundMs = 4_000L
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+index 4b4f2d5..0d55bb7 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+@@ -22,6 +22,7 @@ internal object MediaCatalog {
+     var apple = AppleCatalog()
+     var feeds = PodcastFeeds()
+     var radio = RadioCatalog()
++    var lyrics = LyricsCatalog()
+     private val answers = LinkedHashMap<String, Pair<TimeMark, List<*>>>()
+ 
+     suspend fun songs(query: String, genre: String?): List<AudioTrack> = remembered("songs|$genre|$query") {
+@@ -51,6 +52,10 @@ internal object MediaCatalog {
+ 
+     suspend fun stations(words: String): List<AudioTrack> = remembered("radio|$words") { radio.stations(words) }
+ 
++    /** The words of [song], or nothing. */
++    suspend fun lyrics(song: AudioTrack): List<Lyrics> =
++        if (!LyricsCatalog.canAsk(song)) emptyList() else remembered("lyrics|${song.id}") { listOfNotNull(lyrics.of(song)) }
++
+     suspend fun books(query: String, subject: String?): List<AudioCollection> =
+         remembered("books|$subject|$query") { archive.books(query, subject) }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
+index fc037cc..d56b968 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
+@@ -11,7 +11,9 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+ import androidx.compose.material.icons.rounded.Bedtime
++import androidx.compose.material.icons.rounded.Lyrics
+ import androidx.compose.material.icons.rounded.MoreVert
++import androidx.compose.material.icons.rounded.SmartDisplay
+ import androidx.compose.material.icons.rounded.Speed
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.platform.LocalLayoutDirection
+@@ -19,7 +21,9 @@ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.LayoutDirection
++import nuvio.composeapp.generated.resources.media_lyrics
+ import nuvio.composeapp.generated.resources.media_more_of
++import nuvio.composeapp.generated.resources.media_only_youtube
+ import nuvio.composeapp.generated.resources.media_queue
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+@@ -122,9 +126,11 @@ import nuvio.composeapp.generated.resources.media_sleep_end_episode
+ import nuvio.composeapp.generated.resources.media_sleep_end_song
+ import nuvio.composeapp.generated.resources.media_sleep_minutes
+ import nuvio.composeapp.generated.resources.media_sleep_off
++import nuvio.composeapp.generated.resources.media_sleep_short
+ import nuvio.composeapp.generated.resources.media_speed
+ import nuvio.composeapp.generated.resources.media_speed_value
+ import nuvio.composeapp.generated.resources.media_track_failed
++import org.jetbrains.compose.resources.pluralStringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+ /** What the bar takes from the bottom of a page while it shows. Only [NowPlayingHost] writes it. */
+@@ -138,7 +144,7 @@ internal fun nowPlayingContentInset(): Dp = barHeight.value.let { if (it > 0.dp)
+  * opens the whole player. Hidden where a video has the screen.
+  */
+ @Composable
+-internal fun NowPlayingHost(hidden: Boolean, bottomBarHeight: Dp, dockInset: PaddingValues, modifier: Modifier = Modifier) {
++internal fun NowPlayingHost(hidden: Boolean, bottomBarHeight: Dp, dockInset: PaddingValues, onVideo: (url: String) -> Unit, modifier: Modifier = Modifier) {
+     val open by AudioPlayer.state.collectAsStateWithLifecycle()
+     var expanded by rememberSaveable { mutableStateOf(false) }
+     val state = open?.takeUnless { hidden }
+@@ -164,7 +170,10 @@ internal fun NowPlayingHost(hidden: Boolean, bottomBarHeight: Dp, dockInset: Pad
+             .foldMiniPlayerPane()
+             .onSizeChanged { barHeight.value = with(density) { it.height.toDp() } },
+     )
+-    if (expanded) NowPlayingSheet(state, onDismiss = { expanded = false })
++    if (expanded) NowPlayingSheet(state, onDismiss = { expanded = false }, onVideos = {
++        expanded = false
++        SongStart.playVideos(state.onlyVideo, onVideo)
++    })
+ }
+ 
+ @Composable
+@@ -220,44 +229,66 @@ private fun PlayButton(state: AudioState, tint: Color, size: Dp) {
+ 
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+-private fun NowPlayingSheet(state: AudioState, onDismiss: () -> Unit) {
++private fun NowPlayingSheet(state: AudioState, onDismiss: () -> Unit, onVideos: () -> Unit) {
+     NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+-        NowPlayingPanel(state)
++        NowPlayingPanel(state, onVideos)
+     }
+ }
+ 
+ /** What the lower part of the player has opened. */
+ private enum class PlayerTool { Speed, Sleep }
+ 
++/** What can be seen instead of the cover, or next to it. */
++private enum class PlayerView { Queue, Lyrics }
++
+ /**
+- * The whole player. The cover takes what room the buttons leave, and gives it to the list when that is asked for. A wide
++ * The whole player. The cover takes what room the buttons leave, and gives it to the list or the lyrics when they are asked for. A wide
+  * window has both, side by side, so that a fold runs between them.
+  */
+ @Composable
+-internal fun NowPlayingPanel(state: AudioState, modifier: Modifier = Modifier) {
+-    var listed by rememberSaveable { mutableStateOf(false) }
+-    val hasList = state.queue.tracks.size > 1
++internal fun NowPlayingPanel(state: AudioState, onVideos: () -> Unit, modifier: Modifier = Modifier) {
++    var wanted by rememberSaveable { mutableStateOf<PlayerView?>(null) }
++    val views = listOfNotNull(
++        PlayerView.Queue.takeIf { state.queue.tracks.size > 1 || state.onlyVideo.isNotEmpty() },
++        PlayerView.Lyrics.takeIf { !state.isSpoken && !state.track.isStation },
++    )
++    val view = wanted?.takeIf { it in views }
++    val shown = @Composable { it: PlayerView ->
++        when (it) {
++            PlayerView.Queue -> QueueList(state, onVideos, Modifier.fillMaxSize())
++            PlayerView.Lyrics -> LyricsPane(state, Modifier.fillMaxSize())
++        }
++    }
+     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 20.dp), Alignment.Center) {
+         // As high whether it shows the cover or the list, so that nothing jumps from under the finger.
+         val height = minOf(maxHeight, maxWidth + ControlsHeight)
+-        if (maxWidth >= SideBySideWidth && hasList) {
++        val beside = view ?: views.firstOrNull { it == PlayerView.Queue }
++        if (maxWidth >= SideBySideWidth && beside != null) {
+             Row(Modifier.height(minOf(maxHeight, SideBySideHeight)), Arrangement.spacedBy(28.dp)) {
+-                PlayerColumn(state, Modifier.weight(1f)) { Cover(state) }
+-                QueueList(state, Modifier.weight(1f).fillMaxHeight())
++                PlayerColumn(state, Modifier.weight(1f), views.takeIf { it.size > 1 || view != null }.orEmpty(), beside, { wanted = it }) { Cover(state) }
++                Box(Modifier.weight(1f).fillMaxHeight()) { shown(beside) }
+             }
+         } else {
+             PlayerColumn(
+                 state,
+                 Modifier.widthIn(max = CoverPaneMaxWidth).height(height),
+-                listed = listed && hasList,
+-                onList = if (hasList) ({ listed = !listed }) else null,
+-            ) { if (listed && hasList) QueueList(state, Modifier.fillMaxSize()) else Cover(state) }
++                views,
++                view,
++                onView = { wanted = it },
++            ) { if (view != null) shown(view) else Cover(state) }
+         }
+     }
+ }
+ 
+ @Composable
+-private fun PlayerColumn(state: AudioState, modifier: Modifier, listed: Boolean = false, onList: (() -> Unit)? = null, picture: @Composable () -> Unit) {
++private fun PlayerColumn(
++    state: AudioState,
++    modifier: Modifier,
++    views: List<PlayerView>,
++    view: PlayerView?,
++    onView: (PlayerView?) -> Unit,
++    picture: @Composable () -> Unit,
++) {
+     var tool by remember { mutableStateOf<PlayerTool?>(null) }
+     var more by remember { mutableStateOf<AudioTrack?>(null) }
+     more?.let { SongSheet(it, onDismiss = { more = null }) }
+@@ -286,13 +317,16 @@ private fun PlayerColumn(state: AudioState, modifier: Modifier, listed: Boolean
+                 ToolButton(
+                     Icons.Rounded.Bedtime,
+                     stringResource(Res.string.media_sleep),
+-                    state.sleep?.let { sleepLabel(it, state.queue.kind) } ?: stringResource(Res.string.media_sleep),
++                    state.sleep?.let { sleepLabel(it, state.queue.kind) } ?: stringResource(Res.string.media_sleep_short),
+                     tool == PlayerTool.Sleep || state.sleep != null,
+                     Modifier.weight(1f, fill = false),
+                 ) { toggle(PlayerTool.Sleep) }
+-                onList?.let {
+-                    val name = stringResource(state.queue.kind.word(Res.string.media_queue, Res.string.media_chapters, Res.string.media_episodes))
+-                    ToolButton(Icons.AutoMirrored.Rounded.QueueMusic, name, name, listed, onClick = it)
++                for (it in views.asReversed()) {
++                    val name = when (it) {
++                        PlayerView.Queue -> stringResource(state.queue.kind.word(Res.string.media_queue, Res.string.media_chapters, Res.string.media_episodes))
++                        PlayerView.Lyrics -> stringResource(Res.string.media_lyrics)
++                    }
++                    ToolButton(if (it == PlayerView.Queue) Icons.AutoMirrored.Rounded.QueueMusic else Icons.Rounded.Lyrics, name, name, it == view) { onView(it.takeIf { it != view }) }
+                 }
+             }
+         }
+@@ -382,7 +416,7 @@ private fun ToolButton(icon: ImageVector, name: String, value: String, on: Boole
+ 
+ /** What plays now and what comes after, opened at what plays now. */
+ @Composable
+-private fun QueueList(state: AudioState, modifier: Modifier) {
++private fun QueueList(state: AudioState, onVideos: () -> Unit, modifier: Modifier) {
+     val place = rememberLazyListState(initialFirstVisibleItemIndex = (state.index - 1).coerceAtLeast(0))
+     LaunchedEffect(state.index) {
+         if (place.layoutInfo.visibleItemsInfo.isNotEmpty() && place.layoutInfo.visibleItemsInfo.none { it.index == state.index }) place.animateScrollToItem((state.index - 1).coerceAtLeast(0))
+@@ -397,6 +431,8 @@ private fun QueueList(state: AudioState, modifier: Modifier) {
+                 onClick = { AudioPlayer.open(index) },
+             )
+         }
++        val left = state.onlyVideo.size
++        if (left > 0) item(key = "only-video") { MediaActionRow(Icons.Rounded.SmartDisplay, pluralStringResource(Res.plurals.media_only_youtube, left, left), onVideos) }
+     }
+ }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/PlaySongs.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/PlaySongs.kt
+index d8ba026..f5e0103 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/PlaySongs.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/PlaySongs.kt
+@@ -15,6 +15,7 @@ internal object SongStart {
+     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+     private val mutableLooking = MutableStateFlow<String?>(null)
+     private var asking: Job? = null
++    private var sorting: Job? = null
+ 
+     /** The id of the song that was tapped and is being looked for. */
+     val looking: StateFlow<String?> = mutableLooking.asStateFlow()
+@@ -22,8 +23,9 @@ internal object SongStart {
+     fun play(queue: AudioQueue, index: Int, shuffle: Boolean?, onVideo: (url: String) -> Unit) {
+         val song = queue.tracks.getOrNull(index) ?: return
+         asking?.cancel()
++        sorting?.cancel()
+         mutableLooking.value = null
+-        if (!song.isCatalogSong || !SongFinder.mustAsk(song)) return start(queue, song, song.isSound, song::isSoundLike, shuffle, onVideo)
++        if (!song.isCatalogSong || song.isSound) return start(queue, song, song.isSound, song::isSoundLike, shuffle, onVideo)
+         mutableLooking.value = song.id
+         asking = scope.launch {
+             val found = try {
+@@ -34,13 +36,30 @@ internal object SongStart {
+                 null
+             }
+             mutableLooking.value = null
+-            // Whether an addon has the others is only asked when it is their turn. One it does not have is passed over.
+-            val fromAddon = found != null && SongFinder.inCloud(song) == null
+-            start(queue, song, found != null, { if (fromAddon) it.isCatalogSong || it.isSound else it.isSound == (found != null) }, shuffle, onVideo)
++            // It may be the only one that is there, so the others are looked for while it plays.
++            val fromWeb = found != null && !song.isSound
++            start(queue, song, found != null, { if (fromWeb) it.isCatalogSong || it.isSound else it.isSound == (found != null) }, shuffle, onVideo)
++            if (fromWeb) sorting = scope.launch { leaveVideosOut() }
+         }
+     }
+ 
++    /** Takes the songs that only YouTube has out of the queue, those that are next first, before their turn comes. */
++    private suspend fun leaveVideosOut() {
++        val open = AudioPlayer.state.value ?: return
++        for (song in (open.queue.tracks.drop(open.index + 1) + open.queue.tracks.take(open.index)).take(MostSorted)) {
++            if (!song.isCatalogSong || song.isSound) continue
++            val found = SongFinder.sound(song)
++            val state = AudioPlayer.state.value ?: return
++            if (state.queue.source != open.queue.source || state.queue.tracks.none { it.id == song.id }) continue
++            if (found == null) AudioPlayer.leaveToVideo(song)
++        }
++    }
++
++    private const val MostSorted = 50
++
+     /** YouTube's songs have a screen of their own, so each kind of player gets the songs of [queue] that are its own. */
++    fun playVideos(songs: List<AudioTrack>, onVideo: (url: String) -> Unit) = start(AudioQueue(songs), songs.first(), sound = false, { true }, shuffle = null, onVideo)
++
+     private fun start(queue: AudioQueue, song: AudioTrack, sound: Boolean, same: (AudioTrack) -> Boolean, shuffle: Boolean?, onVideo: (url: String) -> Unit) {
+         val songs = queue.tracks.filter { it.id == song.id || same(it) }
+         if (sound) return AudioPlayer.play(queue.copy(tracks = songs), songs.indexOfFirst { it.id == song.id }, shuffle = shuffle)
+@@ -51,7 +70,7 @@ internal object SongStart {
+ }
+ 
+ /** Whether it can be played as sound alone. Any other song is a video. */
+-internal val AudioTrack.isSound: Boolean get() = youTubeId == null && (!isCatalogSong || SongFinder.inCloud(this) != null)
++internal val AudioTrack.isSound: Boolean get() = youTubeId == null && (!isCatalogSong || SongFinder.inCloud(this) != null || AudioDownloads.file(url) != null)
+ 
+ private fun AudioTrack.isSoundLike(other: AudioTrack) = isSound == other.isSound
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/RadioCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/RadioCatalog.kt
+index d89b2ea..6196453 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/RadioCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/RadioCatalog.kt
+@@ -35,7 +35,7 @@ internal class RadioCatalog(private val fetch: suspend (url: String) -> String =
+         if (station.text("hls") == "1") return@mapNotNull null
+         val quality = station.text("bitrate")?.takeIf { it != "0" }?.let { "$it kbps" }
+         AudioTrack(
+-            id = "radio:" + (station.text("stationuuid") ?: return@mapNotNull null),
++            id = StationPrefix + (station.text("stationuuid") ?: return@mapNotNull null),
+             title = station.text("name") ?: return@mapNotNull null,
+             artist = listOfNotNull(station.text("country"), quality).joinToString(" · "),
+             url = url,
+@@ -50,6 +50,10 @@ internal class RadioCatalog(private val fetch: suspend (url: String) -> String =
+     }
+ }
+ 
++private const val StationPrefix = "radio:"
++
++internal val AudioTrack.isStation: Boolean get() = id.startsWith(StationPrefix)
++
+ private suspend fun getStations(url: String): String {
+     val answer = httpRequestRaw("GET", url, mapOf("Accept" to "application/json", "User-Agent" to "NuvioMax"), "", maxResponseBodyBytes = 2 * 1024 * 1024)
+     check(answer.status in 200..299) { "The server answered ${answer.status}" }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongFinder.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongFinder.kt
+index a898e68..088088f 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongFinder.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongFinder.kt
+@@ -8,12 +8,14 @@ import com.nuvio.app.features.debrid.DebridSettingsRepository
+ import com.nuvio.app.features.debrid.supports
+ import io.ktor.http.decodeURLPart
+ import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.withTimeoutOrNull
+ import kotlin.math.abs
+ import kotlin.time.Duration.Companion.seconds
+ 
+-/** Finds where a song of the catalogue plays: in the user's own cloud, with one of their addons, or on YouTube. */
++/** Finds where a song of the catalogue plays: in the user's own cloud, with one of their addons, on Audius, or on YouTube. */
+ internal object SongFinder {
+     private var cloudSongs: Pair<CloudLibraryUiState, List<AudioTrack>>? = null
+ 
+@@ -27,21 +29,22 @@ internal object SongFinder {
+ 
+     fun inCloud(url: String): AudioTrack? = song(url)?.let(::inCloud)
+ 
+-    /** Whether asking takes a moment, because the cloud's list is not there yet or an addon has to answer. */
+-    fun mustAsk(song: AudioTrack): Boolean = inCloud(song) == null && (cloudIsLoading() || songAddons().isNotEmpty())
+-
+     /** The song as a player of sound can play it; null when only YouTube is left. */
+     suspend fun sound(song: AudioTrack): AudioTrack? {
+         if (cloudIsLoading()) {
+             CloudLibraryRepository.ensureLoaded()
+             withTimeoutOrNull(Patience) { CloudLibraryRepository.uiState.first { it.isLoaded && !it.isRefreshing } }
+         }
+-        return inCloud(song) ?: withAddon(song)
++        return inCloud(song) ?: coroutineScope {
++            // Asked at the same time, so that a song only YouTube has does not wait for both.
++            val free = async { freely(song) }
++            withAddon(song)?.also { free.cancel() } ?: free.await()
++        }
+     }
+ 
+     /** Where the song at [url] plays now. */
+     suspend fun link(url: String): String {
+-        val found = song(url)?.let { sound(it) } ?: throw TrackUnavailable("Not in the cloud, and no addon has it")
++        val found = song(url)?.let { sound(it) } ?: throw TrackUnavailable("Only YouTube has it")
+         return when {
+             found.url.startsWith("${CloudAudio.Scheme}://") -> CloudAudio.link(found.url)
+             found.url.startsWith("${EclipseAddons.Scheme}://") -> MediaCatalog.addons.link(found.url)
+@@ -65,6 +68,17 @@ internal object SongFinder {
+         }
+     }
+ 
++    /** Its artist lets anyone play it on Audius. */
++    private suspend fun freely(song: AudioTrack): AudioTrack? = try {
++        // Without a maker, any song of that name would do.
++        if (song.artist.isBlank()) null
++        else withTimeoutOrNull(Patience) { MediaCatalog.songs("${withoutNotes(song.artist)} ${withoutNotes(song.title)}", genre = null) }?.firstOrNull(Wanted(song)::matches)
++    } catch (cancelled: CancellationException) {
++        throw cancelled
++    } catch (_: Exception) {
++        null
++    }
++
+     private fun songAddons() = MediaRepository.library.value.addons.filter { !it.books }
+ 
+     private fun cloudIsLoading(): Boolean {
+@@ -108,6 +122,9 @@ internal class Wanted(song: AudioTrack) {
+ internal fun words(name: String): List<String> = name.lowercase().replace(Notes, " ").replace(Featured, " ").replace("&", " ").replace("'", "").replace("’", "")
+     .map { Plain[it] ?: it }.joinToString("").split(NoWord).filter { it.isNotEmpty() && it != "and" && it != "the" }.ifEmpty { listOf(name.trim().lowercase()).filter(String::isNotEmpty) }
+ 
++/** The name as it is looked for: "Slow Tide (feat. Juno) [2019 Remaster]" is "Slow Tide". */
++internal fun withoutNotes(name: String): String = name.replace(Notes, " ").replace(Featured, " ").trim().ifEmpty { name }
++
+ private val Notes = Regex("[(\\[](?:feat|ft|featuring|with|prod|explicit|clean|official|lyric|audio|hd|hq|from |bonus|deluxe|album version|single version|radio edit)[^)\\]]*[)\\]]|[(\\[][^)\\]]*(?:remaster|anniversary|deluxe|edition)[^)\\]]*[)\\]]| - [^-]*remaster[^-]*$")
+ private val Featured = Regex("\\s(?:feat\\.?|ft\\.?|featuring)\\s.*$")
+ private val NoWord = Regex("[^\\p{L}\\p{N}]+")
+diff --git a/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/LyricsTest.kt b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/LyricsTest.kt
+new file mode 100644
+index 0000000..eca8610
+--- /dev/null
++++ b/composeApp/src/commonTest/kotlin/com/nuvio/app/features/media/LyricsTest.kt
+@@ -0,0 +1,55 @@
++package com.nuvio.app.features.media
++
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++class LyricsTest {
++    private val song = AudioTrack("s", "Slow Tide (feat. Juno Hart)", "Mira Vale", "x", durationMs = 187_000)
++
++    @Test
++    fun timedWordsAreReadInTheirOrder() {
++        val lyrics = assertNotNull(lyricsOf("[ar:Mira Vale]\r\n[offset:500]\r\n[00:12.50]The boats <00:13.00>are in\r\n[01:02.5][00:20]Slow tide\r\n[00:16.000]\r\n"))
++        assertTrue(lyrics.timed)
++        assertEquals(listOf(12_000L to "The boats are in", 15_500L to "", 19_500L to "Slow tide", 62_000L to "Slow tide"), lyrics.lines.map { it.atMs to it.text })
++        assertEquals(listOf(-1, 0, 2, 3), listOf(0L, 12_000L, 30_000L, 900_000L).map(lyrics::lineAt))
++    }
++
++    @Test
++    fun plainWordsKeepTheirVerses() {
++        val lyrics = assertNotNull(lyricsOf("\n[Chorus]\nThe boats are in\n\nSlow tide\n\n"))
++        assertFalse(lyrics.timed)
++        assertEquals(listOf("[Chorus]", "The boats are in", "", "Slow tide"), lyrics.lines.map { it.text })
++        assertNull(lyricsOf(" \n[ar:Mira Vale]\n"))
++    }
++
++    private fun entry(title: String, artist: String, seconds: Double, timed: String?, plain: String?) =
++        """{"trackName":"$title","artistName":"$artist","duration":$seconds,"instrumental":false,"syncedLyrics":${timed?.let { "\"$it\"" }},"plainLyrics":${plain?.let { "\"$it\"" }}}"""
++
++    @Test
++    fun theTimesAreThoseOfTheSameRecording() = runTest {
++        var asked = ""
++        val other = entry("Slow Tide", "Somebody Else", 187.0, "[00:01.00]No", "No")
++        val longer = entry("Slow Tide", "Mira Vale", 196.0, "[00:09.00]Longer", "Words")
++        val same = entry("Slow Tide", "Mira Vale", 188.2, "[00:02.00]Same", "Words")
++        suspend fun of(vararg rows: String) = LyricsCatalog { asked = it; rows.joinToString(",", "[", "]") }.of(song)
++        assertEquals(LyricLine("Same", 2_000), of(other, longer, same)?.lines?.single())
++        assertEquals("https://lrclib.net/api/search?track_name=Slow%20Tide&artist_name=Mira%20Vale", asked)
++        assertEquals(LyricLine("Words"), of(other, longer)?.lines?.single())
++        assertEquals(LyricLine("Only timed"), of(entry("Slow Tide", "Mira Vale", 196.0, "[00:09.00]Only timed", null))?.lines?.single())
++        assertNull(of(other, entry("Slow Tide", "Mira Vale", 187.0, null, null)))
++        assertFailsWith<IllegalStateException> { LyricsCatalog { error("away") }.of(song) }
++    }
++
++    @Test
++    fun aSongWithoutAMakerAndAStationAreNotAskedFor() {
++        assertTrue(LyricsCatalog.canAsk(song))
++        assertFalse(LyricsCatalog.canAsk(song.copy(artist = "")))
++        assertFalse(LyricsCatalog.canAsk(song.copy(id = "radio:1")))
++    }
++}
+-- 
+2.43.0
+
