@@ -31,6 +31,8 @@ pub struct Data {
     /// The media servers. Each also has an entry in `addons`.
     pub servers: Vec<crate::servers::Server>,
     pub favourite_channels: Vec<String>,
+    /// The channels that are watched side by side.
+    pub wall: Vec<String>,
     /// Live TV opens with the guide.
     pub live_guide: bool,
     pub reminders: Vec<crate::guide::Reminder>,

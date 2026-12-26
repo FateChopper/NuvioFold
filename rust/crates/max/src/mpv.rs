@@ -445,6 +445,20 @@ impl Player {
         Self::open(redraw, &options, false)
     }
 
+    /// One of several channels side by side, with less in memory than one alone.
+    pub fn for_wall(redraw: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+        let options = [
+            ("vo", "libmpv"),
+            ("hwdec", "auto-safe"),
+            ("sid", "no"),
+            ("hls-bitrate", "5000000"),
+            ("demuxer-max-bytes", "32MiB"),
+            ("demuxer-max-back-bytes", "4MiB"),
+            ("audio-client-name", "NUVIO MAX"),
+        ];
+        Self::open(redraw, &options, false)
+    }
+
     /// One for music, which never opens a picture and needs no window.
     pub fn for_sound() -> Result<Self> {
         let options = [
@@ -831,6 +845,10 @@ impl Player {
             ["lyrics", "unsyncedlyrics", "syncedlyrics"].iter().any(|known| name.starts_with(known)).then_some(at)
         };
         (0..count.min(200)).filter_map(named).find_map(|at| self.get(&format!("metadata/list/{at}/value")))
+    }
+
+    pub fn silence(&self, on: bool) {
+        self.set("mute", if on { "yes" } else { "no" });
     }
 
     pub fn toggle_mute(&self) -> bool {

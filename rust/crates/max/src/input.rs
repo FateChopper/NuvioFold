@@ -425,6 +425,10 @@ impl App {
         match self.screen {
             Screen::Splash => return self.leave_splash(),
             Screen::Player => return self.player_press(press, repeat),
+            #[cfg(not(target_os = "android"))]
+            Screen::Wall => return self.wall_press(press),
+            #[cfg(target_os = "android")]
+            Screen::Wall => {}
             Screen::Details if self.recap_open => return self.recap_press(press),
             Screen::Details if self.sheet.is_some() => return self.sheet_press(press),
             Screen::Details => self.details_press(press),

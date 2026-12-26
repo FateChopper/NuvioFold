@@ -15,6 +15,10 @@ impl App {
         if self.screen == Screen::Live && zone == 6 {
             return self.guide_point(row, col, false);
         }
+        #[cfg(not(target_os = "android"))]
+        if self.screen == Screen::Wall {
+            return self.stir_wall();
+        }
         self.follow(zone, row, col);
         if !self.tv
             && !matches!(
@@ -56,6 +60,10 @@ impl App {
         if self.screen == Screen::Player {
             return self.player_click(zone, row, col);
         }
+        #[cfg(not(target_os = "android"))]
+        if self.screen == Screen::Wall {
+            return self.wall_click(zone, col);
+        }
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;
         }
@@ -91,7 +99,7 @@ impl App {
             (Screen::Live, 7) => self.guide_now(),
             (Screen::Party, zone) => self.party_click(zone),
             (Screen::Friends, zone) => self.friends_click(zone),
-            (Screen::Live, 2) if col == 1 => self.press(Press::Ok, false),
+            (Screen::Live, 2) if col > 0 => self.press(Press::Ok, false),
             (Screen::Live, 0) => {
                 self.pick_group(row);
                 self.show_focus();

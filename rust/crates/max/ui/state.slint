@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player, music, song }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player, music, song, wall }
 
 export struct Card {
     id: string,
@@ -130,6 +130,18 @@ export struct ChannelRow {
     has-logo: bool,
     favourite: bool,
     playing: bool,
+    // One of those side by side.
+    wall: bool,
+}
+
+// A channel beside others.
+export struct WallTile {
+    name: string,
+    now: string,
+    picture: image,
+    // It has a picture, or else a note that says why not.
+    shown: bool,
+    note: string,
 }
 
 // A programme in the guide. Its place and length are minutes after the start of the guide.
@@ -437,6 +449,10 @@ export global Ui {
     in property <string> channel-about;
     in property <[ProgrammeRow]> programmes;
     in property <bool> guide-can;
+    // The channels side by side, and whether their names are shown.
+    in property <int> wall-count;
+    in property <[WallTile]> wall;
+    in property <bool> wall-told;
     in property <bool> guide-open;
     in property <[GuideBlock]> guide-blocks;
     // The name of each half hour.

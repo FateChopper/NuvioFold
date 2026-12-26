@@ -108,6 +108,7 @@ pub struct App {
     pub stage: Timer,
     #[cfg(not(target_os = "android"))]
     pub preview: crate::preview::Preview,
+    pub wall: crate::wall::Wall,
     /// The card that the background follows, and the rest it waits for.
     pub followed: Option<(usize, usize, usize)>,
     pub over: Timer,
@@ -327,6 +328,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         stage: Timer::default(),
         #[cfg(not(target_os = "android"))]
         preview: Default::default(),
+        wall: Default::default(),
         followed: None,
         over: Timer::default(),
         past_top: false,
@@ -566,6 +568,8 @@ impl App {
         if screen != Screen::Account {
             self.stop_tracker_sign_in();
         }
+        #[cfg(not(target_os = "android"))]
+        self.end_wall();
         self.screen = screen;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);
@@ -590,6 +594,8 @@ impl App {
                 self.show_library();
             }
             Screen::Live => self.show_live(),
+            #[cfg(not(target_os = "android"))]
+            Screen::Wall => self.show_wall(),
             Screen::Music => self.show_music(),
             Screen::Song => self.show_now_playing(),
             Screen::Addons => self.show_addons(),
@@ -602,16 +608,23 @@ impl App {
             Screen::Welcome => self.scene_of(None, false),
             _ => {}
         }
+        // Showing one can lead on to another.
+        let screen = self.screen;
         self.ui(|ui| ui.set_screen(screen));
         self.show_focus();
+    }
+
+    /// Whether a video takes the whole screen.
+    pub fn plays_video(&self) -> bool {
+        matches!(self.screen, Screen::Player | Screen::Wall)
     }
 
     /// Starts or stops what moves by itself: the lights behind the screens, and the clock.
     pub fn live(&mut self) {
         let settings = &self.store.data.settings;
         let resting = self.ui(|ui| ui.get_resting()).unwrap_or(false);
-        let alive = crate::settings::moving(settings) && self.screen != Screen::Player && !resting;
-        let clock = settings.clock && self.screen != Screen::Player;
+        let alive = crate::settings::moving(settings) && !self.plays_video() && !resting;
+        let clock = settings.clock && !self.plays_video();
         let tell = move |app: &App| {
             if crate::pace::now() == crate::pace::Pace::Still {
                 return;

@@ -678,7 +678,7 @@ class PlayerActivity : Activity(), Stage {
 
         /** How many seconds a stream may take to start while there are others to try, as in playback.rs. */
         private const val SLOWEST = 30
-        private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+        val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {
             System.loadLibrary("nuvio_max")

@@ -51,6 +51,12 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name=".WallActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape" />
         <service
             android:name=".MusicService"
             android:exported="true"

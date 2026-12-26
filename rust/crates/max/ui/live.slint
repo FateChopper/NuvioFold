@@ -31,6 +31,7 @@ export component ChannelLine inherits Rectangle {
         alignment: start;
         Label { text: root.channel.name; font-size: 16.5 * Ui.u; font-weight: 600; color: root.ink; vertical-alignment: center; }
         if root.channel.favourite: VerticalLayout { alignment: center; Image { width: 14 * Ui.u; height: 14 * Ui.u; source: @image-url("icons/favourite-fill.svg"); colorize: root.lit ? root.ink : Look.accent; } }
+        if root.channel.wall: VerticalLayout { alignment: center; Image { width: 14 * Ui.u; height: 14 * Ui.u; source: @image-url("icons/wall.svg"); colorize: root.lit ? root.ink : Look.accent; } }
         if root.channel.playing: VerticalLayout { alignment: center; Rectangle { width: 8 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: root.lit ? root.ink : Look.accent; } }
     }
     Label {
@@ -126,19 +127,20 @@ export component LiveTv inherits Arriving {
     private property <length> corner: min(18, max(4, Look.card-corner)) * Ui.u;
     private property <bool> guide: Ui.guide-open && Ui.live-headline == "";
     if !root.guide: Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    if Ui.guide-can: HorizontalLayout {
+    if Ui.guide-can || Ui.wall-count > 0: HorizontalLayout {
         x: root.width - self.preferred-width - 40 * Ui.u;
         y: (Look.heading + 8) * Ui.u;
         width: self.preferred-width;
         height: 50 * Ui.u;
         spacing: 12 * Ui.u;
-        Pill { height: 50 * Ui.u; text: "Channels"; icon: @image-url("icons/live.svg"); primary: !Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
-        Pill { height: 50 * Ui.u; text: "Guide"; icon: @image-url("icons/guide.svg"); primary: Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+        if Ui.guide-can: Pill { height: 50 * Ui.u; text: "Channels"; icon: @image-url("icons/live.svg"); primary: !Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
+        if Ui.guide-can: Pill { height: 50 * Ui.u; text: "Guide"; icon: @image-url("icons/guide.svg"); primary: Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+        if Ui.wall-count > 0: Pill { height: 50 * Ui.u; text: "Side by side"; icon: @image-url("icons/wall.svg"); focused: root.active && Ui.zone == 5 && Ui.col == 2; zone: 5; at-col: 2; }
     }
     if root.guide: GuideStory {
         x: root.left;
         y: Look.heading * Ui.u;
-        width: root.width - self.x - 400 * Ui.u;
+        width: root.width - self.x - (Ui.wall-count > 0 ? 590 : 400) * Ui.u;
         height: 138 * Ui.u;
     }
     if root.guide: GuideGrid {
@@ -222,6 +224,7 @@ export component LiveTv inherits Arriving {
             spacing: 12 * Ui.u;
             Pill { height: 52 * Ui.u; text: "Watch"; icon: @image-url("icons/play.svg"); primary: true; focused: root.active && Ui.zone == 2 && Ui.col == 0; zone: 2; at-col: 0; }
             Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: Ui.channel.favourite ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"); focused: root.active && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
+            Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: @image-url("icons/wall.svg"); primary: Ui.channel.wall; focused: root.active && Ui.zone == 2 && Ui.col == 2; zone: 2; at-col: 2; }
         }
     }
     if Ui.live-headline != "": Empty {

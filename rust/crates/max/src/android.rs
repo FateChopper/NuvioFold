@@ -55,6 +55,15 @@ pub fn play(request: &str) -> Result<()> {
     })
 }
 
+/// Opens `WallActivity.kt`.
+pub fn wall(request: &str) -> Result<()> {
+    with_activity(|env, activity| {
+        let request = env.new_string(request)?;
+        env.call_method(activity, jni_str!("wall"), jni_sig!((java.lang.String) -> void), &[JValue::Object(&request)])?;
+        Ok(())
+    })
+}
+
 /// Tells `MusicService.kt` what to do.
 pub fn music(order: &str) -> Result<()> {
     with_activity(|env, activity| {

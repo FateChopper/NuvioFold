@@ -171,6 +171,13 @@ fn shader_files(data: &std::path::Path) -> Vec<std::path::PathBuf> {
     files
 }
 
+/// Whether an address leads to a stream on a network. Others would open files or devices on this machine.
+pub fn is_stream(url: &str, live: bool) -> bool {
+    let scheme = url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
+    matches!(scheme.as_str(), "http" | "https" | "rtmp" | "rtmps" | "rtsp")
+        || live && matches!(scheme.as_str(), "udp" | "rtp")
+}
+
 impl App {
     /// Covers the screen with the title's art and the loading animation.
     fn show_loading(&self, line: String) {
@@ -418,6 +425,8 @@ impl App {
         let (about, facts) = (playing.request.about.clone(), playing.request.facts.clone());
         let live = self.is_live();
         let (next, episodes) = (live || playing.next.is_some(), live || playing.episode.is_some());
+        #[cfg(not(target_os = "android"))]
+        self.end_wall();
         self.show_loading(subtitle.clone());
         self.screen = Screen::Player;
         (self.zone, self.row, self.col) = (1, 0, 1);
@@ -454,17 +463,9 @@ impl App {
 
     fn play(&mut self, request: PlayRequest) {
         self.pause_music(true);
-        let scheme = request.url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
-        // Add-ons name web streams only. Other schemes would open files or devices on this machine.
-        let mut known = vec!["http", "https", "rtmp", "rtmps", "rtsp"];
-        if self.is_live() {
-            known.extend(["udp", "rtp"]);
-        }
         // The files of downloads are named by the app itself.
-        if self.downloads.list.iter().any(|download| download.link().as_deref() == Some(request.url.as_str())) {
-            known.push("file");
-        }
-        if !known.contains(&scheme.as_str()) {
+        let ours = self.downloads.list.iter().any(|download| download.link().as_deref() == Some(request.url.as_str()));
+        if !is_stream(&request.url, self.is_live()) && !(ours && request.url.starts_with("file://")) {
             return self.play_failed("The add-on sent an address that can't be played");
         }
         if self.player.is_none() {
@@ -1136,6 +1137,9 @@ impl App {
         });
         if self.is_live() {
             self.sheet_turn += 1;
+            if self.back_to_wall() {
+                return;
+            }
             return self.open(Screen::Live);
         }
         if self.title.id.is_empty() {

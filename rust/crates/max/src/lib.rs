@@ -9,6 +9,8 @@ mod art;
 mod backup;
 mod boot;
 mod browse;
+#[cfg(not(target_os = "android"))]
+mod canvas;
 mod channels;
 #[cfg(any(target_os = "android", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -102,6 +104,7 @@ mod upscale;
 mod android;
 #[cfg(target_os = "android")]
 mod tv_window;
+mod wall;
 mod wallpaper;
 
 use std::path::PathBuf;

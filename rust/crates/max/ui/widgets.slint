@@ -4,7 +4,7 @@ import { Solid } from "solid.slint";
 
 export global Ink {
     // The player's controls lie over the video, so they are light on dark in every theme.
-    out property <bool> video: Ui.screen == Screen.player;
+    out property <bool> video: Ui.screen == Screen.player || Ui.screen == Screen.wall;
     out property <color> text: root.video ? #ffffff : Look.ink;
     out property <color> soft: root.video ? #ffffffd6 : Look.ink-soft;
     out property <color> ink: root.video ? #0c0a12 : Look.on-focus;
@@ -32,7 +32,7 @@ export component Glass inherits Rectangle {
     // It has faded away, so it no longer throws a shadow.
     in property <bool> away;
     // With ray tracing the graphics card draws the whole pane. It has to know where it is.
-    private property <bool> traced: Look.glass && Ui.traced && Ui.rays;
+    private property <bool> traced: Look.glass && Ui.traced && Ui.rays && Ui.screen != Screen.wall;
     private property <length> left: root.absolute-position.x;
     private property <length> top: root.absolute-position.y;
     private property <int> id;
