@@ -520,3 +520,747 @@ It took longer than a minute	এক মিনিটের বেশি সময
 Catalogs	ক্যাটালগ
 TV playlist	টিভি প্লেলিস্ট
 It didn't answer. It is tried again later.	সাড়া দেয়নি। পরে আবার চেষ্টা করা হবে।
+Frames	ফ্রেম
+Colours	রং
+Video format	ভিডিও ফরম্যাট
+Sound format	শব্দের ফরম্যাট
+Sound channels	শব্দের চ্যানেল
+Loaded ahead	আগে থেকে লোড করা
+Frames left out	বাদ পড়া ফ্রেম
+Ends at	শেষ হবে
+Dictionary	অভিধান
+Say a film, a series or a name	একটি সিনেমা, সিরিজ বা নাম বলুন
+{} left, ends at {} if you continue now	{} বাকি, এখন চালালে {}-এ শেষ হবে
+It took too long.	অনেক বেশি সময় লেগেছে।
+Translated by AI	AI অনুবাদ করেছে
+There is nothing here to translate	এখানে অনুবাদ করার কিছু নেই
+No {} subtitles. {}	কোনো সাবটাইটেল নেই: {}। {}
+Getting {} subtitles ready: {}%	সাবটাইটেল তৈরি হচ্ছে ({}): {}%
+{} subtitles, translated by AI	সাবটাইটেল ({}), AI অনুবাদ করেছে
+OK opens one large. Hold OK for more	OK একটিকে বড় করে খোলে। আরও কিছুর জন্য OK চেপে ধরুন
+Syncing…	সিঙ্ক হচ্ছে…
+Not synced yet	এখনো সিঙ্ক হয়নি
+Synced just now	এইমাত্র সিঙ্ক হয়েছে
+Synced {} minutes ago	{} মিনিট আগে সিঙ্ক হয়েছে
+Nuvio account	Nuvio অ্যাকাউন্ট
+Your account	আপনার অ্যাকাউন্ট
+Watching now	এখন দেখছেন
+Getting a code…	কোড আনা হচ্ছে…
+PIN for {}	{}-এর PIN
+Signed out	সাইন আউট হয়েছে
+Everything is up to date	সবকিছু হালনাগাদ আছে
+Checking the link…	লিংক যাচাই হচ্ছে…
+Not added. {}	যোগ হয়নি। {}
+Updated {}	{} হালনাগাদ হয়েছে
+Added {}	{} যোগ হয়েছে
+Added {} channels from {}	{}টি চ্যানেল যোগ হয়েছে, উৎস: {}
+Press again to remove this add-on	এই অ্যাড-অন সরাতে আবার চাপুন
+Press again to remove this playlist	এই তালিকা সরাতে আবার চাপুন
+Added {}. It is on under Music	{} যোগ হয়েছে। এটি সংগীতে চালু আছে
+Starting…	শুরু হচ্ছে…
+The backup is saved	ব্যাকআপ সংরক্ষিত হয়েছে
+Nothing found for “{}”	“{}”-এর জন্য কিছু পাওয়া যায়নি
+No new episodes yet	এখনো নতুন পর্ব নেই
+Save or watch a series, and its next episodes show here with their days.	কোনো সিরিজ সংরক্ষণ করুন বা দেখুন, এর পরের পর্বগুলো দিনসহ এখানে আসবে।
+No history yet	এখনো কোনো ইতিহাস নেই
+Titles you start show here, so you can go back to them.	যা শুরু করবেন তা এখানে আসবে, যাতে ফিরে যেতে পারেন।
+What you finish shows here, day by day.	যা শেষ করবেন তা দিন ধরে ধরে এখানে আসবে।
+Nothing watched yet	এখনো কিছু দেখা হয়নি
+All channels	সব চ্যানেল
+Favourites	পছন্দের
+{} didn't load. {}	{} লোড হয়নি। {}
+TV playlist with {} channels	{}টি চ্যানেলের টিভি তালিকা
+Loading your channels…	আপনার চ্যানেল লোড হচ্ছে…
+No channel has that name	এই নামে কোনো চ্যানেল নেই
+Added to your favourite channels	আপনার পছন্দের চ্যানেলে যোগ হয়েছে
+Removed from your favourite channels	আপনার পছন্দের চ্যানেল থেকে সরানো হয়েছে
+This video is gone	এই ভিডিওটি আর নেই
+Your cloud is empty. Streams that aren't ready can be saved to it.	আপনার ক্লাউড খালি। যে স্ট্রিম প্রস্তুত নয় তা এতে সংরক্ষণ করা যায়।
+Getting the video…	ভিডিও আনা হচ্ছে…
+Saved to {}. Follow it in your library, under Cloud	{}-এ সংরক্ষিত হয়েছে। লাইব্রেরিতে ক্লাউডের নিচে দেখুন
+Trending	জনপ্রিয়
+Trending films	জনপ্রিয় সিনেমা
+Trending series	জনপ্রিয় সিরিজ
+New series	নতুন সিরিজ
+Coming soon	শিগগির আসছে
+Best of the year	বছরের সেরা
+Christmas	বড়দিন
+Christmas films	বড়দিনের সিনেমা
+Christmas with the family	পরিবারের বড়দিন
+Snowed in together	বরফে একসঙ্গে
+Christmas classics	বড়দিনের ক্লাসিক
+For everyone on the sofa	সোফার সবার জন্য
+By the fire	আগুনের পাশে
+A little magic	একটু জাদু
+Love stories	প্রেমের গল্প
+Romantic comedies	রোমান্টিক কমেডি
+Big feelings	গভীর অনুভূতি
+Old romances	পুরোনো প্রেম
+Great dramas	বড় নাটক
+True stories	সত্য ঘটনা
+Documentaries	তথ্যচিত্র
+Summer	গ্রীষ্ম
+Explosions	বিস্ফোরণ
+To the stars	তারার পথে
+For the whole family	পুরো পরিবারের জন্য
+Summer laughs	গ্রীষ্মের হাসি
+Halloween films	হ্যালোইনের সিনেমা
+Pure horror	নিখাদ ভয়
+Spooky, not scary	গা ছমছমে, ভয়ংকর নয়
+Dark mysteries	অন্ধকার রহস্য
+Old monsters	পুরোনো দানব
+In the mood	মেজাজ:
+Feeling good	মন ভালো করা
+Edge of your seat	শ্বাসরুদ্ধকর
+Mind-bending	মাথা ঘোরানো
+Date night	দুজনের রাত
+A good scare	মজার ভয়
+Epic journeys	মহাকাব্যিক যাত্রা
+A good cry	মন খুলে কান্না
+Through	যাত্রা
+the decades	দশকের পর দশক
+Classics	ক্লাসিক
+Studios	স্টুডিও
+and networks	ও নেটওয়ার্ক
+Franchises	সিনেমার সিরিজ
+Action & Adventure	অ্যাকশন ও অভিযান
+Science Fiction	কল্পবিজ্ঞান
+Sci-Fi & Fantasy	কল্পবিজ্ঞান ও ফ্যান্টাসি
+War & Politics	যুদ্ধ ও রাজনীতি
+{} can't be reached	{}-এর সঙ্গে যোগাযোগ করা যায়নি
+{} doesn't accept your key, or your plan there has ended	{} আপনার কী গ্রহণ করছে না, অথবা সেখানে আপনার প্ল্যান শেষ
+{} doesn't have this one ready. Choose another stream	{}-এ এটি প্রস্তুত নেই। অন্য স্ট্রিম বেছে নিন
+Watch	দেখুন
+Side by side with others	অন্যদের পাশে
+Watch it large	বড় করে দেখুন
+Take it away	সরান
+In your library	আপনার লাইব্রেরিতে
+Watched up to here	এ পর্যন্ত দেখা
+The file was moved or deleted	ফাইলটি সরানো বা মুছে ফেলা হয়েছে
+Torrents are off. You can turn them on in Settings.	টরেন্ট বন্ধ আছে। সেটিংসে চালু করতে পারেন।
+This stream can't be downloaded. Choose another one.	এই স্ট্রিম ডাউনলোড করা যায় না। অন্যটি বেছে নিন।
+{} is ready to watch offline	{} অফলাইনে দেখার জন্য প্রস্তুত
+{} couldn't be downloaded	{} ডাউনলোড করা যায়নি
+Every episode of this season is in your downloads	এই সিজনের সব পর্ব আপনার ডাউনলোডে আছে
+Looking for {} episodes…	{}টি পর্ব খোঁজা হচ্ছে…
+The season is in your downloads	সিজনটি আপনার ডাউনলোডে আছে
+Kept in {}	{}-এ রাখা আছে
+Waiting	অপেক্ষমাণ
+Paused, {}	থামানো, {}
+Press again to delete this download	এই ডাউনলোড মুছতে আবার চাপুন
+The server can't be reached	সার্ভারের সঙ্গে যোগাযোগ করা যায়নি
+There isn't enough free space	যথেষ্ট খালি জায়গা নেই
+The connection broke off	সংযোগ বিচ্ছিন্ন হয়েছে
+Nobody has that code	এই কোড কারও নেই
+You're already friends	আপনারা আগেই বন্ধু
+That didn't work. Try again	কাজ হয়নি। আবার চেষ্টা করুন
+just now	এইমাত্র
+{} min ago	{} মিনিট আগে
+{} h ago	{} ঘণ্টা আগে
+{} d ago	{} দিন আগে
+Watching {}	{} দেখছেন
+Finished {}, {}	{} শেষ করেছেন, {}
+Watched {}, {}	{} দেখেছেন, {}
+Nothing shared yet	এখনো কিছু শেয়ার হয়নি
+Not sharing	শেয়ার করছেন না
+{} and {} more	{} এবং আরও {} জন
+Watching this too	তিনিও এটি দেখছেন
+Online	অনলাইন
+You've watched together	আপনারা একসঙ্গে দেখেছেন
+Your playlists bring no guide	আপনার তালিকায় গাইড নেই
+Press to be reminded	মনে করিয়ে দিতে চাপুন
+The guide doesn't tell what is on	কী চলছে তা গাইডে নেই
+You will be told when {} starts, while NUVIO MAX is open	NUVIO MAX খোলা থাকলে {} শুরু হলে জানানো হবে
+The reminder is gone	স্মরণিকা সরানো হয়েছে
+{} starts now on {}	{} এখন {}-এ শুরু হচ্ছে
+and coming up	ও সামনে যা আছে
+Bring your own films and series	নিজের সিনেমা ও সিরিজ আনুন
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	অ্যাড-অন তাদের ক্যাটালগ দিয়ে এই পাতা ভরে। প্রথমটি যোগ করুন, সেটি যা জানে সব এখানে আসবে।
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	আপনার অ্যাড-অন কোনো ক্যাটালগ পাঠায়নি। সংযোগ দেখুন, বা ক্যাটালগ আছে এমন একটি যোগ করুন।
+Open it to see every film and series inside.	এর ভেতরের সব সিনেমা ও সিরিজ দেখতে খুলুন।
+Connect this computer to a network first	আগে এই কম্পিউটারটি নেটওয়ার্কে যুক্ত করুন
+Channel {}	চ্যানেল {}
+Playlist	তালিকা
+Your own	আপনার নিজের
+Colours, letters and shapes that you choose	আপনার বেছে নেওয়া রং, অক্ষর ও আকার
+The saved pictures are gone	সংরক্ষিত ছবি মুছে ফেলা হয়েছে
+{} key, easier from a phone in Add-ons	{} কী, ফোন থেকে অ্যাড-অনে সহজ
+Your {} API key	আপনার {} API কী
+Pictures a second, from 30 to 500	প্রতি সেকেন্ডে ছবি, 30 থেকে 500
+Checking the key…	কী যাচাই হচ্ছে…
+{} is on. Torrents now play through it	{} চালু আছে। টরেন্ট এখন এর মাধ্যমে চলে
+MDBList is on. Title pages now show more ratings	MDBList চালু আছে। পাতায় এখন আরও রেটিং দেখা যায়
+TMDB is on. Home has more collections now	TMDB চালু আছে। হোমে এখন আরও সংগ্রহ আছে
+Critics	সমালোচক
+Audience	দর্শক
+Even pace	সমান গতি
+Your own: {}	নিজস্ব: {}
+{} a second	প্রতি সেকেন্ডে {}
+Electronic	ইলেকট্রনিক
+Classical	ধ্রুপদি
+More by {}	{}-এর আরও
+Remove from this playlist	এই তালিকা থেকে সরান
+Forget where I was	কোথায় ছিলাম ভুলে যান
+Delete this playlist	এই তালিকা মুছুন
+At the end of this one	এটির শেষে
+The music stops in {} minutes	সংগীত {} মিনিটে থামবে
+Plays next	এরপর চলবে
+Added to the queue	সারিতে যোগ হয়েছে
+Added to {}	{}-এ যোগ হয়েছে
+Saved to your music	আপনার সংগীতে সংরক্ষিত
+Removed from your music	আপনার সংগীত থেকে সরানো হয়েছে
+Only songs that are in your cloud can be kept	শুধু আপনার ক্লাউডের গান রাখা যায়
+This can't be kept offline	এটি অফলাইনে রাখা যায় না
+Downloading it	ডাউনলোড হচ্ছে
+Downloading them	সব ডাউনলোড হচ্ছে
+Removed from this device	এই ডিভাইস থেকে সরানো হয়েছে
+from their artists	শিল্পীদের নিজেদের কাছ থেকে
+Free albums	বিনামূল্যের অ্যালবাম
+from small labels	ছোট লেবেল থেকে
+recorded live	সরাসরি রেকর্ড করা
+Free books	বিনামূল্যের বই
+read by volunteers	স্বেচ্ছাসেবকদের কণ্ঠে
+Top albums	সেরা অ্যালবাম
+albums	অ্যালবাম
+videos and channels	ভিডিও ও চ্যানেল
+Hold OK on a song or an album to save it here.	গান বা অ্যালবাম এখানে রাখতে তার ওপর OK চেপে ধরুন।
+Right-click a song or an album to save it here.	গান বা অ্যালবাম এখানে রাখতে তার ওপর ডান ক্লিক করুন।
+The lists couldn't be loaded. Check your connection and try again.	তালিকাগুলো লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।
+from {}	{} থেকে
+on the sites	সাইটগুলোতে
+Nobody answers. Check your connection and try again	কেউ উত্তর দিচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন
+Remove download	ডাউনলোড সরান
+Stop download	ডাউনলোড থামান
+Album	অ্যালবাম
+Artist	শিল্পী
+Podcast	পডকাস্ট
+Audiobook	অডিওবুক
+Press again to delete this playlist	এই তালিকা মুছতে আবার চাপুন
+Getting it ready…	প্রস্তুত হচ্ছে…
+There is nothing to play here	এখানে চালানোর কিছু নেই
+End of song	গানের শেষে
+My playlist {}	আমার তালিকা {}
+Sign in again to go on	চালিয়ে যেতে আবার সাইন ইন করুন
+That PIN is wrong	PIN ভুল
+Playing in {}	{}-এ চলছে
+Black	কালো
+Night	রাত
+Ink blue	কালির নীল
+Deep sea	গভীর সমুদ্র
+Forest	বন
+Olive	জলপাই
+Coffee	কফি
+Wine	ওয়াইন
+Plum	আলুবোখারা
+Slate	স্লেট
+Snow	তুষার
+Cream	ক্রিম
+Blush	হালকা গোলাপি
+Mint	পুদিনা
+Sky	আকাশ
+Lilac	লাইলাক
+Cyan	সায়ান
+Blue	নীল
+Purple	বেগুনি
+Magenta	ম্যাজেন্টা
+Pink	গোলাপি
+Red	লাল
+Coral	প্রবাল
+Orange	কমলা
+Lime	লেবু
+Teal	নীলাভ সবুজ
+Narrow	সরু
+Modern	আধুনিক
+Slight	হালকা
+Round	গোল
+Dock at the side	পাশে ডক
+Bar at the side	পাশে বার
+Tabs on top	ওপরে ট্যাব
+Capsule on top	ওপরে ক্যাপসুল
+In a frame	ফ্রেমে
+Small	ছোট
+Wide pictures	চওড়া ছবি
+Squares	বর্গাকার
+No add-on has this title's episodes.	কোনো অ্যাড-অনে এই শিরোনামের পর্ব নেই।
+The trailer opens in YouTube	ট্রেলার YouTube-এ খোলে
+Space or K	স্পেস বা K
+Back and forward	পেছনে ও সামনে
+Left and Right	বাম ও ডান
+10 seconds back and forward	10 সেকেন্ড পেছনে ও সামনে
+J and L	J ও L
+Picture by picture	একটি একটি ছবি
+Comma and full stop	কমা ও দাঁড়ি
+Episodes or channels	পর্ব বা চ্যানেল
+These keys	এই কী-গুলো
+Special	বিশেষ
+pressed play	চালু করেছেন
+went to {}	{}-এ গেছেন
+Someone	কেউ
+The party is over	পার্টি শেষ
+Only the host pauses and seeks now	এখন শুধু হোস্ট থামান ও এগোন-পেছান
+Everyone can pause and seek	সবাই থামাতে ও এগোতে-পেছাতে পারেন
+{} joined	{} যোগ দিয়েছেন
+Loading	লোড হচ্ছে
+A little behind	একটু পেছনে
+Looking around	ঘুরে দেখছেন
+Host	হোস্ট
+{} (you)	{} (আপনি)
+Waiting for {}	{}-এর অপেক্ষা
+Only the host pauses and seeks	শুধু হোস্ট থামান ও এগোন-পেছান
+Sign in to your Nuvio account first	আগে আপনার Nuvio অ্যাকাউন্টে সাইন ইন করুন
+No party has that code	এই কোডের কোনো পার্টি নেই
+{} invites you to watch {}	{} আপনাকে {} দেখতে ডাকছেন
+An invite	আমন্ত্রণ
+A request	অনুরোধ
+Their code	বন্ধুর কোড
+Your friends key	আপনার বন্ধু-কী
+The same friends as in the phone app.	ফোন অ্যাপের একই বন্ধুরা।
+Request sent. You're friends once they accept	অনুরোধ পাঠানো হয়েছে। গৃহীত হলে আপনারা বন্ধু হবেন
+Invite copied	আমন্ত্রণ কপি হয়েছে
+Friends key copied	বন্ধু-কী কপি হয়েছে
+You have a new code	আপনার নতুন কোড আছে
+Invited	আমন্ত্রিত
+Invites to watch together	একসঙ্গে দেখার আমন্ত্রণ
+Invites you to watch {}	আপনাকে {} দেখতে ডাকছেন
+Answer	উত্তর দিন
+Friend requests	বন্ধুত্বের অনুরোধ
+Wants to be friends	বন্ধু হতে চান
+Request sent	অনুরোধ পাঠানো হয়েছে
+No friends yet. Send someone your code to get started.	এখনো কোনো বন্ধু নেই। শুরু করতে কাউকে আপনার কোড পাঠান।
+Add a friend	বন্ধু যোগ করুন
+With their code, or by showing them yours	তাঁর কোড দিয়ে, বা আপনারটি দেখিয়ে
+Sharing and privacy	শেয়ারিং ও গোপনীয়তা
+Share what I watch	আমি যা দেখি শেয়ার করুন
+What friends see	বন্ধুরা যা দেখেন
+Take away what they shouldn't	যা তাঁদের দেখা উচিত নয় তা সরান
+Keeps the same friends on another device	অন্য ডিভাইসেও একই বন্ধু রাখে
+Friends key	বন্ধু-কী
+Show	দেখান
+Delete friends profile	বন্ধু-প্রোফাইল মুছুন
+Removes you and everything you shared	আপনাকে ও আপনার শেয়ার করা সবকিছু সরায়
+Blocked	অবরুদ্ধ
+Unblock	অবরোধ তুলুন
+Friends need a Nuvio account	বন্ধুদের জন্য Nuvio অ্যাকাউন্ট লাগে
+Use this key	এই কী ব্যবহার করুন
+Brings your friends to this device	আপনার বন্ধুদের এই ডিভাইসে আনে
+Start	শুরু
+If you have friends in the phone app already	ফোন অ্যাপে আগেই বন্ধু থাকলে
+Get started	শুরু করুন
+Friends see your profile's name and picture	বন্ধুরা আপনার প্রোফাইলের নাম ও ছবি দেখেন
+I have a friends key	আমার বন্ধু-কী আছে
+Type it	লিখুন
+Loading your friends…	আপনার বন্ধুরা লোড হচ্ছে…
+Block	অবরোধ করুন
+They can't see you, add you or invite you, and aren't told	আপনাকে দেখতে, যোগ করতে বা আমন্ত্রণ জানাতে পারবেন না, এবং তাঁকে জানানো হবে না
+Remove friend	বন্ধু সরান
+You no longer see what the other watches	আপনারা আর একে অপরের দেখা জিনিস দেখবেন না
+Accept	গ্রহণ করুন
+Decline	প্রত্যাখ্যান করুন
+They aren't told	তাঁকে জানানো হবে না
+Watch it at the same time, each on their own device	একই সময়ে, প্রত্যেকে নিজের ডিভাইসে দেখুন
+Send a request	অনুরোধ পাঠান
+You're friends once they accept	গৃহীত হলে আপনারা বন্ধু হবেন
+Copy my invite	আমার আমন্ত্রণ কপি করুন
+A message with your code, to send to someone	আপনার কোডসহ একটি বার্তা, কাউকে পাঠানোর জন্য
+Copy	কপি করুন
+Change	বদলান
+Get a new code	নতুন কোড নিন
+Your old code and its links stop working	আপনার পুরোনো কোড ও তার লিংক আর কাজ করবে না
+Whoever has it can use your friends profile. Use it only on your own devices.	এটি যাঁর কাছে থাকবে তিনি আপনার বন্ধু-প্রোফাইল ব্যবহার করতে পারবেন। শুধু নিজের ডিভাইসে ব্যবহার করুন।
+Copy friends key	বন্ধু-কী কপি করুন
+Nothing yet. A title appears here after you play it for two minutes.	এখনো কিছু নেই। দুই মিনিট চলার পর শিরোনাম এখানে আসে।
+Invite to the party	পার্টিতে ডাকুন
+None of your friends can be invited to this one.	আপনার কোনো বন্ধুকে এতে ডাকা যাচ্ছে না।
+Invite	আমন্ত্রণ
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	বন্ধুরা কী দেখছেন দেখুন, ধারণা নিন এবং একসঙ্গে দেখতে ডাকুন। তাঁরা ফোন অ্যাপ, টিভি বা কম্পিউটার ব্যবহার করতে পারেন।
+Live TV, files and home servers are never shared.	লাইভ টিভি, ফাইল ও বাড়ির সার্ভার কখনো শেয়ার হয় না।
+Watch with friends	বন্ধুদের সঙ্গে দেখুন
+{} doesn't share anything yet.	{} এখনো কিছু শেয়ার করেন না।
+What {} watches	{} যা দেখেন
+Ideas appear here when friends share what they watch.	বন্ধুরা যা দেখেন তা শেয়ার করলে এখানে পরামর্শ আসে।
+Because friends watch	কারণ বন্ধুরা দেখছেন
+Because	কারণ আপনি
+you watched {}	{} দেখেছেন
+for you	আপনার জন্য
+Highest	সর্বোচ্চ রেটিং
+this week	এই সপ্তাহে
+right now	এই মুহূর্তে
+in {}	{}-এ
+From	আপনার
+your watchlist	তালিকা থেকে
+Anything	যেকোনো
+Under 100 minutes	100 মিনিটের কম
+Only what I saved	শুধু যা আমি সংরক্ষণ করেছি
+Show everything	সব দেখান
+Something else	অন্য কিছু
+The only title that suits	একমাত্র মানানসই শিরোনাম
+One of {} titles that suit	{}টি মানানসই শিরোনামের একটি
+Nothing suits	কিছুই মেলে না
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	আপনার সংরক্ষিত বা হোমে দেখানো শিরোনামের মধ্যে এমন কিছু নেই। একটি ইচ্ছা সরান, বা আরও অ্যাড-অন যোগ করুন।
+Try next: {}	পরেরটি চেষ্টা করুন: {}
+This channel	এই চ্যানেল
+This stream	এই স্ট্রিম
+{} didn't play. {}	{} চলেনি। {}
+The video can't be read.	ভিডিওটি পড়া যাচ্ছে না।
+The sound of this video can't be played here.	এই ভিডিওর শব্দ এখানে চালানো যায় না।
+Waiting for the host to go on	হোস্টের চালু করার অপেক্ষা
+Not while you watch together	একসঙ্গে দেখার সময় নয়
+No stream found for the next episode	পরের পর্বের কোনো স্ট্রিম পাওয়া যায়নি
+Download {}	{} ডাউনলোড করুন
+Not ready. Save it to your cloud	প্রস্তুত নয়। আপনার ক্লাউডে সংরক্ষণ করুন
+Torrent, {} sharing	টরেন্ট, {} জন শেয়ার করছেন
+Ready	প্রস্তুত
+Opens in your browser	আপনার ব্রাউজারে খোলে
+May stop to load	লোড হতে থামতে পারে
+This is a torrent, so others can see your IP address. Press again to allow torrents.	এটি টরেন্ট, তাই অন্যরা আপনার IP ঠিকানা দেখতে পারেন। টরেন্টের অনুমতি দিতে আবার চাপুন।
+Added to your downloads	আপনার ডাউনলোডে যোগ হয়েছে
+Most shared first	সবচেয়ে বেশি শেয়ার করা আগে
+{} weeks	{} সপ্তাহ
+{} months	{} মাস
+{} years	{} বছর
+You last watched {} ago and stopped {} minutes into {}.	শেষবার দেখেছেন {} আগে, {} মিনিটে থেমেছেন, মোট {}।
+You last watched {} ago.	শেষবার দেখেছেন {} আগে।
+This screen shows HDR and Dolby Vision, so streams with them come first	এই স্ক্রিন HDR ও Dolby Vision দেখায়, তাই সেই স্ট্রিমগুলো আগে আসে
+This screen shows HDR, so streams with it come first	এই স্ক্রিন HDR দেখায়, তাই সেই স্ট্রিমগুলো আগে আসে
+This TV shows no HDR, so streams made without it come first	এই টিভি HDR দেখায় না, তাই HDR ছাড়া স্ট্রিমগুলো আগে আসে
+Your screen shows standard colours. Films and the app are matched to it	আপনার স্ক্রিন সাধারণ রং দেখায়। সিনেমা ও অ্যাপ সেই অনুযায়ী মেলানো
+Your screen shows wide colour (P3). Films and the app are matched to it	আপনার স্ক্রিন বিস্তৃত রং (P3) দেখায়। সিনেমা ও অ্যাপ সেই অনুযায়ী মেলানো
+Another	অন্যান্য
+Sync	সিঙ্ক
+Keys in the account	অ্যাকাউন্টে কী
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	আপনার সব ডিভাইসের জন্য TMDB, MDBList, debrid ও লাইভ টিভির লগইন। Nuvio এগুলো পড়তে পারে
+Light ones turn the letters dark	হালকা রং অক্ষর গাঢ় করে
+Fades into	মিলিয়ে যায়
+Towards the bottom	নিচের দিকে
+Buttons, bars and what you have chosen	বোতাম, বার ও আপনার বেছে নেওয়া জিনিস
+The lights behind the screens	স্ক্রিনের পেছনের আলো
+Of covers, buttons and panels	কভার, বোতাম ও প্যানেলের
+Top of Home	হোমের ওপরের অংশ
+The picture of the title you are on	আপনি যে শিরোনামে আছেন তার ছবি
+Rows of Home	হোমের সারি
+Panels let the background through	প্যানেলের ভেতর দিয়ে পটভূমি দেখা যায়
+Big numbers	বড় সংখ্যা
+On the first row of Home	হোমের প্রথম সারিতে
+From BTTTR, with scores, genres and what is new or trending on them	BTTTR থেকে, রেটিং, ধরন এবং নতুন বা জনপ্রিয় জিনিসসহ
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR সূক্ষ্ম খুঁটিনাটি ফুটিয়ে তোলে। AI আপস্কেলিং সর্বোচ্চে থাকলে স্বয়ংক্রিয় সবচেয়ে জোরালো
+Your streams came in at {} Mbit/s lately	সম্প্রতি আপনার স্ট্রিম {} Mbit/s গতিতে এসেছে
+The TV takes on the film's own pace. It may turn black for a moment	টিভি সিনেমার গতি নেয়। এক মুহূর্ত কালো হতে পারে
+Films glide evenly on screens whose pace doesn't fit theirs	ভিন্ন গতির স্ক্রিনেও সিনেমা সমানভাবে চলে
+New pictures between the frames. This screen shows {} a second, so it gets those	ফ্রেমের মাঝে নতুন ছবি। এই স্ক্রিন প্রতি সেকেন্ডে {} দেখায়, তাই ততগুলোই পায়
+New pictures between the frames, as many as the TV keeps up with	ফ্রেমের মাঝে নতুন ছবি, টিভি যতটা পারে
+New pictures between the frames, as many as the graphics card keeps up with	ফ্রেমের মাঝে নতুন ছবি, গ্রাফিক্স কার্ড যতটা পারে
+Your own frame rate	আপনার নিজের ফ্রেম রেট
+For smooth motion. Any number from 30 to 500	মসৃণ গতির জন্য। 30 থেকে 500 পর্যন্ত যেকোনো সংখ্যা
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Dolby ও DTS অপরিবর্তিত এবং অন্য সারাউন্ড Dolby Digital হিসেবে পাঠায়। রিসিভারে ভলিউম ঠিক করুন
+Keeps what you watch. Free key at {}	যা দেখেন মনে রাখে। বিনামূল্যের কী: {}
+Sign out of {}	{} থেকে সাইন আউট করুন
+What came from there stays on this device	সেখান থেকে যা এসেছে তা এই ডিভাইসে থাকে
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	অ্যাড-অন ও টিভি তালিকাও। লিংকে কী থাকতে পারে, তাই ফাইলটি নিজের কাছে রাখুন
+Backup	ব্যাকআপ
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	আপনার ফোন এটি রাখে। অ্যাড-অনে কোড স্ক্যান করে সেখানে ব্যাকআপ বেছে নিন
+Forgets what you searched for	যা খুঁজেছেন ভুলে যায়
+They are loaded again when needed	প্রয়োজনে আবার লোড হয়
+For Android TV, Linux, Windows and Mac	Android TV, Linux, Windows ও Mac-এর জন্য
+Version	সংস্করণ
+Asks the NUVIO MAX website after the start	শুরুর পর NUVIO MAX ওয়েবসাইটে জিজ্ঞাসা করে
+Free software under the GPL 3.0, built on Nuvio	GPL 3.0-এর অধীনে মুক্ত সফটওয়্যার, Nuvio-র ওপর তৈরি
+{} and fonts under the Open Font License	{} ও Open Font License-এর অধীনে ফন্ট
+News	খবর
+Gaming	গেমিং
+Sports	খেলা
+Nature	প্রকৃতি
+Travel	ভ্রমণ
+Children	শিশু
+Talk	আলাপ
+Trains	ট্রেন
+Football	ফুটবল
+Cooking	রান্না
+Open the site	সাইট খুলুন
+Everything	সবকিছু
+{} live	{} লাইভ
+Live now	এখন লাইভ
+on YouTube	YouTube-এ
+on Twitch	Twitch-এ
+Open this page	এই পাতা খুলুন
+Search for “{}”	“{}” খুঁজুন
+Opening {} in your browser	আপনার ব্রাউজারে {} খোলা হচ্ছে
+Subtitles moved by {} s to fit the speech	কথার সঙ্গে মেলাতে সাবটাইটেল {} সেকেন্ড সরানো হয়েছে
+Created by	নির্মাতা
+Studio	স্টুডিও
+One moment	এক মুহূর্ত
+Go on	চালিয়ে যান
+Start a party with this	এটি দিয়ে পার্টি শুরু করুন
+Only I pause and seek	শুধু আমি থামাই ও এগোই-পেছাই
+Bring everyone to this video	সবাইকে এই ভিডিওতে আনুন
+Leave the party	পার্টি ছাড়ুন
+Nobody else yet	এখনো আর কেউ নেই
+With {} more	আরও {} জনের সঙ্গে
+Change to {}	{}-এ যান
+End for everyone	সবার জন্য শেষ করুন
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	অন্যদের সঙ্গে একই সময়ে একই জিনিস দেখুন, প্রত্যেকে নিজের ডিভাইসে। এর জন্য Nuvio অ্যাকাউন্ট লাগে।
+Watch the same thing at the same time as others, each on their own device.	অন্যদের সঙ্গে একই সময়ে একই জিনিস দেখুন, প্রত্যেকে নিজের ডিভাইসে।
+A code has six letters. You find it in the other app.	কোডে ছয়টি অক্ষর থাকে। অন্য অ্যাপে এটি পাবেন।
+Press again to end the party for everyone	সবার জন্য পার্টি শেষ করতে আবার চাপুন
+Joining…	যোগ দেওয়া হচ্ছে…
+Now sign in to {} in Settings, under Services	এখন সেটিংসে পরিষেবার নিচে {}-এ সাইন ইন করুন
+What you watch here is kept there, and your watchlist and history come here.	এখানে যা দেখেন তা সেখানে রাখা হয়, আর আপনার তালিকা ও ইতিহাস এখানে আসে।
+Sign in to {}	{}-এ সাইন ইন করুন
+Signed in to {}. Getting your watchlist and history…	{}-এ সাইন ইন হয়েছে। আপনার তালিকা ও ইতিহাস আনা হচ্ছে…
+Signed out of {}	{} থেকে সাইন আউট হয়েছে
+Looks on the NUVIO MAX website	NUVIO MAX ওয়েবসাইটে দেখে
+Check now	এখন যাচাই করুন
+Looking on the NUVIO MAX website…	NUVIO MAX ওয়েবসাইটে দেখা হচ্ছে…
+A new version is ready	নতুন সংস্করণ প্রস্তুত
+Get {}	{} নিন
+Loading version {}	সংস্করণ {} লোড হচ্ছে
+The website can't be reached	ওয়েবসাইটের সঙ্গে যোগাযোগ করা যায়নি
+The new version is there. Start the app again.	নতুন সংস্করণ এসে গেছে। অ্যাপটি আবার চালু করুন।
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} এসেছে। সেটিংসে পরিচিতির নিচে এটি পাবেন।
+Four channels fit side by side. Take one away first	পাশাপাশি চারটি চ্যানেল ধরে। আগে একটি সরান
+in your catalogs	আপনার ক্যাটালগে
+to explore	ঘুরে দেখার জন্য
+Something	কিছু
+to start with	শুরু করার জন্য
+to take along	সঙ্গে নেওয়ার জন্য
+seconds back	সেকেন্ড পেছনে
+seconds on	সেকেন্ড সামনে
+Large window	বড় জানালা
+Playing on	চলছে এখানে
+Minimize	ছোট করুন
+Maximize	বড় করুন
+by this artist	এই শিল্পীর
+like this	এর মতো
+More buttons	আরও বোতাম
+Type to search	খুঁজতে লিখুন
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	প্রতিটি রং, অক্ষর, নেভিগেশন ও হোম বদলায়। এগুলো আমাদের নিজেদের তৈরি, যেসব পরিষেবার নামে নাম তাদের তৈরি নয়।
+Eight letters	আটটি অক্ষর
+They type it in their app, or scan it with a phone.	বন্ধু নিজের অ্যাপে এটি লেখেন, বা ফোন দিয়ে স্ক্যান করেন।
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	এখনো কোনো অ্যাড-অন নেই। অ্যাড-অন ক্যাটালগ, বিবরণ ও স্ট্রিম আনে, আর কোনটি ব্যবহার করবেন তা আপনি বেছে নেন।
+Add one	একটি যোগ করুন
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	একই Wi-Fi-তে এটি স্ক্যান করে লিংক পেস্ট করুন, Jellyfin, Emby, Plex বা টিভি প্রদানকারীতে সাইন ইন করুন, অথবা ব্যাকআপ রাখুন।
+Scan this with your phone, or open	আপনার ফোন দিয়ে এটি স্ক্যান করুন, বা খুলুন
+and type	এবং লিখুন
+Your library, add-ons, progress and profiles from your phone, kept in step.	আপনার ফোনের লাইব্রেরি, অ্যাড-অন, অগ্রগতি ও প্রোফাইল, সব সময় একই।
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	পোস্টার, বিবরণ ও তালিকার জন্য Stremio-র বিনামূল্যের অ্যাড-অন Cinemeta যোগ করে। এতে কোনো স্ট্রিম নেই।
+Paste a link here, or scan a code and paste it on your phone.	এখানে লিংক পেস্ট করুন, বা কোড স্ক্যান করে ফোনে পেস্ট করুন।
+Shuffle is on	এলোমেলো চালু আছে
+Repeats all	সবকিছু আবার চালায়
+Repeats this song	এই গানটি আবার চালায়
+Stops: {}	থামবে: {}
+Full view	পুরো দৃশ্য
+Sound	শব্দ
+Whoever started it sees the six letters.	যিনি শুরু করেছেন তিনি ছয়টি অক্ষর দেখেন।
+Six letters	ছয়টি অক্ষর
+Or start one	বা একটি শুরু করুন
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	একটি সিনেমা বা পর্ব খুলে একসঙ্গে দেখুন বেছে নিন। অন্যরা ফোন, টিভি বা কম্পিউটারে কোড দিয়ে যোগ দেন।
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	প্রত্যেকে নিজের অ্যাড-অন থেকে চালান। থামানো ও এগোনো-পেছানো সবার জন্য খাটে, আর যাঁর এখনো লোড হচ্ছে পার্টি তাঁর জন্য অপেক্ষা করে।
+Scan it with a phone, or type the code under Watch together in another app.	ফোন দিয়ে স্ক্যান করুন, বা অন্য অ্যাপে একসঙ্গে দেখুন-এর নিচে কোড লিখুন।
+Here	এখানে
+Chat	চ্যাট
+Nobody has said anything yet.	এখনো কেউ কিছু বলেননি।
+Say something	কিছু বলুন
+Click to try again	আবার চেষ্টা করতে ক্লিক করুন
+{} wins and {} nominations	{}টি পুরস্কার ও {}টি মনোনয়ন
+Your streams	আপনার স্ট্রিম
+Use Usenet	Usenet ব্যবহার করুন
+Finds releases at your own indexers and plays them from your own news servers	আপনার নিজের ইনডেক্সারে রিলিজ খুঁজে আপনার নিজের নিউজ সার্ভার থেকে চালায়
+Add a news server	নিউজ সার্ভার যোগ করুন
+Your Usenet provider tells you its address, name and password	আপনার Usenet প্রদানকারী ঠিকানা, নাম ও পাসওয়ার্ড দেয়
+Add an indexer	ইনডেক্সার যোগ করুন
+Your page there shows its link and your key	সেখানে আপনার পাতায় লিংক ও কী দেখা যায়
+New news server	নতুন নিউজ সার্ভার
+News server	নিউজ সার্ভার
+New indexer	নতুন ইনডেক্সার
+Indexer	ইনডেক্সার
+Not finished	অসম্পূর্ণ
+Use it	ব্যবহার করুন
+Address	ঠিকানা
+Such as {}	যেমন {}
+User name	ব্যবহারকারীর নাম
+Password	পাসওয়ার্ড
+It stays on this device	এটি এই ডিভাইসেই থাকে
+Port	পোর্ট
+Mostly 563 with encryption and 119 without	সাধারণত এনক্রিপশনসহ 563 এবং ছাড়া 119
+Encryption	এনক্রিপশন
+Without it others can see your password	এটি ছাড়া অন্যরা আপনার পাসওয়ার্ড দেখতে পারেন
+Connections	সংযোগ
+No more than your provider allows	আপনার প্রদানকারী যত অনুমতি দেয় তার বেশি নয়
+Only as a backup	শুধু বিকল্প হিসেবে
+It gives what the others don't have	অন্যদের যা নেই তা দেয়
+Link	লিংক
+Key	কী
+Test it	পরীক্ষা করুন
+Signs in once	একবার সাইন ইন করে
+Test	পরীক্ষা
+Remove it	সরান
+It works	কাজ করছে
+{} days old	{} দিনের পুরোনো
+{} years old	{} বছরের পুরোনো
+Parts of this release are gone. Choose another one	এই রিলিজের কিছু অংশ নেই। অন্যটি বেছে নিন
+English	ইংরেজি
+Afrikaans	আফ্রিকান
+Albanian	আলবেনীয়
+Arabic	আরবি
+Azerbaijani	আজারবাইজানী
+Basque	বাস্ক
+Belarusian	বেলারুশীয়
+Bengali	বাংলা
+Bosnian	বসনীয়
+Bulgarian	বুলগেরীয়
+Catalan	কাতালান
+Chinese	চীনা
+Chinese, traditional	ম্যান্ডারিন চীনা (ঐতিহ্যবাহী)
+Croatian	ক্রোয়েশীয়
+Czech	চেক
+Danish	ডেনিশ
+Dutch	ওলন্দাজ
+Estonian	এস্তোনীয়
+Filipino	ফিলিপিনো
+Finnish	ফিনিশ
+French	ফরাসি
+Galician	গ্যালিশীয়
+German	জার্মান
+Greek	গ্রিক
+Gujarati	গুজরাটি
+Hebrew	হিব্রু
+Hindi	হিন্দি
+Hungarian	হাঙ্গেরীয়
+Icelandic	আইসল্যান্ডীয়
+Indonesian	ইন্দোনেশীয়
+Italian	ইতালীয়
+Japanese	জাপানি
+Kannada	কন্নড়
+Korean	কোরীয়
+Latvian	লাটভিয়
+Lithuanian	লিথুয়ানীয়
+Malay	মালয়
+Malayalam	মালয়ালম
+Marathi	মারাঠি
+Norwegian	নরওয়েজীয়
+Persian	ফারসি
+Polish	পোলিশ
+Portuguese	পর্তুগিজ
+Romanian	রোমানীয়
+Russian	রুশ
+Serbian	সার্বীয়
+Slovak	স্লোভাক
+Slovenian	স্লোভেনীয়
+Spanish	স্প্যানিশ
+Swedish	সুইডিশ
+Tamil	তামিল
+Telugu	তেলুগু
+Thai	থাই
+Turkish	তুর্কি
+Ukrainian	ইউক্রেনীয়
+Urdu	উর্দু
+Uyghur	উইঘুর
+Vietnamese	ভিয়েতনামী
+the Emirates	সংযুক্ত আরব আমিরাত
+Argentina	আর্জেন্টিনা
+Austria	অস্ট্রিয়া
+Australia	অস্ট্রেলিয়া
+Belgium	বেলজিয়াম
+Bulgaria	বুলগেরিয়া
+Brazil	ব্রাজিল
+Canada	কানাডা
+Switzerland	সুইজারল্যান্ড
+Chile	চিলি
+Colombia	কলম্বিয়া
+Cyprus	সাইপ্রাস
+Czechia	চেকিয়া
+Germany	জার্মানি
+Denmark	ডেনমার্ক
+Estonia	এস্তোনিয়া
+Egypt	মিশর
+Spain	স্পেন
+Finland	ফিনল্যান্ড
+France	ফ্রান্স
+the UK	যুক্তরাজ্য
+Greece	গ্রিস
+Hong Kong	হংকং
+Croatia	ক্রোয়েশিয়া
+Hungary	হাঙ্গেরি
+Indonesia	ইন্দোনেশিয়া
+Ireland	আয়ারল্যান্ড
+Israel	ইজরায়েল
+India	ভারত
+Iceland	আইসল্যান্ড
+Italy	ইতালি
+Japan	জাপান
+South Korea	দক্ষিণ কোরিয়া
+Lithuania	লিথুয়ানিয়া
+Luxembourg	লাক্সেমবার্গ
+Latvia	লাটভিয়া
+Malta	মাল্টা
+Mexico	মেক্সিকো
+Malaysia	মালয়েশিয়া
+the Netherlands	নেদারল্যান্ডস
+Norway	নরওয়ে
+New Zealand	নিউজিল্যান্ড
+Peru	পেরু
+the Philippines	ফিলিপাইন
+Poland	পোল্যান্ড
+Portugal	পর্তুগাল
+Romania	রোমানিয়া
+Serbia	সার্বিয়া
+Saudi Arabia	সৌদি আরব
+Sweden	সুইডেন
+Singapore	সিঙ্গাপুর
+Slovenia	স্লোভেনিয়া
+Slovakia	স্লোভাকিয়া
+Thailand	থাইল্যান্ড
+Turkey	তুরস্ক
+Taiwan	তাইওয়ান
+Ukraine	ইউক্রেন
+the US	মার্কিন যুক্তরাষ্ট্র
+Vietnam	ভিয়েতনাম
+South Africa	দক্ষিণ আফ্রিকা
+Jan	জানু
+Feb	ফেব
+Mar	মার্চ
+Apr	এপ্রিল
+May	মে
+Jun	জুন
+Jul	জুলাই
+Aug	আগস্ট
+Sep	সেপ্ট
+Oct	অক্টো
+Nov	নভে
+Dec	ডিসে
+Monday	সোমবার
+Tuesday	মঙ্গলবার
+Wednesday	বুধবার
+Thursday	বৃহস্পতিবার
+Friday	শুক্রবার
+Saturday	শনিবার
+Sunday	রবিবার
+{} Jan {}	{1} জানু, {2}
+{} Jan	{} জানু
+{} Feb {}	{1} ফেব, {2}
+{} Feb	{} ফেব
+{} Mar {}	{1} মার্চ, {2}
+{} Mar	{} মার্চ
+{} Apr {}	{1} এপ্রি, {2}
+{} Apr	{} এপ্রি
+{} May {}	{1} মে, {2}
+{} May	{} মে
+{} Jun {}	{1} জুন, {2}
+{} Jun	{} জুন
+{} Jul {}	{1} জুল, {2}
+{} Jul	{} জুল
+{} Aug {}	{1} আগ, {2}
+{} Aug	{} আগ
+{} Sep {}	{1} সেপ, {2}
+{} Sep	{} সেপ
+{} Oct {}	{1} অক্টো, {2}
+{} Oct	{} অক্টো
+{} Nov {}	{1} নভে, {2}
+{} Nov	{} নভে
+{} Dec {}	{1} ডিসে, {2}
+{} Dec	{} ডিসে
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	নরম
+Plain	সাদামাটা
+All films	সব সিনেমা
+All series	সব সিরিজ

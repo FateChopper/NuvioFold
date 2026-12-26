@@ -520,3 +520,747 @@ It took longer than a minute	Mất hơn một phút
 Catalogs	Danh mục
 TV playlist	Danh sách TV
 It didn't answer. It is tried again later.	Không trả lời. Sẽ thử lại sau.
+Frames	Khung hình
+Colours	Màu sắc
+Video format	Định dạng video
+Sound format	Định dạng âm thanh
+Sound channels	Kênh âm thanh
+Loaded ahead	Đã tải trước
+Frames left out	Khung hình bị bỏ
+Ends at	Kết thúc lúc
+Dictionary	Từ điển
+Say a film, a series or a name	Nói tên phim, loạt phim hoặc một cái tên
+{} left, ends at {} if you continue now	Còn {}, kết thúc lúc {} nếu xem tiếp bây giờ
+It took too long.	Mất quá nhiều thời gian.
+Translated by AI	Do AI dịch
+There is nothing here to translate	Không có gì để dịch ở đây
+No {} subtitles. {}	Không có phụ đề: {}. {}
+Getting {} subtitles ready: {}%	Đang chuẩn bị phụ đề ({}): {}%
+{} subtitles, translated by AI	Phụ đề ({}), do AI dịch
+OK opens one large. Hold OK for more	OK mở lớn một mục. Giữ OK để xem thêm
+Syncing…	Đang đồng bộ…
+Not synced yet	Chưa đồng bộ
+Synced just now	Vừa đồng bộ xong
+Synced {} minutes ago	Đã đồng bộ {} phút trước
+Nuvio account	Tài khoản Nuvio
+Your account	Tài khoản của bạn
+Watching now	Đang xem
+Getting a code…	Đang lấy mã…
+PIN for {}	Mã PIN của {}
+Signed out	Đã đăng xuất
+Everything is up to date	Mọi thứ đều mới nhất
+Checking the link…	Đang kiểm tra liên kết…
+Not added. {}	Chưa thêm được. {}
+Updated {}	Đã cập nhật {}
+Added {}	Đã thêm {}
+Added {} channels from {}	Đã thêm {} kênh từ {}
+Press again to remove this add-on	Nhấn lần nữa để gỡ tiện ích này
+Press again to remove this playlist	Nhấn lần nữa để gỡ danh sách này
+Added {}. It is on under Music	Đã thêm {}. Đang bật trong Âm nhạc
+Starting…	Đang khởi động…
+The backup is saved	Đã lưu bản sao lưu
+Nothing found for “{}”	Không tìm thấy gì cho “{}”
+No new episodes yet	Chưa có tập mới
+Save or watch a series, and its next episodes show here with their days.	Lưu hoặc xem một loạt phim, các tập tiếp theo sẽ hiện ở đây kèm ngày phát.
+No history yet	Chưa có lịch sử
+Titles you start show here, so you can go back to them.	Những gì bạn bắt đầu sẽ hiện ở đây để bạn quay lại.
+What you finish shows here, day by day.	Những gì bạn xem xong sẽ hiện ở đây, theo từng ngày.
+Nothing watched yet	Chưa xem gì
+All channels	Tất cả kênh
+Favourites	Yêu thích
+{} didn't load. {}	Không tải được {}. {}
+TV playlist with {} channels	Danh sách TV có {} kênh
+Loading your channels…	Đang tải kênh của bạn…
+No channel has that name	Không có kênh nào tên như vậy
+Added to your favourite channels	Đã thêm vào kênh yêu thích
+Removed from your favourite channels	Đã xóa khỏi kênh yêu thích
+This video is gone	Video này không còn nữa
+Your cloud is empty. Streams that aren't ready can be saved to it.	Đám mây của bạn trống. Có thể lưu vào đó các nguồn chưa sẵn sàng.
+Getting the video…	Đang lấy video…
+Saved to {}. Follow it in your library, under Cloud	Đã lưu vào {}. Theo dõi trong thư viện, ở mục Đám mây
+Trending	Thịnh hành
+Trending films	Phim thịnh hành
+Trending series	Loạt phim thịnh hành
+New series	Loạt phim mới
+Coming soon	Sắp ra mắt
+Best of the year	Hay nhất trong năm
+Christmas	Giáng sinh
+Christmas films	Phim Giáng sinh
+Christmas with the family	Giáng sinh gia đình
+Snowed in together	Bên nhau trong tuyết
+Christmas classics	Kinh điển Giáng sinh
+For everyone on the sofa	Cho mọi người trên ghế sofa
+By the fire	Bên lò sưởi
+A little magic	Một chút phép màu
+Love stories	Chuyện tình
+Romantic comedies	Hài lãng mạn
+Big feelings	Cảm xúc lớn
+Old romances	Chuyện tình xưa
+Great dramas	Chính kịch lớn
+True stories	Chuyện có thật
+Documentaries	Phim tài liệu
+Summer	Mùa hè
+Explosions	Cháy nổ
+To the stars	Đến với các vì sao
+For the whole family	Cho cả gia đình
+Summer laughs	Tiếng cười mùa hè
+Halloween films	Phim Halloween
+Pure horror	Kinh dị thuần túy
+Spooky, not scary	Rùng rợn, không đáng sợ
+Dark mysteries	Bí ẩn u tối
+Old monsters	Quái vật xưa
+In the mood	Có hứng với
+Feeling good	Vui vẻ
+Edge of your seat	Nghẹt thở
+Mind-bending	Hại não
+Date night	Tối hẹn hò
+A good scare	Giật mình thú vị
+Epic journeys	Hành trình sử thi
+A good cry	Khóc một trận
+Through	Xuyên qua
+the decades	các thập kỷ
+Classics	Kinh điển
+Studios	Hãng phim
+and networks	và kênh truyền hình
+Franchises	Loạt phim điện ảnh
+Action & Adventure	Hành động & phiêu lưu
+Science Fiction	Khoa học viễn tưởng
+Sci-Fi & Fantasy	Khoa học viễn tưởng & kỳ ảo
+War & Politics	Chiến tranh & chính trị
+{} can't be reached	Không kết nối được với {}
+{} doesn't accept your key, or your plan there has ended	{} không nhận khóa của bạn, hoặc gói của bạn ở đó đã hết
+{} doesn't have this one ready. Choose another stream	{} chưa có sẵn mục này. Hãy chọn nguồn khác
+Watch	Xem
+Side by side with others	Bên cạnh các kênh khác
+Watch it large	Xem lớn
+Take it away	Bỏ ra
+In your library	Trong thư viện của bạn
+Watched up to here	Đã xem đến đây
+The file was moved or deleted	Tệp đã bị chuyển hoặc xóa
+Torrents are off. You can turn them on in Settings.	Torrent đang tắt. Bạn có thể bật trong Cài đặt.
+This stream can't be downloaded. Choose another one.	Không thể tải xuống nguồn này. Hãy chọn nguồn khác.
+{} is ready to watch offline	{} đã sẵn sàng để xem ngoại tuyến
+{} couldn't be downloaded	Không tải xuống được {}
+Every episode of this season is in your downloads	Mọi tập của mùa này đều có trong mục tải xuống
+Looking for {} episodes…	Đang tìm {} tập…
+The season is in your downloads	Mùa này có trong mục tải xuống
+Kept in {}	Lưu trong {}
+Waiting	Đang chờ
+Paused, {}	Đã tạm dừng, {}
+Press again to delete this download	Nhấn lần nữa để xóa mục tải xuống này
+The server can't be reached	Không kết nối được với máy chủ
+There isn't enough free space	Không đủ dung lượng trống
+The connection broke off	Kết nối bị ngắt
+Nobody has that code	Không ai có mã đó
+You're already friends	Hai bạn đã là bạn bè
+That didn't work. Try again	Không được. Hãy thử lại
+just now	vừa xong
+{} min ago	{} phút trước
+{} h ago	{} giờ trước
+{} d ago	{} ngày trước
+Watching {}	Đang xem {}
+Finished {}, {}	Đã xem xong {}, {}
+Watched {}, {}	Đã xem {}, {}
+Nothing shared yet	Chưa chia sẻ gì
+Not sharing	Không chia sẻ
+{} and {} more	{} và {} người nữa
+Watching this too	Cũng đang xem
+Online	Trực tuyến
+You've watched together	Các bạn đã xem cùng nhau
+Your playlists bring no guide	Danh sách của bạn không có lịch phát
+Press to be reminded	Nhấn để được nhắc
+The guide doesn't tell what is on	Lịch phát không cho biết đang chiếu gì
+You will be told when {} starts, while NUVIO MAX is open	Bạn sẽ được báo khi {} bắt đầu, miễn là NUVIO MAX đang mở
+The reminder is gone	Đã xóa lời nhắc
+{} starts now on {}	{} bắt đầu ngay trên {}
+and coming up	và sắp tới
+Bring your own films and series	Mang phim và loạt phim của riêng bạn đến
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Tiện ích lấp đầy trang này bằng danh mục của chúng. Thêm tiện ích đầu tiên, mọi thứ nó biết sẽ hiện ở đây.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Tiện ích của bạn không gửi danh mục nào. Kiểm tra kết nối hoặc thêm tiện ích có danh mục.
+Open it to see every film and series inside.	Mở để xem mọi phim và loạt phim bên trong.
+Connect this computer to a network first	Trước tiên hãy nối máy tính này vào mạng
+Channel {}	Kênh {}
+Playlist	Danh sách
+Your own	Của riêng bạn
+Colours, letters and shapes that you choose	Màu sắc, chữ và hình dạng do bạn chọn
+The saved pictures are gone	Đã xóa các hình đã lưu
+{} key, easier from a phone in Add-ons	Khóa {}, dễ hơn khi nhập từ điện thoại ở Tiện ích
+Your {} API key	Khóa API {} của bạn
+Pictures a second, from 30 to 500	Số hình mỗi giây, từ 30 đến 500
+Checking the key…	Đang kiểm tra khóa…
+{} is on. Torrents now play through it	{} đang bật. Torrent giờ phát qua dịch vụ này
+MDBList is on. Title pages now show more ratings	MDBList đang bật. Trang phim giờ hiện nhiều điểm đánh giá hơn
+TMDB is on. Home has more collections now	TMDB đang bật. Trang chủ giờ có nhiều bộ sưu tập hơn
+Critics	Nhà phê bình
+Audience	Khán giả
+Even pace	Nhịp đều
+Your own: {}	Tự đặt: {}
+{} a second	{} mỗi giây
+Electronic	Điện tử
+Classical	Cổ điển
+More by {}	Thêm từ {}
+Remove from this playlist	Xóa khỏi danh sách này
+Forget where I was	Quên chỗ đang nghe
+Delete this playlist	Xóa danh sách này
+At the end of this one	Khi hết mục này
+The music stops in {} minutes	Nhạc dừng sau {} phút
+Plays next	Phát tiếp theo
+Added to the queue	Đã thêm vào hàng chờ
+Added to {}	Đã thêm vào {}
+Saved to your music	Đã lưu vào nhạc của bạn
+Removed from your music	Đã xóa khỏi nhạc của bạn
+Only songs that are in your cloud can be kept	Chỉ giữ được bài hát có trong đám mây của bạn
+This can't be kept offline	Không thể giữ mục này ngoại tuyến
+Downloading it	Đang tải xuống
+Downloading them	Đang tải xuống tất cả
+Removed from this device	Đã xóa khỏi thiết bị này
+from their artists	từ chính các nghệ sĩ
+Free albums	Album miễn phí
+from small labels	từ các hãng nhỏ
+recorded live	thu trực tiếp
+Free books	Sách miễn phí
+read by volunteers	do tình nguyện viên đọc
+Top albums	Album hàng đầu
+albums	album
+videos and channels	video và kênh
+Hold OK on a song or an album to save it here.	Giữ OK trên bài hát hoặc album để lưu vào đây.
+Right-click a song or an album to save it here.	Nhấp chuột phải vào bài hát hoặc album để lưu vào đây.
+The lists couldn't be loaded. Check your connection and try again.	Không tải được danh sách. Kiểm tra kết nối và thử lại.
+from {}	từ {}
+on the sites	trên các trang
+Nobody answers. Check your connection and try again	Không có phản hồi. Kiểm tra kết nối và thử lại
+Remove download	Xóa mục tải xuống
+Stop download	Dừng tải xuống
+Album	Album
+Artist	Nghệ sĩ
+Podcast	Podcast
+Audiobook	Sách nói
+Press again to delete this playlist	Nhấn lần nữa để xóa danh sách này
+Getting it ready…	Đang chuẩn bị…
+There is nothing to play here	Không có gì để phát ở đây
+End of song	Hết bài hát
+My playlist {}	Danh sách của tôi {}
+Sign in again to go on	Đăng nhập lại để tiếp tục
+That PIN is wrong	Mã PIN không đúng
+Playing in {}	Đang phát trong {}
+Black	Đen
+Night	Đêm
+Ink blue	Xanh mực
+Deep sea	Biển sâu
+Forest	Rừng
+Olive	Ô liu
+Coffee	Cà phê
+Wine	Rượu vang
+Plum	Mận
+Slate	Đá phiến
+Snow	Tuyết
+Cream	Kem
+Blush	Hồng nhạt
+Mint	Bạc hà
+Sky	Bầu trời
+Lilac	Tử đinh hương
+Cyan	Lục lam
+Blue	Xanh dương
+Purple	Tím
+Magenta	Đỏ tươi
+Pink	Hồng
+Red	Đỏ
+Coral	San hô
+Orange	Cam
+Lime	Chanh
+Teal	Xanh mòng két
+Narrow	Hẹp
+Modern	Hiện đại
+Slight	Nhẹ
+Round	Tròn
+Dock at the side	Thanh dock bên cạnh
+Bar at the side	Thanh bên cạnh
+Tabs on top	Thẻ ở trên
+Capsule on top	Viên nang ở trên
+In a frame	Trong khung
+Small	Nhỏ
+Wide pictures	Hình rộng
+Squares	Hình vuông
+No add-on has this title's episodes.	Không tiện ích nào có các tập của phim này.
+The trailer opens in YouTube	Đoạn giới thiệu mở trong YouTube
+Space or K	Phím cách hoặc K
+Back and forward	Lùi và tiến
+Left and Right	Trái và Phải
+10 seconds back and forward	Lùi và tiến 10 giây
+J and L	J và L
+Picture by picture	Từng hình một
+Comma and full stop	Dấu phẩy và dấu chấm
+Episodes or channels	Tập hoặc kênh
+These keys	Các phím này
+Special	Tập đặc biệt
+pressed play	đã nhấn phát
+went to {}	đã tới {}
+Someone	Ai đó
+The party is over	Buổi xem chung đã kết thúc
+Only the host pauses and seeks now	Giờ chỉ chủ phòng được tạm dừng và tua
+Everyone can pause and seek	Mọi người đều có thể tạm dừng và tua
+{} joined	{} đã tham gia
+Loading	Đang tải
+A little behind	Chậm một chút
+Looking around	Đang xem quanh
+Host	Chủ phòng
+{} (you)	{} (bạn)
+Waiting for {}	Đang chờ {}
+Only the host pauses and seeks	Chỉ chủ phòng được tạm dừng và tua
+Sign in to your Nuvio account first	Trước tiên hãy đăng nhập tài khoản Nuvio
+No party has that code	Không có buổi xem chung nào mang mã đó
+{} invites you to watch {}	{} mời bạn xem {}
+An invite	Lời mời
+A request	Yêu cầu
+Their code	Mã của bạn ấy
+Your friends key	Khóa bạn bè của bạn
+The same friends as in the phone app.	Cùng những bạn bè như trong ứng dụng điện thoại.
+Request sent. You're friends once they accept	Đã gửi yêu cầu. Hai bạn sẽ là bạn bè khi yêu cầu được chấp nhận
+Invite copied	Đã sao chép lời mời
+Friends key copied	Đã sao chép khóa bạn bè
+You have a new code	Bạn có mã mới
+Invited	Đã mời
+Invites to watch together	Lời mời xem cùng nhau
+Invites you to watch {}	Mời bạn xem {}
+Answer	Trả lời
+Friend requests	Yêu cầu kết bạn
+Wants to be friends	Muốn kết bạn
+Request sent	Đã gửi yêu cầu
+No friends yet. Send someone your code to get started.	Chưa có bạn bè. Gửi mã của bạn cho ai đó để bắt đầu.
+Add a friend	Thêm bạn
+With their code, or by showing them yours	Bằng mã của bạn ấy, hoặc cho xem mã của bạn
+Sharing and privacy	Chia sẻ và quyền riêng tư
+Share what I watch	Chia sẻ những gì tôi xem
+What friends see	Bạn bè thấy gì
+Take away what they shouldn't	Bỏ ra những gì họ không nên thấy
+Keeps the same friends on another device	Giữ cùng những bạn bè trên thiết bị khác
+Friends key	Khóa bạn bè
+Show	Hiện
+Delete friends profile	Xóa hồ sơ bạn bè
+Removes you and everything you shared	Xóa bạn và mọi thứ bạn đã chia sẻ
+Blocked	Đã chặn
+Unblock	Bỏ chặn
+Friends need a Nuvio account	Kết bạn cần có tài khoản Nuvio
+Use this key	Dùng khóa này
+Brings your friends to this device	Đưa bạn bè của bạn đến thiết bị này
+Start	Bắt đầu
+If you have friends in the phone app already	Nếu bạn đã có bạn bè trong ứng dụng điện thoại
+Get started	Bắt đầu nào
+Friends see your profile's name and picture	Bạn bè thấy tên và hình của hồ sơ
+I have a friends key	Tôi có khóa bạn bè
+Type it	Nhập khóa
+Loading your friends…	Đang tải bạn bè của bạn…
+Block	Chặn
+They can't see you, add you or invite you, and aren't told	Không thể thấy, thêm hay mời bạn, và không được báo về việc này
+Remove friend	Xóa bạn
+You no longer see what the other watches	Hai bạn không còn thấy người kia xem gì
+Accept	Chấp nhận
+Decline	Từ chối
+They aren't told	Người đó không được báo
+Watch it at the same time, each on their own device	Xem cùng lúc, mỗi người trên thiết bị của mình
+Send a request	Gửi yêu cầu
+You're friends once they accept	Hai bạn sẽ là bạn bè khi yêu cầu được chấp nhận
+Copy my invite	Sao chép lời mời của tôi
+A message with your code, to send to someone	Tin nhắn có mã của bạn để gửi cho ai đó
+Copy	Sao chép
+Change	Đổi
+Get a new code	Lấy mã mới
+Your old code and its links stop working	Mã cũ và các liên kết của nó sẽ ngừng hoạt động
+Whoever has it can use your friends profile. Use it only on your own devices.	Ai có khóa này đều dùng được hồ sơ bạn bè của bạn. Chỉ dùng trên thiết bị của chính bạn.
+Copy friends key	Sao chép khóa bạn bè
+Nothing yet. A title appears here after you play it for two minutes.	Chưa có gì. Phim hiện ở đây sau khi phát hai phút.
+Invite to the party	Mời vào buổi xem chung
+None of your friends can be invited to this one.	Không thể mời bạn bè nào xem mục này.
+Invite	Mời
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Xem bạn bè đang xem gì, lấy ý tưởng và mời họ xem cùng. Họ có thể dùng ứng dụng điện thoại, TV hoặc máy tính.
+Live TV, files and home servers are never shared.	Truyền hình trực tiếp, tệp và máy chủ tại nhà không bao giờ được chia sẻ.
+Watch with friends	Xem với bạn bè
+{} doesn't share anything yet.	{} chưa chia sẻ gì.
+What {} watches	{} xem gì
+Ideas appear here when friends share what they watch.	Ý tưởng hiện ở đây khi bạn bè chia sẻ những gì họ xem.
+Because friends watch	Vì bạn bè đang xem
+Because	Vì bạn đã
+you watched {}	xem {}
+for you	dành cho bạn
+Highest	Điểm cao nhất
+this week	tuần này
+right now	ngay lúc này
+in {}	tại {}
+From	Từ
+your watchlist	danh sách của bạn
+Anything	Bất kỳ
+Under 100 minutes	Dưới 100 phút
+Only what I saved	Chỉ những gì tôi đã lưu
+Show everything	Hiện tất cả
+Something else	Cái khác
+The only title that suits	Phim duy nhất phù hợp
+One of {} titles that suit	Một trong {} phim phù hợp
+Nothing suits	Không có gì phù hợp
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Không có phim nào bạn đã lưu hoặc Trang chủ đang hiện như vậy. Hãy bỏ một mong muốn hoặc thêm tiện ích.
+Try next: {}	Thử tiếp: {}
+This channel	Kênh này
+This stream	Nguồn này
+{} didn't play. {}	{} không phát được. {}
+The video can't be read.	Không đọc được video.
+The sound of this video can't be played here.	Không phát được âm thanh của video này ở đây.
+Waiting for the host to go on	Đang chờ chủ phòng xem tiếp
+Not while you watch together	Không thể khi đang xem cùng nhau
+No stream found for the next episode	Không tìm thấy nguồn cho tập tiếp theo
+Download {}	Tải xuống {}
+Not ready. Save it to your cloud	Chưa sẵn sàng. Hãy lưu vào đám mây của bạn
+Torrent, {} sharing	Torrent, {} người chia sẻ
+Ready	Sẵn sàng
+Opens in your browser	Mở trong trình duyệt của bạn
+May stop to load	Có thể dừng để tải
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Đây là torrent nên người khác có thể thấy địa chỉ IP của bạn. Nhấn lần nữa để cho phép torrent.
+Added to your downloads	Đã thêm vào mục tải xuống
+Most shared first	Được chia sẻ nhiều nhất trước
+{} weeks	{} tuần
+{} months	{} tháng
+{} years	{} năm
+You last watched {} ago and stopped {} minutes into {}.	Bạn xem lần cuối {} trước, dừng sau {} phút trong {}.
+You last watched {} ago.	Bạn xem lần cuối {} trước.
+This screen shows HDR and Dolby Vision, so streams with them come first	Màn hình này hiển thị HDR và Dolby Vision nên các nguồn đó đứng trước
+This screen shows HDR, so streams with it come first	Màn hình này hiển thị HDR nên các nguồn đó đứng trước
+This TV shows no HDR, so streams made without it come first	TV này không hiển thị HDR nên các nguồn không HDR đứng trước
+Your screen shows standard colours. Films and the app are matched to it	Màn hình của bạn hiển thị màu chuẩn. Phim và ứng dụng được chỉnh theo đó
+Your screen shows wide colour (P3). Films and the app are matched to it	Màn hình của bạn hiển thị dải màu rộng (P3). Phim và ứng dụng được chỉnh theo đó
+Another	Khác
+Sync	Đồng bộ
+Keys in the account	Khóa trong tài khoản
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Thông tin đăng nhập TMDB, MDBList, debrid và truyền hình trực tiếp cho mọi thiết bị của bạn. Nuvio có thể đọc được
+Light ones turn the letters dark	Màu sáng làm chữ tối đi
+Fades into	Chuyển dần sang
+Towards the bottom	Về phía dưới
+Buttons, bars and what you have chosen	Nút, thanh và mục bạn đã chọn
+The lights behind the screens	Ánh sáng phía sau màn hình
+Of covers, buttons and panels	Của bìa, nút và bảng
+Top of Home	Phần đầu Trang chủ
+The picture of the title you are on	Hình của phim bạn đang chọn
+Rows of Home	Các hàng ở Trang chủ
+Panels let the background through	Bảng để lộ nền phía sau
+Big numbers	Số lớn
+On the first row of Home	Ở hàng đầu tiên của Trang chủ
+From BTTTR, with scores, genres and what is new or trending on them	Từ BTTTR, có điểm số, thể loại và những gì mới hoặc thịnh hành
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR làm nổi chi tiết nhỏ. Tự động mạnh nhất khi nâng cấp hình bằng AI ở mức Tối đa
+Your streams came in at {} Mbit/s lately	Gần đây nguồn phát của bạn đạt {} Mbit/giây
+The TV takes on the film's own pace. It may turn black for a moment	TV theo nhịp của phim. Màn hình có thể đen trong chốc lát
+Films glide evenly on screens whose pace doesn't fit theirs	Phim chạy đều trên màn hình có nhịp khác
+New pictures between the frames. This screen shows {} a second, so it gets those	Hình mới giữa các khung hình. Màn hình này hiển thị {} mỗi giây nên nhận được chừng đó
+New pictures between the frames, as many as the TV keeps up with	Hình mới giữa các khung hình, nhiều nhất TV theo kịp
+New pictures between the frames, as many as the graphics card keeps up with	Hình mới giữa các khung hình, nhiều nhất card đồ họa theo kịp
+Your own frame rate	Tốc độ khung hình của riêng bạn
+For smooth motion. Any number from 30 to 500	Để chuyển động mượt. Số bất kỳ từ 30 đến 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Gửi nguyên Dolby và DTS, âm thanh vòm khác thành Dolby Digital. Chỉnh âm lượng trên đầu thu
+Keeps what you watch. Free key at {}	Ghi nhớ những gì bạn xem. Khóa miễn phí tại {}
+Sign out of {}	Đăng xuất khỏi {}
+What came from there stays on this device	Những gì lấy từ đó vẫn ở trên thiết bị này
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Cả tiện ích và danh sách TV. Liên kết có thể chứa khóa, nên hãy giữ tệp cho riêng bạn
+Backup	Sao lưu
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Điện thoại của bạn giữ bản sao. Quét mã ở Tiện ích rồi chọn Sao lưu ở đó
+Forgets what you searched for	Quên những gì bạn đã tìm
+They are loaded again when needed	Chúng được tải lại khi cần
+For Android TV, Linux, Windows and Mac	Cho Android TV, Linux, Windows và Mac
+Version	Phiên bản
+Asks the NUVIO MAX website after the start	Hỏi trang web NUVIO MAX sau khi khởi động
+Free software under the GPL 3.0, built on Nuvio	Phần mềm tự do theo GPL 3.0, xây dựng trên Nuvio
+{} and fonts under the Open Font License	{} và phông chữ theo Open Font License
+News	Tin tức
+Gaming	Trò chơi
+Sports	Thể thao
+Nature	Thiên nhiên
+Travel	Du lịch
+Children	Thiếu nhi
+Talk	Trò chuyện
+Trains	Tàu hỏa
+Football	Bóng đá
+Cooking	Nấu ăn
+Open the site	Mở trang web
+Everything	Mọi thứ
+{} live	{} trực tiếp
+Live now	Đang trực tiếp
+on YouTube	trên YouTube
+on Twitch	trên Twitch
+Open this page	Mở trang này
+Search for “{}”	Tìm “{}”
+Opening {} in your browser	Đang mở {} trong trình duyệt
+Subtitles moved by {} s to fit the speech	Đã dời phụ đề {} giây cho khớp lời nói
+Created by	Sáng tạo bởi
+Studio	Hãng phim
+One moment	Chờ một chút
+Go on	Tiếp tục
+Start a party with this	Bắt đầu buổi xem chung với phim này
+Only I pause and seek	Chỉ tôi tạm dừng và tua
+Bring everyone to this video	Đưa mọi người đến video này
+Leave the party	Rời buổi xem chung
+Nobody else yet	Chưa có ai khác
+With {} more	Cùng {} người nữa
+Change to {}	Chuyển sang {}
+End for everyone	Kết thúc cho mọi người
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Xem cùng một thứ vào cùng lúc với người khác, mỗi người trên thiết bị của mình. Cần có tài khoản Nuvio.
+Watch the same thing at the same time as others, each on their own device.	Xem cùng một thứ vào cùng lúc với người khác, mỗi người trên thiết bị của mình.
+A code has six letters. You find it in the other app.	Mã có sáu chữ cái. Bạn tìm thấy mã trong ứng dụng kia.
+Press again to end the party for everyone	Nhấn lần nữa để kết thúc buổi xem chung cho mọi người
+Joining…	Đang tham gia…
+Now sign in to {} in Settings, under Services	Giờ hãy đăng nhập {} trong Cài đặt, ở mục Dịch vụ
+What you watch here is kept there, and your watchlist and history come here.	Những gì bạn xem ở đây được lưu ở đó, còn danh sách và lịch sử của bạn sẽ về đây.
+Sign in to {}	Đăng nhập {}
+Signed in to {}. Getting your watchlist and history…	Đã đăng nhập {}. Đang lấy danh sách và lịch sử của bạn…
+Signed out of {}	Đã đăng xuất khỏi {}
+Looks on the NUVIO MAX website	Xem trên trang web NUVIO MAX
+Check now	Kiểm tra ngay
+Looking on the NUVIO MAX website…	Đang xem trên trang web NUVIO MAX…
+A new version is ready	Đã có phiên bản mới
+Get {}	Tải {}
+Loading version {}	Đang tải phiên bản {}
+The website can't be reached	Không kết nối được với trang web
+The new version is there. Start the app again.	Phiên bản mới đã được cài. Hãy mở lại ứng dụng.
+NUVIO MAX {} is out. Get it in Settings, under About.	Đã có NUVIO MAX {}. Tải trong Cài đặt, ở mục Giới thiệu.
+Four channels fit side by side. Take one away first	Bốn kênh vừa cạnh nhau. Trước tiên hãy bỏ bớt một kênh
+in your catalogs	trong danh mục của bạn
+to explore	để khám phá
+Something	Gì đó
+to start with	để bắt đầu
+to take along	để mang theo
+seconds back	giây lùi
+seconds on	giây tiến
+Large window	Cửa sổ lớn
+Playing on	Đang phát trên
+Minimize	Thu nhỏ
+Maximize	Phóng to
+by this artist	của nghệ sĩ này
+like this	giống mục này
+More buttons	Thêm nút
+Type to search	Gõ để tìm
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Mỗi kiểu thay đổi màu sắc, chữ, điều hướng và Trang chủ. Đây là thiết kế của chúng tôi, không phải của các dịch vụ mà chúng mang tên.
+Eight letters	Tám chữ cái
+They type it in their app, or scan it with a phone.	Bạn ấy nhập mã trong ứng dụng của mình, hoặc quét bằng điện thoại.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Chưa có tiện ích. Tiện ích mang đến danh mục, chi tiết và nguồn phát, và bạn chọn dùng cái nào.
+Add one	Thêm một tiện ích
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Trên cùng mạng Wi-Fi, quét mã này để dán liên kết, đăng nhập Jellyfin, Emby, Plex hoặc nhà cung cấp TV, hoặc giữ bản sao lưu.
+Scan this with your phone, or open	Quét mã này bằng điện thoại, hoặc mở
+and type	và nhập
+Your library, add-ons, progress and profiles from your phone, kept in step.	Thư viện, tiện ích, tiến độ và hồ sơ từ điện thoại của bạn, luôn giống nhau.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Thêm Cinemeta, tiện ích miễn phí của Stremio, cho áp phích, chi tiết và danh sách. Không có nguồn phát.
+Paste a link here, or scan a code and paste it on your phone.	Dán liên kết vào đây, hoặc quét mã rồi dán trên điện thoại.
+Shuffle is on	Đang bật trộn bài
+Repeats all	Lặp lại mọi thứ
+Repeats this song	Lặp lại bài hát này
+Stops: {}	Dừng: {}
+Full view	Xem đầy đủ
+Sound	Âm thanh
+Whoever started it sees the six letters.	Người bắt đầu thấy sáu chữ cái đó.
+Six letters	Sáu chữ cái
+Or start one	Hoặc tự bắt đầu
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Mở một phim hoặc tập rồi chọn Xem cùng nhau. Những người khác tham gia bằng mã trên điện thoại, TV hoặc máy tính.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Mỗi người phát từ tiện ích của mình. Tạm dừng và tua áp dụng cho tất cả, và buổi xem chung chờ ai còn đang tải.
+Scan it with a phone, or type the code under Watch together in another app.	Quét bằng điện thoại, hoặc nhập mã ở Xem cùng nhau trong ứng dụng khác.
+Here	Ở đây
+Chat	Trò chuyện
+Nobody has said anything yet.	Chưa ai nói gì.
+Say something	Nói gì đó
+Click to try again	Nhấp để thử lại
+{} wins and {} nominations	{} giải thưởng và {} đề cử
+Your streams	Nguồn phát của bạn
+Use Usenet	Dùng Usenet
+Finds releases at your own indexers and plays them from your own news servers	Tìm bản phát hành ở các trang chỉ mục của bạn và phát từ máy chủ tin của bạn
+Add a news server	Thêm máy chủ tin
+Your Usenet provider tells you its address, name and password	Nhà cung cấp Usenet cho bạn địa chỉ, tên và mật khẩu
+Add an indexer	Thêm trang chỉ mục
+Your page there shows its link and your key	Trang của bạn ở đó hiện liên kết và khóa
+New news server	Máy chủ tin mới
+News server	Máy chủ tin
+New indexer	Trang chỉ mục mới
+Indexer	Trang chỉ mục
+Not finished	Chưa xong
+Use it	Dùng
+Address	Địa chỉ
+Such as {}	Ví dụ {}
+User name	Tên người dùng
+Password	Mật khẩu
+It stays on this device	Chỉ ở trên thiết bị này
+Port	Cổng
+Mostly 563 with encryption and 119 without	Thường là 563 khi có mã hóa và 119 khi không
+Encryption	Mã hóa
+Without it others can see your password	Không có nó, người khác có thể thấy mật khẩu của bạn
+Connections	Kết nối
+No more than your provider allows	Không nhiều hơn mức nhà cung cấp cho phép
+Only as a backup	Chỉ để dự phòng
+It gives what the others don't have	Cung cấp những gì nơi khác không có
+Link	Liên kết
+Key	Khóa
+Test it	Thử
+Signs in once	Đăng nhập một lần
+Test	Kiểm tra
+Remove it	Xóa
+It works	Hoạt động tốt
+{} days old	{} ngày tuổi
+{} years old	{} năm tuổi
+Parts of this release are gone. Choose another one	Bản phát hành này thiếu một số phần. Hãy chọn bản khác
+English	Tiếng Anh
+Afrikaans	Tiếng Hà Lan (Nam Phi)
+Albanian	Tiếng Albania
+Arabic	Tiếng Ả Rập
+Azerbaijani	Tiếng Azerbaijan
+Basque	Tiếng Basque
+Belarusian	Tiếng Belarus
+Bengali	Tiếng Bangla
+Bosnian	Tiếng Bosnia
+Bulgarian	Tiếng Bulgaria
+Catalan	Tiếng Catalan
+Chinese	Tiếng Trung
+Chinese, traditional	Tiếng Trung Phổ thông (Phồn thể)
+Croatian	Tiếng Croatia
+Czech	Tiếng Séc
+Danish	Tiếng Đan Mạch
+Dutch	Tiếng Hà Lan
+Estonian	Tiếng Estonia
+Filipino	Tiếng Philippines
+Finnish	Tiếng Phần Lan
+French	Tiếng Pháp
+Galician	Tiếng Galician
+German	Tiếng Đức
+Greek	Tiếng Hy Lạp
+Gujarati	Tiếng Gujarati
+Hebrew	Tiếng Do Thái
+Hindi	Tiếng Hindi
+Hungarian	Tiếng Hungary
+Icelandic	Tiếng Iceland
+Indonesian	Tiếng Indonesia
+Italian	Tiếng Ý
+Japanese	Tiếng Nhật
+Kannada	Tiếng Kannada
+Korean	Tiếng Hàn
+Latvian	Tiếng Latvia
+Lithuanian	Tiếng Litva
+Malay	Tiếng Mã Lai
+Malayalam	Tiếng Malayalam
+Marathi	Tiếng Marathi
+Norwegian	Tiếng Na Uy
+Persian	Tiếng Ba Tư
+Polish	Tiếng Ba Lan
+Portuguese	Tiếng Bồ Đào Nha
+Romanian	Tiếng Romania
+Russian	Tiếng Nga
+Serbian	Tiếng Serbia
+Slovak	Tiếng Slovak
+Slovenian	Tiếng Slovenia
+Spanish	Tiếng Tây Ban Nha
+Swedish	Tiếng Thụy Điển
+Tamil	Tiếng Tamil
+Telugu	Tiếng Telugu
+Thai	Tiếng Thái
+Turkish	Tiếng Thổ Nhĩ Kỳ
+Ukrainian	Tiếng Ukraina
+Urdu	Tiếng Urdu
+Uyghur	Tiếng Uyghur
+Vietnamese	Tiếng Việt
+the Emirates	Các Tiểu Vương quốc Ả Rập Thống nhất
+Argentina	Argentina
+Austria	Áo
+Australia	Úc
+Belgium	Bỉ
+Bulgaria	Bulgaria
+Brazil	Brazil
+Canada	Canada
+Switzerland	Thụy Sĩ
+Chile	Chile
+Colombia	Colombia
+Cyprus	Síp
+Czechia	Séc
+Germany	Đức
+Denmark	Đan Mạch
+Estonia	Estonia
+Egypt	Ai Cập
+Spain	Tây Ban Nha
+Finland	Phần Lan
+France	Pháp
+the UK	Vương quốc Anh
+Greece	Hy Lạp
+Hong Kong	Hồng Kông
+Croatia	Croatia
+Hungary	Hungary
+Indonesia	Indonesia
+Ireland	Ireland
+Israel	Israel
+India	Ấn Độ
+Iceland	Iceland
+Italy	Italy
+Japan	Nhật Bản
+South Korea	Hàn Quốc
+Lithuania	Litva
+Luxembourg	Luxembourg
+Latvia	Latvia
+Malta	Malta
+Mexico	Mexico
+Malaysia	Malaysia
+the Netherlands	Hà Lan
+Norway	Na Uy
+New Zealand	New Zealand
+Peru	Peru
+the Philippines	Philippines
+Poland	Ba Lan
+Portugal	Bồ Đào Nha
+Romania	Romania
+Serbia	Serbia
+Saudi Arabia	Ả Rập Xê-út
+Sweden	Thụy Điển
+Singapore	Singapore
+Slovenia	Slovenia
+Slovakia	Slovakia
+Thailand	Thái Lan
+Turkey	Thổ Nhĩ Kỳ
+Taiwan	Đài Loan
+Ukraine	Ukraina
+the US	Hoa Kỳ
+Vietnam	Việt Nam
+South Africa	Nam Phi
+Jan	Tháng 1
+Feb	Tháng 2
+Mar	Tháng 3
+Apr	Tháng 4
+May	Tháng 5
+Jun	Tháng 6
+Jul	Tháng 7
+Aug	Tháng 8
+Sep	Tháng 9
+Oct	Tháng 10
+Nov	Tháng 11
+Dec	Tháng 12
+Monday	Thứ Hai
+Tuesday	Thứ Ba
+Wednesday	Thứ Tư
+Thursday	Thứ Năm
+Friday	Thứ Sáu
+Saturday	Thứ Bảy
+Sunday	Chủ Nhật
+{} Jan {}	{1} thg 1, {2}
+{} Jan	{} thg 1
+{} Feb {}	{1} thg 2, {2}
+{} Feb	{} thg 2
+{} Mar {}	{1} thg 3, {2}
+{} Mar	{} thg 3
+{} Apr {}	{1} thg 4, {2}
+{} Apr	{} thg 4
+{} May {}	{1} thg 5, {2}
+{} May	{} thg 5
+{} Jun {}	{1} thg 6, {2}
+{} Jun	{} thg 6
+{} Jul {}	{1} thg 7, {2}
+{} Jul	{} thg 7
+{} Aug {}	{1} thg 8, {2}
+{} Aug	{} thg 8
+{} Sep {}	{1} thg 9, {2}
+{} Sep	{} thg 9
+{} Oct {}	{1} thg 10, {2}
+{} Oct	{} thg 10
+{} Nov {}	{1} thg 11, {2}
+{} Nov	{} thg 11
+{} Dec {}	{1} thg 12, {2}
+{} Dec	{} thg 12
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Mềm
+Plain	Đơn giản
+All films	Tất cả phim
+All series	Tất cả loạt phim

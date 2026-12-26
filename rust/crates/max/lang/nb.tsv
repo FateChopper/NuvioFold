@@ -520,3 +520,747 @@ It took longer than a minute	Det tok mer enn ett minutt
 Catalogs	Kataloger
 TV playlist	TV-spilleliste
 It didn't answer. It is tried again later.	Svarte ikke. Det prøves igjen senere.
+Frames	Bilder
+Colours	Farger
+Video format	Videoformat
+Sound format	Lydformat
+Sound channels	Lydkanaler
+Loaded ahead	Lastet på forhånd
+Frames left out	Bilder hoppet over
+Ends at	Slutter kl.
+Dictionary	Ordbok
+Say a film, a series or a name	Si en film, en serie eller et navn
+{} left, ends at {} if you continue now	{} igjen, slutter {} hvis du fortsetter nå
+It took too long.	Det tok for lang tid.
+Translated by AI	Oversatt av KI
+There is nothing here to translate	Det er ingenting å oversette her
+No {} subtitles. {}	Ingen undertekster: {}. {}
+Getting {} subtitles ready: {}%	Klargjør undertekster ({}): {} %
+{} subtitles, translated by AI	Undertekster ({}), oversatt av KI
+OK opens one large. Hold OK for more	OK åpner en i stort format. Hold OK inne for mer
+Syncing…	Synkroniserer…
+Not synced yet	Ikke synkronisert ennå
+Synced just now	Synkronisert akkurat nå
+Synced {} minutes ago	Synkronisert for {} minutter siden
+Nuvio account	Nuvio-konto
+Your account	Kontoen din
+Watching now	Ser på nå
+Getting a code…	Henter en kode…
+PIN for {}	PIN for {}
+Signed out	Logget ut
+Everything is up to date	Alt er oppdatert
+Checking the link…	Sjekker lenken…
+Not added. {}	Ikke lagt til. {}
+Updated {}	{} er oppdatert
+Added {}	{} er lagt til
+Added {} channels from {}	{} kanaler lagt til fra {}
+Press again to remove this add-on	Trykk igjen for å fjerne dette tillegget
+Press again to remove this playlist	Trykk igjen for å fjerne denne spillelisten
+Added {}. It is on under Music	{} er lagt til. Det er på under Musikk
+Starting…	Starter…
+The backup is saved	Sikkerhetskopien er lagret
+Nothing found for “{}”	Fant ingenting for «{}»
+No new episodes yet	Ingen nye episoder ennå
+Save or watch a series, and its next episodes show here with their days.	Lagre eller se en serie, så dukker de neste episodene opp her med dagene sine.
+No history yet	Ingen historikk ennå
+Titles you start show here, so you can go back to them.	Det du begynner på, vises her, så du kan gå tilbake til det.
+What you finish shows here, day by day.	Det du ser ferdig, vises her, dag for dag.
+Nothing watched yet	Ingenting sett ennå
+All channels	Alle kanaler
+Favourites	Favoritter
+{} didn't load. {}	{} ble ikke lastet. {}
+TV playlist with {} channels	TV-spilleliste med {} kanaler
+Loading your channels…	Laster kanalene dine…
+No channel has that name	Ingen kanal heter det
+Added to your favourite channels	Lagt til i favorittkanalene dine
+Removed from your favourite channels	Fjernet fra favorittkanalene dine
+This video is gone	Denne videoen finnes ikke lenger
+Your cloud is empty. Streams that aren't ready can be saved to it.	Skyen din er tom. Strømmer som ikke er klare ennå, kan lagres i den.
+Getting the video…	Henter videoen…
+Saved to {}. Follow it in your library, under Cloud	Lagret i {}. Følg den i biblioteket ditt, under Sky
+Trending	Populært nå
+Trending films	Populære filmer
+Trending series	Populære serier
+New series	Nye serier
+Coming soon	Kommer snart
+Best of the year	Årets beste
+Christmas	Jul
+Christmas films	Julefilmer
+Christmas with the family	Familiejul
+Snowed in together	Snødd inne sammen
+Christmas classics	Juleklassikere
+For everyone on the sofa	For alle i sofaen
+By the fire	Ved peisen
+A little magic	Litt magi
+Love stories	Kjærlighetshistorier
+Romantic comedies	Romantiske komedier
+Big feelings	Store følelser
+Old romances	Gamle romanser
+Great dramas	Store dramaer
+True stories	Sanne historier
+Documentaries	Dokumentarer
+Summer	Sommer
+Explosions	Eksplosjoner
+To the stars	Til stjernene
+For the whole family	For hele familien
+Summer laughs	Sommerlatter
+Halloween films	Halloween-filmer
+Pure horror	Ren skrekk
+Spooky, not scary	Nifst, ikke skummelt
+Dark mysteries	Mørke mysterier
+Old monsters	Gamle monstre
+In the mood	I humør til
+Feeling good	Godt humør
+Edge of your seat	Ytterst på stolen
+Mind-bending	Hjernetrim
+Date night	Kveld for to
+A good scare	En god skrekk
+Epic journeys	Episke reiser
+A good cry	En god gråt
+Through	Gjennom
+the decades	tiårene
+Classics	Klassikere
+Studios	Studioer
+and networks	og kanaler
+Franchises	Filmserier
+Action & Adventure	Action og eventyr
+Science Fiction	Science fiction
+Sci-Fi & Fantasy	Science fiction og fantasy
+War & Politics	Krig og politikk
+{} can't be reached	Får ikke kontakt med {}
+{} doesn't accept your key, or your plan there has ended	{} godtar ikke nøkkelen din, eller abonnementet ditt der er utløpt
+{} doesn't have this one ready. Choose another stream	{} har ikke denne klar. Velg en annen strøm
+Watch	Se
+Side by side with others	Ved siden av andre
+Watch it large	Se stort
+Take it away	Ta bort
+In your library	I biblioteket ditt
+Watched up to here	Sett hit
+The file was moved or deleted	Filen er flyttet eller slettet
+Torrents are off. You can turn them on in Settings.	Torrenter er av. Du kan slå dem på i Innstillinger.
+This stream can't be downloaded. Choose another one.	Denne strømmen kan ikke lastes ned. Velg en annen.
+{} is ready to watch offline	{} er klar til å ses uten nett
+{} couldn't be downloaded	{} kunne ikke lastes ned
+Every episode of this season is in your downloads	Alle episodene i denne sesongen er i nedlastingene dine
+Looking for {} episodes…	Leter etter {} episoder…
+The season is in your downloads	Sesongen er i nedlastingene dine
+Kept in {}	Oppbevares i {}
+Waiting	Venter
+Paused, {}	Satt på pause, {}
+Press again to delete this download	Trykk igjen for å slette denne nedlastingen
+The server can't be reached	Får ikke kontakt med serveren
+There isn't enough free space	Det er ikke nok ledig plass
+The connection broke off	Forbindelsen ble brutt
+Nobody has that code	Ingen har den koden
+You're already friends	Dere er allerede venner
+That didn't work. Try again	Det gikk ikke. Prøv igjen
+just now	akkurat nå
+{} min ago	for {} min siden
+{} h ago	for {} t siden
+{} d ago	for {} d siden
+Watching {}	Ser på {}
+Finished {}, {}	Så ferdig {}, {}
+Watched {}, {}	Så {}, {}
+Nothing shared yet	Ingenting delt ennå
+Not sharing	Deler ikke
+{} and {} more	{} og {} til
+Watching this too	Ser også på dette
+Online	Pålogget
+You've watched together	Dere har sett sammen
+Your playlists bring no guide	Spillelistene dine har ingen programguide
+Press to be reminded	Trykk for å få en påminnelse
+The guide doesn't tell what is on	Programguiden sier ikke hva som går
+You will be told when {} starts, while NUVIO MAX is open	Du får beskjed når {} begynner, så lenge NUVIO MAX er åpen
+The reminder is gone	Påminnelsen er fjernet
+{} starts now on {}	{} begynner nå på {}
+and coming up	og snart
+Bring your own films and series	Ta med dine egne filmer og serier
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Tillegg fyller denne siden med katalogene sine. Legg til det første, så vises alt det kjenner til her.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Tilleggene dine sendte ingen kataloger. Sjekk forbindelsen, eller legg til et som har kataloger.
+Open it to see every film and series inside.	Åpne den for å se alle filmene og seriene i den.
+Connect this computer to a network first	Koble denne datamaskinen til et nettverk først
+Channel {}	Kanal {}
+Playlist	Spilleliste
+Your own	Din egen
+Colours, letters and shapes that you choose	Farger, bokstaver og former du velger selv
+The saved pictures are gone	De lagrede bildene er borte
+{} key, easier from a phone in Add-ons	{}-nøkkel, enklere fra en telefon under Tillegg
+Your {} API key	API-nøkkelen din for {}
+Pictures a second, from 30 to 500	Bilder per sekund, fra 30 til 500
+Checking the key…	Sjekker nøkkelen…
+{} is on. Torrents now play through it	{} er på. Torrenter spilles nå gjennom tjenesten
+MDBList is on. Title pages now show more ratings	MDBList er på. Tittelsidene viser nå flere vurderinger
+TMDB is on. Home has more collections now	TMDB er på. Hjem har nå flere samlinger
+Critics	Kritikere
+Audience	Publikum
+Even pace	Jevnt tempo
+Your own: {}	Egen: {}
+{} a second	{} per sekund
+Electronic	Elektronisk
+Classical	Klassisk
+More by {}	Mer av {}
+Remove from this playlist	Fjern fra denne spillelisten
+Forget where I was	Glem hvor jeg var
+Delete this playlist	Slett denne spillelisten
+At the end of this one	På slutten av dette
+The music stops in {} minutes	Musikken stopper om {} minutter
+Plays next	Spilles som neste
+Added to the queue	Lagt til i køen
+Added to {}	Lagt til i {}
+Saved to your music	Lagret i musikken din
+Removed from your music	Fjernet fra musikken din
+Only songs that are in your cloud can be kept	Bare sanger som ligger i skyen din, kan beholdes
+This can't be kept offline	Dette kan ikke beholdes uten nett
+Downloading it	Laster den ned
+Downloading them	Laster dem ned
+Removed from this device	Fjernet fra denne enheten
+from their artists	fra artistene selv
+Free albums	Gratis album
+from small labels	fra små plateselskaper
+recorded live	spilt inn live
+Free books	Gratis bøker
+read by volunteers	lest av frivillige
+Top albums	Toppalbum
+albums	album
+videos and channels	videoer og kanaler
+Hold OK on a song or an album to save it here.	Hold OK inne på en sang eller et album for å lagre det her.
+Right-click a song or an album to save it here.	Høyreklikk på en sang eller et album for å lagre det her.
+The lists couldn't be loaded. Check your connection and try again.	Listene kunne ikke lastes. Sjekk forbindelsen og prøv igjen.
+from {}	fra {}
+on the sites	på nettstedene
+Nobody answers. Check your connection and try again	Ingen svarer. Sjekk forbindelsen og prøv igjen
+Remove download	Fjern nedlasting
+Stop download	Stopp nedlasting
+Album	Album
+Artist	Artist
+Podcast	Podkast
+Audiobook	Lydbok
+Press again to delete this playlist	Trykk igjen for å slette denne spillelisten
+Getting it ready…	Gjør det klart…
+There is nothing to play here	Det er ingenting å spille her
+End of song	Slutten av sangen
+My playlist {}	Min spilleliste {}
+Sign in again to go on	Logg inn igjen for å fortsette
+That PIN is wrong	Den PIN-koden er feil
+Playing in {}	Spilles i {}
+Black	Svart
+Night	Natt
+Ink blue	Blekkblå
+Deep sea	Dypt hav
+Forest	Skog
+Olive	Oliven
+Coffee	Kaffe
+Wine	Vin
+Plum	Plomme
+Slate	Skifer
+Snow	Snø
+Cream	Krem
+Blush	Lys rosa
+Mint	Mynte
+Sky	Himmel
+Lilac	Syrin
+Cyan	Cyan
+Blue	Blå
+Purple	Lilla
+Magenta	Magenta
+Pink	Rosa
+Red	Rød
+Coral	Korall
+Orange	Oransje
+Lime	Lime
+Teal	Blågrønn
+Narrow	Smal
+Modern	Moderne
+Slight	Lett
+Round	Rund
+Dock at the side	Dokk på siden
+Bar at the side	Linje på siden
+Tabs on top	Faner øverst
+Capsule on top	Kapsel øverst
+In a frame	I en ramme
+Small	Liten
+Wide pictures	Brede bilder
+Squares	Firkanter
+No add-on has this title's episodes.	Ingen tillegg har episodene til denne tittelen.
+The trailer opens in YouTube	Traileren åpnes i YouTube
+Space or K	Mellomrom eller K
+Back and forward	Tilbake og fremover
+Left and Right	Venstre og høyre
+10 seconds back and forward	10 sekunder tilbake og fremover
+J and L	J og L
+Picture by picture	Bilde for bilde
+Comma and full stop	Komma og punktum
+Episodes or channels	Episoder eller kanaler
+These keys	Disse tastene
+Special	Spesialepisode
+pressed play	trykket på spill av
+went to {}	gikk til {}
+Someone	Noen
+The party is over	Festen er over
+Only the host pauses and seeks now	Nå er det bare verten som pauser og spoler
+Everyone can pause and seek	Alle kan pause og spole
+{} joined	{} ble med
+Loading	Laster
+A little behind	Litt bak
+Looking around	Ser seg rundt
+Host	Vert
+{} (you)	{} (deg)
+Waiting for {}	Venter på {}
+Only the host pauses and seeks	Bare verten pauser og spoler
+Sign in to your Nuvio account first	Logg inn på Nuvio-kontoen din først
+No party has that code	Ingen fest har den koden
+{} invites you to watch {}	{} inviterer deg til å se {}
+An invite	En invitasjon
+A request	En forespørsel
+Their code	Vennens kode
+Your friends key	Vennenøkkelen din
+The same friends as in the phone app.	De samme vennene som i telefonappen.
+Request sent. You're friends once they accept	Forespørselen er sendt. Dere blir venner når den er godtatt
+Invite copied	Invitasjonen er kopiert
+Friends key copied	Vennenøkkelen er kopiert
+You have a new code	Du har en ny kode
+Invited	Invitert
+Invites to watch together	Invitasjoner til å se sammen
+Invites you to watch {}	Inviterer deg til å se {}
+Answer	Svar
+Friend requests	Venneforespørsler
+Wants to be friends	Vil bli venner
+Request sent	Forespørsel sendt
+No friends yet. Send someone your code to get started.	Ingen venner ennå. Send noen koden din for å komme i gang.
+Add a friend	Legg til en venn
+With their code, or by showing them yours	Med koden deres, eller ved å vise din egen
+Sharing and privacy	Deling og personvern
+Share what I watch	Del det jeg ser på
+What friends see	Hva venner ser
+Take away what they shouldn't	Ta bort det de ikke skal se
+Keeps the same friends on another device	Beholder de samme vennene på en annen enhet
+Friends key	Vennenøkkel
+Show	Vis
+Delete friends profile	Slett venneprofilen
+Removes you and everything you shared	Fjerner deg og alt du har delt
+Blocked	Blokkert
+Unblock	Fjern blokkering
+Friends need a Nuvio account	Venner krever en Nuvio-konto
+Use this key	Bruk denne nøkkelen
+Brings your friends to this device	Henter vennene dine til denne enheten
+Start	Start
+If you have friends in the phone app already	Hvis du allerede har venner i telefonappen
+Get started	Kom i gang
+Friends see your profile's name and picture	Venner ser navnet og bildet på profilen din
+I have a friends key	Jeg har en vennenøkkel
+Type it	Skriv den inn
+Loading your friends…	Laster vennene dine…
+Block	Blokker
+They can't see you, add you or invite you, and aren't told	Kan ikke se deg, legge deg til eller invitere deg, og får ikke beskjed
+Remove friend	Fjern venn
+You no longer see what the other watches	Dere ser ikke lenger hva den andre ser på
+Accept	Godta
+Decline	Avslå
+They aren't told	Vennen får ikke beskjed
+Watch it at the same time, each on their own device	Se det samtidig, hver på sin egen enhet
+Send a request	Send en forespørsel
+You're friends once they accept	Dere blir venner når den er godtatt
+Copy my invite	Kopier invitasjonen min
+A message with your code, to send to someone	En melding med koden din, som du kan sende til noen
+Copy	Kopier
+Change	Endre
+Get a new code	Få en ny kode
+Your old code and its links stop working	Den gamle koden og lenkene slutter å virke
+Whoever has it can use your friends profile. Use it only on your own devices.	Den som har den, kan bruke venneprofilen din. Bruk den bare på dine egne enheter.
+Copy friends key	Kopier vennenøkkelen
+Nothing yet. A title appears here after you play it for two minutes.	Ingenting ennå. En tittel vises her når du har spilt den i to minutter.
+Invite to the party	Inviter til festen
+None of your friends can be invited to this one.	Ingen av vennene dine kan inviteres til dette.
+Invite	Inviter
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Se hva vennene dine ser på, få ideer, og inviter dem til å se sammen. De kan bruke telefonappen, en TV eller en datamaskin.
+Live TV, files and home servers are never shared.	Direkte-TV, filer og hjemmeservere deles aldri.
+Watch with friends	Se med venner
+{} doesn't share anything yet.	{} deler ingenting ennå.
+What {} watches	Hva {} ser på
+Ideas appear here when friends share what they watch.	Ideer vises her når venner deler det de ser på.
+Because friends watch	Fordi venner ser på
+Because	Fordi du
+you watched {}	så {}
+for you	for deg
+Highest	Best vurdert
+this week	denne uken
+right now	akkurat nå
+in {}	i {}
+From	Fra
+your watchlist	listen din
+Anything	Hva som helst
+Under 100 minutes	Under 100 minutter
+Only what I saved	Bare det jeg har lagret
+Show everything	Vis alt
+Something else	Noe annet
+The only title that suits	Den eneste tittelen som passer
+One of {} titles that suit	Én av {} titler som passer
+Nothing suits	Ingenting passer
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Ingen av titlene du har lagret eller som Hjem viser, er slik. Ta bort et ønske, eller legg til flere tillegg.
+Try next: {}	Prøv neste: {}
+This channel	Denne kanalen
+This stream	Denne strømmen
+{} didn't play. {}	{} ville ikke spille. {}
+The video can't be read.	Videoen kan ikke leses.
+The sound of this video can't be played here.	Lyden i denne videoen kan ikke spilles her.
+Waiting for the host to go on	Venter på at verten skal fortsette
+Not while you watch together	Ikke mens dere ser sammen
+No stream found for the next episode	Fant ingen strøm for neste episode
+Download {}	Last ned {}
+Not ready. Save it to your cloud	Ikke klar. Lagre den i skyen din
+Torrent, {} sharing	Torrent, {} deler
+Ready	Klar
+Opens in your browser	Åpnes i nettleseren
+May stop to load	Kan stoppe for å laste
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Dette er en torrent, så andre kan se IP-adressen din. Trykk igjen for å tillate torrenter.
+Added to your downloads	Lagt til i nedlastingene dine
+Most shared first	Mest delte først
+{} weeks	{} uker
+{} months	{} måneder
+{} years	{} år
+You last watched {} ago and stopped {} minutes into {}.	Du så dette sist for {} siden og stoppet etter {} minutter av {}.
+You last watched {} ago.	Du så dette sist for {} siden.
+This screen shows HDR and Dolby Vision, so streams with them come first	Denne skjermen viser HDR og Dolby Vision, så de strømmene kommer først
+This screen shows HDR, so streams with it come first	Denne skjermen viser HDR, så de strømmene kommer først
+This TV shows no HDR, so streams made without it come first	Denne TV-en viser ikke HDR, så strømmer uten HDR kommer først
+Your screen shows standard colours. Films and the app are matched to it	Skjermen din viser standardfarger. Filmer og appen er tilpasset den
+Your screen shows wide colour (P3). Films and the app are matched to it	Skjermen din viser brede farger (P3). Filmer og appen er tilpasset den
+Another	Andre
+Sync	Synkronisering
+Keys in the account	Nøkler i kontoen
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Innlogginger for TMDB, MDBList, debrid og direkte-TV, for alle enhetene dine. Nuvio kunne lest dem
+Light ones turn the letters dark	Lyse gjør bokstavene mørke
+Fades into	Går over i
+Towards the bottom	Mot bunnen
+Buttons, bars and what you have chosen	Knapper, linjer og det du har valgt
+The lights behind the screens	Lysene bak skjermbildene
+Of covers, buttons and panels	Av omslag, knapper og paneler
+Top of Home	Toppen av Hjem
+The picture of the title you are on	Bildet av tittelen du er på
+Rows of Home	Radene på Hjem
+Panels let the background through	Paneler slipper bakgrunnen gjennom
+Big numbers	Store tall
+On the first row of Home	På den første raden på Hjem
+From BTTTR, with scores, genres and what is new or trending on them	Fra BTTTR, med vurderinger, sjangre og det som er nytt eller populært
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR får frem fine detaljer. Automatisk er sterkest når KI-oppskalering står på Maksimum
+Your streams came in at {} Mbit/s lately	Strømmene dine kom i det siste inn med {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	TV-en følger filmens tempo. Den kan bli svart et øyeblikk
+Films glide evenly on screens whose pace doesn't fit theirs	Filmer glir jevnt på skjermer med et annet tempo
+New pictures between the frames. This screen shows {} a second, so it gets those	Nye bilder mellom bildene. Denne skjermen viser {} per sekund, så den får så mange
+New pictures between the frames, as many as the TV keeps up with	Nye bilder mellom bildene, så mange TV-en klarer
+New pictures between the frames, as many as the graphics card keeps up with	Nye bilder mellom bildene, så mange skjermkortet klarer
+Your own frame rate	Din egen bildefrekvens
+For smooth motion. Any number from 30 to 500	For jevn bevegelse. Et hvilket som helst tall fra 30 til 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Sender Dolby og DTS urørt, og annen surround som Dolby Digital. Still volumet på receiveren
+Keeps what you watch. Free key at {}	Husker det du ser på. Gratis nøkkel på {}
+Sign out of {}	Logg ut av {}
+What came from there stays on this device	Det som kom derfra, blir på denne enheten
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Tillegg og TV-spillelister også. Lenker kan inneholde en nøkkel, så hold filen for deg selv
+Backup	Sikkerhetskopi
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Telefonen din oppbevarer den. Skann koden under Tillegg og velg Sikkerhetskopi der
+Forgets what you searched for	Glemmer det du har søkt etter
+They are loaded again when needed	De lastes på nytt når de trengs
+For Android TV, Linux, Windows and Mac	For Android TV, Linux, Windows og Mac
+Version	Versjon
+Asks the NUVIO MAX website after the start	Spør nettstedet til NUVIO MAX etter oppstart
+Free software under the GPL 3.0, built on Nuvio	Fri programvare under GPL 3.0, bygget på Nuvio
+{} and fonts under the Open Font License	{} og skrifter under Open Font License
+News	Nyheter
+Gaming	Spill
+Sports	Sport
+Nature	Natur
+Travel	Reise
+Children	Barn
+Talk	Prat
+Trains	Tog
+Football	Fotball
+Cooking	Matlaging
+Open the site	Åpne nettstedet
+Everything	Alt
+{} live	{} direkte
+Live now	Direkte nå
+on YouTube	på YouTube
+on Twitch	på Twitch
+Open this page	Åpne denne siden
+Search for “{}”	Søk etter «{}»
+Opening {} in your browser	Åpner {} i nettleseren
+Subtitles moved by {} s to fit the speech	Undertekstene er flyttet {} s for å passe til talen
+Created by	Skapt av
+Studio	Studio
+One moment	Et øyeblikk
+Go on	Fortsett
+Start a party with this	Start en fest med dette
+Only I pause and seek	Bare jeg pauser og spoler
+Bring everyone to this video	Ta alle med til denne videoen
+Leave the party	Forlat festen
+Nobody else yet	Ingen andre ennå
+With {} more	Med {} til
+Change to {}	Bytt til {}
+End for everyone	Avslutt for alle
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Se det samme samtidig som andre, hver på sin egen enhet. Det krever en Nuvio-konto.
+Watch the same thing at the same time as others, each on their own device.	Se det samme samtidig som andre, hver på sin egen enhet.
+A code has six letters. You find it in the other app.	En kode har seks bokstaver. Du finner den i den andre appen.
+Press again to end the party for everyone	Trykk igjen for å avslutte festen for alle
+Joining…	Blir med…
+Now sign in to {} in Settings, under Services	Logg nå inn på {} i Innstillinger, under Tjenester
+What you watch here is kept there, and your watchlist and history come here.	Det du ser her, lagres der, og listen og historikken din kommer hit.
+Sign in to {}	Logg inn på {}
+Signed in to {}. Getting your watchlist and history…	Logget inn på {}. Henter listen og historikken din…
+Signed out of {}	Logget ut av {}
+Looks on the NUVIO MAX website	Ser på nettstedet til NUVIO MAX
+Check now	Sjekk nå
+Looking on the NUVIO MAX website…	Ser på nettstedet til NUVIO MAX…
+A new version is ready	En ny versjon er klar
+Get {}	Hent {}
+Loading version {}	Laster versjon {}
+The website can't be reached	Får ikke kontakt med nettstedet
+The new version is there. Start the app again.	Den nye versjonen er på plass. Start appen på nytt.
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} er ute. Hent den i Innstillinger, under Om.
+Four channels fit side by side. Take one away first	Det er plass til fire kanaler side om side. Ta bort en først
+in your catalogs	i katalogene dine
+to explore	å utforske
+Something	Noe
+to start with	å begynne med
+to take along	å ta med
+seconds back	sekunder tilbake
+seconds on	sekunder fremover
+Large window	Stort vindu
+Playing on	Spilles på
+Minimize	Minimer
+Maximize	Maksimer
+by this artist	av denne artisten
+like this	som denne
+More buttons	Flere knapper
+Type to search	Skriv for å søke
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Hver av dem endrer fargene, bokstavene, navigasjonen og Hjem. De er våre egne og ikke laget av tjenestene de er oppkalt etter.
+Eight letters	Åtte bokstaver
+They type it in their app, or scan it with a phone.	Vennen skriver den inn i sin app, eller skanner den med en telefon.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Ingen tillegg ennå. Tillegg gir deg katalogene, detaljene og strømmene, og du velger hvilke du bruker.
+Add one	Legg til et
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	På samme Wi-Fi kan du skanne dette for å lime inn lenker, logge inn på Jellyfin, Emby, Plex eller en TV-leverandør, eller ta vare på en sikkerhetskopi.
+Scan this with your phone, or open	Skann dette med telefonen, eller åpne
+and type	og skriv
+Your library, add-ons, progress and profiles from your phone, kept in step.	Bibliotek, tillegg, fremdrift og profiler fra telefonen, alltid likt.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Legger til Cinemeta, Stremios gratis tillegg, for plakater, detaljer og lister. Det har ingen strømmer.
+Paste a link here, or scan a code and paste it on your phone.	Lim inn en lenke her, eller skann en kode og lim den inn på telefonen.
+Shuffle is on	Tilfeldig rekkefølge er på
+Repeats all	Gjentar alt
+Repeats this song	Gjentar denne sangen
+Stops: {}	Stopper: {}
+Full view	Full visning
+Sound	Lyd
+Whoever started it sees the six letters.	Den som startet den, ser de seks bokstavene.
+Six letters	Seks bokstaver
+Or start one	Eller start en
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Åpne en film eller episode og velg Se sammen. De andre blir med ved hjelp av koden, på en telefon, TV eller datamaskin.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Alle spiller fra sine egne tillegg. Pause og spoling gjelder for alle, og festen venter på den som fortsatt laster.
+Scan it with a phone, or type the code under Watch together in another app.	Skann den med en telefon, eller skriv koden under Se sammen i en annen app.
+Here	Her
+Chat	Chat
+Nobody has said anything yet.	Ingen har sagt noe ennå.
+Say something	Si noe
+Click to try again	Klikk for å prøve igjen
+{} wins and {} nominations	{} priser og {} nominasjoner
+Your streams	Strømmene dine
+Use Usenet	Bruk Usenet
+Finds releases at your own indexers and plays them from your own news servers	Finner utgivelser hos dine egne indekser og spiller dem fra dine egne nyhetstjenere
+Add a news server	Legg til en nyhetstjener
+Your Usenet provider tells you its address, name and password	Usenet-leverandøren din gir deg adressen, navnet og passordet
+Add an indexer	Legg til en indeks
+Your page there shows its link and your key	Siden din der viser lenken og nøkkelen din
+New news server	Ny nyhetstjener
+News server	Nyhetstjener
+New indexer	Ny indeks
+Indexer	Indeks
+Not finished	Ikke ferdig
+Use it	Bruk den
+Address	Adresse
+Such as {}	For eksempel {}
+User name	Brukernavn
+Password	Passord
+It stays on this device	Det blir på denne enheten
+Port	Port
+Mostly 563 with encryption and 119 without	Stort sett 563 med kryptering og 119 uten
+Encryption	Kryptering
+Without it others can see your password	Uten den kan andre se passordet ditt
+Connections	Tilkoblinger
+No more than your provider allows	Ikke flere enn leverandøren tillater
+Only as a backup	Bare som reserve
+It gives what the others don't have	Gir det de andre ikke har
+Link	Lenke
+Key	Nøkkel
+Test it	Prøv den
+Signs in once	Logger inn én gang
+Test	Test
+Remove it	Fjern
+It works	Den virker
+{} days old	{} dager gammel
+{} years old	{} år gammel
+Parts of this release are gone. Choose another one	Deler av denne utgivelsen mangler. Velg en annen
+English	Engelsk
+Afrikaans	Afrikaans
+Albanian	Albansk
+Arabic	Arabisk
+Azerbaijani	Aserbajdsjansk
+Basque	Baskisk
+Belarusian	Belarusisk
+Bengali	Bengali
+Bosnian	Bosnisk
+Bulgarian	Bulgarsk
+Catalan	Katalansk
+Chinese	Kinesisk
+Chinese, traditional	Tradisjonell kinesisk
+Croatian	Kroatisk
+Czech	Tsjekkisk
+Danish	Dansk
+Dutch	Nederlandsk
+Estonian	Estisk
+Filipino	Filipino
+Finnish	Finsk
+French	Fransk
+Galician	Galisisk
+German	Tysk
+Greek	Gresk
+Gujarati	Gujarati
+Hebrew	Hebraisk
+Hindi	Hindi
+Hungarian	Ungarsk
+Icelandic	Islandsk
+Indonesian	Indonesisk
+Italian	Italiensk
+Japanese	Japansk
+Kannada	Kannada
+Korean	Koreansk
+Latvian	Latvisk
+Lithuanian	Litauisk
+Malay	Malayisk
+Malayalam	Malayalam
+Marathi	Marathi
+Norwegian	Norsk
+Persian	Persisk
+Polish	Polsk
+Portuguese	Portugisisk
+Romanian	Rumensk
+Russian	Russisk
+Serbian	Serbisk
+Slovak	Slovakisk
+Slovenian	Slovensk
+Spanish	Spansk
+Swedish	Svensk
+Tamil	Tamil
+Telugu	Telugu
+Thai	Thai
+Turkish	Tyrkisk
+Ukrainian	Ukrainsk
+Urdu	Urdu
+Uyghur	Uigurisk
+Vietnamese	Vietnamesisk
+the Emirates	De forente arabiske emirater
+Argentina	Argentina
+Austria	Østerrike
+Australia	Australia
+Belgium	Belgia
+Bulgaria	Bulgaria
+Brazil	Brasil
+Canada	Canada
+Switzerland	Sveits
+Chile	Chile
+Colombia	Colombia
+Cyprus	Kypros
+Czechia	Tsjekkia
+Germany	Tyskland
+Denmark	Danmark
+Estonia	Estland
+Egypt	Egypt
+Spain	Spania
+Finland	Finland
+France	Frankrike
+the UK	Storbritannia
+Greece	Hellas
+Hong Kong	Hong Kong
+Croatia	Kroatia
+Hungary	Ungarn
+Indonesia	Indonesia
+Ireland	Irland
+Israel	Israel
+India	India
+Iceland	Island
+Italy	Italia
+Japan	Japan
+South Korea	Sør-Korea
+Lithuania	Litauen
+Luxembourg	Luxemburg
+Latvia	Latvia
+Malta	Malta
+Mexico	Mexico
+Malaysia	Malaysia
+the Netherlands	Nederland
+Norway	Norge
+New Zealand	New Zealand
+Peru	Peru
+the Philippines	Filippinene
+Poland	Polen
+Portugal	Portugal
+Romania	Romania
+Serbia	Serbia
+Saudi Arabia	Saudi-Arabia
+Sweden	Sverige
+Singapore	Singapore
+Slovenia	Slovenia
+Slovakia	Slovakia
+Thailand	Thailand
+Turkey	Tyrkia
+Taiwan	Taiwan
+Ukraine	Ukraina
+the US	USA
+Vietnam	Vietnam
+South Africa	Sør-Afrika
+Jan	Jan
+Feb	Feb
+Mar	Mar
+Apr	Apr
+May	Mai
+Jun	Jun
+Jul	Jul
+Aug	Aug
+Sep	Sep
+Oct	Okt
+Nov	Nov
+Dec	Des
+Monday	Mandag
+Tuesday	Tirsdag
+Wednesday	Onsdag
+Thursday	Torsdag
+Friday	Fredag
+Saturday	Lørdag
+Sunday	Søndag
+{} Jan {}	{1}. jan. {2}
+{} Jan	{}. jan.
+{} Feb {}	{1}. feb. {2}
+{} Feb	{}. feb.
+{} Mar {}	{1}. mars {2}
+{} Mar	{}. mars
+{} Apr {}	{1}. apr. {2}
+{} Apr	{}. apr.
+{} May {}	{1}. mai {2}
+{} May	{}. mai
+{} Jun {}	{1}. juni {2}
+{} Jun	{}. juni
+{} Jul {}	{1}. juli {2}
+{} Jul	{}. juli
+{} Aug {}	{1}. aug. {2}
+{} Aug	{}. aug.
+{} Sep {}	{1}. sep. {2}
+{} Sep	{}. sep.
+{} Oct {}	{1}. okt. {2}
+{} Oct	{}. okt.
+{} Nov {}	{1}. nov. {2}
+{} Nov	{}. nov.
+{} Dec {}	{1}. des. {2}
+{} Dec	{}. des.
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Myk
+Plain	Enkel
+All films	Alle filmer
+All series	Alle serier

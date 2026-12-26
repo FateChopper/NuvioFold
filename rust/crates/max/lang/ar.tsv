@@ -520,3 +520,747 @@ It took longer than a minute	استغرق أكثر من دقيقة
 Catalogs	القوائم
 TV playlist	قائمة تلفاز
 It didn't answer. It is tried again later.	لم تستجب. ستُعاد المحاولة لاحقًا.
+Frames	الإطارات
+Colours	الألوان
+Video format	صيغة الفيديو
+Sound format	صيغة الصوت
+Sound channels	قنوات الصوت
+Loaded ahead	محمّل مسبقًا
+Frames left out	إطارات متخطاة
+Ends at	ينتهي في
+Dictionary	القاموس
+Say a film, a series or a name	قل اسم فيلم أو مسلسل أو شخص
+{} left, ends at {} if you continue now	بقي {}، وينتهي في {} إذا تابعت الآن
+It took too long.	استغرق الأمر وقتًا طويلًا.
+Translated by AI	ترجمة بالذكاء الاصطناعي
+There is nothing here to translate	لا يوجد ما يُترجم هنا
+No {} subtitles. {}	لا توجد ترجمة: {}. {}
+Getting {} subtitles ready: {}%	جارٍ تجهيز الترجمة ({}): ‏{}%
+{} subtitles, translated by AI	الترجمة ({})، بالذكاء الاصطناعي
+OK opens one large. Hold OK for more	يفتح OK قناة بحجم كبير. اضغط مطولًا على OK للمزيد
+Syncing…	جارٍ المزامنة…
+Not synced yet	لم تتم المزامنة بعد
+Synced just now	تمت المزامنة الآن
+Synced {} minutes ago	تمت المزامنة قبل {} دقيقة
+Nuvio account	حساب Nuvio
+Your account	حسابك
+Watching now	يشاهد الآن
+Getting a code…	جارٍ الحصول على رمز…
+PIN for {}	رمز PIN لـ {}
+Signed out	تم تسجيل الخروج
+Everything is up to date	كل شيء محدّث
+Checking the link…	جارٍ فحص الرابط…
+Not added. {}	لم تتم الإضافة. {}
+Updated {}	تم تحديث {}
+Added {}	تمت إضافة {}
+Added {} channels from {}	تمت إضافة {} قناة من {}
+Press again to remove this add-on	اضغط مرة أخرى لإزالة هذه الإضافة
+Press again to remove this playlist	اضغط مرة أخرى لإزالة هذه القائمة
+Added {}. It is on under Music	تمت إضافة {}. وهي مفعّلة في الموسيقى
+Starting…	جارٍ البدء…
+The backup is saved	تم حفظ النسخة الاحتياطية
+Nothing found for “{}”	لم يُعثر على شيء لـ «{}»
+No new episodes yet	لا حلقات جديدة بعد
+Save or watch a series, and its next episodes show here with their days.	احفظ مسلسلًا أو شاهده، وستظهر حلقاته القادمة هنا مع أيامها.
+No history yet	لا يوجد سجل بعد
+Titles you start show here, so you can go back to them.	ما تبدأ مشاهدته يظهر هنا لتتمكن من العودة إليه.
+What you finish shows here, day by day.	ما تنهي مشاهدته يظهر هنا، يومًا بيوم.
+Nothing watched yet	لم تتم مشاهدة شيء بعد
+All channels	كل القنوات
+Favourites	المفضلة
+{} didn't load. {}	لم يتم تحميل {}. {}
+TV playlist with {} channels	قائمة تلفاز فيها {} قناة
+Loading your channels…	جارٍ تحميل قنواتك…
+No channel has that name	لا توجد قناة بهذا الاسم
+Added to your favourite channels	أضيفت إلى قنواتك المفضلة
+Removed from your favourite channels	أزيلت من قنواتك المفضلة
+This video is gone	هذا الفيديو لم يعد موجودًا
+Your cloud is empty. Streams that aren't ready can be saved to it.	سحابتك فارغة. يمكن حفظ المصادر غير الجاهزة فيها.
+Getting the video…	جارٍ الحصول على الفيديو…
+Saved to {}. Follow it in your library, under Cloud	حُفظ في {}. تابعه في مكتبتك، ضمن السحابة
+Trending	الرائج
+Trending films	أفلام رائجة
+Trending series	مسلسلات رائجة
+New series	مسلسلات جديدة
+Coming soon	قريبًا
+Best of the year	الأفضل هذا العام
+Christmas	عيد الميلاد
+Christmas films	أفلام عيد الميلاد
+Christmas with the family	عيد ميلاد عائلي
+Snowed in together	معًا وسط الثلج
+Christmas classics	كلاسيكيات عيد الميلاد
+For everyone on the sofa	للجميع على الأريكة
+By the fire	بجانب المدفأة
+A little magic	قليل من السحر
+Love stories	قصص حب
+Romantic comedies	كوميديا رومانسية
+Big feelings	مشاعر كبيرة
+Old romances	قصص حب قديمة
+Great dramas	دراما كبيرة
+True stories	قصص حقيقية
+Documentaries	وثائقيات
+Summer	الصيف
+Explosions	انفجارات
+To the stars	نحو النجوم
+For the whole family	لكل العائلة
+Summer laughs	ضحكات صيفية
+Halloween films	أفلام الهالوين
+Pure horror	رعب خالص
+Spooky, not scary	مريب لا مخيف
+Dark mysteries	ألغاز مظلمة
+Old monsters	وحوش قديمة
+In the mood	في مزاج
+Feeling good	مبهج
+Edge of your seat	يحبس الأنفاس
+Mind-bending	يحيّر العقل
+Date night	سهرة لاثنين
+A good scare	رعب ممتع
+Epic journeys	رحلات ملحمية
+A good cry	للبكاء
+Through	عبر
+the decades	العقود
+Classics	كلاسيكيات
+Studios	الاستوديوهات
+and networks	والشبكات
+Franchises	سلاسل الأفلام
+Action & Adventure	أكشن ومغامرة
+Science Fiction	خيال علمي
+Sci-Fi & Fantasy	خيال علمي وفانتازيا
+War & Politics	حرب وسياسة
+{} can't be reached	لا يمكن الوصول إلى {}
+{} doesn't accept your key, or your plan there has ended	{} لا يقبل مفتاحك، أو أن اشتراكك هناك انتهى
+{} doesn't have this one ready. Choose another stream	هذا غير جاهز لدى {}. اختر مصدرًا آخر
+Watch	مشاهدة
+Side by side with others	بجانب قنوات أخرى
+Watch it large	مشاهدة بحجم كبير
+Take it away	إبعاد
+In your library	في مكتبتك
+Watched up to here	شوهد حتى هنا
+The file was moved or deleted	تم نقل الملف أو حذفه
+Torrents are off. You can turn them on in Settings.	التورنت معطّل. يمكنك تفعيله من الإعدادات.
+This stream can't be downloaded. Choose another one.	لا يمكن تنزيل هذا المصدر. اختر غيره.
+{} is ready to watch offline	{} جاهز للمشاهدة دون اتصال
+{} couldn't be downloaded	تعذّر تنزيل {}
+Every episode of this season is in your downloads	كل حلقات هذا الموسم موجودة في تنزيلاتك
+Looking for {} episodes…	جارٍ البحث عن {} حلقة…
+The season is in your downloads	الموسم موجود في تنزيلاتك
+Kept in {}	محفوظ في {}
+Waiting	في الانتظار
+Paused, {}	متوقف مؤقتًا، {}
+Press again to delete this download	اضغط مرة أخرى لحذف هذا التنزيل
+The server can't be reached	لا يمكن الوصول إلى الخادم
+There isn't enough free space	لا توجد مساحة كافية
+The connection broke off	انقطع الاتصال
+Nobody has that code	لا أحد لديه هذا الرمز
+You're already friends	أنتما صديقان بالفعل
+That didn't work. Try again	لم ينجح ذلك. حاول مرة أخرى
+just now	الآن
+{} min ago	قبل {} د
+{} h ago	قبل {} س
+{} d ago	قبل {} ي
+Watching {}	يشاهد {}
+Finished {}, {}	أنهى {}، {}
+Watched {}, {}	شاهد {}، {}
+Nothing shared yet	لم تتم مشاركة شيء بعد
+Not sharing	لا يشارك
+{} and {} more	{} و{} آخرون
+Watching this too	يشاهد هذا أيضًا
+Online	متصل
+You've watched together	شاهدتما معًا من قبل
+Your playlists bring no guide	قوائمك لا تحتوي على دليل
+Press to be reminded	اضغط لتذكيرك
+The guide doesn't tell what is on	الدليل لا يذكر ما يُعرض
+You will be told when {} starts, while NUVIO MAX is open	سيتم إخبارك عند بدء {}، ما دام NUVIO MAX مفتوحًا
+The reminder is gone	تمت إزالة التذكير
+{} starts now on {}	يبدأ {} الآن على {}
+and coming up	وما هو قادم
+Bring your own films and series	أضف أفلامك ومسلسلاتك
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	تملأ الإضافات هذه الصفحة بفهارسها. أضف أول إضافة، وسيظهر هنا كل ما تعرفه.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	لم ترسل إضافاتك أي فهارس. تحقق من اتصالك أو أضف واحدة لديها فهارس.
+Open it to see every film and series inside.	افتحها لرؤية كل الأفلام والمسلسلات بداخلها.
+Connect this computer to a network first	صِل هذا الحاسوب بشبكة أولًا
+Channel {}	القناة {}
+Playlist	قائمة
+Your own	خاص بك
+Colours, letters and shapes that you choose	ألوان وحروف وأشكال تختارها
+The saved pictures are gone	تم حذف الصور المحفوظة
+{} key, easier from a phone in Add-ons	مفتاح {}، أسهل من الهاتف في الإضافات
+Your {} API key	مفتاح API الخاص بك لـ {}
+Pictures a second, from 30 to 500	عدد الصور في الثانية، من 30 إلى 500
+Checking the key…	جارٍ فحص المفتاح…
+{} is on. Torrents now play through it	{} مفعّل. يعمل التورنت الآن من خلاله
+MDBList is on. Title pages now show more ratings	MDBList مفعّل. تعرض صفحات العناوين الآن تقييمات أكثر
+TMDB is on. Home has more collections now	TMDB مفعّل. في الرئيسية الآن مجموعات أكثر
+Critics	النقاد
+Audience	الجمهور
+Even pace	إيقاع متساوٍ
+Your own: {}	خاص: {}
+{} a second	{} في الثانية
+Electronic	إلكترونية
+Classical	كلاسيكية
+More by {}	المزيد من {}
+Remove from this playlist	إزالة من هذه القائمة
+Forget where I was	انسَ موضعي
+Delete this playlist	حذف هذه القائمة
+At the end of this one	عند نهاية هذا
+The music stops in {} minutes	تتوقف الموسيقى بعد {} دقيقة
+Plays next	يُشغَّل تاليًا
+Added to the queue	أضيف إلى قائمة الانتظار
+Added to {}	أضيف إلى {}
+Saved to your music	حُفظ في موسيقاك
+Removed from your music	أزيل من موسيقاك
+Only songs that are in your cloud can be kept	يمكن الاحتفاظ فقط بالأغاني الموجودة في سحابتك
+This can't be kept offline	لا يمكن الاحتفاظ بهذا دون اتصال
+Downloading it	جارٍ تنزيلها
+Downloading them	جارٍ تنزيلها كلها
+Removed from this device	أزيل من هذا الجهاز
+from their artists	من الفنانين أنفسهم
+Free albums	ألبومات مجانية
+from small labels	من شركات صغيرة
+recorded live	مسجّلة مباشرة
+Free books	كتب مجانية
+read by volunteers	بقراءة متطوعين
+Top albums	أفضل الألبومات
+albums	ألبومات
+videos and channels	فيديوهات وقنوات
+Hold OK on a song or an album to save it here.	اضغط مطولًا على OK فوق أغنية أو ألبوم لحفظه هنا.
+Right-click a song or an album to save it here.	انقر بالزر الأيمن على أغنية أو ألبوم لحفظه هنا.
+The lists couldn't be loaded. Check your connection and try again.	تعذّر تحميل القوائم. تحقق من اتصالك وحاول مرة أخرى.
+from {}	من {}
+on the sites	على المواقع
+Nobody answers. Check your connection and try again	لا أحد يجيب. تحقق من اتصالك وحاول مرة أخرى
+Remove download	إزالة التنزيل
+Stop download	إيقاف التنزيل
+Album	ألبوم
+Artist	فنان
+Podcast	بودكاست
+Audiobook	كتاب صوتي
+Press again to delete this playlist	اضغط مرة أخرى لحذف هذه القائمة
+Getting it ready…	جارٍ التجهيز…
+There is nothing to play here	لا يوجد ما يُشغَّل هنا
+End of song	نهاية الأغنية
+My playlist {}	قائمتي {}
+Sign in again to go on	سجّل الدخول مجددًا للمتابعة
+That PIN is wrong	رمز PIN خاطئ
+Playing in {}	يُشغَّل في {}
+Black	أسود
+Night	ليل
+Ink blue	أزرق حبري
+Deep sea	أعماق البحر
+Forest	غابة
+Olive	زيتوني
+Coffee	قهوة
+Wine	عنابي
+Plum	برقوقي
+Slate	أردوازي
+Snow	ثلجي
+Cream	كريمي
+Blush	وردي باهت
+Mint	نعناعي
+Sky	سماوي
+Lilac	ليلكي
+Cyan	سيان
+Blue	أزرق
+Purple	بنفسجي
+Magenta	أرجواني
+Pink	وردي
+Red	أحمر
+Coral	مرجاني
+Orange	برتقالي
+Lime	ليموني
+Teal	أزرق مخضر
+Narrow	ضيق
+Modern	حديث
+Slight	خفيف
+Round	دائري
+Dock at the side	رصيف جانبي
+Bar at the side	شريط جانبي
+Tabs on top	ألسنة في الأعلى
+Capsule on top	كبسولة في الأعلى
+In a frame	داخل إطار
+Small	صغير
+Wide pictures	صور عريضة
+Squares	مربعات
+No add-on has this title's episodes.	لا توجد إضافة لديها حلقات هذا العنوان.
+The trailer opens in YouTube	يُفتح الإعلان في YouTube
+Space or K	المسافة أو K
+Back and forward	رجوع وتقديم
+Left and Right	يسار ويمين
+10 seconds back and forward	رجوع وتقديم 10 ثوانٍ
+J and L	J وL
+Picture by picture	صورة بصورة
+Comma and full stop	الفاصلة والنقطة
+Episodes or channels	الحلقات أو القنوات
+These keys	هذه المفاتيح
+Special	حلقة خاصة
+pressed play	ضغط على التشغيل
+went to {}	انتقل إلى {}
+Someone	شخص ما
+The party is over	انتهت الحفلة
+Only the host pauses and seeks now	الآن المضيف فقط يوقف مؤقتًا وينتقل
+Everyone can pause and seek	يمكن للجميع الإيقاف المؤقت والانتقال
+{} joined	انضم {}
+Loading	جارٍ التحميل
+A little behind	متأخر قليلًا
+Looking around	يتصفح
+Host	المضيف
+{} (you)	{} (أنت)
+Waiting for {}	في انتظار {}
+Only the host pauses and seeks	المضيف فقط يوقف مؤقتًا وينتقل
+Sign in to your Nuvio account first	سجّل الدخول إلى حساب Nuvio أولًا
+No party has that code	لا توجد حفلة بهذا الرمز
+{} invites you to watch {}	{} يدعوك لمشاهدة {}
+An invite	دعوة
+A request	طلب
+Their code	رمز الصديق
+Your friends key	مفتاح أصدقائك
+The same friends as in the phone app.	الأصدقاء أنفسهم كما في تطبيق الهاتف.
+Request sent. You're friends once they accept	أُرسل الطلب. ستصبحان صديقين عند قبوله
+Invite copied	تم نسخ الدعوة
+Friends key copied	تم نسخ مفتاح الأصدقاء
+You have a new code	لديك رمز جديد
+Invited	تمت الدعوة
+Invites to watch together	دعوات للمشاهدة معًا
+Invites you to watch {}	يدعوك لمشاهدة {}
+Answer	الرد
+Friend requests	طلبات الصداقة
+Wants to be friends	يريد أن يصبح صديقك
+Request sent	أُرسل الطلب
+No friends yet. Send someone your code to get started.	لا أصدقاء بعد. أرسل رمزك إلى شخص ما للبدء.
+Add a friend	إضافة صديق
+With their code, or by showing them yours	برمزه، أو بعرض رمزك
+Sharing and privacy	المشاركة والخصوصية
+Share what I watch	مشاركة ما أشاهده
+What friends see	ما يراه الأصدقاء
+Take away what they shouldn't	أبعد ما لا ينبغي أن يروه
+Keeps the same friends on another device	يحتفظ بالأصدقاء أنفسهم على جهاز آخر
+Friends key	مفتاح الأصدقاء
+Show	إظهار
+Delete friends profile	حذف ملف الأصدقاء
+Removes you and everything you shared	يزيلك ويزيل كل ما شاركته
+Blocked	المحظورون
+Unblock	إلغاء الحظر
+Friends need a Nuvio account	تحتاج الصداقة إلى حساب Nuvio
+Use this key	استخدام هذا المفتاح
+Brings your friends to this device	ينقل أصدقاءك إلى هذا الجهاز
+Start	ابدأ
+If you have friends in the phone app already	إذا كان لديك أصدقاء بالفعل في تطبيق الهاتف
+Get started	ابدأ الآن
+Friends see your profile's name and picture	يرى الأصدقاء اسم ملفك الشخصي وصورته
+I have a friends key	لدي مفتاح أصدقاء
+Type it	اكتبه
+Loading your friends…	جارٍ تحميل أصدقائك…
+Block	حظر
+They can't see you, add you or invite you, and aren't told	لا يمكنه رؤيتك أو إضافتك أو دعوتك، ولن يتم إخباره
+Remove friend	إزالة الصديق
+You no longer see what the other watches	لن يرى أي منكما ما يشاهده الآخر
+Accept	قبول
+Decline	رفض
+They aren't told	لن يتم إخباره
+Watch it at the same time, each on their own device	المشاهدة في الوقت نفسه، كلٌّ على جهازه
+Send a request	إرسال طلب
+You're friends once they accept	ستصبحان صديقين عند قبوله
+Copy my invite	نسخ دعوتي
+A message with your code, to send to someone	رسالة فيها رمزك، لإرسالها إلى شخص ما
+Copy	نسخ
+Change	تغيير
+Get a new code	الحصول على رمز جديد
+Your old code and its links stop working	يتوقف رمزك القديم وروابطه عن العمل
+Whoever has it can use your friends profile. Use it only on your own devices.	من يملكه يستطيع استخدام ملف أصدقائك. استخدمه على أجهزتك فقط.
+Copy friends key	نسخ مفتاح الأصدقاء
+Nothing yet. A title appears here after you play it for two minutes.	لا شيء بعد. يظهر العنوان هنا بعد تشغيله دقيقتين.
+Invite to the party	دعوة إلى الحفلة
+None of your friends can be invited to this one.	لا يمكن دعوة أي من أصدقائك إلى هذا.
+Invite	دعوة
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	شاهد ما يشاهده أصدقاؤك، وخذ أفكارًا منه، وادعهم للمشاهدة معًا. يمكنهم استخدام تطبيق الهاتف أو تلفاز أو حاسوب.
+Live TV, files and home servers are never shared.	لا تتم أبدًا مشاركة البث التلفزيوني المباشر والملفات والخوادم المنزلية.
+Watch with friends	المشاهدة مع الأصدقاء
+{} doesn't share anything yet.	{} لا يشارك شيئًا بعد.
+What {} watches	ما يشاهده {}
+Ideas appear here when friends share what they watch.	تظهر الأفكار هنا عندما يشارك الأصدقاء ما يشاهدونه.
+Because friends watch	لأن أصدقاءك يشاهدون
+Because	لأنك
+you watched {}	شاهدت {}
+for you	من أجلك
+Highest	الأعلى تقييمًا
+this week	هذا الأسبوع
+right now	في هذه اللحظة
+in {}	في {}
+From	من
+your watchlist	قائمتك
+Anything	أي شيء
+Under 100 minutes	أقل من 100 دقيقة
+Only what I saved	ما حفظته فقط
+Show everything	إظهار الكل
+Something else	شيء آخر
+The only title that suits	العنوان الوحيد المناسب
+One of {} titles that suit	واحد من {} عناوين مناسبة
+Nothing suits	لا شيء مناسب
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	لا يوجد عنوان كهذا بين ما حفظته أو ما تعرضه الرئيسية. أبعد إحدى الرغبات أو أضف المزيد من الإضافات.
+Try next: {}	جرّب التالي: {}
+This channel	هذه القناة
+This stream	هذا المصدر
+{} didn't play. {}	لم يعمل {}. {}
+The video can't be read.	لا يمكن قراءة الفيديو.
+The sound of this video can't be played here.	لا يمكن تشغيل صوت هذا الفيديو هنا.
+Waiting for the host to go on	في انتظار أن يتابع المضيف
+Not while you watch together	ليس أثناء المشاهدة معًا
+No stream found for the next episode	لم يُعثر على مصدر للحلقة التالية
+Download {}	تنزيل {}
+Not ready. Save it to your cloud	غير جاهز. احفظه في سحابتك
+Torrent, {} sharing	تورنت، يشاركه {}
+Ready	جاهز
+Opens in your browser	يُفتح في متصفحك
+May stop to load	قد يتوقف للتحميل
+This is a torrent, so others can see your IP address. Press again to allow torrents.	هذا تورنت، لذا يمكن للآخرين رؤية عنوان IP الخاص بك. اضغط مرة أخرى للسماح بالتورنت.
+Added to your downloads	أضيف إلى تنزيلاتك
+Most shared first	الأكثر مشاركة أولًا
+{} weeks	{} أسبوع
+{} months	{} شهر
+{} years	{} سنة
+You last watched {} ago and stopped {} minutes into {}.	آخر مشاهدة قبل {}، وتوقفت بعد {} دقيقة من {}.
+You last watched {} ago.	آخر مشاهدة قبل {}.
+This screen shows HDR and Dolby Vision, so streams with them come first	تعرض هذه الشاشة HDR وDolby Vision، لذا تأتي هذه المصادر أولًا
+This screen shows HDR, so streams with it come first	تعرض هذه الشاشة HDR، لذا تأتي هذه المصادر أولًا
+This TV shows no HDR, so streams made without it come first	لا يعرض هذا التلفاز HDR، لذا تأتي المصادر من دون HDR أولًا
+Your screen shows standard colours. Films and the app are matched to it	تعرض شاشتك ألوانًا قياسية. تتم ملاءمة الأفلام والتطبيق معها
+Your screen shows wide colour (P3). Films and the app are matched to it	تعرض شاشتك ألوانًا واسعة (P3). تتم ملاءمة الأفلام والتطبيق معها
+Another	أخرى
+Sync	المزامنة
+Keys in the account	المفاتيح في الحساب
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	بيانات الدخول إلى TMDB وMDBList وdebrid والبث المباشر لكل أجهزتك. قد يتمكن Nuvio من قراءتها
+Light ones turn the letters dark	الألوان الفاتحة تجعل الحروف داكنة
+Fades into	يتدرج إلى
+Towards the bottom	نحو الأسفل
+Buttons, bars and what you have chosen	الأزرار والأشرطة وما اخترته
+The lights behind the screens	الأضواء خلف الشاشات
+Of covers, buttons and panels	للأغلفة والأزرار واللوحات
+Top of Home	أعلى الرئيسية
+The picture of the title you are on	صورة العنوان الذي تقف عليه
+Rows of Home	صفوف الرئيسية
+Panels let the background through	تُظهر اللوحات الخلفية من ورائها
+Big numbers	أرقام كبيرة
+On the first row of Home	في الصف الأول من الرئيسية
+From BTTTR, with scores, genres and what is new or trending on them	من BTTTR، مع التقييمات والأنواع وما هو جديد أو رائج
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	يُبرز AMD FSR التفاصيل الدقيقة. يكون «تلقائي» أقوى ما يمكن عندما تكون ترقية الذكاء الاصطناعي على «الأقصى»
+Your streams came in at {} Mbit/s lately	وصلت مصادرك مؤخرًا بسرعة {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	يتبع التلفاز إيقاع الفيلم. قد يصبح أسود للحظة
+Films glide evenly on screens whose pace doesn't fit theirs	تنساب الأفلام بانتظام على الشاشات ذات الإيقاع المختلف
+New pictures between the frames. This screen shows {} a second, so it gets those	صور جديدة بين الإطارات. تعرض هذه الشاشة {} في الثانية، فتحصل على هذا العدد
+New pictures between the frames, as many as the TV keeps up with	صور جديدة بين الإطارات، بقدر ما يستطيع التلفاز مواكبته
+New pictures between the frames, as many as the graphics card keeps up with	صور جديدة بين الإطارات، بقدر ما تستطيع بطاقة الرسوم مواكبته
+Your own frame rate	معدل الإطارات الخاص بك
+For smooth motion. Any number from 30 to 500	لحركة سلسة. أي رقم من 30 إلى 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	يرسل Dolby وDTS دون تغيير، والصوت المحيطي الآخر بصيغة Dolby Digital. اضبط الصوت من جهاز الاستقبال
+Keeps what you watch. Free key at {}	يتذكر ما تشاهده. مفتاح مجاني في {}
+Sign out of {}	تسجيل الخروج من {}
+What came from there stays on this device	ما جاء من هناك يبقى على هذا الجهاز
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	الإضافات وقوائم التلفاز أيضًا. قد تحتوي الروابط على مفتاح، فاحتفظ بالملف لنفسك
+Backup	نسخة احتياطية
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	يحتفظ بها هاتفك. امسح الرمز في الإضافات واختر هناك نسخة احتياطية
+Forgets what you searched for	ينسى ما بحثت عنه
+They are loaded again when needed	يُعاد تحميلها عند الحاجة
+For Android TV, Linux, Windows and Mac	لأجهزة Android TV وLinux وWindows وMac
+Version	الإصدار
+Asks the NUVIO MAX website after the start	يسأل موقع NUVIO MAX بعد البدء
+Free software under the GPL 3.0, built on Nuvio	برنامج حر برخصة GPL 3.0، مبني على Nuvio
+{} and fonts under the Open Font License	{} وخطوط برخصة Open Font License
+News	الأخبار
+Gaming	الألعاب
+Sports	الرياضة
+Nature	الطبيعة
+Travel	السفر
+Children	الأطفال
+Talk	الدردشة
+Trains	القطارات
+Football	كرة القدم
+Cooking	الطبخ
+Open the site	فتح الموقع
+Everything	كل شيء
+{} live	{} مباشر
+Live now	مباشر الآن
+on YouTube	على YouTube
+on Twitch	على Twitch
+Open this page	فتح هذه الصفحة
+Search for “{}”	البحث عن «{}»
+Opening {} in your browser	جارٍ فتح {} في متصفحك
+Subtitles moved by {} s to fit the speech	أُزيحت الترجمة {} ث لتطابق الكلام
+Created by	من ابتكار
+Studio	الاستوديو
+One moment	لحظة
+Go on	متابعة
+Start a party with this	بدء حفلة بهذا
+Only I pause and seek	أنا فقط أوقف مؤقتًا وأنتقل
+Bring everyone to this video	إحضار الجميع إلى هذا الفيديو
+Leave the party	مغادرة الحفلة
+Nobody else yet	لا أحد آخر بعد
+With {} more	مع {} آخرين
+Change to {}	التبديل إلى {}
+End for everyone	إنهاء للجميع
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	شاهدوا الشيء نفسه في الوقت نفسه، كلٌّ على جهازه. يتطلب حساب Nuvio.
+Watch the same thing at the same time as others, each on their own device.	شاهدوا الشيء نفسه في الوقت نفسه، كلٌّ على جهازه.
+A code has six letters. You find it in the other app.	يتكون الرمز من ستة أحرف. ستجده في التطبيق الآخر.
+Press again to end the party for everyone	اضغط مرة أخرى لإنهاء الحفلة للجميع
+Joining…	جارٍ الانضمام…
+Now sign in to {} in Settings, under Services	سجّل الدخول الآن إلى {} في الإعدادات، ضمن الخدمات
+What you watch here is kept there, and your watchlist and history come here.	ما تشاهده هنا يُحفظ هناك، وتأتي قائمتك وسجلك إلى هنا.
+Sign in to {}	تسجيل الدخول إلى {}
+Signed in to {}. Getting your watchlist and history…	تم تسجيل الدخول إلى {}. جارٍ الحصول على قائمتك وسجلك…
+Signed out of {}	تم تسجيل الخروج من {}
+Looks on the NUVIO MAX website	يبحث في موقع NUVIO MAX
+Check now	تحقق الآن
+Looking on the NUVIO MAX website…	جارٍ البحث في موقع NUVIO MAX…
+A new version is ready	إصدار جديد جاهز
+Get {}	الحصول على {}
+Loading version {}	جارٍ تحميل الإصدار {}
+The website can't be reached	لا يمكن الوصول إلى الموقع
+The new version is there. Start the app again.	الإصدار الجديد في مكانه. شغّل التطبيق من جديد.
+NUVIO MAX {} is out. Get it in Settings, under About.	صدر NUVIO MAX {}. احصل عليه من الإعدادات، ضمن حول التطبيق.
+Four channels fit side by side. Take one away first	تتسع الشاشة لأربع قنوات جنبًا إلى جنب. أبعد واحدة أولًا
+in your catalogs	في فهارسك
+to explore	للاستكشاف
+Something	شيء
+to start with	للبدء به
+to take along	لتأخذه معك
+seconds back	ثانية للخلف
+seconds on	ثانية للأمام
+Large window	نافذة كبيرة
+Playing on	يُشغَّل على
+Minimize	تصغير
+Maximize	تكبير
+by this artist	من هذا الفنان
+like this	مثل هذا
+More buttons	المزيد من الأزرار
+Type to search	اكتب للبحث
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	يغيّر كل منها الألوان والحروف والتنقل والرئيسية. وهي من تصميمنا، وليست من صنع الخدمات التي سُمّيت بأسمائها.
+Eight letters	ثمانية أحرف
+They type it in their app, or scan it with a phone.	يكتبه صديقك في تطبيقه، أو يمسحه بهاتف.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	لا إضافات بعد. توفر الإضافات الفهارس والتفاصيل والمصادر، وأنت تختار ما تستخدمه منها.
+Add one	أضف واحدة
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	على شبكة Wi-Fi نفسها، امسح هذا للصق الروابط أو تسجيل الدخول إلى Jellyfin أو Emby أو Plex أو مزوّد تلفاز، أو لحفظ نسخة احتياطية.
+Scan this with your phone, or open	امسح هذا بهاتفك، أو افتح
+and type	واكتب
+Your library, add-ons, progress and profiles from your phone, kept in step.	مكتبتك وإضافاتك وتقدمك وملفاتك الشخصية من هاتفك، متطابقة دائمًا.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	يضيف Cinemeta، إضافة Stremio المجانية، للملصقات والتفاصيل والقوائم. لا تحتوي على مصادر.
+Paste a link here, or scan a code and paste it on your phone.	الصق رابطًا هنا، أو امسح رمزًا والصقه على هاتفك.
+Shuffle is on	التشغيل العشوائي مفعّل
+Repeats all	يكرر كل شيء
+Repeats this song	يكرر هذه الأغنية
+Stops: {}	يتوقف: {}
+Full view	عرض كامل
+Sound	الصوت
+Whoever started it sees the six letters.	من بدأها يرى الأحرف الستة.
+Six letters	ستة أحرف
+Or start one	أو ابدأ واحدة
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	افتح فيلمًا أو حلقة واختر المشاهدة معًا. ينضم الآخرون بالرمز على هاتف أو تلفاز أو حاسوب.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	كلٌّ يشغّل من إضافاته. الإيقاف المؤقت والانتقال يسريان على الجميع، وتنتظر الحفلة من لا يزال يحمّل.
+Scan it with a phone, or type the code under Watch together in another app.	امسحه بهاتف، أو اكتب الرمز في المشاهدة معًا في تطبيق آخر.
+Here	هنا
+Chat	الدردشة
+Nobody has said anything yet.	لم يقل أحد شيئًا بعد.
+Say something	قل شيئًا
+Click to try again	انقر للمحاولة مرة أخرى
+{} wins and {} nominations	{} جائزة و{} ترشيحًا
+Your streams	مصادرك
+Use Usenet	استخدام Usenet
+Finds releases at your own indexers and plays them from your own news servers	يعثر على الإصدارات في مفهرساتك ويشغّلها من خوادم الأخبار الخاصة بك
+Add a news server	إضافة خادم أخبار
+Your Usenet provider tells you its address, name and password	يعطيك مزوّد Usenet العنوان والاسم وكلمة المرور
+Add an indexer	إضافة مفهرس
+Your page there shows its link and your key	تعرض صفحتك هناك الرابط ومفتاحك
+New news server	خادم أخبار جديد
+News server	خادم أخبار
+New indexer	مفهرس جديد
+Indexer	مفهرس
+Not finished	غير مكتمل
+Use it	استخدامه
+Address	العنوان
+Such as {}	مثل {}
+User name	اسم المستخدم
+Password	كلمة المرور
+It stays on this device	تبقى على هذا الجهاز
+Port	المنفذ
+Mostly 563 with encryption and 119 without	غالبًا 563 مع التشفير و119 بدونه
+Encryption	التشفير
+Without it others can see your password	بدونه يمكن للآخرين رؤية كلمة مرورك
+Connections	الاتصالات
+No more than your provider allows	ليس أكثر مما يسمح به مزوّدك
+Only as a backup	كاحتياط فقط
+It gives what the others don't have	يوفر ما لا يملكه الآخرون
+Link	الرابط
+Key	المفتاح
+Test it	اختباره
+Signs in once	يسجّل الدخول مرة واحدة
+Test	اختبار
+Remove it	إزالته
+It works	يعمل
+{} days old	عمره {} يومًا
+{} years old	عمره {} سنة
+Parts of this release are gone. Choose another one	أجزاء من هذا الإصدار مفقودة. اختر غيره
+English	الإنجليزية
+Afrikaans	الأفريقانية
+Albanian	الألبانية
+Arabic	العربية
+Azerbaijani	الأذربيجانية
+Basque	الباسكية
+Belarusian	البيلاروسية
+Bengali	البنغالية
+Bosnian	البوسنية
+Bulgarian	البلغارية
+Catalan	الكتالانية
+Chinese	الصينية
+Chinese, traditional	الصينية التقليدية
+Croatian	الكرواتية
+Czech	التشيكية
+Danish	الدانمركية
+Dutch	الهولندية
+Estonian	الإستونية
+Filipino	الفلبينية
+Finnish	الفنلندية
+French	الفرنسية
+Galician	الجاليكية
+German	الألمانية
+Greek	اليونانية
+Gujarati	الغوجاراتية
+Hebrew	العبرية
+Hindi	الهندية
+Hungarian	الهنغارية
+Icelandic	الأيسلندية
+Indonesian	الإندونيسية
+Italian	الإيطالية
+Japanese	اليابانية
+Kannada	الكانادا
+Korean	الكورية
+Latvian	اللاتفية
+Lithuanian	الليتوانية
+Malay	الماليزية
+Malayalam	المالايالامية
+Marathi	الماراثية
+Norwegian	النرويجية
+Persian	الفارسية
+Polish	البولندية
+Portuguese	البرتغالية
+Romanian	الرومانية
+Russian	الروسية
+Serbian	الصربية
+Slovak	السلوفاكية
+Slovenian	السلوفانية
+Spanish	الإسبانية
+Swedish	السويدية
+Tamil	التاميلية
+Telugu	التيلوغوية
+Thai	التايلاندية
+Turkish	التركية
+Ukrainian	الأوكرانية
+Urdu	الأوردية
+Uyghur	الأويغورية
+Vietnamese	الفيتنامية
+the Emirates	الإمارات العربية المتحدة
+Argentina	الأرجنتين
+Austria	النمسا
+Australia	أستراليا
+Belgium	بلجيكا
+Bulgaria	بلغاريا
+Brazil	البرازيل
+Canada	كندا
+Switzerland	سويسرا
+Chile	تشيلي
+Colombia	كولومبيا
+Cyprus	قبرص
+Czechia	التشيك
+Germany	ألمانيا
+Denmark	الدانمرك
+Estonia	إستونيا
+Egypt	مصر
+Spain	إسبانيا
+Finland	فنلندا
+France	فرنسا
+the UK	المملكة المتحدة
+Greece	اليونان
+Hong Kong	هونغ كونغ
+Croatia	كرواتيا
+Hungary	هنغاريا
+Indonesia	إندونيسيا
+Ireland	أيرلندا
+Israel	إسرائيل
+India	الهند
+Iceland	آيسلندا
+Italy	إيطاليا
+Japan	اليابان
+South Korea	كوريا الجنوبية
+Lithuania	ليتوانيا
+Luxembourg	لوكسمبورغ
+Latvia	لاتفيا
+Malta	مالطا
+Mexico	المكسيك
+Malaysia	ماليزيا
+the Netherlands	هولندا
+Norway	النرويج
+New Zealand	نيوزيلندا
+Peru	بيرو
+the Philippines	الفلبين
+Poland	بولندا
+Portugal	البرتغال
+Romania	رومانيا
+Serbia	صربيا
+Saudi Arabia	المملكة العربية السعودية
+Sweden	السويد
+Singapore	سنغافورة
+Slovenia	سلوفينيا
+Slovakia	سلوفاكيا
+Thailand	تايلاند
+Turkey	تركيا
+Taiwan	تايوان
+Ukraine	أوكرانيا
+the US	الولايات المتحدة
+Vietnam	فيتنام
+South Africa	جنوب أفريقيا
+Jan	يناير
+Feb	فبراير
+Mar	مارس
+Apr	أبريل
+May	مايو
+Jun	يونيو
+Jul	يوليو
+Aug	أغسطس
+Sep	سبتمبر
+Oct	أكتوبر
+Nov	نوفمبر
+Dec	ديسمبر
+Monday	الاثنين
+Tuesday	الثلاثاء
+Wednesday	الأربعاء
+Thursday	الخميس
+Friday	الجمعة
+Saturday	السبت
+Sunday	الأحد
+{} Jan {}	{1} يناير {2}
+{} Jan	{} يناير
+{} Feb {}	{1} فبراير {2}
+{} Feb	{} فبراير
+{} Mar {}	{1} مارس {2}
+{} Mar	{} مارس
+{} Apr {}	{1} أبريل {2}
+{} Apr	{} أبريل
+{} May {}	{1} مايو {2}
+{} May	{} مايو
+{} Jun {}	{1} يونيو {2}
+{} Jun	{} يونيو
+{} Jul {}	{1} يوليو {2}
+{} Jul	{} يوليو
+{} Aug {}	{1} أغسطس {2}
+{} Aug	{} أغسطس
+{} Sep {}	{1} سبتمبر {2}
+{} Sep	{} سبتمبر
+{} Oct {}	{1} أكتوبر {2}
+{} Oct	{} أكتوبر
+{} Nov {}	{1} نوفمبر {2}
+{} Nov	{} نوفمبر
+{} Dec {}	{1} ديسمبر {2}
+{} Dec	{} ديسمبر
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	ناعم
+Plain	بسيط
+All films	كل الأفلام
+All series	كل المسلسلات
