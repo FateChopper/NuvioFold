@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Windows installer and the portable zip, on Linux.
-# Needs mingw-w64, cmake, libclang, nsis, p7zip-full and zip, and the Rust target x86_64-pc-windows-gnu.
+# Needs mingw-w64, cmake, libclang, nsis, p7zip-full, zip, git and Go 1.27, and the Rust target x86_64-pc-windows-gnu.
 # Usage: pack/windows.sh OUTPUT_FOLDER      MPV_DLL can name a libmpv-2.dll that is already here.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,6 +24,7 @@ x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
 # With function names, for finding out where the app stopped.
 [ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
 cp "$MPV_DLL" "$app/libmpv-2.dll"
+"$here/pack/usenet.sh" windows "$app/nuvio-usenet.exe"
 # It opens the web view of Windows, for the pages of YouTube, Twitch and Kick. The program doesn't start without it.
 loader=$(find "$(dirname "$exe")/build" -path '*webview2-com-sys*/x64/WebView2Loader.dll' | head -1)
 cp "$loader" "$app/WebView2Loader.dll"
@@ -37,6 +38,7 @@ cp "$here/../../../LICENSE" "$app/LICENSE.txt"
 cp "$here/ui/fonts/LICENSES.txt" "$app/Font licenses.txt"
 cp "$here/pack/ai-license.txt" "$app/AI license.txt"
 cp "$here/pack/plugins-license.txt" "$app/Plugins license.txt"
+cp "$here/pack/usenet-license.txt" "$app/Usenet license.txt"
 (cd "$work" && rm -f "$out/NUVIO-MAX-windows-portable.zip" && zip -qr "$out/NUVIO-MAX-windows-portable.zip" "NUVIO MAX")
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 makensis -V2 "-DAPP=$app" "-DVERSION=$version" "-DICON=$here/pack/icons/icon.ico" "-DOUT=$out/NUVIO-MAX-windows-setup.exe" "$here/pack/windows.nsi"

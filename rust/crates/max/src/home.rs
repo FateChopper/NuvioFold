@@ -157,6 +157,7 @@ impl App {
         crate::servers::know(&data.servers);
         self.sources = sources::enabled(&self.store.data.addons);
         self.know_plugins();
+        self.know_usenet();
         self.forget_details();
         let file = self.data_folder.join("home.json");
         let mut before: HashMap<String, Vec<Title>> =

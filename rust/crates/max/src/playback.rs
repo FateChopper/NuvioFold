@@ -31,6 +31,7 @@ use crate::torrents;
 use crate::upscale::is_anime;
 #[cfg(not(target_os = "android"))]
 use crate::upscale::sharpener;
+use crate::usenet;
 pub use ahead::Ahead;
 pub use sheet::Sheet;
 
@@ -262,6 +263,7 @@ impl App {
         }
         let settings = &self.store.data.settings;
         let torrent = stream.is_unresolved_torrent();
+        let release = stream.is_usenet().then(|| (stream.clone(), episode.clone()));
         let request = PlayRequest {
             url: stream.playable_url().unwrap_or_default().to_owned(),
             headers: stream
@@ -398,7 +400,20 @@ impl App {
                 }
             };
             let subtitles = tokio::time::timeout(Duration::from_secs(6), subtitles);
+            let mut request = request;
             let url = async {
+                if let Some((stream, episode)) = release {
+                    torrents.stop().await;
+                    let opened = usenet::open(&stream, episode.as_ref()).await?;
+                    request.headers.clear();
+                    request.subtitles.extend(opened.subtitles.into_iter().map(|(url, language)| Subtitle {
+                        url,
+                        language,
+                        name: String::new(),
+                    }));
+                    return Ok(opened.url);
+                }
+                usenet::stop().await;
                 if torrent && !accounts.is_empty() {
                     torrents.stop().await;
                     match debrid::link(&client, &accounts, &wanted).await {
@@ -419,7 +434,6 @@ impl App {
                 }
                 match url {
                     Ok(url) => {
-                        let mut request = request;
                         request.url = url;
                         request.subtitles.extend(subtitles.unwrap_or_default().iter().map(subtitle));
                         app.play(request);
@@ -1158,7 +1172,9 @@ impl App {
             }
         }
         let torrents = self.torrents.clone();
-        self.spawn(async move { torrents.stop().await });
+        self.spawn(async move {
+            tokio::join!(torrents.stop(), usenet::stop());
+        });
         self.ui(|ui| {
             ui.set_buffering(false);
             ui.set_opening(false);

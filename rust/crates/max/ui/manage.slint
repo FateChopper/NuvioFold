@@ -172,20 +172,22 @@ export component Switch inherits Rectangle {
 export component Settings inherits Arriving {
     private property <length> top: (Look.heading + 88) * Ui.u;
     private property <bool> active: !Ui.dock-focused;
+    // Every section has to fit above the lower edge.
+    private property <float> step: min(52, ((Ui.win-h - root.top) / Ui.u - 56) / Ui.sections.length);
     Heading { text: "Settings"; }
     Glass {
         x: Look.left * Ui.u;
         y: root.top;
         width: 284 * Ui.u;
-        height: Ui.sections.length * 52 * Ui.u + 20 * Ui.u;
+        height: Ui.sections.length * root.step * Ui.u + 20 * Ui.u;
         radius: max(12, Look.card-corner) * Ui.u;
         depth: 0.34;
-        mark := Spring { target: (root.active && Ui.zone == 0 ? Ui.row : Ui.section) * 52; speed: 24; }
+        mark := Spring { target: (root.active && Ui.zone == 0 ? Ui.row : Ui.section) * root.step; speed: 24; }
         Rectangle {
             x: 10 * Ui.u;
             y: (10 + mark.value) * Ui.u;
             width: parent.width - 20 * Ui.u;
-            height: 49 * Ui.u;
+            height: (root.step - 3) * Ui.u;
             border-radius: min(20, Look.card-corner) * Ui.u;
             background: root.active && Ui.zone == 0 ? Ink.focus : Ink.veil(0.16);
             animate background { duration: Feel.glow; }
@@ -194,9 +196,9 @@ export component Settings inherits Arriving {
             property <bool> focused: root.active && Ui.zone == 0 && Ui.row == i;
             property <color> ink: self.focused ? Ink.ink : Ink.text;
             x: 10 * Ui.u;
-            y: 10 * Ui.u + i * 52 * Ui.u;
+            y: 10 * Ui.u + i * root.step * Ui.u;
             width: parent.width - 20 * Ui.u;
-            height: 49 * Ui.u;
+            height: (root.step - 3) * Ui.u;
             animate ink { duration: Feel.glow; }
             transform-scale: tap1.squash;
             Image {
@@ -260,7 +262,7 @@ export component Settings inherits Arriving {
         Glass {
             y: (parent.height - self.height) / 2 + back.rise;
             width: 760 * Ui.u;
-            height: 470 * Ui.u;
+            height: 520 * Ui.u;
             radius: max(20, Look.card-corner) * Ui.u;
             depth: 0.8;
             TouchArea { }

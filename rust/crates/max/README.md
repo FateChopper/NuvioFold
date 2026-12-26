@@ -28,6 +28,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Playing on a TV with Google Cast, from a computer | `src/cast.rs` steers it, `src/cast/find.rs` finds the TVs, `link.rs` speaks to one, and `relay.rs` hands it what only this computer can reach |
 | AI search, on computers | `crates/ask` runs Google's Gemma 4 with [llama.cpp](https://github.com/ggml-org/llama.cpp), built by CMake as `.cargo/config.toml` says. `src/asking.rs` is the page, `src/asking/model.rs` downloads the model once the viewer asks for it (3.3 GB, it needs 8 GB of memory), and `src/asking/titles.rs` has the questions and finds the titles in the add-ons |
 | Plugins | `crates/plug` runs Nuvio's plugins, which are JavaScript, with [QuickJS](https://github.com/DelSkayn/rquickjs). `src/plugins.rs` reads repositories and answers like an add-on, `src/plugins/page.rs` and `rows.rs` are their settings. `dev/plugins.py` pretends to be a repository. Building for Android needs libclang |
+| Usenet, off until the user adds a news server and an indexer | `crates/usenet` starts [Nuvio's Usenet engine](https://github.com/NuvioMedia/nuvio-usenet-engine), a program of its own that `pack/usenet.sh` gets, and asks the indexers. `src/usenet.rs` adds what they find to the streams, `src/usenet/page.rs` and `rows.rs` are the settings. `dev/usenet.py` pretends to be both; `NUVIO_MAX_USENET=/file` names the engine |
 | What a word of the subtitles means | `src/dictionary.rs` asks the free dictionary at en.wiktionary.org, which explains the words of every language in English. `Dictionary.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Music, podcasts, radio, and lyrics from the file or lrclib.net | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
@@ -88,6 +89,7 @@ Each script takes the output folder. `.github/workflows/nuvio-max.yml` runs all 
 | `pack/windows.sh` | Installer and portable zip | Linux |
 | `pack/macos.sh` | One disk image for Apple silicon and Intel, macOS 11 and newer | macOS |
 | `pack/engine-mac.sh` | The video engine for that, mpv and FFmpeg for both kinds of Mac | macOS |
+| `pack/usenet.sh SYSTEM FILE` | The Usenet engine, which the scripts above and below take along. It needs macOS 12 on a Mac | Linux or macOS, with Go 1.27 |
 | `pack/android.sh [abi...]` | APK for Android TV 8 and newer, in `android/app/build/outputs/apk/release` | Linux or macOS |
 
 The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` and `NUVIO_MAX_KEY_ALIAS`. Without them the APK gets a test key. An update only installs over an app with the same key.
@@ -96,8 +98,6 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 
 ## Not there yet
 
-- Several channels side by side.
-- Usenet streams.
 - Torrents on a system with IPv6 switched off in the kernel.
 
 ## Licence

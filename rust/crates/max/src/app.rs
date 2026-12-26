@@ -202,6 +202,7 @@ pub struct App {
     /// A dialog with a text field is open.
     pub typing_key: bool,
     pub plugins: crate::plugins::Shown,
+    pub usenet: crate::usenet::Shown,
     /// The setting whose key is being typed, and whether in capitals.
     pub key_for: crate::settings::Setting,
     pub capitals: bool,
@@ -299,6 +300,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         sources::client()
     };
     crate::translation::prepare(client.clone(), runtime.handle().clone(), models_folder);
+    crate::usenet::prepare(&platform.cache);
     let app = App {
         window: window.as_weak(),
         client,
@@ -416,6 +418,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         theme_scroll: 0,
         typing_key: false,
         plugins: crate::plugins::Shown { kept: crate::plugins::Kept::open(&platform.data), ..Default::default() },
+        usenet: crate::usenet::Shown { kept: crate::usenet::Kept::open(&platform.data), ..Default::default() },
         key_for: crate::settings::Setting::TmdbKey,
         capitals: false,
         life: Timer::default(),
@@ -504,7 +507,7 @@ pub fn finish() {
                     let _ = done.await;
                 }
             };
-            let both = async { tokio::join!(torrents.stop(), told) };
+            let both = async { tokio::join!(torrents.stop(), crate::usenet::stop(), told) };
             let _ = tokio::time::timeout(Duration::from_secs(3), both).await;
         });
     }

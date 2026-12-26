@@ -24,7 +24,8 @@ pub const LINK_KEYS: &[&str] = &[
 /// For keys of services.
 pub const CODE_KEYS: &[&str] = &[
     "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "-", "ABC", "Del",
+    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "-", "ABC", "Del", ".", ":", "/", "@", "_", "!",
+    "?", "#", "$", "%", "&", "+", "=",
 ];
 const CODE_COLUMNS: usize = 13;
 const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];

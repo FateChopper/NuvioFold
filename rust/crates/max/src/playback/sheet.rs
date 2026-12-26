@@ -448,6 +448,8 @@ impl App {
                 );
             } else if facts.cached {
                 tags.push("Ready".into());
+            } else if stream.is_usenet() {
+                tags.push("Usenet".into());
             } else if stream.opens_externally() {
                 tags.push("Opens in your browser".into());
             }
@@ -669,11 +671,12 @@ fn torrent_hash(stream: &Stream) -> Option<String> {
     Some(hash.to_lowercase())
 }
 
-/// Usenet and unresolved debrid entries need engines this version doesn't have, so they aren't offered.
+/// Usenet needs the engine and a news server. Unresolved debrid entries need an engine this version doesn't have.
 fn playable(stream: &Stream) -> bool {
     stream.playable_url().is_some()
         || stream.opens_externally()
         || stream.youtube_id_to_resolve().is_some()
+        || crate::usenet::can_play(stream)
         || (stream.is_unresolved_torrent()
             && stream.torrent_info_hash().is_some_and(|hash| hash.bytes().all(|byte| byte.is_ascii_alphanumeric())))
 }

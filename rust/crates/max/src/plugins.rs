@@ -380,12 +380,17 @@ pub fn number(id: &str, meta: &Value) {
     }
 }
 
+/// TMDB's number of a title, when it is known already.
+pub fn known_number(id: &str) -> Option<String> {
+    NUMBERS.lock().unwrap().as_ref()?.get(id).cloned()
+}
+
 pub fn is_plugin(url: &str) -> bool {
     url.starts_with(SCHEME)
 }
 
 /// A film or episode as the add-ons name it: its title, and the season and number.
-fn parts(video: &str) -> (&str, Option<(i64, i64)>) {
+pub fn parts(video: &str) -> (&str, Option<(i64, i64)>) {
     let mut from_end = video.rsplitn(3, ':');
     let (number, season, title) = (from_end.next(), from_end.next(), from_end.next());
     let place = season.and_then(|season| season.parse().ok()).zip(number.and_then(|number| number.parse().ok()));

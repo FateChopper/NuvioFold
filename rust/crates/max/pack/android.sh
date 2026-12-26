@@ -27,5 +27,10 @@ for abi in "$@"; do
   mkdir -p "$jni/$abi"
   "$bin/llvm-strip" --strip-unneeded -o "$jni/$abi/libnuvio_max.so" \
     "${CARGO_TARGET_DIR:-$here/../../target}/$target/release/libnuvio_max.so"
+  "$here/pack/usenet.sh" "$abi" "$jni/$abi/libnuvio_usenet.so"
 done
+assets="$here/android/app/src/main/assets"
+rm -rf "$assets"
+mkdir -p "$assets/licenses"
+cp "$here/../../../LICENSE" "$here/pack/usenet-license.txt" "$here/pack/plugins-license.txt" "$assets/licenses/"
 [ -n "${RUST_ONLY:-}" ] || (cd "$here/android" && "${GRADLE:-gradle}" --no-daemon assembleRelease)

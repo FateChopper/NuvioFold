@@ -176,6 +176,7 @@ pub enum Setting {
     PluginOn,
     PluginTry,
     PluginField(usize),
+    Usenet(crate::usenet::Row),
     Private,
     ClearHistory,
     ClearSearches,
@@ -197,6 +198,7 @@ pub const SECTIONS: &[&str] = &[
     "Sound and subtitles",
     "Services",
     "Plugins",
+    "Usenet",
     "Privacy",
     "About",
 ];
@@ -213,6 +215,7 @@ pub struct Around<'a> {
     pub home_rows: &'a [(String, String)],
     pub trackers: &'a [(Tracker, Shown)],
     pub plugins: &'a crate::plugins::Shown,
+    pub usenet: &'a crate::usenet::Shown,
     /// What is known about a new version, and what pressing does.
     pub updates: (String, String),
     /// What the screen was found to show.
@@ -324,6 +327,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 .collect()
         }
         "Plugins" => crate::plugins::rows(around.plugins),
+        "Usenet" => crate::usenet::rows(around.usenet),
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
         _ => vec![Version, Updates, TellUpdates, Source, Licences],
     };
@@ -720,6 +724,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         | Setting::PluginOn
         | Setting::PluginTry
         | Setting::PluginField(_) => around.plugins.row(setting),
+        Setting::Usenet(row) => around.usenet.row(row),
         Setting::Private => toggle("Private viewing", "Nothing you play now is remembered", settings.private),
         Setting::ClearHistory => value(
             "Clear watch history",
@@ -907,6 +912,7 @@ mod tests {
             home_rows: &[],
             trackers: &[],
             plugins: &Default::default(),
+            usenet: &Default::default(),
             updates: Default::default(),
             screen: "",
             screen_rate: None,

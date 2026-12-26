@@ -114,6 +114,17 @@ pub fn open_page(url: &str) {
     }
 }
 
+/// The folder with the programs that came with the app. Android lets no other be run.
+pub fn libraries() -> Result<std::path::PathBuf> {
+    with_activity(|env, activity| {
+        let info = jni_sig!(() -> android.content.pm.ApplicationInfo);
+        let info = env.call_method(activity, jni_str!("getApplicationInfo"), info, &[])?.l()?;
+        let folder = env.get_field(&info, jni_str!("nativeLibraryDir"), jni_sig!(java.lang.String))?.l()?;
+        let folder = env.cast_local::<JString>(folder)?;
+        Ok(folder.try_to_string(env)?.into())
+    })
+}
+
 /// Whether this TV's clock says 8:15 PM and not 20:15.
 pub fn halves_the_day() -> bool {
     with_activity(|env, activity| {

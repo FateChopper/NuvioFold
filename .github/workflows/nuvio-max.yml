@@ -8,6 +8,7 @@ on:
       - 'rust/crates/translate/**'
       - 'rust/crates/ask/**'
       - 'rust/crates/plug/**'
+      - 'rust/crates/usenet/**'
       - 'rust/.cargo/**'
       - 'rust/Cargo.*'
       - '.github/workflows/nuvio-max.yml'
@@ -28,6 +29,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # For the Usenet engine.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27'
+          cache: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -57,6 +63,11 @@ jobs:
         with:
           persist-credentials: false
       # Rust 1.101 and this system's linker make a program that crashes on start, see dev/check-exe.py.
+      # For the Usenet engine.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27'
+          cache: false
       - run: rustup toolchain install 1.97.0 --profile minimal --target x86_64-pc-windows-gnu && rustup default 1.97.0
       - uses: Swatinem/rust-cache@v2
         with:
@@ -103,6 +114,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # For the Usenet engine.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27'
+          cache: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: Swatinem/rust-cache@v2
         with:

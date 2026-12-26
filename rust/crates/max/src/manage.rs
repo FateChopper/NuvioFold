@@ -3,6 +3,7 @@
 use crate::Screen;
 use crate::app::{App, model, post, texts};
 use crate::settings::{self, Around, Setting};
+use crate::usenet::{Field, Row};
 
 /// Stremio's own free add-on with posters, details and lists. It has no streams.
 const CINEMETA: &str = match option_env!("NUVIO_MAX_CATALOGS") {
@@ -24,6 +25,7 @@ impl App {
             home_rows: &rows,
             trackers: &self.trackers_shown(),
             plugins: &self.plugins,
+            usenet: &self.usenet,
             updates: self.updates.row(),
             screen: self.screen_colours().describe(self.tv),
             #[cfg(not(target_os = "android"))]
@@ -121,6 +123,7 @@ impl App {
             | Setting::PluginOn
             | Setting::PluginTry
             | Setting::PluginField(_) => return self.use_plugin_setting(setting),
+            Setting::Usenet(row) => return self.use_usenet_setting(row),
             Setting::ClearHistory => self.clear_history(),
             Setting::ClearSearches => self.store.data.recent.clear(),
             Setting::ClearPictures => {
@@ -192,6 +195,9 @@ impl App {
                 self.plugins.typed(at),
                 self.plugins.fields.get(at).map(|field| field.label.clone()).unwrap_or_default(),
             ),
+            Setting::Usenet(Row::Field(field)) => {
+                (self.usenet.typed(field), self.usenet.row(Row::Field(field)).title.to_string())
+            }
             _ => (key.to_owned(), title),
         };
         (self.typing_key, self.key_for, self.capitals) = (true, setting, false);
@@ -228,6 +234,9 @@ impl App {
         }
         if let Setting::PluginField(at) = setting {
             return self.set_plugin_field(at, key.into());
+        }
+        if let Setting::Usenet(Row::Field(field)) = setting {
+            return self.set_usenet_field(field, &key);
         }
         if let Setting::TrackerKey(service) = setting {
             if key.is_empty() && reply.is_none() {
@@ -341,5 +350,8 @@ impl App {
 }
 
 fn needs_confirming(setting: Setting) -> bool {
-    matches!(setting, Setting::ClearHistory | Setting::SignOut | Setting::TrackerOut(_))
+    matches!(
+        setting,
+        Setting::ClearHistory | Setting::SignOut | Setting::TrackerOut(_) | Setting::Usenet(Row::Field(Field::Remove))
+    )
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Builds NUVIO-MAX-x86_64.AppImage. Needs libmpv 2 and the libraries under `opened` below, FUSE is not needed.
+# It also needs what pack/usenet.sh needs.
 # Build it on the oldest system it should run on: it needs that system's glibc or newer.
 # Usage: [ENGINE=path/to/libmpv.so.2] pack/linux.sh OUTPUT_FOLDER
 set -euo pipefail
@@ -59,12 +60,14 @@ find "$app/usr" -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec objdump -p 
   [ -n "$(find "$app/usr/lib" -name "$name" -print -quit)" ] || { echo "$name is needed, but not in the app"; exit 1; }
 done
 rm -f "$app/AppRun"
+"$here/pack/usenet.sh" linux "$app/usr/bin/nuvio-usenet"
 install -m755 "$here/pack/AppRun" "$app/AppRun"
 mkdir -p "$app/usr/share/licenses/nuvio-max"
 cp "$here/../../../LICENSE" "$app/usr/share/licenses/nuvio-max/"
 cp "$here/ui/fonts/LICENSES.txt" "$app/usr/share/licenses/nuvio-max/fonts.txt"
 cp "$here/pack/ai-license.txt" "$app/usr/share/licenses/nuvio-max/ai.txt"
 cp "$here/pack/plugins-license.txt" "$app/usr/share/licenses/nuvio-max/plugins.txt"
+cp "$here/pack/usenet-license.txt" "$app/usr/share/licenses/nuvio-max/usenet.txt"
 # The website can't hold files over 100 MiB, so it is packed as small as it gets.
 small=()
 for option in -Xcompression-level 22 -b 1M; do small+=(--mksquashfs-opt "$option"); done

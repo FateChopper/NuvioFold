@@ -111,6 +111,7 @@ impl Details {
             runtime: or(text(meta, &["runtime"]), &known.runtime),
             genres: if genres.is_empty() { known.genres.clone() } else { genres },
         };
+        crate::usenet::remember(&title);
         let mut episodes: Vec<Episode> =
             meta.get("videos").and_then(Value::as_array).into_iter().flatten().filter_map(episode).collect();
         // Specials (season 0) come after the numbered seasons.

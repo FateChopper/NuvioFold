@@ -111,6 +111,7 @@ mod trailers;
 mod translation;
 mod updates;
 mod upscale;
+mod usenet;
 
 #[cfg(target_os = "android")]
 mod android;
