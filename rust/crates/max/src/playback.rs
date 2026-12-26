@@ -243,13 +243,16 @@ impl App {
         let media = media_of(&self.title, episode.as_ref(), Some(&stream));
         let resume = party::position(&media).unwrap_or(resume);
         let today = today();
+        let shuffled = self.shuffled_after(episode.as_ref());
         let next = episode
             .as_ref()
+            .filter(|_| self.shuffle.is_none())
             .and_then(|episode| self.details.as_ref()?.after(&episode.id))
             .filter(|next| !next.is_coming(&today))
             .cloned()
             // Without a connection the next one is among the downloads.
-            .or_else(|| self.downloads.after(&self.title, episode.as_ref()?));
+            .or_else(|| self.downloads.after(&self.title, episode.as_ref().filter(|_| self.shuffle.is_none())?))
+            .or(shuffled);
         let suggestion = self.suggestion().filter(|_| episode.is_none());
         #[cfg(target_os = "android")]
         if let Some(player) = &mut self.player {

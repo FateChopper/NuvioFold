@@ -78,6 +78,7 @@ mod screen;
 mod servers;
 mod settings;
 mod setup;
+mod shuffle;
 mod sites;
 mod sources;
 #[cfg(not(target_os = "android"))]

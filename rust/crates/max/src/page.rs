@@ -18,6 +18,7 @@ pub enum Action {
     Save,
     Watched,
     Surprise,
+    Shuffle,
     Recap,
     Download,
     Party,
@@ -329,6 +330,9 @@ impl App {
             if started.is_some() {
                 add(Action::StartOver, "Start over".into());
             }
+            if self.can_shuffle() {
+                add(Action::Shuffle, "Shuffle episodes".into());
+            }
             if self.recap().is_some() {
                 add(Action::Recap, "Where was I?".into());
             }
@@ -357,7 +361,7 @@ impl App {
     }
 
     /// The episodes that are out, without the specials.
-    fn aired(&self) -> Vec<Episode> {
+    pub fn aired(&self) -> Vec<Episode> {
         let today = today();
         let episodes = self.details.iter().flat_map(|details| &details.episodes);
         episodes.filter(|episode| episode.season > 0 && !episode.is_coming(&today)).cloned().collect()
@@ -423,6 +427,7 @@ impl App {
             Some(Action::Download) => self.open_downloads_sheet(None),
             Some(Action::Party) => self.offer_party(),
             Some(Action::Surprise) => self.surprise(),
+            Some(Action::Shuffle) => self.play_shuffled(),
             Some(Action::Recap) => self.open_recap(),
             None => {}
         }

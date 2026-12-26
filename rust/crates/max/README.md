@@ -40,6 +40,10 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Smooth motion: pictures filled in between the frames, up to 60, 120, 240 or a number of the viewer's own | `src/motion.rs` has the choices. On desktop `src/motion/fill.rs` decides when each picture is due and gives a slow card less to do, `src/motion/draw.rs` and `motion.glsl` draw. On Android TV `android/.../motion/` does it all, with `models/motion.glsl` |
+| YouTube, Twitch and Kick, as the sites make them | `src/sites.rs` has the addresses and the page of Music. The system's web view shows them on Windows and Mac (`src/sites/window.rs`), `SiteActivity.kt` on Android TV with a pointer for the remote, and the user's browser on Linux |
+| Songs, podcasts and books to hear offline | `src/music/offline.rs` |
+| The episodes of a series in no order | `src/shuffle.rs` |
+| Up to four channels side by side | `src/wall.rs`, drawn with `src/canvas.rs` on desktop, `WallActivity.kt` on Android TV |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
 | Ratings of several sites | `src/mdblist.rs` |
 | Debrid services for torrents, and what their clouds hold | `src/debrid.rs`, `src/cloud.rs`. `dev/debrid.py` pretends to be them |

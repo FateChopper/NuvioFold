@@ -142,6 +142,8 @@ pub struct App {
     pub cloud: crate::cloud::Cloud,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
+    /// The series whose episodes play in no order.
+    pub shuffle: Option<crate::shuffle::Shuffle>,
     pub folder: Option<Folder>,
     pub folder_turn: u64,
 
@@ -358,6 +360,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         arrival: Default::default(),
         home_opens: true,
         recap_open: false,
+        shuffle: None,
         folder: None,
         folder_turn: 0,
         known: HashMap::new(),

@@ -309,8 +309,13 @@ export component DeskTitle inherits Arriving {
             title-size: max(40, min(62, root.stage / Ui.u * 0.12));
             overview-lines: 5;
         }
-        HorizontalLayout {
-            x: Desk.left;
+        buttons := HorizontalLayout {
+            // What doesn't fit comes in with the button at the end, or once the arrows are past the middle.
+            property <length> over: max(0px, self.preferred-width + Desk.left + Desk.right + 54 * Ui.u - root.width);
+            property <bool> slid;
+            x: Desk.left - (self.over > 0px && (Ui.by-keys ? Ui.zone == 0 && Ui.col * 2 >= Ui.actions.length : self.slid) ? self.over : 0px);
+            animate x { duration: Ui.move; easing: ease-out; }
+            width: self.preferred-width;
             y: root.stage - 44 * Ui.u;
             height: 44 * Ui.u;
             spacing: 10 * Ui.u;
@@ -324,6 +329,21 @@ export component DeskTitle inherits Arriving {
                 zone: 0;
                 at-col: i;
             }
+        }
+        if buttons.over > 0px && !Ui.by-keys: Rectangle {
+            x: root.width - Desk.right - self.width;
+            y: root.stage - 44 * Ui.u;
+            width: 44 * Ui.u;
+            height: 44 * Ui.u;
+            border-radius: self.height / 2;
+            background: Look.light ? #ffffffe0 : more.has-hover ? #4a4a5af0 : #30303cf0;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: Ink.veil(0.2);
+            accessible-role: button;
+            accessible-label: buttons.slid ? "The first buttons" : "More buttons";
+            accessible-action-default => { buttons.slid = !buttons.slid; }
+            Image { source: buttons.slid ? @image-url("../icons/left.svg") : @image-url("../icons/chevron.svg"); width: 20 * Ui.u; height: 20 * Ui.u; colorize: Ink.text; }
+            more := TouchArea { mouse-cursor: pointer; clicked => { buttons.slid = !buttons.slid; } }
         }
         if Ui.episode-note != "": Label { x: Desk.left; y: root.seasons-y + 6 * Ui.u; text: Ui.episode-note; color: Ink.soft; font-size: 15 * Ui.u; }
         if Ui.seasons.length > 1: Strip {
