@@ -20,7 +20,7 @@ concurrency:
   group: testers-${{ github.ref }}
   cancel-in-progress: true
 env:
-  RUN: ${{ inputs.run || '51928322452' }}
+  RUN: ${{ inputs.run }}
   GH_TOKEN: ${{ github.token }}
 jobs:
   news:
