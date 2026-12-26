@@ -45,8 +45,41 @@ pub struct Profile {
     pub name: String,
     pub avatar_color_hex: Option<String>,
     pub avatar_url: Option<String>,
+    /// One of Nuvio's own pictures, which has no address of its own in here.
+    pub avatar_id: Option<String>,
     pub uses_primary_addons: bool,
     pub pin_enabled: bool,
+}
+
+impl Profile {
+    /// Nuvio's own picture that this profile wears, while its address isn't known. An address of its own comes first.
+    fn wanted_face(&self) -> Option<&str> {
+        let none = self.avatar_url.as_deref().is_none_or(|url| url.trim().is_empty());
+        self.avatar_id.as_deref().filter(|id| none && !id.is_empty())
+    }
+}
+
+/// Nuvio's lists of pictures for profiles.
+#[derive(Clone, Copy)]
+enum Catalog {
+    Everyone,
+    /// For those who support Nuvio.
+    Members,
+}
+
+impl Catalog {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Everyone => "get_avatar_catalog",
+            Self::Members => "get_member_profile_avatar_catalog",
+        }
+    }
+}
+
+/// Where the server keeps this picture.
+fn face_path(pictures: &Value, id: &str) -> Option<String> {
+    let picture = pictures.as_array()?.iter().find(|picture| word(picture, "id") == id)?;
+    Some(word(picture, "storage_path")).filter(|path| !path.is_empty())
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -317,7 +350,34 @@ impl Nuvio {
         if profiles.is_empty() {
             profiles.push(Profile { profile_index: 1, name: "You".into(), ..Profile::default() });
         }
+        self.find_faces(&mut profiles).await;
         Ok(self.change(|session| session.profiles = profiles).await)
+    }
+
+    /// Gives the profiles that wear one of Nuvio's own pictures its address. A letter stands in for one that isn't found.
+    async fn find_faces(&self, profiles: &mut [Profile]) {
+        for catalog in [Catalog::Everyone, Catalog::Members] {
+            if profiles.iter().all(|profile| profile.wanted_face().is_none()) {
+                return;
+            }
+            let Ok(pictures) = self.call(catalog.name(), json!({})).await else { continue };
+            for profile in profiles.iter_mut() {
+                let Some(path) = profile.wanted_face().and_then(|id| face_path(&pictures, id)) else { continue };
+                profile.avatar_url = match catalog {
+                    Catalog::Everyone if path.starts_with("https://") => Some(path),
+                    Catalog::Everyone => Some(format!("{SERVER}/storage/v1/object/public/avatars/{path}")),
+                    Catalog::Members => self.signed_address(&path).await,
+                };
+            }
+        }
+    }
+
+    /// An address that opens a member's picture for a day.
+    async fn signed_address(&self, path: &str) -> Option<String> {
+        let path = format!("/storage/v1/object/sign/membership-profile-avatars/{path}");
+        let answer = self.signed(&path, Some(&json!({ "expiresIn": 86_400 }))).await.ok()?;
+        let address = word(&answer, "signedURL");
+        address.starts_with('/').then(|| format!("{SERVER}/storage/v1{address}"))
     }
 
     /// None when the PIN is right, or else what to tell.
@@ -394,5 +454,17 @@ mod tests {
         assert!(random(32).chars().all(|letter| letter.is_ascii_lowercase() || letter.is_ascii_digit()));
         let nonce = nonce();
         assert_eq!((nonce.len(), &nonce[14..15]), (36, "4"));
+    }
+
+    #[test]
+    fn a_profile_wears_its_own_picture_before_one_of_nuvios() {
+        let mut profile = Profile { avatar_id: Some("fox".into()), ..Profile::default() };
+        assert_eq!(profile.wanted_face(), Some("fox"));
+        let pictures =
+            json!([{ "id": "owl", "storage_path": "a/owl.png" }, { "id": "fox", "storage_path": "a/fox.png" }]);
+        assert_eq!(face_path(&pictures, "fox").as_deref(), Some("a/fox.png"));
+        assert_eq!(face_path(&pictures, "cat"), None);
+        profile.avatar_url = Some("https://example.org/me.png".into());
+        assert_eq!(profile.wanted_face(), None);
     }
 }

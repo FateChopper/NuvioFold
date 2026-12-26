@@ -258,6 +258,8 @@ impl Theme {
         let get = |pick: fn(&Palette) -> &String, own: u32| {
             palette.map_or(Color::from_argb_encoded(own), |palette| colour(pick(palette)))
         };
+        // The app's own looks mark a choice in white, as the phone's do.
+        let (plain, white) = (palette.is_none() || self.glass, Color::from_rgb_u8(255, 255, 255));
         let background = get(|palette| &palette.background, 0xFF14_1030);
         ThemeRow {
             name: self.name.as_str().into(),
@@ -268,10 +270,18 @@ impl Theme {
             ink: get(|palette| &palette.ink, 0xFFFF_FFFF),
             accent: get(|palette| &palette.accent, 0xFF46_E0F5),
             accent_alt: get(|palette| &palette.accent_alt, 0xFF7A_5CFF),
-            corner: self.corners.poster,
-            side_nav: self.side_nav(),
-            framed: self.top == Top::Framed,
+            focus: if plain { white } else { get(|palette| &palette.accent, 0) },
+            on_focus: if plain { Color::from_rgb_u8(12, 10, 18) } else { get(|palette| &palette.on_accent, 0) },
+            corner: if palette.is_none() { 14.0 } else { self.corners.poster },
+            card_corner: self.corners.card,
+            button_corner: if plain { 40.0 } else { self.corners.button },
+            font: self.fonts.1.into(),
+            glass: self.glass,
+            nav: self.nav,
+            top: self.top,
             wide: self.cards == Shape::Wide,
+            square: self.cards == Shape::Square,
+            ranks: self.ranks,
         }
     }
 }
@@ -296,20 +306,16 @@ impl App {
         look.set_ink_soft(palette.map_or(white(0xD6), |palette| colour(&palette.ink_soft)));
         look.set_accent(row.accent);
         look.set_accent_alt(row.accent_alt);
-        // The app's own looks mark a choice in white, as the phone's do.
-        let plain = palette.is_none() || theme.glass;
-        look.set_focus(if plain { white(255) } else { row.accent });
-        look.set_on_focus(
-            palette.filter(|_| !plain).map_or(Color::from_rgb_u8(12, 10, 18), |palette| colour(&palette.on_accent)),
-        );
-        look.set_ring(if plain { white(255) } else { row.accent });
+        look.set_focus(row.focus);
+        look.set_on_focus(row.on_focus);
+        look.set_ring(row.focus);
         look.set_border(palette.map_or(white(0x52), |palette| colour(&palette.border)));
         look.set_light(palette.is_some_and(|palette| palette.light));
         look.set_glass(theme.glass);
         look.set_panes(theme.id.starts_with("liquid-glass"));
         look.set_card_corner(theme.corners.card);
-        look.set_button_corner(if plain { 40.0 } else { theme.corners.button });
-        let poster = if palette.is_none() { 14.0 } else { theme.corners.poster };
+        look.set_button_corner(row.button_corner);
+        let poster = row.corner;
         look.set_poster_corner(poster);
         look.set_nav(theme.nav);
         look.set_top(theme.top);
@@ -346,6 +352,7 @@ impl App {
         let mine = own(&self.store.data.settings.own_theme);
         let rows = all().iter().chain([&mine]).map(Theme::row).collect();
         self.ui(|ui| ui.set_themes(model(rows)));
+        self.show_examples();
         self.show_theme_place();
     }
 
@@ -364,6 +371,7 @@ impl App {
         self.wear();
         self.scene_of(None, false);
         self.show_theme_place();
+        self.show_examples();
         if self.store.data.settings.theme == OWN {
             // To where it is put together.
             self.section = crate::settings::SECTIONS.iter().position(|name| *name == "Your own theme").unwrap_or(1);

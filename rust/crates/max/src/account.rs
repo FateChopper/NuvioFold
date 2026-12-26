@@ -4,10 +4,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use slint::{Model, Timer, TimerMode, VecModel};
+use slint::{Color, Model, SharedString, Timer, TimerMode, VecModel};
 
 use crate::app::{App, Place, post, qr, texts};
 use crate::art::Shape;
+use crate::desktop::Pick;
 use crate::nuvio::{Asked, Link, Nuvio, Problem, Profile, Session, read_session};
 use crate::store::{Progress, now};
 use crate::sync::{self, Common, Remote};
@@ -37,6 +38,8 @@ pub struct Account {
     /// The profile whose PIN is being typed.
     pin: Option<i64>,
     pub cards: Rc<VecModel<Card>>,
+    /// The addresses of the pictures on them.
+    faces: Vec<Option<String>>,
     beat: Timer,
 }
 
@@ -45,6 +48,22 @@ pub struct Account {
 enum After {
     Profile(i64),
     SignOut,
+}
+
+/// The address of the profile's picture. Only a safe one, or Nuvio's own.
+fn face(profile: &Profile) -> Option<String> {
+    let own = format!("{}/storage/", crate::nuvio::SERVER);
+    profile.avatar_url.clone().filter(|url| url.starts_with("https://") || url.starts_with(&own))
+}
+
+fn initial(name: &str) -> SharedString {
+    name.chars().next().map(|letter| letter.to_uppercase().to_string()).unwrap_or_default().into()
+}
+
+fn tint(profile: &Profile) -> Color {
+    let colour =
+        profile.avatar_color_hex.as_deref().and_then(|hex| u32::from_str_radix(hex.strip_prefix('#')?, 16).ok());
+    Color::from_argb_encoded(0xff00_0000 | colour.unwrap_or(0x5b_5f_7a))
 }
 
 impl Account {
@@ -71,6 +90,7 @@ impl App {
         let cards = self.account.cards.clone();
         self.ui(|ui| ui.set_profiles(cards.into()));
         self.show_profile();
+        self.load_profiles();
         self.sync_now(false);
         self.account.beat.start(TimerMode::Repeated, Duration::from_secs(8), || crate::app::with(App::beat));
     }
@@ -118,11 +138,60 @@ impl App {
         self.account.server.clone().filter(|_| self.account.signed_in())
     }
 
-    /// The profile's name in the desktop's sidebar.
-    fn show_profile(&self) {
-        let name = if self.account.signed_in() { self.profile_name() } else { String::new() };
-        let name = if name.is_empty() && self.account.signed_in() { "Nuvio account".into() } else { name };
-        self.ui(|ui| ui.set_profile(name.into()));
+    /// The profile's name and picture beside the menu.
+    fn show_profile(&mut self) {
+        let signed_in = self.account.signed_in();
+        let name = if signed_in { self.profile_name() } else { String::new() };
+        let name = if name.is_empty() && signed_in { "Nuvio account".into() } else { name };
+        let profile = self.account.profile().filter(|_| signed_in).cloned().unwrap_or_default();
+        self.ui(|ui| {
+            ui.set_profile_letter(initial(&name));
+            ui.set_profile_tint(tint(&profile));
+            ui.set_profile_has_art(false);
+            ui.set_profile(name.into());
+        });
+        self.forget_places(|place| matches!(place, Place::Me));
+        if let Some(face) = face(&profile) {
+            self.picture((face, Shape::Face), Place::Me, true);
+        }
+    }
+
+    /// The menu under the profile's picture. Signed out it is the way to sign in.
+    pub fn open_profile_menu(&mut self, x: f32, y: f32) {
+        if !self.account.signed_in() || self.account.session.profile == 0 {
+            return self.go_to_account();
+        }
+        let here = self.account.session.profile;
+        let profiles = self.account.session.profiles.iter().enumerate();
+        let mut rows: Vec<_> = profiles
+            .map(|(at, profile)| (Pick::Profile(at), profile.name.clone(), profile.profile_index == here))
+            .collect();
+        for (screen, name) in
+            [(Screen::Friends, "Friends"), (Screen::Account, "Account and sync"), (Screen::Settings, "Settings")]
+        {
+            rows.push((Pick::Open(screen), name.to_owned(), false));
+        }
+        self.show_menu(rows, None, String::new(), x, y);
+    }
+
+    pub fn go_to_account(&mut self) {
+        self.stop_tracker_sign_in();
+        if self.screen != Screen::Account {
+            self.leave_a_step();
+            self.open(Screen::Account);
+        }
+    }
+
+    /// From the menu, on any screen.
+    pub fn switch_profile(&mut self, index: usize) {
+        let Some(profile) = self.account.session.profiles.get(index) else { return };
+        if profile.profile_index == self.account.session.profile {
+            return;
+        }
+        if profile.pin_enabled {
+            self.go_to_account();
+        }
+        self.pick_profile(index);
     }
 
     pub fn clear_history(&mut self) {
@@ -207,13 +276,7 @@ impl App {
                     } else {
                         "".into()
                     },
-                    badge: profile
-                        .name
-                        .chars()
-                        .next()
-                        .map(|letter| letter.to_uppercase().to_string())
-                        .unwrap_or_default()
-                        .into(),
+                    badge: initial(&profile.name),
                     person: true,
                     ..Card::default()
                 })
@@ -221,20 +284,21 @@ impl App {
         } else {
             Vec::new()
         };
-        let faces: Vec<_> = account.session.profiles.iter().map(|profile| profile.avatar_url.clone()).collect();
-        if !account
+        let faces: Vec<_> = account.session.profiles.iter().map(face).collect();
+        let same = account
             .cards
             .iter()
             .map(|card| (card.title, card.caption))
-            .eq(cards.iter().map(|card| (card.title.clone(), card.caption.clone())))
-        {
+            .eq(cards.iter().map(|card| (card.title.clone(), card.caption.clone())));
+        if !same || account.faces != faces {
             self.forget_places(|place| matches!(place, Place::Profile(_)));
             self.account.cards.set_vec(cards);
-            for (index, url) in faces.into_iter().enumerate().filter(|_| signed_in) {
-                if let Some(url) = url.filter(|url| url.starts_with("https://")) {
+            for (index, url) in faces.iter().enumerate().filter(|_| signed_in) {
+                if let Some(url) = url.clone() {
                     self.picture((url, Shape::Face), Place::Profile(index), true);
                 }
             }
+            self.account.faces = faces;
         }
         self.ui(|ui| {
             ui.set_account_title(title.into());
@@ -401,8 +465,9 @@ impl App {
         }
     }
 
+    /// The names and pictures as they are now, as another device may have changed them.
     fn load_profiles(&mut self) {
-        let Some(server) = self.account.server.clone() else { return };
+        let Some(server) = self.account.server.clone().filter(|_| self.account.signed_in()) else { return };
         self.spawn(async move {
             let answer = server.profiles().await;
             post(move |app| match answer {

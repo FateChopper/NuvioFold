@@ -7,8 +7,10 @@
 GET /state shows what the account has. Profile 2 has the PIN 1234. Watch parties are in party.py.
 """
 import json
+import struct
 import sys
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -32,7 +34,7 @@ first["progress"] = {
 }
 first["watched"] = {"dev:seams|1|1": {"content_id": "dev:seams", "content_type": "series", "title": "Seams", "season": 1, "episode": 1, "watched_at": NOW - 9000000}}
 PROFILES = [
-    {"profile_index": 1, "name": "Alex", "avatar_color_hex": "#1E88E5", "uses_primary_addons": False, "pin_enabled": False},
+    {"profile_index": 1, "name": "Alex", "avatar_color_hex": "#1E88E5", "avatar_id": "sunset", "uses_primary_addons": False, "pin_enabled": False},
     {"profile_index": 2, "name": "Kids", "avatar_color_hex": "#43A047", "uses_primary_addons": True, "pin_enabled": True},
 ]
 
@@ -59,6 +61,8 @@ def rpc(name, body):
         return None
     if name == "sync_pull_profiles":
         return PROFILES
+    if name == "get_avatar_catalog":
+        return [{"id": "sunset", "storage_path": "character/sunset.png"}]
     if name == "verify_profile_pin":
         return [{"unlocked": body["p_pin"] == "1234", "retry_after_seconds": 0}]
     me = STATE["people"][body["p_profile_id"]]
@@ -99,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path == "/storage/v1/object/public/avatars/character/sunset.png":
+            return self.picture()
         if url.path == "/state":
             return self.answer(200, STATE)
         words = {name: values[0] for name, values in parse_qs(url.query).items()}
@@ -143,6 +149,24 @@ class Handler(BaseHTTPRequestHandler):
         data = b"" if status == 204 else json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def picture(self):
+        """A profile's picture: a yellow sun over a red sky."""
+        side, rows = 256, bytearray()
+        for y in range(side):
+            rows.append(0)
+            for x in range(side):
+                sun = (x - 128) ** 2 + (y - 150) ** 2 < 60 ** 2
+                rows += bytes((255, 214, 92) if sun else (150 + y // 3, 40 + y // 4, 90))
+        parts = ((b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress(bytes(rows))), (b"IEND", b""))
+        data = b"\x89PNG\r\n\x1a\n"
+        for name, body in parts:
+            data += struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

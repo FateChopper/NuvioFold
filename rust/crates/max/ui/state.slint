@@ -165,6 +165,9 @@ export struct TrackRow {
     selected: bool,
 }
 
+export enum Nav { dock, rail, tabs, capsule }
+export enum Top { full, framed, compact }
+
 export struct ThemeRow {
     name: string,
     tagline: string,
@@ -174,10 +177,19 @@ export struct ThemeRow {
     ink: color,
     accent: color,
     accent-alt: color,
+    // Where the remote is, and what is written on it.
+    focus: color,
+    on-focus: color,
     corner: float,
-    side-nav: bool,
-    framed: bool,
+    card-corner: float,
+    button-corner: float,
+    font: string,
+    glass: bool,
+    nav: Nav,
+    top: Top,
     wide: bool,
+    square: bool,
+    ranks: bool,
 }
 
 // A line of the page with friends. One without a title is only a remark.
@@ -202,8 +214,6 @@ export struct Fact {
     value: string,
 }
 
-export enum Nav { dock, rail, tabs, capsule }
-export enum Top { full, framed, compact }
 
 // The chosen theme. Rust fills it from ui/themes.json.
 export global Look {
@@ -299,6 +309,10 @@ export global Ui {
     in property <color> tint-b: #8a4fe0;
     in property <string> clock;
     in property <string> profile;
+    in property <bool> profile-has-art;
+    in property <image> profile-art;
+    in property <string> profile-letter;
+    in property <color> profile-tint;
 
     in property <Hero> hero;
     in property <[Shelf]> shelves;
@@ -418,6 +432,9 @@ export global Ui {
     in-out property <string> field-text;
 
     in property <[ThemeRow]> themes;
+    // The viewer's own titles in the pictures of the themes: posters, and the wide art of the same titles.
+    in property <[Card]> examples;
+    in property <[Card]> example-wides;
     in property <int> theme-now;
     in property <int> theme-scroll;
 

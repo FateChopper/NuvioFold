@@ -85,6 +85,18 @@ export component Button inherits Rectangle {
 }
 
 // A page that scrolls. The wheel moves a target and the page glides after it.
+// Who is watching: their picture, or else their letter. Signed out it is the sign for signing in.
+export component ProfileFace inherits Rectangle {
+    width: self.height;
+    if !Ui.profile-has-art: Rectangle {
+        border-radius: self.width / 2;
+        background: Ui.profile == "" ? Ink.veil(0.18) : Ui.profile-tint;
+        if Ui.profile == "": Image { width: 60%; height: 60%; source: @image-url("../icons/user.svg"); colorize: Ink.text; }
+        if Ui.profile != "": Label { text: Ui.profile-letter; font-size: root.height * 0.46; font-weight: 700; color: #ffffff; }
+    }
+    if Ui.profile-has-art: Image { width: 100%; height: 100%; source: Ui.profile-art; image-fit: fill; }
+}
+
 export component Page inherits Rectangle {
     in property <length> content-height;
     // Kept free above and below when the arrows move the focus.

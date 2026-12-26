@@ -2,9 +2,10 @@ import { Ui, Look, Nav, Screen } from "../state.slint";
 import { Ink, Label, Glass, Bead, Empty } from "../widgets.slint";
 import { NavIcon, NavTap } from "../navigation.slint";
 import { Icons } from "../icons.slint";
-import { Preview, Switch } from "../manage.slint";
+import { Switch } from "../manage.slint";
+import { Sample } from "../sample.slint";
 import { Spring } from "../motion.slint";
-import { Desk, Page, Button, Click } from "parts.slint";
+import { Desk, Page, Button, Click, ProfileFace } from "parts.slint";
 
 component SearchField inherits Rectangle {
     height: 40 * Ui.u;
@@ -104,10 +105,9 @@ export component DeskShell inherits Rectangle {
                 height: 48 * Ui.u;
                 border-radius: min(16, Look.button-corner) * Ui.u;
                 background: who.has-hover ? Ink.veil(0.10) : transparent;
-                Rectangle { x: Desk.slim ? (parent.width - self.width) / 2 : 9 * Ui.u; width: 30 * Ui.u; height: 30 * Ui.u; border-radius: 15 * Ui.u; background: Ink.veil(0.18);
-                    Image { width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/user.svg"); colorize: Ink.text; } }
+                ProfileFace { x: Desk.slim ? (parent.width - self.width) / 2 : 8 * Ui.u; height: 32 * Ui.u; }
                 if !Desk.slim: Label { x: 48 * Ui.u; width: parent.width - 56 * Ui.u; text: Ui.profile == "" ? "Sign in" : Ui.profile; font-size: 14 * Ui.u; font-weight: 600; }
-                who := TouchArea { mouse-cursor: pointer; clicked => { Ui.click(7, 0, 0); } }
+                who := TouchArea { mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { Ui.context(30, 0, 0, Desk.bar / Ui.u, Ui.win-h / Ui.u); } }
             }
         }
     }
@@ -138,7 +138,23 @@ export component DeskShell inherits Rectangle {
         width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - Desk.buttons - 50 * Ui.u) : max(170 * Ui.u, min(320 * Ui.u, root.width - 780 * Ui.u));
         animate x { duration: Ui.move / 2; easing: ease-out; }
     }
-    if !Desk.side: Button { x: root.width - self.width - Desk.right - Desk.buttons; y: 18 * Ui.u; icon: @image-url("../icons/user.svg"); zone: 7; }
+    if !Desk.side: Rectangle {
+        x: root.width - self.width - Desk.right - Desk.buttons;
+        y: 18 * Ui.u;
+        width: 40 * Ui.u;
+        height: 40 * Ui.u;
+        border-radius: 20 * Ui.u;
+        border-width: (me.has-hover ? 2 : 1) * Ui.u;
+        border-color: Ink.veil(me.has-hover ? 0.8 : 0.25);
+        transform-scale: me.pressed ? 0.94 : 1;
+        animate transform-scale { duration: 110ms; easing: ease-out; }
+        accessible-role: button;
+        accessible-label: Ui.profile == "" ? "Sign in" : Ui.profile;
+        accessible-action-default => { self.open(); }
+        function open() { Ui.context(30, 0, 0, (self.absolute-position.x + self.width) / Ui.u - 268, self.absolute-position.y / Ui.u + 48); }
+        ProfileFace { height: parent.height - 6 * Ui.u; }
+        me := TouchArea { mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { parent.open(); } }
+    }
     if Ui.can-go-back: Button { x: Desk.side ? Desk.left : 12 * Ui.u; y: (Desk.side ? 18 : 62) * Ui.u; icon: @image-url("../icons/back.svg"); zone: 8; }
 }
 
@@ -392,7 +408,7 @@ export component DeskThemes inherits Rectangle {
     private property <length> wide: root.width - 2 * 48 * Ui.u;
     private property <length> w: (root.wide - (root.columns - 1) * root.gap) / root.columns;
     private property <length> step: root.w * 9 / 16 + 74 * Ui.u;
-    Page {
+    page := Page {
         content-height: 150 * Ui.u + ceil(Ui.themes.length / root.columns) * root.step + 30 * Ui.u;
         margin-bottom: 20 * Ui.u;
         property <int> line-at: Ui.by-keys ? Ui.row : -1;
@@ -405,20 +421,12 @@ export component DeskThemes inherits Rectangle {
             y: 150 * Ui.u + floor(i / root.columns) * root.step;
             width: root.w;
             height: root.step;
-            Preview {
+            if self.y - page.offset > -root.step && self.y - page.offset < root.height: Sample {
                 y: 0;
                 height: root.w * 9 / 16;
                 border-radius: 14 * Ui.u;
-                back: theme.background;
-                back-end: theme.background-end;
-                surface: theme.surface;
-                ink: theme.ink;
-                accent: theme.accent;
-                accent-alt: theme.accent-alt;
-                corner: theme.corner;
-                side: theme.side-nav;
-                framed: theme.framed;
-                wide: theme.wide;
+                theme: theme;
+                index: i;
             }
             Rectangle {
                 y: 0;
@@ -436,6 +444,12 @@ export component DeskThemes inherits Rectangle {
                 Label { text: theme.tagline; font-size: 12.5 * Ui.u; color: Ink.soft; }
             }
         }
+    }
+    Rectangle {
+        y: 0;
+        height: 84 * Ui.u;
+        opacity: min(1, page.offset / 60px);
+        background: @linear-gradient(180deg, Look.background.with-alpha(0.97) 0%, Look.background.with-alpha(0.88) 60%, Look.background.with-alpha(0) 100%);
     }
     Button { x: 48 * Ui.u; y: 20 * Ui.u; icon: @image-url("../icons/back.svg"); zone: 8; }
 }

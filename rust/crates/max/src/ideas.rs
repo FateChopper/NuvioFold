@@ -15,6 +15,8 @@ pub const ZONE: usize = 4;
 /// The keys of Search on a TV take this much of the width.
 pub const KEYBOARD: f32 = 382.0;
 const MOST: usize = 24;
+/// Titles in the pictures of the themes.
+const EXAMPLES: usize = 11;
 
 #[derive(Default)]
 pub struct Ideas {
@@ -23,6 +25,8 @@ pub struct Ideas {
     pub titles: Vec<Title>,
     pub cards: Rc<VecModel<Card>>,
     scroll: usize,
+    /// The posters and the wide art in the pictures of the themes.
+    pub examples: (Rc<VecModel<Card>>, Rc<VecModel<Card>>),
 }
 
 /// One title of each catalog in turn, without those the viewer knows.
@@ -72,6 +76,31 @@ impl App {
         });
         if !self.tv {
             self.see_again(ZONE);
+        }
+    }
+
+    /// Puts titles from Home into the pictures of the themes.
+    pub fn show_examples(&mut self) {
+        self.forget_places(|place| matches!(place, Place::Example(_) | Place::ExampleWide(_)));
+        let catalogs: Vec<&[Title]> = self.catalogs.iter().filter_map(|(_, titles)| titles.as_deref()).collect();
+        let mut titles = mixed(&catalogs, |title| title.poster.is_none() || title.backdrop.is_none());
+        titles.truncate(EXAMPLES);
+        let cards =
+            |shape| titles.iter().map(|title| Item::Title(title.clone()).card(false, shape)).collect::<Vec<_>>();
+        let (posters, wides) = self.ideas.examples.clone();
+        posters.set_vec(cards(Shape::Poster));
+        wides.set_vec(cards(Shape::Wide));
+        self.ui(|ui| {
+            ui.set_examples(posters.into());
+            ui.set_example_wides(wides.into());
+        });
+        for (index, title) in titles.into_iter().enumerate() {
+            if let Some(poster) = title.poster {
+                self.picture((poster, Shape::Poster), Place::Example(index), true);
+            }
+            if let Some(art) = title.backdrop {
+                self.picture((art, Shape::Large), Place::ExampleWide(index), true);
+            }
         }
     }
 

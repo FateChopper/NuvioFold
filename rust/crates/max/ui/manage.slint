@@ -2,6 +2,7 @@ import { Ui, Look } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap, CardRow, Heading2 } from "widgets.slint";
 import { Icons } from "icons.slint";
+import { Sample } from "sample.slint";
 
 component Heading inherits Label {
     x: Look.left * Ui.u;
@@ -267,47 +268,6 @@ export component Settings inherits Rectangle {
 }
 
 // A small drawing of a theme's Home, so the store shows the look before it is worn.
-export component Preview inherits Rectangle {
-    in property <color> back;
-    in property <color> back-end;
-    in property <color> surface;
-    in property <color> ink;
-    in property <color> accent;
-    in property <color> accent-alt;
-    in property <float> corner;
-    in property <bool> side;
-    in property <bool> framed;
-    in property <bool> wide;
-    clip: true;
-    background: @linear-gradient(165deg, root.back, root.back-end);
-    private property <length> left: root.width * (root.side ? 0.16 : 0.07);
-    Rectangle {
-        x: root.framed ? root.left : root.width * 0.42;
-        y: root.framed ? root.height * 0.16 : 0;
-        width: root.width - self.x - (root.framed ? root.width * 0.06 : 0px);
-        height: root.height * (root.framed ? 0.42 : 0.62);
-        border-radius: root.framed ? root.corner * 0.35 * Ui.u : 0px;
-        clip: true;
-        background: @linear-gradient(130deg, root.framed ? root.accent-alt : root.accent-alt.with-alpha(0), root.accent-alt 60%, root.accent);
-        opacity: 0.62;
-    }
-    Rectangle { x: root.left + (root.framed ? root.width * 0.04 : 0px); y: root.height * 0.30; width: root.width * 0.34; height: root.height * 0.085; border-radius: 3 * Ui.u; background: root.ink; }
-    Rectangle { x: root.left + (root.framed ? root.width * 0.04 : 0px); y: root.height * 0.43; width: root.width * 0.14; height: root.height * 0.085; border-radius: min(self.height / 2, root.corner * 0.3 * Ui.u); background: root.accent; }
-    if root.side: Rectangle { x: root.width * 0.035; width: root.width * 0.065; height: root.height * 0.52; border-radius: self.width / 2; background: root.surface; border-width: 1px; border-color: root.ink.with-alpha(0.35);
-        Rectangle { y: parent.width * 0.18; width: parent.width * 0.66; height: self.width; border-radius: self.width / 2; background: root.accent; } }
-    if !root.side: Rectangle { y: root.height * 0.045; width: root.width * 0.46; height: root.height * 0.075; border-radius: self.height / 2; background: root.surface;
-        Rectangle { x: 2 * Ui.u; width: parent.width * 0.24; height: parent.height * 0.7; border-radius: self.height / 2; background: root.accent; } }
-    for i in 7: Rectangle {
-        property <length> w: root.width * (root.wide ? 0.215 : 0.118);
-        x: root.left + i * (self.w + root.width * 0.022);
-        y: root.height * 0.655;
-        width: self.w;
-        height: root.wide ? self.w * 0.5625 : self.w * 1.5;
-        border-radius: min(self.width / 2, root.corner * 0.35 * Ui.u);
-        background: mod(i, 3) == 0 ? root.accent.mix(root.surface, 0.45) : mod(i, 3) == 1 ? root.accent-alt.mix(root.surface, 0.55) : root.ink.mix(root.surface, 0.22);
-    }
-}
-
 export component Themes inherits Rectangle {
     private property <length> w: (Ui.win-w - 144 * Ui.u - 3 * 26 * Ui.u) / 4;
     private property <length> step: root.w * 9 / 16 + 84 * Ui.u;
@@ -328,19 +288,7 @@ export component Themes inherits Rectangle {
             if self.r >= Ui.theme-scroll - 1 && self.r <= Ui.theme-scroll + 4: Rectangle {
                 y: 0;
                 height: root.w * 9 / 16;
-                Preview {
-                    border-radius: 18 * Ui.u;
-                    back: theme.background;
-                    back-end: theme.background-end;
-                    surface: theme.surface;
-                    ink: theme.ink;
-                    accent: theme.accent;
-                    accent-alt: theme.accent-alt;
-                    corner: theme.corner;
-                    side: theme.side-nav;
-                    framed: theme.framed;
-                    wide: theme.wide;
-                }
+                Sample { border-radius: 18 * Ui.u; theme: theme; index: i; }
                 Rectangle {
                     x: cell.focused ? -6 * Ui.u : 0px;
                     y: self.x;

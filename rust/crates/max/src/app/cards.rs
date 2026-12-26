@@ -15,11 +15,16 @@ pub enum Place {
     Shelf(usize, usize),
     Grid(usize),
     Idea(usize),
+    /// A title in the pictures of the themes: its poster, and its wide art.
+    Example(usize),
+    ExampleWide(usize),
     Episode(usize),
     Addon(usize),
     Cast(usize),
     Similar(usize),
     Profile(usize),
+    /// Who is watching, beside the menu.
+    Me,
     Channel(usize),
     Download(usize),
     Person(usize),
@@ -165,10 +170,18 @@ impl App {
             }
             Place::Grid(index) => set_card(&self.grid_cards, index),
             Place::Idea(index) => set_card(&self.ideas.cards, index),
+            Place::Example(index) => set_card(&self.ideas.examples.0, index),
+            Place::ExampleWide(index) => set_card(&self.ideas.examples.1, index),
             Place::Episode(index) => set_card(&self.episode_cards, index),
             Place::Cast(index) => set_card(&self.cast_cards, index),
             Place::Similar(index) => set_card(&self.similar_cards, index),
             Place::Profile(index) => set_card(&self.account.cards, index),
+            Place::Me => {
+                self.ui(|ui| {
+                    ui.set_profile_has_art(image.is_some());
+                    ui.set_profile_art(image.unwrap_or_default());
+                });
+            }
             Place::Channel(at) => self.logo_arrived(at, image),
             Place::Person(at) => self.person_arrived(at, image),
             Place::Addon(index) => {

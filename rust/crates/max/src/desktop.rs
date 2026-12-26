@@ -16,6 +16,8 @@ use crate::{Hero, MainWindow, Screen, TrackRow, Ui};
 
 /// How many titles take turns at the top of Home.
 const PICKS: usize = 6;
+/// The picture of who is watching, on every screen.
+const PROFILE: usize = 30;
 const NEXT_PICK: Duration = Duration::from_secs(11);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,6 +37,9 @@ pub enum Pick {
     Seen(usize),
     SeenUpTo(usize),
     Music(crate::music::Choice),
+    /// Who watches from now on.
+    Profile(usize),
+    Open(Screen),
 }
 
 pub struct Menu {
@@ -210,11 +215,6 @@ impl App {
                 }
             }
             (Screen::Home, 6) => self.show_pick(col),
-            (_, 7) => {
-                self.stop_tracker_sign_in();
-                self.leave_a_step();
-                self.open(Screen::Account);
-            }
             (_, 8) => self.press(Press::Back, false),
             (_, 9) => self.open_root(Screen::Addons),
             (Screen::Details, 12) => self.close_sheet(),
@@ -243,6 +243,9 @@ impl App {
     // Menus
 
     pub fn open_menu(&mut self, zone: usize, row: usize, col: usize, x: f32, y: f32) {
+        if zone == PROFILE {
+            return self.open_profile_menu(x, y);
+        }
         if self.music_menu(zone, row, col, x, y) {
             return;
         }
@@ -398,6 +401,12 @@ impl App {
             (Pick::Music(choice), _) => {
                 self.music_choice(*choice);
                 return self.show_focus();
+            }
+            (Pick::Profile(at), _) => return self.switch_profile(*at),
+            (Pick::Open(Screen::Account), _) => return self.go_to_account(),
+            (Pick::Open(screen), _) => {
+                self.leave_a_step();
+                return self.open(*screen);
             }
             (Pick::Watch(at), _) => return self.watch(*at),
             (Pick::Favourite(at), _) => return self.toggle_favourite(*at),
