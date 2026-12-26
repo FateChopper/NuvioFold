@@ -44,7 +44,18 @@ struct Catalogue {
     models: Vec<Entry>,
     film: Vec<String>,
     anime: Vec<String>,
+    /// For the highest quality. Sets for older apps lack it.
+    #[serde(default)]
+    maximum: Maximum,
     files: HashMap<String, Facts>,
+}
+
+/// Best first. Each is one model, or several that run after each other, every one doubling the picture again.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+struct Maximum {
+    film: Vec<Vec<String>>,
+    anime: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -93,6 +104,11 @@ pub struct Set {
     pub film: Vec<usize>,
     #[cfg_attr(target_os = "android", allow(dead_code))]
     pub anime: Vec<usize>,
+    /// The same for the highest quality, with the models that run after each other.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    pub maximum_film: Vec<Vec<usize>>,
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    pub maximum_anime: Vec<Vec<usize>>,
     /// Where the files are. The ones in the app have none.
     pub folder: Option<PathBuf>,
 }
@@ -109,6 +125,9 @@ impl Catalogue {
         ensure!(catalogue.format == FORMAT, "Made for another version of the app");
         ensure!(catalogue.number > 0 && !catalogue.film.is_empty() && !catalogue.anime.is_empty(), "Incomplete");
         ensure!(catalogue.film.iter().chain(&catalogue.anime).all(known), "Names an unknown model");
+        let chains = || catalogue.maximum.film.iter().chain(&catalogue.maximum.anime);
+        ensure!(chains().flatten().all(known), "Names an unknown model");
+        ensure!(chains().all(|chain| (1..=2).contains(&chain.len())), "Runs an unlikely number of models");
         for model in &catalogue.models {
             ensure!(model.work.is_finite() && model.work > 0.0, "Unlikely work");
             let facts = catalogue.files.get(&model.file).context("A file isn't listed")?;
@@ -119,6 +138,12 @@ impl Catalogue {
 
     fn set(&self, folder: Option<PathBuf>) -> Set {
         let place = |id: &String| self.models.iter().position(|model| model.id == *id);
+        let chains = |chains: &[Vec<String>], single: &[String]| -> Vec<Vec<usize>> {
+            if chains.is_empty() {
+                return single.iter().filter_map(place).map(|model| vec![model]).collect();
+            }
+            chains.iter().map(|chain| chain.iter().filter_map(place).collect()).collect()
+        };
         Set {
             number: self.number,
             models: self
@@ -132,6 +157,8 @@ impl Catalogue {
                 .collect(),
             film: self.film.iter().filter_map(place).collect(),
             anime: self.anime.iter().filter_map(place).collect(),
+            maximum_film: chains(&self.maximum.film, &self.film),
+            maximum_anime: chains(&self.maximum.anime, &self.anime),
             folder,
         }
     }
@@ -174,6 +201,7 @@ built_in! {
     "FSRCNNX_x2_8-0-4-1.glsl"
     "FSRCNNX_x2_16-0-4-1.glsl"
     "ArtCNN_C4F16.glsl"
+    "ArtCNN_C4F16_DS.glsl"
 }
 #[cfg(target_os = "android")]
 fn built_in_text(_file: &str) -> Option<&'static str> {
@@ -192,15 +220,20 @@ impl Set {
         if let Some(own) = &self.folder {
             return Ok(own.join(name));
         }
-        let text = built_in_text(name).ok_or(io::ErrorKind::NotFound)?;
-        let file = folder.join(name);
-        // Also replaces a file from another version or an interrupted write.
-        if fs::read(&file).ok().as_deref() != Some(text.as_bytes()) {
-            fs::create_dir_all(folder)?;
-            fs::write(&file, text)?;
-        }
-        Ok(file)
+        written(folder, name, built_in_text(name).ok_or(io::ErrorKind::NotFound)?)
     }
+}
+
+/// A shader of the app as a file in `folder`, for mpv.
+#[cfg(not(target_os = "android"))]
+pub fn written(folder: &Path, name: &str, text: &str) -> io::Result<PathBuf> {
+    let file = folder.join(name);
+    // Also replaces a file from another version or an interrupted write.
+    if fs::read(&file).ok().as_deref() != Some(text.as_bytes()) {
+        fs::create_dir_all(folder)?;
+        fs::write(&file, text)?;
+    }
+    Ok(file)
 }
 
 /// The downloaded sets, each in a folder named by its number.
@@ -472,14 +505,16 @@ mod tests {
         for model in &list.models {
             list.check(&model.file, built_in_text(&model.file).unwrap().as_bytes()).unwrap();
         }
-        assert_eq!(list.models.len(), 5);
+        assert_eq!(list.models.len(), 6);
+        let set = Set::built_in();
+        assert!(set.maximum_film[0].len() == 2 && set.maximum_anime[0].len() == 2);
     }
 
     #[tokio::test]
     async fn a_newer_set_is_loaded_kept_and_replaces_older_ones() {
         let (_folder, store) = store();
         let mut site = Site::new();
-        for number in [2, 3] {
+        for number in [3, 4] {
             site.offer(number, 1);
             let set = site.ask(&store).await.unwrap().unwrap();
             assert_eq!(set.number, number);
@@ -488,8 +523,8 @@ mod tests {
             // The others are copied, because the website doesn't have to send them again.
             assert!(set.path(0, Path::new("unused")).unwrap().is_file());
         }
-        assert_eq!(store.newest(&site.key()).number, 3);
-        assert!(!store.folder.join("2").exists());
+        assert_eq!(store.newest(&site.key()).number, 4);
+        assert!(!store.folder.join("3").exists());
         assert!(site.ask(&store).await.unwrap().is_none(), "nothing newer");
     }
 
@@ -497,35 +532,35 @@ mod tests {
     async fn only_genuine_sets_for_this_app_are_taken() {
         let (_folder, store) = store();
         let mut site = Site::new();
-        site.offer(2, 2);
+        site.offer(3, 2);
         assert!(site.ask(&store).await.unwrap().is_none(), "another format");
-        site.offer(1, 1);
-        assert!(site.ask(&store).await.unwrap().is_none(), "not newer than the app");
         site.offer(2, 1);
+        assert!(site.ask(&store).await.unwrap().is_none(), "not newer than the app");
+        site.offer(3, 1);
         site.pair = Site::new().pair;
         assert!(site.ask(&store).await.unwrap().is_none(), "another key");
-        site.offer(2, 1);
-        site.files.insert("/models/2/New.glsl".into(), NEW.replace('1', "0").into());
+        site.offer(3, 1);
+        site.files.insert("/models/3/New.glsl".into(), NEW.replace('1', "0").into());
         assert!(site.ask(&store).await.is_err(), "another file");
-        site.files.remove("/models/2/New.glsl");
+        site.files.remove("/models/3/New.glsl");
         assert!(site.ask(&store).await.is_err(), "no file");
-        assert_eq!(store.newest(&site.key()).number, 1);
+        assert_eq!(store.newest(&site.key()).number, 2);
     }
 
     #[tokio::test]
     async fn damaged_and_rejected_sets_make_way_for_the_apps_own() {
         let (_folder, store) = store();
         let mut site = Site::new();
-        site.offer(2, 1);
-        site.ask(&store).await.unwrap().unwrap();
-        fs::write(store.folder.join("2/New.glsl"), "half").unwrap();
-        assert_eq!(store.newest(&site.key()).number, 1);
-        assert_eq!(site.ask(&store).await.unwrap().unwrap().number, 2, "loaded again");
-        store.reject(2);
-        assert_eq!(store.newest(&site.key()).number, 1);
-        assert!(site.ask(&store).await.unwrap().is_none(), "not loaded again");
         site.offer(3, 1);
-        assert_eq!(site.ask(&store).await.unwrap().unwrap().number, 3);
+        site.ask(&store).await.unwrap().unwrap();
+        fs::write(store.folder.join("3/New.glsl"), "half").unwrap();
+        assert_eq!(store.newest(&site.key()).number, 2);
+        assert_eq!(site.ask(&store).await.unwrap().unwrap().number, 3, "loaded again");
+        store.reject(3);
+        assert_eq!(store.newest(&site.key()).number, 2);
+        assert!(site.ask(&store).await.unwrap().is_none(), "not loaded again");
+        site.offer(4, 1);
+        assert_eq!(site.ask(&store).await.unwrap().unwrap().number, 4);
     }
 
     #[test]

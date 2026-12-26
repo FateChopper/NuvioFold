@@ -59,13 +59,15 @@ internal fun parseShaderHooks(text: String): List<ShaderHook> {
 
 private fun shaderHook(header: List<Pair<String, String>>, body: String): ShaderHook {
     val values = header.toMap()
-    val hook = values.getValue("HOOK")
+    // The finished picture is the one that the models work on.
+    val hook = values.getValue("HOOK").replace("OUTPUT", "MAIN")
+    fun String.named() = replace("HOOKED", hook)
     return ShaderHook(
         hook = hook,
-        binds = header.filter { it.first == "BIND" }.map { it.second },
+        binds = header.filter { it.first == "BIND" }.map { it.second.named() },
         save = values["SAVE"]?.takeIf { it != hook },
-        width = values["WIDTH"] ?: "$hook.w",
-        height = values["HEIGHT"] ?: "$hook.h",
-        body = body,
+        width = values["WIDTH"]?.named() ?: "$hook.w",
+        height = values["HEIGHT"]?.named() ?: "$hook.h",
+        body = body.named(),
     )
 }

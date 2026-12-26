@@ -14,7 +14,12 @@ import androidx.media3.common.Tracks
  * after that. So a player without effects opens the title first, and the functions that return true
  * ask for a new player. Titles that don't benefit keep the direct path to the screen.
  */
-internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolean, private val needsRest: () -> Boolean) {
+internal class Upscaler(
+    private val mode: UpscaleMode,
+    private val sharpen: Int?,
+    private val anime: Boolean,
+    private val needsRest: () -> Boolean,
+) {
     /** Set once the speed test is done. */
     var device: UpscaleDevice? = null
     private var request: UpscaleRequest? = null
@@ -22,6 +27,9 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     /** Also written from the player's GL thread. */
     @Volatile
     private var choice: UpscaleChoice? = null
+
+    @Volatile
+    private var video: UpscaleVideo? = null
     private var frameRate = 0f
     private var gaveUp = false
     private val droppedFrames = DroppedFrameWatch()
@@ -33,7 +41,7 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
         val device = device ?: return false
         val videos = tracks.selectedVideos()
         if (on || gaveUp || videos.isEmpty() || mode == UpscaleMode.Off || needsRest()) return false
-        val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device)
+        val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device, sharpen = sharpen)
         if (videos.none { candidate.choose(it) is UpscaleChoice.Use }) return false
         frameRate = videos.maxOf { it.frameRate }
         request = candidate
@@ -43,9 +51,11 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     fun effect(): UpscaleVideoEffect? {
         val request = request ?: return null
         return UpscaleVideoEffect { width, height ->
-            val choice = request.choose(UpscaleVideo(width, height, frameRate, hdr = false))
+            val video = UpscaleVideo(width, height, frameRate, hdr = false)
+            val choice = request.choose(video)
+            this.video = video
             this.choice = choice
-            (choice as? UpscaleChoice.Use)?.model
+            (choice as? UpscaleChoice.Use)?.plan
         }
     }
 
@@ -62,10 +72,11 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
 
     fun onDroppedFrames(count: Int): Boolean {
         val request = request ?: return false
-        val slow = (choice as? UpscaleChoice.Use)?.model ?: return false
+        val slow = (choice as? UpscaleChoice.Use)?.plan ?: return false
+        val video = video ?: return false
         if (!droppedFrames.onDropped(count, SystemClock.elapsedRealtime())) return false
         val lighter = request.copy(tooSlow = request.tooSlow + slow)
-        val hasLighter = request.device.speeds.keys.any { it !in lighter.tooSlow && it.bytesPerPixel < slow.bytesPerPixel }
+        val hasLighter = lighter.choose(video) is UpscaleChoice.Use
         gaveUp = !hasLighter
         this.request = lighter.takeIf { hasLighter }
         return true

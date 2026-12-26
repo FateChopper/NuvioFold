@@ -209,6 +209,8 @@ pub struct Player {
     frame_times: RefCell<VecDeque<f64>>,
     timed: Cell<Instant>,
     has_shaders: Cell<bool>,
+    /// Also the light ones.
+    any_shaders: Cell<bool>,
     /// The processor draws, which is too slow for any of the finer scalers.
     software: Cell<bool>,
     scaling: Cell<Option<Scaling>>,
@@ -447,6 +449,7 @@ impl Player {
             frame_times: RefCell::default(),
             timed: Cell::new(Instant::now()),
             has_shaders: Cell::new(false),
+            any_shaders: Cell::new(false),
             software: Cell::new(false),
             scaling: Cell::new(None),
             range: Cell::default(),
@@ -1052,12 +1055,14 @@ impl Player {
         self.set(if audio { "aid" } else { "sid" }, &id);
     }
 
-    /// Upscaling or other picture shaders, used from the next frame on.
-    pub fn shaders(&self, files: &[PathBuf]) {
+    /// Upscaling or other picture shaders, used from the next frame on. `heavy` ones take a good part of the
+    /// graphics card's time.
+    pub fn shaders(&self, files: &[PathBuf], heavy: bool) {
         let separator = if cfg!(windows) { ";" } else { ":" };
         let files: Vec<String> = files.iter().map(|file| file.to_string_lossy().into_owned()).collect();
         self.set("glsl-shaders", &files.join(separator));
-        self.has_shaders.set(!files.is_empty());
+        self.has_shaders.set(heavy);
+        self.any_shaders.set(!files.is_empty());
         self.frame_times.borrow_mut().clear();
     }
 
@@ -1275,7 +1280,7 @@ impl Player {
             if id == EVENT_PROPERTY {
                 self.output_changed();
             }
-            self.shaders_failed |= shader && self.has_shaders.get();
+            self.shaders_failed |= shader && self.any_shaders.get();
             if let Some((END_ERROR, error)) = end {
                 self.failed = Some(match error {
                     // mpv only calls it "something happened", mostly when nothing can decode the picture.

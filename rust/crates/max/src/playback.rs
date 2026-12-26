@@ -29,6 +29,8 @@ use crate::titles::{Episode, Title, today};
 use crate::together::media_of;
 use crate::torrents;
 use crate::upscale::is_anime;
+#[cfg(not(target_os = "android"))]
+use crate::upscale::sharpener;
 pub use ahead::Ahead;
 pub use sheet::Sheet;
 
@@ -116,6 +118,9 @@ pub struct Playing {
     /// When the upscaler last looked at the picture.
     #[cfg(not(target_os = "android"))]
     upscaled: Instant,
+    /// How much the picture is sharpened, in percent.
+    #[cfg(not(target_os = "android"))]
+    sharpened: u32,
     #[cfg(not(target_os = "android"))]
     repair: crate::repairs::Repair,
     #[cfg(not(target_os = "android"))]
@@ -317,6 +322,8 @@ impl App {
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
             #[cfg(not(target_os = "android"))]
+            sharpened: 0,
+            #[cfg(not(target_os = "android"))]
             repair: Default::default(),
             episode: episode.clone(),
             request: request.clone(),
@@ -470,7 +477,10 @@ impl App {
             }) {
                 Ok(player) => {
                     #[cfg(not(target_os = "android"))]
-                    player.shaders(&shader_files(&self.data_folder));
+                    {
+                        let files = shader_files(&self.data_folder);
+                        player.shaders(&files, !files.is_empty());
+                    }
                     self.player = Some(player);
                 }
                 Err(error) => return self.play_failed(&error.to_string()),
@@ -739,11 +749,18 @@ impl App {
         }
         playing.upscaled = Instant::now();
         // Newer models that this graphics card can't read make way for the ones in the app.
-        if player.shaders_failed() && self.upscaler.newer() && shader_files(&self.data_folder).is_empty() {
-            let set = self.upscaler.set();
+        if player.shaders_failed() && shader_files(&self.data_folder).is_empty() {
+            let set = self.upscaler.newer().then(|| self.upscaler.set());
+            match set {
+                Some(_) => {}
+                None if !self.upscaler.plain() => self.upscaler.go_plain(),
+                None => return,
+            }
             self.stop_upscaling();
-            self.reject_models(set);
-            self.upscaler.take_models(&self.models);
+            if let Some(set) = set {
+                self.reject_models(set);
+                self.upscaler.take_models(&self.models);
+            }
             return;
         }
         let Some(picture) = player.picture() else { return };
@@ -753,7 +770,12 @@ impl App {
         player.scale_finely(settings.fine_picture, 1000.0 / rate);
         let (mode, anime) = (self.store.data.settings.upscaling, playing.request.anime);
         let was_on = self.upscaler.on();
-        if self.upscaler.choose(mode, anime, picture, player.frame_time()) {
+        let sharpen = match self.upscaler.plain() {
+            true => 0,
+            false => settings.sharpness.percent(mode, anime, picture.stretched()),
+        };
+        let sharpened = std::mem::replace(&mut playing.sharpened, sharpen) != sharpen;
+        if self.upscaler.choose(mode, anime, picture, player.frame_time()) || sharpened {
             if self.upscaler.on() != was_on {
                 player.copy_frames(!was_on);
             }
@@ -763,7 +785,8 @@ impl App {
 
     #[cfg(not(target_os = "android"))]
     fn stop_upscaling(&mut self) {
-        if self.upscaler.on() {
+        let sharpened = self.playing.as_mut().is_some_and(|playing| std::mem::take(&mut playing.sharpened) > 0);
+        if self.upscaler.on() || sharpened {
             self.upscaler.restart();
             if let Some(player) = &self.player {
                 player.copy_frames(false);
@@ -772,15 +795,21 @@ impl App {
         }
     }
 
-    /// Gives mpv the upscaler's model, and the user's own shaders after it.
+    /// Gives mpv the upscaler's models, the user's own shaders after them, and the sharpening.
     #[cfg(not(target_os = "android"))]
     fn show_shaders(&self) {
-        let model = self.upscaler.file(&self.data_folder.join("models")).unwrap_or_else(|error| {
-            eprintln!("The upscaling model can't be saved: {error}");
-            None
+        let folder = self.data_folder.join("models");
+        let sharpen = self.playing.as_ref().map_or(0, |playing| playing.sharpened);
+        let own = self.upscaler.files(&folder).and_then(|files| Ok((files, sharpener(sharpen, &folder)?)));
+        let (mut files, sharpener) = own.unwrap_or_else(|error| {
+            eprintln!("The upscaling models can't be saved: {error}");
+            Default::default()
         });
+        files.extend(shader_files(&self.data_folder));
+        let heavy = !files.is_empty();
+        files.extend(sharpener);
         if let Some(player) = &self.player {
-            player.shaders(&model.into_iter().chain(shader_files(&self.data_folder)).collect::<Vec<_>>());
+            player.shaders(&files, heavy);
         }
     }
 

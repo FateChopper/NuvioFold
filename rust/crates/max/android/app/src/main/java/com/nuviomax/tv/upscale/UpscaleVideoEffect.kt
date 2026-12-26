@@ -14,20 +14,20 @@ import androidx.media3.effect.GlShaderProgram
 private const val TAG = "VideoUpscaler"
 
 /**
- * Upscales ExoPlayer's SDR video. [modelFor] is asked again whenever the video's size changes, as
+ * Upscales ExoPlayer's SDR video. [planFor] is asked again whenever the video's size changes, as
  * adaptive streams do, and returns null for sizes to leave alone.
  */
 @OptIn(UnstableApi::class)
-internal class UpscaleVideoEffect(private val modelFor: (width: Int, height: Int) -> UpscaleModel?) : GlEffect {
+internal class UpscaleVideoEffect(private val planFor: (width: Int, height: Int) -> UpscalePlan?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        UpscaleShaderProgram(context, useHdr) { width, height -> if (useHdr) null else modelFor(width, height) }
+        UpscaleShaderProgram(context, useHdr) { width, height -> if (useHdr) null else planFor(width, height) }
 }
 
 @OptIn(UnstableApi::class)
 private class UpscaleShaderProgram(
     private val context: Context,
     useHdr: Boolean,
-    private val modelFor: (width: Int, height: Int) -> UpscaleModel?,
+    private val planFor: (width: Int, height: Int) -> UpscalePlan?,
 ) : BaseGlShaderProgram(/* useHighPrecisionColorComponents = */ useHdr, /* texturePoolCapacity = */ 1) {
     private var renderer: UpscaleRenderer? = null
 
@@ -35,12 +35,12 @@ private class UpscaleShaderProgram(
         renderer?.release()
         renderer = null
         val size = TextureSize(inputWidth, inputHeight)
-        val plan = modelFor(inputWidth, inputHeight)?.let { model ->
-            val steps = model.steps(context, size)
-            // A GPU that rejects the model still plays the video, only without upscaling.
+        val steps = planFor(inputWidth, inputHeight)?.let { plan ->
+            val steps = plan.steps(context, size)
+            // A GPU that rejects the plan still plays the video, only without upscaling.
             runCatching { UpscaleRenderer(steps) }
                 .onSuccess { renderer = it }
-                .onFailure { Log.w(TAG, "${model.label} failed on this GPU", it) }
+                .onFailure { Log.w(TAG, "${plan.label} failed on this GPU", it) }
                 .getOrNull()?.let { steps }
         } ?: copySteps(size).also { steps ->
             renderer = try {
@@ -49,7 +49,7 @@ private class UpscaleShaderProgram(
                 throw VideoFrameProcessingException(error)
             }
         }
-        return Size(plan.outputSize.width, plan.outputSize.height)
+        return Size(steps.outputSize.width, steps.outputSize.height)
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
