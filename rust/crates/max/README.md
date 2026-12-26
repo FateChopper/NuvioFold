@@ -31,6 +31,10 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Posters with ratings on them | `src/posters.rs`, from BTTTR |
 | What a paused film shows | `PauseScene` in `ui/player.slint`, `PauseScene.kt` on Android TV |
 | The resting screen | `src/resting.rs` |
+| From the logo to Home, which gets ready behind it | `src/boot.rs`, `src/arrival.rs`, `ui/arrival.slint` |
+| Menus that fade away, and the window without a frame | `src/immersion.rs`, `src/placement.rs` |
+| Fingers on a computer's touchscreen | `src/touch.rs`. `NUVIO_MAX_FINGER=1` makes the mouse a finger in a debug build |
+| Less work while nobody looks | `src/pace.rs` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
