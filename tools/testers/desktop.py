@@ -254,7 +254,16 @@ class Windows:
             note["text"] = "Signed" if signed == "Valid" else "Not signed, so Windows shows people a warning first"
         with tester.step("The player's library loads"):
             # In a process of its own, because a loaded library can't be uninstalled.
-            load = "import ctypes, os, sys; os.add_dll_directory(sys.argv[1]); ctypes.WinDLL(sys.argv[2])"
+            # The app brings a spare vulkan-1.dll, and opens it first where Windows has none.
+            load = """import ctypes, os, sys
+os.add_dll_directory(sys.argv[1])
+spare = os.path.join(sys.argv[1], "spare", "vulkan-1.dll")
+try:
+    ctypes.WinDLL("vulkan-1.dll")
+except OSError:
+    if os.path.exists(spare):
+        ctypes.WinDLL(spare)
+ctypes.WinDLL(sys.argv[2])"""
             loads = lambda name: subprocess.run([sys.executable, "-c", load, str(self.home), str(name)], capture_output=True).returncode == 0
             library = self.home / "libmpv-2.dll"
             if not loads(library):
@@ -465,15 +474,24 @@ def use(tester, system, folder):
         if slow > 30:
             return
 
-        with tester.step("Add an add-on by typing its link", needed=True):
-            system.key(str(pages.index("Add-ons") + 1), control=True)
-            time.sleep(2)
-            # The field has to take letters at once, without a click or a key before.
-            time.sleep(1 + slow / 2)
+        def add():
             system.write(ADDON)
             look("link", 0.5)
             system.key("Enter")
             until(lambda: asked("/manifest.json"), 15 + slow, "The app never asked for the add-on", app.alive)
+
+        system.key(str(pages.index("Add-ons") + 1), control=True)
+        time.sleep(3 + slow / 2)
+        with tester.step("The Add-ons page takes a link at once, without a click"):
+            add()
+
+        with tester.step("Add an add-on by typing its link", needed=True):
+            if not asked("/manifest.json"):
+                # Moving the focus once wakes the field.
+                system.key("Down")
+                system.key("Up")
+                time.sleep(0.5 + slow / 4)
+                add()
             until(lambda: "7000" in kept.read_text(), 15, "The add-on wasn't kept", app.alive)
             look("add-on")
 
