@@ -222,6 +222,10 @@ class PlayerActivity : Activity(), Stage {
 
     override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 
+    override fun answered() {
+        if (choices.answered() && player?.playWhenReady == false) toggle()
+    }
+
     override fun toggle() {
         player?.let { if (steer(paused = it.playWhenReady)) it.playWhenReady = !it.playWhenReady }
     }

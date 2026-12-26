@@ -549,7 +549,7 @@ component Panel inherits Rectangle {
         root.scroll = Ui.track-scroll;
         if (Ui.player-panel-tool < 0) { Film.anchor = Ui.win-w / 2; }
         Film.panel-rows = min(8, Ui.player-tracks.length);
-        root.checks = Ui.player-panel-tool != 9 || root.title == "Chapters";
+        root.checks = (Ui.player-panel-tool != 9 && root.title != "Meaning" && root.title != "Look up a word") || root.title == "Chapters";
     }
     init => { root.keep(); }
     changed now => { root.keep(); }
@@ -599,7 +599,7 @@ component Panel inherits Rectangle {
             Label {
                 x: (root.checks ? 54 : 24) * Film.u;
                 width: parent.width - self.x - 26 * Film.u - (track.value == "" ? 0px : value.preferred-width + 14 * Film.u);
-                text: Ui.say(track.title);
+                text: root.title == "Look up a word" ? track.title : Ui.say(track.title);
                 font-size: 15.5 * Film.u;
                 font-weight: track.selected ? 600 : 400;
                 color: parent.ink;

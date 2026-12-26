@@ -243,6 +243,9 @@ impl App {
             self.repeat_part();
         } else if text == "s" {
             self.open_panel(Panel::Subtitles);
+        } else if text == "w" && !repeat {
+            #[cfg(not(target_os = "android"))]
+            self.open_words();
         } else if text == "a" {
             self.open_panel(Panel::Audio);
         } else if text == "e"

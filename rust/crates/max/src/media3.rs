@@ -13,6 +13,7 @@ use nuvio_translate::languages::Language;
 use serde_json::json;
 
 use crate::choice;
+use crate::dictionary;
 use crate::hearing;
 use crate::motion::Smooth;
 use crate::panels::Tuning;
@@ -396,6 +397,40 @@ pub extern "system" fn Java_com_nuviomax_tv_Words_progress<'local>(
         None => String::new(),
     };
     env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `Dictionary.split`: the words of a line, one in each line.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Dictionary_split<'local>(
+    mut env: EnvUnowned<'local>,
+    _dictionary: JObject<'local>,
+    line: JString<'local>,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let words = dictionary::words(&line.try_to_string(env)?).join("\n");
+        env.new_string(&words)
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `Dictionary.meanings`: a row in each line, with its text, its value and the word to look up. Waits for the answer.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Dictionary_meanings<'local>(
+    mut env: EnvUnowned<'local>,
+    _dictionary: JObject<'local>,
+    word: JString<'local>,
+    language: JString<'local>,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let (word, language) = (word.try_to_string(env)?, language.try_to_string(env)?);
+        let rows = translation::look(&word, &language).unwrap_or_else(|error| {
+            eprintln!("No meaning for a word: {error}");
+            vec![dictionary::Line { text: error.to_string(), ..Default::default() }]
+        });
+        let row = |row: &dictionary::Line| [&*row.text, &row.value, &row.word].join("\t");
+        env.new_string(rows.iter().map(row).collect::<Vec<_>>().join("\n"))
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
 /// `Words.hear`: a second or so of the video's sound, from this millisecond on.

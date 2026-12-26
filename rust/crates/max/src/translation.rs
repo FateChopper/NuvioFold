@@ -54,6 +54,13 @@ fn service() -> Result<&'static Service> {
     SERVICE.get().context("The app is still starting")
 }
 
+/// Looks a word up for Android's player, which waits for it on a thread of its own.
+#[cfg(target_os = "android")]
+pub fn look(word: &str, language: &str) -> Result<Vec<crate::dictionary::Line>> {
+    let service = service()?;
+    service.runtime.block_on(crate::dictionary::look(&service.client, word, language))
+}
+
 /// Where the lines come from.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Source {

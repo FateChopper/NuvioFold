@@ -76,6 +76,11 @@ impl App {
         !self.is_live() && tracks.iter().any(|track| !track.audio && track.whole)
     }
 
+    /// Whether subtitles are text that is shown, so that its words can be looked up.
+    pub fn has_words(&self) -> bool {
+        self.playing.as_ref().is_some_and(|playing| !playing.asked.line.is_empty())
+    }
+
     fn languages(&self) -> Vec<Language> {
         let settings = &self.store.data.settings;
         choices(&crate::settings::languages(&settings.subtitle_language, &settings.subtitle_language_2))

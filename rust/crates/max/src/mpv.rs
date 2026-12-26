@@ -1222,6 +1222,11 @@ impl Player {
         cues
     }
 
+    /// The line under the picture now, as text.
+    pub fn line(&self) -> Option<String> {
+        self.get("sub-text").filter(|line| !line.trim().is_empty())
+    }
+
     fn second_line(&self) -> Option<Cue> {
         let text = self.get("secondary-sub-text").filter(|text| !text.trim().is_empty())?;
         let time = |name: &str| Some((self.get(name)?.parse::<f64>().ok()? * 1000.0) as i64);

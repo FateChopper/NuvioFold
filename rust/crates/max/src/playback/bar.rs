@@ -55,7 +55,9 @@ fn speed_word(speed: f64) -> String {
 pub fn tool_of(panel: Panel) -> i32 {
     match panel {
         Panel::Audio => 4,
-        Panel::Subtitles | Panel::Languages => 5,
+        Panel::Subtitles => 5,
+        #[cfg(not(target_os = "android"))]
+        Panel::Languages | Panel::Words | Panel::Meaning => 5,
         Panel::Speed => 6,
         Panel::Episodes => 7,
         Panel::Still => -1,

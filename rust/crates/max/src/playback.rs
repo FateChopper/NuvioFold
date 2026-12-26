@@ -113,6 +113,8 @@ pub struct Playing {
     top_chosen: bool,
     #[cfg(not(target_os = "android"))]
     pub words: crate::subtitles::Words,
+    #[cfg(not(target_os = "android"))]
+    pub asked: crate::dictionary::Asked,
     /// The most bytes that arrived in a second.
     pub fastest: f64,
     /// When the upscaler last looked at the picture.
@@ -328,6 +330,8 @@ impl App {
             top_chosen: false,
             #[cfg(not(target_os = "android"))]
             words: Default::default(),
+            #[cfg(not(target_os = "android"))]
+            asked: Default::default(),
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
@@ -622,6 +626,10 @@ impl App {
                 player.use_processor(true);
                 self.store.save();
             }
+        }
+        #[cfg(not(target_os = "android"))]
+        if let Some(line) = player.line().filter(|_| playing.panel.is_none()) {
+            playing.asked.line = line;
         }
         if !playing.started && !playing.state.waiting {
             playing.started = true;

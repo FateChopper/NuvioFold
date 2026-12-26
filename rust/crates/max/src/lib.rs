@@ -23,6 +23,7 @@ mod coming;
 mod covers;
 mod debrid;
 mod desktop;
+mod dictionary;
 mod downloads;
 #[cfg(not(target_os = "android"))]
 mod film_glass;

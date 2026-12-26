@@ -47,6 +47,8 @@ enum class Panel(val title: String, val tool: Int) {
     Info("About this video", 9),
     Party("Watch together", 9),
     Languages("Translate to", 5),
+    Look("Look up a word", 5),
+    Meaning("Meaning", 5),
     Still("Are you still watching?", 1),
 }
 
@@ -67,6 +69,8 @@ interface Stage {
     /** Whether a pause shows [Controls.scene] once the controls are gone. */
     val tellsPause: Boolean
     fun toggle()
+    /** Goes on after a word was looked up. */
+    fun answered()
     fun seek(position: Long)
     /** Plays at another speed. False when that isn't allowed. */
     fun hurry(speed: Float): Boolean
@@ -291,6 +295,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             return scroll.jump(top.toFloat())
         }
         if (was == Panel.Languages) return open(Panel.Subtitles)
+        if (was == Panel.Meaning) return open(Panel.Look)
+        if (was == Panel.Look) stage.answered()
         panel = null
         zone = Zone.Tools
         tool = was.tool
@@ -845,7 +851,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
                 text(canvas, value, left + wide - 30 - tick, y, 15.5f, if (dark) INK else 0xB8FFFFFF.toInt(), alpha, dark, Paint.Align.RIGHT)
                 room -= wide(value, 15.5f, dark) + 14
             }
-            text(canvas, Tongue.say(item.title), left + 30, y, 16.5f, if (dark) INK else Color.WHITE, alpha, item.chosen || dark, room = room)
+            text(canvas, if (panel == Panel.Look) item.title else Tongue.say(item.title), left + 30, y, 16.5f, if (dark) INK else Color.WHITE, alpha, item.chosen || dark, room = room)
             if (item.chosen) {
                 glyphs.color = if (dark) INK else accent
                 glyphs.alpha = (255 * alpha).toInt()
