@@ -1,4 +1,4 @@
-From 7b302d70df23a6ba8b0b233f7e21e6d44d50e7c1 Mon Sep 17 00:00:00 2001
+From 79b56935fa35c1b7e38358ec1f92178cf8a6f03c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 07:28:30 +0000
 Subject: [PATCH] Media: lyrics, and songs of the catalogue as sound from
@@ -330,7 +330,7 @@ index 0ddea09..f163168 100644
          if (index < 0) return
 diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt
 new file mode 100644
-index 0000000..425ab0a
+index 0000000..dcb65c3
 --- /dev/null
 +++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Lyrics.kt
 @@ -0,0 +1,105 @@
@@ -435,7 +435,7 @@ index 0000000..425ab0a
 +}
 +
 +private suspend fun getLyrics(url: String): String {
-+    val answer = httpRequestRaw("GET", url, mapOf("Accept" to "application/json", "User-Agent" to "NuvioMax"), "")
++    val answer = httpRequestRaw("GET", url, mapOf("Accept" to "application/json", "User-Agent" to "NuvioMax"), "", maxResponseBodyBytes = 4 * 1024 * 1024)
 +    check(answer.status in 200..299) { "The server answered ${answer.status}" }
 +    return answer.body
 +}
