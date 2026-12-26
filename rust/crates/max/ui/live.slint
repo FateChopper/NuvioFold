@@ -110,7 +110,7 @@ export component ChannelStory inherits Rectangle {
             visible: self.fits;
             height: self.fits ? 20 * Ui.u : 0px;
             spacing: 12 * Ui.u;
-            Label { width: 44 * Ui.u; text: item.time; font-size: 14 * Ui.u; color: Ink.soft; }
+            Label { width: (item.time.character-count > 5 ? 66 : 44) * Ui.u; text: item.time; font-size: 14 * Ui.u; color: Ink.soft; }
             Label { text: Ui.say(item.title); font-size: 14 * Ui.u; }
         }
     }
