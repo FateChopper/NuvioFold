@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds NUVIO-MAX-x86_64.AppImage. Needs libmpv 2, FUSE is not needed.
+# Builds NUVIO-MAX-x86_64.AppImage. Needs libmpv 2 and the libraries under `opened` below, FUSE is not needed.
 # Build it on the oldest system it should run on: it needs that system's glibc or newer.
 # Usage: [ENGINE=path/to/libmpv.so.2] pack/linux.sh OUTPUT_FOLDER
 set -euo pipefail
@@ -40,7 +40,9 @@ done
 # What the window opens by itself, so no file names it.
 opened=()
 for name in libxkbcommon-x11.so.0 libX11-xcb.so.1 libXcursor.so.1 libXi.so.6 libwayland-client.so.0; do
-  opened+=("$(system "$name")")
+  path=$(system "$name")
+  [ -n "$path" ] || { echo "$name isn't installed, and the app takes a copy along"; exit 1; }
+  opened+=("$path")
 done
 # The C library and the graphics driver have to be the system's own.
 system_own='^(ld-linux.*|lib(c|m|dl|rt|pthread|resolv|util|gcc_s|stdc\+\+|GL|EGL|GLX|GLdispatch|OpenGL))\.so'

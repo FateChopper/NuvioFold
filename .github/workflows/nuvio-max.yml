@@ -29,7 +29,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmpv2 libfontconfig-dev
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmpv2 libfontconfig-dev libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libwayland-client0
       - run: cargo test --locked --release
       # The app's own mpv and FFmpeg. They take some minutes, so they are kept until the script changes.
       - uses: actions/cache@v5
