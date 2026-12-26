@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use super::offline::Stand;
 use super::play::{SPEEDS, Sleep};
 use super::song::{Album, Entry, Group, Kind, Song};
 use crate::app::App;
@@ -26,6 +27,10 @@ pub enum Choice {
     Out,
     DeleteList,
     Artist,
+    /// Keeps it on this device.
+    Download,
+    /// Takes it off this device.
+    Undownload,
     /// Forgets how far it was heard.
     Forget,
     /// Takes the song out of the queue.
@@ -66,6 +71,14 @@ impl App {
                 }
                 if self.open_playlist().is_some() {
                     lines.push(line(Choice::Out, "Remove from this playlist", false));
+                }
+                match self.music.offline.stand(&song.id) {
+                    Stand::Here => lines.push(line(Choice::Undownload, "Remove the download", false)),
+                    Stand::Coming(_) => lines.push(line(Choice::Undownload, "Stop the download", false)),
+                    Stand::Away if self.may_keep_offline(song) => {
+                        lines.push(line(Choice::Download, "Download", false));
+                    }
+                    Stand::Away => {}
                 }
                 if kept.places.contains_key(&song.id) {
                     lines.push(line(Choice::Forget, "Forget where I was", false));
@@ -171,6 +184,11 @@ impl App {
                 self.toast(text);
                 self.show_queue();
             }
+            (Choice::Download, Entry::Song(song)) => {
+                let from = self.open_album_of(&song);
+                self.keep_offline(&[song], from);
+            }
+            (Choice::Undownload, Entry::Song(song)) => self.drop_offline(&[song.id]),
             (Choice::Keep, entry) => self.toggle_kept(&entry),
             (Choice::Playlists, _) => self.open_playlists_menu(),
             (Choice::NewList, Entry::Song(song)) => {

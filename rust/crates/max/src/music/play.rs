@@ -81,7 +81,7 @@ impl Default for Playing {
 }
 
 /// Lists name web addresses only. Others would open files or devices of this machine.
-fn safe(link: String) -> Result<String> {
+pub fn safe(link: String) -> Result<String> {
     let small = link.get(..8).unwrap_or_default().to_ascii_lowercase();
     if !small.starts_with("http://") && !small.starts_with("https://") {
         bail!("This address can't be played");
@@ -129,6 +129,7 @@ impl App {
             speaker.stop();
         }
         let known = sound.ahead.take().filter(|(id, _)| *id == song.id && from.is_none()).and_then(|(_, link)| link);
+        let known = self.music.offline.link(&song.id).or(known);
         let place = self.music.kept.places.get(&song.id).map_or(0.0, |place| (place.seconds - 3.0).max(0.0));
         let start = from.unwrap_or(place);
         self.music.sound.beat.start(TimerMode::Repeated, Duration::from_millis(250), || {
@@ -294,6 +295,9 @@ impl App {
         let next = self.music.queue.following(true).and_then(|at| self.music.queue.songs.get(at)).cloned();
         let Some(next) = next else { return };
         self.music.sound.ahead = Some((next.id.clone(), None));
+        if self.music.offline.link(&next.id).is_some() {
+            return;
+        }
         let finder = self.finder();
         self.spawn(async move {
             let link = finder.link(&next).await.and_then(safe).ok();

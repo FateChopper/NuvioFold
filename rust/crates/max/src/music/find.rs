@@ -154,15 +154,20 @@ impl Finder {
         }
     }
 
+    /// A link to the same song in the user's own accounts.
+    pub async fn in_cloud(&self, song: &Song) -> Option<String> {
+        if self.accounts.is_empty() {
+            return None;
+        }
+        let held = tokio::time::timeout(PATIENCE * 2, self.held()).await.unwrap_or_default();
+        let mine = held.iter().flat_map(|(_, songs)| songs).find(|mine| same_song(song, mine))?;
+        let Sound::Cloud(place) = &mine.sound else { return None };
+        crate::cloud::link_to(&self.client, &self.accounts, place).await.ok()
+    }
+
     async fn look(&self, song: &Song) -> Result<String> {
-        if !self.accounts.is_empty() {
-            let held = tokio::time::timeout(PATIENCE * 2, self.held()).await.unwrap_or_default();
-            let mine = held.iter().flat_map(|(_, songs)| songs).find(|mine| same_song(song, mine));
-            if let Some(Song { sound: Sound::Cloud(place), .. }) = mine
-                && let Ok(link) = crate::cloud::link_to(&self.client, &self.accounts, place).await
-            {
-                return Ok(link);
-            }
+        if let Some(link) = self.in_cloud(song).await {
+            return Ok(link);
         }
         let asked = format!("{} {}", song.artist, song.title);
         for addon in self.addons.iter().filter(|addon| addon.enabled && !addon.books) {

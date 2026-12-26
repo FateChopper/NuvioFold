@@ -10,6 +10,8 @@ use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 use super::Download;
 use crate::{debrid, pieces, torrents};
 
+pub const LINK_GONE: &str = "The link ran out. Open the title and choose a stream again.";
+
 /// Something another try can't mend.
 #[derive(Debug)]
 pub struct Final(pub &'static str);
@@ -65,6 +67,13 @@ pub(super) async fn get(
     Ok(())
 }
 
+/// Puts what is behind a link into a file.
+pub async fn bring(client: &Client, link: &str, file: &Path, tell: &impl Fn(u64, u64)) -> Result<()> {
+    let download = Download { url: link.to_owned(), file: file.to_path_buf(), ..Download::default() };
+    fetch(client, &download, tell).await?;
+    tokio::fs::rename(download.part(), file).await.context("The finished file can't be put in its place")
+}
+
 /// Downloads what is missing of a file and tells how far it is.
 async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -> Result<()> {
     let part = download.part();
@@ -101,7 +110,7 @@ async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -
             have = 0;
         }
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::NOT_FOUND | StatusCode::GONE => {
-            bail!(Final("The link ran out. Open the title and choose a stream again."))
+            bail!(Final(LINK_GONE))
         }
         status => bail!("The server answered {}", status.as_u16()),
     }
@@ -118,7 +127,7 @@ async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -
         && size > 0
         && free_space(folder).is_some_and(|free| free < (size - have).saturating_add(200 << 20))
     {
-        bail!(Final("There isn't enough free space for this video"));
+        bail!(Final("There isn't enough free space"));
     }
     file.seek(std::io::SeekFrom::Start(have)).await?;
     tell(have, size);
@@ -130,14 +139,14 @@ async fn fetch(client: &Client, download: &Download, tell: &impl Fn(u64, u64)) -
             .context("The server stopped sending")?
             .map_err(|_| anyhow::anyhow!("The connection broke off"))?;
         let Some(chunk) = chunk else { break };
-        file.write_all(&chunk).await.map_err(|_| Final("There isn't enough free space for this video"))?;
+        file.write_all(&chunk).await.map_err(|_| Final("There isn't enough free space"))?;
         have += chunk.len() as u64;
         if told.elapsed() > Duration::from_millis(700) {
             told = Instant::now();
             tell(have, size);
         }
     }
-    file.flush().await.map_err(|_| Final("There isn't enough free space for this video"))?;
+    file.flush().await.map_err(|_| Final("There isn't enough free space"))?;
     file.get_ref().sync_all().await?;
     tell(have, size);
     if size > 0 && have < size {

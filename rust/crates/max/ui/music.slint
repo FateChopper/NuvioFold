@@ -66,7 +66,7 @@ export component SongLine inherits Rectangle {
     }
     VerticalLayout {
         x: root.song.number == 0 ? root.art + 24 * Ui.u : 62 * Ui.u;
-        width: root.width - self.x - 100 * Ui.u;
+        width: root.width - self.x - (root.song.kept > 0 ? 122 : 100) * Ui.u;
         alignment: center;
         spacing: 2 * Ui.u;
         Label { text: root.song.title; font-size: root.size * Ui.u; font-weight: 600; color: root.song.playing && !root.lit ? Look.accent : root.ink; }
@@ -78,6 +78,8 @@ export component SongLine inherits Rectangle {
             Rectangle { x: 0; width: parent.width * root.song.share; border-radius: 1.5 * Ui.u; background: root.lit ? root.ink : Look.accent; }
         }
     }
+    if root.song.kept == 100: Image { x: root.width - (root.song.saved ? 112 : 92) * Ui.u; width: 15 * Ui.u; height: 15 * Ui.u; source: @image-url("icons/download-fill.svg"); colorize: root.soft; }
+    if root.song.kept > 0 && root.song.kept < 100: Label { x: root.width - self.width - (root.song.saved ? 98 : 78) * Ui.u; text: root.song.kept + " %"; font-size: (root.size - 3) * Ui.u; color: root.soft; }
     if root.song.saved: Image { x: root.width - 92 * Ui.u; width: 15 * Ui.u; height: 15 * Ui.u; source: @image-url("icons/favourite-fill.svg"); colorize: root.soft; }
     Label { x: root.width - self.width - 16 * Ui.u; text: root.song.length; font-size: (root.size - 3) * Ui.u; color: root.soft; }
 }
@@ -145,7 +147,7 @@ component Albums inherits Rectangle {
             width: 280 * Ui.u;
             height: 46 * Ui.u;
             text: action;
-            icon: action == "Play" ? @image-url("icons/play.svg") : action == "Shuffle" ? @image-url("icons/shuffle.svg") : action == "Saved" ? @image-url("icons/check.svg") : action == "Save" ? @image-url("icons/plus.svg") : @image-url("icons/trash.svg");
+            icon: action == "Play" ? @image-url("icons/play.svg") : action == "Shuffle" ? @image-url("icons/shuffle.svg") : action == "Saved" ? @image-url("icons/check.svg") : action == "Save" ? @image-url("icons/plus.svg") : action == "Download" ? @image-url("icons/download.svg") : action == "Stop download" ? @image-url("icons/close.svg") : @image-url("icons/trash.svg");
             primary: i == 0;
             focused: root.active && Ui.zone == 2 && Ui.col == i;
             zone: 2;

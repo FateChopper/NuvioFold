@@ -20,7 +20,7 @@ use crate::{debrid, pieces, torrents};
 
 mod transfer;
 
-pub use transfer::Final;
+pub use transfer::{Final, LINK_GONE, bring};
 use transfer::{InPieces, get};
 
 /// How many run side by side. More would only slow each other down.
@@ -68,9 +68,7 @@ impl Download {
     }
 
     fn part(&self) -> PathBuf {
-        let mut name = self.file.clone().into_os_string();
-        name.push(".part");
-        name.into()
+        part_of(&self.file)
     }
 
     /// Where a torrent gathers its file.
@@ -114,6 +112,13 @@ impl Download {
             (self.done as f64 / self.size as f64).min(1.0) as f32
         }
     }
+}
+
+/// Where a file grows until it is whole.
+pub fn part_of(file: &Path) -> PathBuf {
+    let mut name = file.to_path_buf().into_os_string();
+    name.push(".part");
+    name.into()
 }
 
 #[derive(Default)]

@@ -437,6 +437,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.open_account();
         app.open_trackers();
         app.run_downloads();
+        app.run_offline();
         app.look_for_updates_soon();
         app.look_for_models_soon();
         app.watch_reminders();

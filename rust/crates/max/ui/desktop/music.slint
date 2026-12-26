@@ -260,7 +260,7 @@ component DeskAlbum inherits Page {
             alignment: start;
             for action[i] in Tunes.actions: Button {
                 text: action;
-                icon: action == "Play" ? @image-url("../icons/play.svg") : action == "Shuffle" ? @image-url("../icons/shuffle.svg") : action == "Saved" ? @image-url("../icons/check.svg") : action == "Save" ? @image-url("../icons/plus.svg") : @image-url("../icons/trash.svg");
+                icon: action == "Play" ? @image-url("../icons/play.svg") : action == "Shuffle" ? @image-url("../icons/shuffle.svg") : action == "Saved" ? @image-url("../icons/check.svg") : action == "Save" ? @image-url("../icons/plus.svg") : action == "Download" ? @image-url("../icons/download.svg") : action == "Stop download" ? @image-url("../icons/close.svg") : @image-url("../icons/trash.svg");
                 primary: i == 0;
                 ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 2 && Ui.col == i;
                 zone: 2;

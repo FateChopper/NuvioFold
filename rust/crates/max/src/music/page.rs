@@ -7,6 +7,7 @@ use anyhow::Result;
 use slint::{Model, VecModel};
 
 use super::catalogue::{self, Found, GENRES, List, STATIONS};
+use super::offline::{HERE, Stand};
 use super::song::{Album, Entry, Group, Kind, Song, clock};
 use crate::app::{App, Place, model, post, texts};
 use crate::art::Shape;
@@ -69,6 +70,8 @@ pub enum Act {
     Play,
     Shuffle,
     Keep,
+    Download,
+    Undownload,
     Delete,
 }
 
@@ -187,10 +190,12 @@ impl App {
             1 => vec![
                 Row::new("Continue", "listening", begun(true)),
                 Row::new("Your", "podcasts", albums(&[Group::Podcast])),
+                Row::new("On this device", "", self.music.offline.albums(Group::Podcast)),
             ],
             2 => vec![
                 Row::new("Continue", "listening", begun(false)),
                 Row::new("Your", "books", albums(&[Group::Book])),
+                Row::new("On this device", "", self.music.offline.albums(Group::Book)),
                 Row::new("In your cloud", "", held(1)),
             ],
             3 => vec![Row::new("Your", "stations", songs(&kept.stations))],
@@ -209,6 +214,7 @@ impl App {
                 });
                 vec![
                     Row::new("Saved", "songs", songs(&kept.songs)),
+                    Row::new("On this device", "", self.music.offline.songs()),
                     Row::new("Your", "playlists", playlists.collect()),
                     Row::new("Saved", "albums", albums(&[Group::Album])),
                     Row::new("Your", "artists", albums(&[Group::Artist])),
@@ -587,11 +593,17 @@ impl App {
             let songs = list.map(|list| list.songs.clone()).unwrap_or_default();
             return self.songs_arrived(Ok(songs), Vec::new());
         }
+        let here = self.music.offline.songs_of(&album.id);
+        if album.id.starts_with(HERE) {
+            return self.songs_arrived(Ok(here), Vec::new());
+        }
         let finder = self.finder();
         self.spawn(async move {
             let (songs, albums) = tokio::join!(finder.songs(&album), catalogue::albums(&finder.client, &album));
             post(move |app| {
                 if app.music.page_turn == turn {
+                    // Without a connection there is still what was kept.
+                    let songs = if here.is_empty() { songs } else { songs.or(Ok(here)) };
                     app.songs_arrived(songs, albums);
                 }
             });
@@ -642,7 +654,19 @@ impl App {
         }
         match group {
             Group::Playlist => acts.push((Act::Delete, "Delete")),
+            _ if page.album.id.starts_with(HERE) => {}
             _ => acts.push((Act::Keep, if self.music.kept.has_album(&page.album) { "Saved" } else { "Save" })),
+        }
+        match self.music.offline.stand_of(&page.songs) {
+            Stand::Here => acts.push((Act::Undownload, "Remove download")),
+            Stand::Coming(_) => acts.push((Act::Undownload, "Stop download")),
+            // A podcast can have hundreds of episodes, so those are kept one by one.
+            Stand::Away if !matches!(group, Group::Podcast | Group::Artist) => {
+                if page.songs.iter().any(|song| self.may_keep_offline(song)) {
+                    acts.push((Act::Download, "Download"));
+                }
+            }
+            Stand::Away => {}
         }
         acts
     }
@@ -737,8 +761,47 @@ impl App {
             length: if song.seconds > 0.0 { clock(song.seconds).into() } else { "".into() },
             playing: self.music.queue.now().is_some_and(|now| now.id == song.id),
             saved: kept.has(song),
+            kept: self.kept_percent(song),
             share: place.map_or(0.0, |place| (place.seconds / place.song.seconds) as f32),
             ..SongRow::default()
+        }
+    }
+
+    /// 100 when it is on this device, and 0 when it isn't and won't be.
+    fn kept_percent(&self, song: &Song) -> i32 {
+        match self.music.offline.stand(&song.id) {
+            Stand::Away => 0,
+            Stand::Coming(percent) => i32::from(percent.max(1)),
+            Stand::Here => 100,
+        }
+    }
+
+    /// The podcast, book or album on show that a song is from.
+    pub fn open_album_of(&self, song: &Song) -> Option<Album> {
+        let page = self.music.pages.last().filter(|page| page.songs.iter().any(|known| known.id == song.id))?;
+        Some(page.album.clone())
+    }
+
+    /// Shows in the lists what is on this device now.
+    pub fn offline_changed(&mut self) {
+        let songs = self.music.pages.last().map(|page| page.songs.as_slice()).unwrap_or_default();
+        for (list, rows) in [(songs, &self.music.rows), (&self.music.queue.songs, &self.music.queue_rows)] {
+            for (at, song) in list.iter().enumerate().take(rows.row_count()) {
+                let kept = self.kept_percent(song);
+                if let Some(mut row) = rows.row_data(at).filter(|row| row.kept != kept) {
+                    row.kept = kept;
+                    rows.set_row_data(at, row);
+                }
+            }
+        }
+        if self.screen != Screen::Music {
+            return;
+        }
+        let acts = self.page_acts().len();
+        self.show_page_actions();
+        if self.zone == 2 && self.col >= acts {
+            self.col = acts.saturating_sub(1);
+            self.show_focus();
         }
     }
 
@@ -750,6 +813,11 @@ impl App {
             Act::Play => self.play_all(songs, false),
             Act::Shuffle => self.play_all(songs, true),
             Act::Keep => self.toggle_kept(&Entry::Album(album)),
+            Act::Download => self.keep_offline(&songs, Some(album)),
+            Act::Undownload => {
+                let here: Vec<String> = songs.into_iter().map(|song| song.id).collect();
+                self.drop_offline(&here);
+            }
             Act::Delete => {
                 if !std::mem::replace(&mut self.confirm, true) {
                     return self.toast("Press again to delete this playlist");
