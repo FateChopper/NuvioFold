@@ -279,7 +279,7 @@ impl App {
                 _ if piece.asked.elapsed() > Duration::from_secs(90) => (words.piece, words.deaf) = (None, true),
                 _ => {}
             }
-        } else if url.is_some_and(|url| !words.deaf && hearing::wants_more(&url)) {
+        } else if url.is_some_and(|url| !words.deaf && !hearing::is_listening() && hearing::wants_more(&url)) {
             let (position, loaded) = (playing.state.position, playing.state.buffered);
             let length = player.weight().map_or(0.0, |weight| (HEAVIEST / weight.max(1.0)).min(PIECE));
             // The first sound that isn't known yet.

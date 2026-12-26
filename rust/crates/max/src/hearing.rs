@@ -27,10 +27,6 @@ struct Ears {
     /// The chance of speech in every frame of the video, NaN where nothing was heard yet.
     frames: Vec<f32>,
     known: usize,
-    state: State,
-    /// What is left of the last sound, and when it began.
-    rest: Vec<f32>,
-    rest_at: f64,
     files: HashMap<String, Compared>,
 }
 
@@ -44,7 +40,22 @@ struct Compared {
     busy: bool,
 }
 
+/// What the detector remembers between two pieces of sound.
+#[derive(Default)]
+struct Listener {
+    turn: u64,
+    state: State,
+    /// What is left of the last sound, and when it began.
+    rest: Vec<f32>,
+    rest_at: f64,
+}
+
+/// The player asks this from the thread that draws, so nobody may keep it while working.
 static EARS: LazyLock<Mutex<Ears>> = LazyLock::new(Mutex::default);
+/// Only for the thread that listens, which takes its time.
+static LISTENER: LazyLock<Mutex<Listener>> = LazyLock::new(Mutex::default);
+/// Frames that are heard before they are written down, about a second.
+const AT_ONCE: usize = 32;
 
 fn ears() -> MutexGuard<'static, Ears> {
     EARS.lock().unwrap_or_else(PoisonError::into_inner)
@@ -59,31 +70,48 @@ pub fn reset() {
 /// Takes in sound: one channel, [`RATE`] samples a second, from this time of the video on.
 pub fn hear(from_ms: f64, samples: &[f32]) {
     let Some(detector) = DETECTOR.as_ref() else { return };
-    let mut ears = ears();
-    let ears = &mut *ears;
     if !(-1_000.0..LONGEST_MS).contains(&from_ms) {
         return;
     }
-    let expected = ears.rest_at + ears.rest.len() as f64 * 1000.0 / f64::from(RATE);
+    let mut listener = LISTENER.lock().unwrap_or_else(PoisonError::into_inner);
+    let turn = ears().turn;
+    if listener.turn != turn {
+        *listener = Listener { turn, ..Listener::default() };
+    }
+    let expected = listener.rest_at + listener.rest.len() as f64 * 1000.0 / f64::from(RATE);
     if (from_ms - expected).abs() > 60.0 {
-        ears.rest.clear();
-        ears.rest_at = from_ms;
-        ears.state = State::default();
+        *listener = Listener { turn, rest_at: from_ms, ..Listener::default() };
     }
-    ears.rest.extend_from_slice(samples);
-    let rest = std::mem::take(&mut ears.rest);
+    listener.rest.extend_from_slice(samples);
+    let rest = std::mem::take(&mut listener.rest);
     let (chunks, left) = rest.as_chunks::<CHUNK>();
-    for chunk in chunks {
-        let speech = detector.hear(&mut ears.state, chunk);
-        let frame = (ears.rest_at / FRAME_MS).round().max(0.0) as usize;
-        if ears.frames.len() <= frame {
-            ears.frames.resize(frame + 1, f32::NAN);
+    for some in chunks.chunks(AT_ONCE) {
+        let speech: Vec<f32> = some.iter().map(|chunk| detector.hear(&mut listener.state, chunk)).collect();
+        let first = (listener.rest_at / FRAME_MS).round() as i64;
+        listener.rest_at += speech.len() as f64 * FRAME_MS;
+        if !ears().write(turn, first, &speech) {
+            return;
         }
-        ears.known += usize::from(ears.frames[frame].is_nan());
-        ears.frames[frame] = speech;
-        ears.rest_at += FRAME_MS;
     }
-    ears.rest = left.to_vec();
+    listener.rest = left.to_vec();
+}
+
+impl Ears {
+    /// Keeps what was heard from this frame on. False when another video has started since.
+    fn write(&mut self, turn: u64, first: i64, speech: &[f32]) -> bool {
+        if self.turn != turn {
+            return false;
+        }
+        for (frame, speech) in (first..).zip(speech) {
+            let frame = frame.max(0) as usize;
+            if self.frames.len() <= frame {
+                self.frames.resize(frame + 1, f32::NAN);
+            }
+            self.known += usize::from(self.frames[frame].is_nan());
+            self.frames[frame] = *speech;
+        }
+        true
+    }
 }
 
 /// Takes in sound as Android's player has it: 16-bit or floating-point samples of all channels in turn.
@@ -118,6 +146,12 @@ pub fn knows(from: f64, seconds: f64) -> bool {
     let frame = |seconds: f64| (seconds * 1000.0 / FRAME_MS).max(0.0) as usize;
     let part = ears.frames.get(frame(from)..frame(from + seconds));
     part.is_some_and(|part| part.iter().filter(|value| value.is_nan()).count() * 10 < part.len())
+}
+
+/// Whether it still works on the last sound.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn is_listening() -> bool {
+    LISTENER.try_lock().is_err()
 }
 
 /// Whether more sound would help to place this file.
@@ -210,6 +244,22 @@ mod tests {
         let found: Vec<(i32, usize)> =
             segments(&frames).iter().map(|part| (part.from_frame, part.probabilities.len())).collect();
         assert_eq!(found, [(1, 2), (5, 1)]);
+    }
+
+    #[test]
+    fn what_was_heard_is_written_down_until_another_video_starts() {
+        let mut ears = Ears { turn: 2, ..Ears::default() };
+        assert!(ears.write(2, -1, &[0.1, 0.2]) && ears.write(2, 3, &[0.4]) && ears.write(2, 3, &[0.5]));
+        assert_eq!((ears.known, ears.frames.len(), ears.frames[0], ears.frames[3]), (2, 4, 0.2, 0.5));
+        assert!(ears.frames[1].is_nan());
+        assert!(!ears.write(1, 0, &[0.9]));
+    }
+
+    #[test]
+    fn asking_does_not_wait_for_the_listener() {
+        let listens = LISTENER.lock().unwrap();
+        assert!(is_listening() && wants_more("a file that nobody opened"));
+        drop(listens);
     }
 
     #[test]
