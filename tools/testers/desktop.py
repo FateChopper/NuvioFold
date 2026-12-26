@@ -483,9 +483,18 @@ def use(tester, system, folder):
         pages = PAGES if not tester.facts.get("version", "").startswith("0.") else [page for page in PAGES if page != "Music"]
         with tester.step("Open every page") as note:
             before = look("again")
-            same = []
+            same, asked_by_windows = [], False
             for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
-                if other := hasattr(system, "covering") and system.covering(app.process):
+                other = hasattr(system, "covering") and system.covering(app.process)
+                if other:
+                    tester.picture("covered", system.screen())
+                if other == "Windows Security":
+                    # The first time a program listens on the network, Windows asks whether it may.
+                    asked_by_windows = True
+                    system.tap("Escape")
+                    time.sleep(3)
+                    other = system.covering(app.process)
+                if other:
                     raise Problem(f"The window {other!r} covers the app, so this can't be tested")
                 system.key(str(number), control=True)
                 image = look(page.lower().replace(" ", "-"), before=before)
@@ -495,6 +504,8 @@ def use(tester, system, folder):
             if same:
                 raise Problem(f"Nothing changed on the screen for {', '.join(same)}")
             note["text"] = ", ".join(pages)
+            if asked_by_windows:
+                note["text"] += ". Windows Security asked a question, see the picture"
             if slow > 30:
                 note["text"] += ". This machine is too slow to type and play, so its test ends here"
         if slow > 30:
