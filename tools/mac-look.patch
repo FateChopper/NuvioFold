@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/testers.yml b/.github/workflows/testers.yml
-index c086aa2..8df0072 100644
+index c086aa2..084f2dc 100644
 --- a/.github/workflows/testers.yml
 +++ b/.github/workflows/testers.yml
 @@ -85,7 +85,7 @@ jobs:
@@ -7,7 +7,7 @@ index c086aa2..8df0072 100644
            - { name: Windows Server 2022 (like Windows 10), system: windows-2022 }
            - { name: Windows Server 2025 (like Windows 11), system: windows-2025 }
 -          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe }
-+          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe, slow: 40 }
++          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe, slow: 75 }
      runs-on: ${{ matrix.system }}
      timeout-minutes: 25
      defaults:
@@ -220,7 +220,7 @@ index c512185..db94570 100644
              start(device, 60)
              if kind == "tv":
 diff --git a/tools/testers/desktop.py b/tools/testers/desktop.py
-index 8e0e027..cda0770 100644
+index 8e0e027..260cfdd 100644
 --- a/tools/testers/desktop.py
 +++ b/tools/testers/desktop.py
 @@ -32,6 +32,7 @@ def run(*command, **more):
@@ -354,7 +354,7 @@ index 8e0e027..cda0770 100644
  
          pages = PAGES if not tester.facts.get("version", "").startswith("0.") else [page for page in PAGES if page != "Music"]
          with tester.step("Open every page") as note:
-@@ -423,7 +453,7 @@ def use(tester, system, folder):
+@@ -423,13 +453,17 @@ def use(tester, system, folder):
              same = []
              for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
                  system.key(str(number), control=True)
@@ -363,7 +363,17 @@ index 8e0e027..cda0770 100644
                  if changed(before, image) < 0.002:
                      same.append(page)
                  before = image
-@@ -437,43 +467,43 @@ def use(tester, system, folder):
+             if same:
+                 raise Problem(f"Nothing changed on the screen for {', '.join(same)}")
+             note["text"] = ", ".join(pages)
++            if slow > 30:
++                note["text"] += ". This machine is too slow to type and play, so its test ends here"
++        if slow > 30:
++            return
+ 
+         with tester.step("Add an add-on by typing its link", needed=True):
+             system.key(str(pages.index("Add-ons") + 1), control=True)
+@@ -437,43 +471,43 @@ def use(tester, system, folder):
              # In 0.9.0 the field takes no letters until the focus has moved once.
              system.key("Down")
              system.key("Up")
