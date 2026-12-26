@@ -2,7 +2,7 @@
 """Installs NUVIO MAX on the connected Android emulator and uses it with the remote or by touch.
 
     python3 android.py tv "Android TV 11" FOLDER_FOR_RESULTS
-    python3 android.py phone "Android 15 phone" FOLDER_FOR_RESULTS [--folds]
+    python3 android.py phone "Android 15 phone" FOLDER_FOR_RESULTS [--folds] [--only-start]
 """
 import io
 import os
@@ -358,7 +358,9 @@ def main():
             device.ready("--folds" in sys.argv)
             install(device, check.fetch(tester, {"tv": "android-tv"}.get(kind, kind), folder))
             start(device, 60)
-            if kind == "tv":
+            if "--only-start" in sys.argv:
+                pass
+            elif kind == "tv":
                 use_tv(device)
             else:
                 use_phone(device, "--folds" in sys.argv)
