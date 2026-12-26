@@ -156,6 +156,7 @@ impl App {
             return;
         }
         self.past_top = past;
+        self.ui(|ui| ui.set_past_top(past));
         if self.screen != Screen::Home {
             return;
         }

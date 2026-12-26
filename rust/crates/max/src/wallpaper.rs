@@ -1,28 +1,35 @@
-//! The moving wallpapers behind the screens, one for each kind of theme.
+//! The living background behind the screens: the art of what one is on, with depth and under a slow light.
 //!
-//! The graphics card works them out for every pixel of the window and for every frame the screen shows, so on a 4K
-//! screen with 120 Hz they have that size and that pace. The scenes are the phone app's.
+//! The graphics card works it out for every pixel of the window and for every frame the screen shows, so on a 4K
+//! screen with 120 Hz it has that size and that pace. Each theme adds a moving light of its own. That is drawn small
+//! and has no edges, so that it stays behind the films. The phone app has the same ones.
 
+mod depth;
 pub mod hands;
-mod parts;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use parts::Page;
-use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle};
+use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle, Image, Rgb8Pixel, SharedPixelBuffer};
 
 use crate::boot::{Arrays, first_lines, gl};
 use crate::pace::Pace;
 use crate::{Look, MainWindow, Screen, Ui};
 
 const VERTEX: &str = "IN vec2 corner;\nvoid main() { gl_Position = vec4(corner, 0.0, 1.0); }\n";
-const START: &str = include_str!("wallpapers/start.glsl");
-const MOTES: &str = include_str!("wallpapers/motes.glsl");
-/// How much faster than the clock they move, as on the phone.
-const PACE: f32 = 1.35;
+const AIR: &str = include_str!("wallpapers/air.glsl");
+const STAGE: &str = include_str!("wallpapers/stage.glsl");
+/// A theme's light is this many times smaller than the window, as it has no edges.
+const SMALLER: i32 = 6;
+/// How far the eye wanders by itself and leans after a hand, as a share of the picture.
+const WANDERS: [f32; 2] = [0.044, 0.028];
+const LEANS: [f32; 2] = [0.016, 0.012];
+/// Seconds from one picture to the next.
+const CHANGES: f32 = 1.1;
+/// Seconds in which the picture steps back behind posters, or comes forward again.
+const SETTLES: f32 = 0.45;
 /// Frames that take longer than this are late, in milliseconds.
 const LATE: f32 = 21.0;
 /// Frames that take less than this leave time for more.
@@ -30,6 +37,7 @@ const ON_TIME: f32 = 17.5;
 /// How long after a key a slow card draws most frames without a new wallpaper, so that the focus moves smoothly.
 const HANDS_ON: Duration = Duration::from_millis(400);
 
+/// How a theme's light lies.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Scene {
     #[default]
@@ -66,49 +74,41 @@ impl Scene {
         }
     }
 
-    fn source(self) -> &'static str {
+    /// Which way it runs, how much of it fits on the page, and where it begins: the numbers of the phone app.
+    fn lie(self) -> [f32; 4] {
         match self {
-            Self::Ribbons | Self::TwoRibbons => include_str!("wallpapers/ribbons.glsl"),
-            Self::Stars => include_str!("wallpapers/stars.glsl"),
-            Self::Aurora => include_str!("wallpapers/aurora.glsl"),
-            Self::Orbs => include_str!("wallpapers/orbs.glsl"),
-            Self::Discs => include_str!("wallpapers/discs.glsl"),
-            Self::Shapes => include_str!("wallpapers/shapes.glsl"),
-            Self::Beams => include_str!("wallpapers/beams.glsl"),
-            Self::Silk => include_str!("wallpapers/silk.glsl"),
-            Self::Dots => include_str!("wallpapers/dots.glsl"),
-            Self::Hills => include_str!("wallpapers/hills.glsl"),
-            Self::Waves => include_str!("wallpapers/waves.glsl"),
+            Self::Waves => [0.3, 3.0, 0.9, 0.0],
+            Self::Stars => [1.6, 1.8, 0.8, 1.3],
+            Self::Aurora => [3.0, 0.5, 0.9, 2.1],
+            Self::Orbs => [2.2, 2.0, 1.1, 3.4],
+            Self::Ribbons => [0.9, 2.7, 1.0, 4.2],
+            Self::TwoRibbons => [-0.9, 2.7, 1.0, 5.5],
+            Self::Discs => [1.8, 2.4, 1.1, 6.1],
+            Self::Shapes => [2.4, -1.6, 0.9, 7.7],
+            Self::Beams => [3.2, 1.0, 0.9, 8.3],
+            Self::Silk => [1.4, 2.6, 1.2, 9.6],
+            Self::Dots => [2.0, 2.0, 1.0, 10.4],
+            Self::Hills => [0.2, 3.2, 0.8, 11.9],
         }
-    }
-
-    fn has_motes(self) -> bool {
-        matches!(self, Self::Aurora | Self::Silk | Self::Hills)
-    }
-
-    fn fragment(self) -> String {
-        let motes = self.has_motes();
-        let over = if motes { "motes(p)" } else { "vec3(0.0)" };
-        // Slint wants colours that aren't yet multiplied with how much they cover.
-        format!(
-            "{START}{}{}\nvoid main() {{\n    vec2 p = gl_FragCoord.xy * window / size;\n    vec4 all = scene(p);\n    \
-             vec3 sum = min(all.rgb + {over}, 1.0);\n    float cover = max(all.a, max(sum.r, max(sum.g, sum.b)));\n    \
-             color = vec4(sum / max(cover, 0.001), cover);\n}}\n",
-            self.source(),
-            if motes { MOTES } else { "" }
-        )
     }
 }
 
 thread_local! {
     static SCENE: Cell<Scene> = const { Cell::new(Scene::Ribbons) };
     static SLOW: Cell<bool> = const { Cell::new(false) };
+    /// The newest picture and its copy out of focus, not yet given to the graphics card.
+    static ART: RefCell<Option<(Image, Image)>> = const { RefCell::new(None) };
     static TOUCHED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 /// The scene that is shown from now on.
 pub fn show(scene: Scene) {
     SCENE.set(scene);
+}
+
+/// The art that is shown from now on.
+pub fn picture(art: &Image, soft: &Image) {
+    ART.set(Some((art.clone(), soft.clone())));
 }
 
 /// Whether this graphics card can't keep up with the wallpaper alone, so nothing more should move.
@@ -136,12 +136,13 @@ gl! {
     get_program = c"glGetProgramiv"(u32, u32, *mut c_int);
     use_program = c"glUseProgram"(u32);
     delete_program = c"glDeleteProgram"(u32);
+    uniform1i = c"glUniform1i"(c_int, c_int);
+    pixel_store = c"glPixelStorei"(u32, c_int);
     uniform_location = c"glGetUniformLocation"(u32, *const c_char) -> c_int;
     uniform1 = c"glUniform1f"(c_int, f32);
     uniform2 = c"glUniform2f"(c_int, f32, f32);
     uniform3 = c"glUniform3f"(c_int, f32, f32, f32);
-    uniforms3 = c"glUniform3fv"(c_int, c_int, *const f32);
-    uniforms4 = c"glUniform4fv"(c_int, c_int, *const f32);
+    uniform4 = c"glUniform4f"(c_int, f32, f32, f32, f32);
     gen_buffers = c"glGenBuffers"(c_int, *mut u32);
     delete_buffers = c"glDeleteBuffers"(c_int, *const u32);
     bind_buffer = c"glBindBuffer"(u32, u32);
@@ -181,6 +182,22 @@ const FRAMEBUFFER: u32 = 0x8D40;
 struct Answer {
     hands: hands::Hands,
     colours: [[f32; 3]; 2],
+    /// 1 where posters and words lie on the picture, 0 where it is the page.
+    calm: f32,
+}
+
+/// The art on the graphics card, in and out of focus.
+#[derive(Clone, Copy, Default)]
+struct Art {
+    sharp: u32,
+    soft: u32,
+}
+
+/// What a program was made for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Made {
+    Air,
+    Stage,
 }
 
 struct Painter {
@@ -192,7 +209,15 @@ struct Painter {
     framebuffer: u32,
     texture: u32,
     size: (i32, i32),
-    program: Option<(Scene, u32)>,
+    /// The theme's light, and its size.
+    air: u32,
+    air_size: (i32, i32),
+    light: Option<u32>,
+    stage: Option<u32>,
+    /// The two latest pictures, which of them is the newer one, and when it came.
+    arts: [Art; 2],
+    newer: usize,
+    changed: Option<Instant>,
 }
 
 impl Painter {
@@ -217,49 +242,129 @@ impl Painter {
             }
             CStr::from_ptr(version).to_string_lossy().into_owned()
         };
-        Ok(Self { gl, arrays, version, buffer, array, framebuffer, texture: 0, size: (0, 0), program: None })
+        Ok(Self {
+            gl,
+            arrays,
+            version,
+            buffer,
+            array,
+            framebuffer,
+            texture: 0,
+            size: (0, 0),
+            air: 0,
+            air_size: (0, 0),
+            light: None,
+            stage: None,
+            arts: Default::default(),
+            newer: 0,
+            changed: None,
+        })
     }
 
-    /// Makes the picture for a new size. False when the graphics card can't draw into it.
-    fn fit(&mut self, size: (i32, i32)) -> bool {
+    /// An empty picture, or one of `pixels`. With `mipmaps` it can be shown smaller and out of focus.
+    fn texture(&self, size: (i32, i32), format: (c_int, u32), pixels: Option<&[u8]>, mipmaps: bool) -> u32 {
+        let gl = &self.gl;
+        let mut id = 0;
+        // SAFETY: the context is current, and the pixels are as many as the size and the format say.
+        unsafe {
+            (gl.gen_textures)(1, &mut id);
+            (gl.bind_texture)(TEXTURE, id);
+            let smaller = if mipmaps { 0x2703 } else { 0x2601 };
+            for (name, value) in [(0x2801, smaller), (0x2800, 0x2601), (0x2802, 0x812F), (0x2803, 0x812F)] {
+                (gl.texture_parameter)(TEXTURE, name, value);
+            }
+            (gl.pixel_store)(0x0CF5, 1);
+            let pixels = pixels.map_or(std::ptr::null(), |pixels| pixels.as_ptr().cast());
+            (gl.texture_image)(TEXTURE, 0, format.0, size.0, size.1, 0, format.1, 0x1401, pixels);
+            (gl.pixel_store)(0x0CF5, 4);
+            if mipmaps {
+                (gl.generate_mipmap)(TEXTURE);
+            }
+        }
+        id
+    }
+
+    /// Makes the pictures for a new size. False when the graphics card can't draw into them.
+    fn fit(&mut self, size: (i32, i32), window: (i32, i32)) -> bool {
         if self.size == size {
             return true;
         }
-        let gl = &self.gl;
         // SAFETY: the context is current, and Slint is given the new picture before it draws.
         unsafe {
-            (gl.delete_textures)(1, &self.texture);
-            (gl.gen_textures)(1, &mut self.texture);
-            (gl.bind_texture)(TEXTURE, self.texture);
-            for (name, value) in [(0x2801, 0x2703), (0x2800, 0x2601), (0x2802, 0x812F), (0x2803, 0x812F)] {
-                (gl.texture_parameter)(TEXTURE, name, value);
-            }
-            (gl.texture_image)(TEXTURE, 0, 0x8058, size.0, size.1, 0, 0x1908, 0x1401, std::ptr::null());
-            (gl.generate_mipmap)(TEXTURE);
+            (self.gl.delete_textures)(1, &self.texture);
+            (self.gl.delete_textures)(1, &self.air);
+        }
+        self.air_size = ((window.0 / SMALLER).max(16), (window.1 / SMALLER).max(9));
+        self.air = self.texture(self.air_size, (0x8058, 0x1908), None, true);
+        self.texture = self.texture(size, (0x8058, 0x1908), None, true);
+        self.size = size;
+        self.draw_to(self.texture, size)
+    }
+
+    fn draw_to(&self, texture: u32, size: (i32, i32)) -> bool {
+        let gl = &self.gl;
+        // SAFETY: the context is current.
+        unsafe {
             (gl.bind_framebuffer)(FRAMEBUFFER, self.framebuffer);
-            (gl.framebuffer_texture)(FRAMEBUFFER, 0x8CE0, TEXTURE, self.texture, 0);
-            let ready = (gl.check_framebuffer)(FRAMEBUFFER) == 0x8CD5;
-            (gl.bind_framebuffer)(FRAMEBUFFER, 0);
-            self.size = size;
-            ready
+            (gl.framebuffer_texture)(FRAMEBUFFER, 0x8CE0, TEXTURE, texture, 0);
+            (gl.viewport)(0, 0, size.0, size.1);
+            (gl.check_framebuffer)(FRAMEBUFFER) == 0x8CD5
         }
     }
 
-    fn program(&mut self, scene: Scene) -> Result<u32, String> {
-        if let Some((_, id)) = self.program.filter(|(made, _)| *made == scene) {
+    /// Takes in the newest art.
+    fn take_art(&mut self) {
+        let Some((art, soft)) = ART.take() else { return };
+        let (Some(art), Some(soft)) = (art.to_rgb8(), soft.to_rgb8()) else { return };
+        let size = |picture: &SharedPixelBuffer<Rgb8Pixel>| (picture.width() as i32, picture.height() as i32);
+        let near: Vec<[u8; 3]> = soft.as_slice().iter().map(|pixel| [pixel.r, pixel.g, pixel.b]).collect();
+        let near = depth::with_depth(&near, soft.width() as usize, soft.height() as usize);
+        let made = Art {
+            sharp: self.texture(size(&art), (0x8051, 0x1907), Some(art.as_bytes()), true),
+            soft: self.texture(size(&soft), (0x8058, 0x1908), Some(&near), false),
+        };
+        self.newer = 1 - self.newer;
+        let old = std::mem::replace(&mut self.arts[self.newer], made);
+        // SAFETY: the context is current, and nothing shows the oldest picture any more.
+        unsafe { (self.gl.delete_textures)(2, [old.sharp, old.soft].as_ptr()) };
+        // The first one has nothing to change from.
+        let first = self.arts[1 - self.newer].sharp == 0;
+        self.changed = (!first).then(Instant::now);
+    }
+
+    /// How much of the newer picture shows.
+    fn arrived(&mut self) -> f32 {
+        let Some(since) = self.changed.map(|changed| changed.elapsed().as_secs_f32() / CHANGES) else { return 1.0 };
+        if since >= 1.0 {
+            self.changed = None;
+        }
+        let since = since.min(1.0);
+        since * since * (3.0 - 2.0 * since)
+    }
+
+    fn program(&mut self, made: Made) -> Result<u32, String> {
+        let known = match made {
+            Made::Air => self.light,
+            Made::Stage => self.stage,
+        };
+        if let Some(id) = known {
             return Ok(id);
         }
         let gl = &self.gl;
+        let first = first_lines(&self.version, true);
+        let samples = if first.contains("300 es") || first.contains("150") { "texture" } else { "texture2D" };
+        let fragment = match made {
+            Made::Air => AIR.to_owned(),
+            Made::Stage => format!("#define TEX {samples}\n#define TEX_SOFT {samples}\n{STAGE}"),
+        };
         // SAFETY: the context is current, and every pointer outlives its call.
-        unsafe {
-            if let Some((_, old)) = self.program.take() {
-                (gl.delete_program)(old);
-            }
+        let id = unsafe {
             let id = (gl.create_program)();
-            let fragment = format!("uniform vec2 size;\n{}", scene.fragment());
             let mut log = vec![0u8; 2000];
-            for (kind, fragment, body) in [(0x8B31, false, VERTEX), (0x8B30, true, fragment.as_str())] {
-                let source = format!("{}{body}", first_lines(&self.version, fragment));
+            for (kind, first, body) in
+                [(0x8B31, first_lines(&self.version, false), VERTEX), (0x8B30, first, fragment.as_str())]
+            {
+                let source = format!("{first}{body}");
                 let shader = (gl.create_shader)(kind);
                 (gl.shader_source)(shader, 1, &source.as_ptr().cast(), &(source.len() as c_int));
                 (gl.compile_shader)(shader);
@@ -275,20 +380,21 @@ impl Painter {
             (gl.get_program)(id, 0x8B82, &mut linked);
             if linked == 0 {
                 (gl.delete_program)(id);
-                return Err(format!("{scene:?}: {}", String::from_utf8_lossy(&log)));
+                return Err(format!("{made:?}: {}", String::from_utf8_lossy(&log)));
             }
-            self.program = Some((scene, id));
-            Ok(id)
+            id
+        };
+        match made {
+            Made::Air => self.light = Some(id),
+            Made::Stage => self.stage = Some(id),
         }
+        Ok(id)
     }
 
-    fn paint(&self, program: u32, scene: Scene, time: f32, window: &MainWindow, answer: &Answer) {
+    /// Sends the corners, with nothing left over from what was drawn before.
+    fn ready(&self) {
         let gl = &self.gl;
-        let (ui, look) = (window.global::<Ui>(), window.global::<Look>());
-        let full = window.window().size();
-        let unit = ui.get_u() * window.window().scale_factor();
-        let hands = &answer.hands;
-        // SAFETY: the context is current, and every pointer outlives its call.
+        // SAFETY: the context is current.
         unsafe {
             for feature in [0x0B44, 0x0B71, 0x0B90, 0x0C11, 0x0BE2] {
                 (gl.disable)(feature);
@@ -300,38 +406,93 @@ impl Painter {
             (gl.bind_buffer)(ARRAY_BUFFER, self.buffer);
             (gl.enable_vertices)(0);
             (gl.vertex_pointer)(0, 2, 0x1406, 0, 0, std::ptr::null());
-            (gl.bind_framebuffer)(FRAMEBUFFER, self.framebuffer);
-            (gl.viewport)(0, 0, self.size.0, self.size.1);
+        }
+    }
+
+    /// The theme's own light, small.
+    fn paint_light(&self, program: u32, scene: Scene, time: f32, window: &MainWindow, answer: &Answer) {
+        let gl = &self.gl;
+        let ui = window.global::<Ui>();
+        let full = window.window().size();
+        let unit = ui.get_u() * window.window().scale_factor();
+        let hands = &answer.hands;
+        self.draw_to(self.air, self.air_size);
+        // SAFETY: the context is current, and every pointer outlives its call.
+        unsafe {
             (gl.use_program)(program);
             let place = |name: &CStr| (gl.uniform_location)(program, name.as_ptr());
-            let colour = |name: &CStr, value: Color| {
-                let [red, green, blue] = channels(value);
-                (gl.uniform3)(place(name), red, green, blue);
-            };
-            (gl.uniform2)(place(c"size"), self.size.0 as f32, self.size.1 as f32);
+            (gl.uniform2)(place(c"size"), self.air_size.0 as f32, self.air_size.1 as f32);
             (gl.uniform2)(place(c"window"), full.width as f32, full.height as f32);
             (gl.uniform1)(place(c"density"), unit * 1.3);
-            (gl.uniform1)(place(c"time"), time * PACE);
+            (gl.uniform1)(place(c"time"), time);
             (gl.uniform2)(place(c"tilt"), hands.lean[0], hands.lean[1]);
             (gl.uniform2)(place(c"touched"), hands.centre[0], hands.centre[1]);
             (gl.uniform1)(place(c"ripple"), hands.ring);
-            (gl.uniform1)(place(c"since"), hands.ring * 1.5);
-            (gl.uniform1)(place(c"mixed"), f32::from(u8::from(scene == Scene::TwoRibbons)));
+            let lie = scene.lie();
+            (gl.uniform4)(place(c"lie"), lie[0], lie[1], lie[2], lie[3]);
             let [accent, other] = answer.colours;
             (gl.uniform3)(place(c"accent"), accent[0], accent[1], accent[2]);
             (gl.uniform3)(place(c"other"), other[0], other[1], other[2]);
-            colour(c"sky", look.get_background());
-            colour(c"ground", look.get_background_end());
-            let page =
-                Page { width: full.width as f32, height: full.height as f32, density: unit * 1.3, time: time * PACE };
-            for part in parts::of(scene, page, accent, other) {
-                let send = if part.width == 4 { gl.uniforms4 } else { gl.uniforms3 };
-                send(place(part.name), (part.values.len() / part.width) as c_int, part.values.as_ptr());
+            (gl.draw)(5, 0, 4);
+            (gl.bind_texture)(TEXTURE, self.air);
+            (gl.generate_mipmap)(TEXTURE);
+        }
+    }
+
+    /// The theme's own background, above and below.
+    fn grounds(&self, program: u32, window: &MainWindow) {
+        let look = window.global::<Look>();
+        for (name, colour) in [(c"sky", look.get_background()), (c"ground", look.get_background_end())] {
+            let [red, green, blue] = channels(colour);
+            // SAFETY: the context is current, and the program is in use.
+            unsafe { (self.gl.uniform3)((self.gl.uniform_location)(program, name.as_ptr()), red, green, blue) };
+        }
+    }
+
+    /// Everything together, in the size of the window.
+    fn paint(&mut self, program: u32, time: f32, window: &MainWindow, answer: &Answer) {
+        let shown = self.arrived();
+        let gl = &self.gl;
+        let (ui, look) = (window.global::<Ui>(), window.global::<Look>());
+        let full = window.window().size();
+        let (newer, older) = (self.arts[self.newer], self.arts[1 - self.newer]);
+        let older = if older.sharp == 0 { newer } else { older };
+        self.draw_to(self.texture, self.size);
+        // SAFETY: the context is current, and every pointer outlives its call.
+        unsafe {
+            (gl.use_program)(program);
+            let place = |name: &CStr| (gl.uniform_location)(program, name.as_ptr());
+            let pictures = [
+                (c"artA", older.sharp),
+                (c"artB", newer.sharp),
+                (c"softA", older.soft),
+                (c"softB", newer.soft),
+                (c"air", self.air),
+            ];
+            for (unit, (name, id)) in pictures.into_iter().enumerate() {
+                (gl.active_texture)(0x84C0 + unit as u32);
+                (gl.bind_texture)(TEXTURE, id);
+                (gl.uniform1i)(place(name), unit as c_int);
             }
+            (gl.uniform2)(place(c"size"), self.size.0 as f32, self.size.1 as f32);
+            (gl.uniform2)(place(c"window"), full.width as f32, full.height as f32);
+            (gl.uniform1)(place(c"time"), time);
+            let eye = eye(time, answer.hands.lean);
+            (gl.uniform2)(place(c"eye"), eye[0], eye[1]);
+            (gl.uniform1)(place(c"shown"), shown);
+            (gl.uniform1)(place(c"calm"), answer.calm);
+            let plain = newer.sharp == 0;
+            (gl.uniform1)(place(c"plain"), f32::from(u8::from(plain)));
+            (gl.uniform1)(place(c"bright"), f32::from(u8::from(look.get_light())));
+            (gl.uniform1)(place(c"airy"), 0.20 + 0.22 * answer.calm);
+            self.grounds(program, window);
             (gl.draw)(5, 0, 4);
             (gl.disable_vertices)(0);
             (gl.bind_framebuffer)(FRAMEBUFFER, 0);
-            (gl.active_texture)(0x84C0);
+            for unit in (0..5).rev() {
+                (gl.active_texture)(0x84C0 + unit);
+                (gl.bind_texture)(TEXTURE, 0);
+            }
             if ui.get_rays() {
                 // For the glass, which shows it out of focus.
                 (gl.bind_texture)(TEXTURE, self.texture);
@@ -359,10 +520,12 @@ impl Painter {
     fn delete(self) {
         // SAFETY: the context is current, and nothing uses these any more.
         unsafe {
-            if let Some((_, id)) = self.program {
+            for id in self.light.into_iter().chain(self.stage) {
                 (self.gl.delete_program)(id);
             }
-            (self.gl.delete_textures)(1, &self.texture);
+            let [older, newer] = self.arts;
+            let pictures = [self.texture, self.air, older.sharp, older.soft, newer.sharp, newer.soft];
+            (self.gl.delete_textures)(pictures.len() as c_int, pictures.as_ptr());
             (self.gl.delete_framebuffers)(1, &self.framebuffer);
             (self.gl.delete_buffers)(1, &self.buffer);
             if let Some(arrays) = &self.arrays {
@@ -370,6 +533,13 @@ impl Painter {
             }
         }
     }
+}
+
+/// Where the eye is after some seconds. Its ways across and up and down never meet, so it doesn't seem to go in circles.
+fn eye(time: f32, lean: [f32; 2]) -> [f32; 2] {
+    let across = 0.72 * (time * 0.48).sin() + 0.28 * (time * 0.147 + 1.3).sin();
+    let up = 0.70 * (time * 0.37 + 0.8).sin() + 0.30 * (time * 0.121).cos();
+    [across * WANDERS[0] + lean[0] * LEANS[0], up * WANDERS[1] - lean[1] * LEANS[1]]
 }
 
 /// What a graphics card can keep up with: first every pixel of every frame, then a quarter of the pixels, then fewer frames.
@@ -485,13 +655,10 @@ impl Wallpaper {
         busy && self.governor.effort != Effort::FULL && !self.frame.is_multiple_of(3)
     }
 
-    /// Whether there is one on this screen. On a light theme it would take the dark letters their ground.
+    /// Whether there is one on this screen.
     fn wanted(&self, window: &MainWindow) -> bool {
         let ui = window.global::<Ui>();
-        !self.never
-            && ui.get_alive()
-            && !window.global::<Look>().get_light()
-            && !matches!(ui.get_screen(), Screen::Splash | Screen::Player)
+        !self.never && ui.get_alive() && !matches!(ui.get_screen(), Screen::Splash | Screen::Player)
     }
 
     /// Moves on what answers to the mouse, the remote and the title, and with it the art, which every theme has.
@@ -502,7 +669,14 @@ impl Wallpaper {
         let passed = self.asked.elapsed();
         self.asked = Instant::now();
         let (hands, colours) = hands::now(passed, [channels(ui.get_tint_a()), channels(ui.get_tint_b())]);
-        self.answer = Answer { hands, colours };
+        let wanted = f32::from(u8::from(match ui.get_screen() {
+            Screen::Home => ui.get_past_top(),
+            Screen::Details | Screen::Song | Screen::Welcome => false,
+            _ => true,
+        }));
+        let share = 1.0 - (-passed.as_secs_f32().min(0.1) / SETTLES).exp();
+        let calm = self.answer.calm + (wanted - self.answer.calm) * share;
+        self.answer = Answer { hands, colours, calm };
         let [across, up] = hands.lean;
         if (ui.get_lean_x(), ui.get_lean_y()) != (across, up) {
             ui.set_lean_x(across);
@@ -543,7 +717,7 @@ impl Wallpaper {
             self.painter = Some(Painter::new(loader)?);
         }
         let painter = self.painter.as_mut().expect("it was made above");
-        if !painter.fit(size) {
+        if !painter.fit(size, (full.width as i32, full.height as i32)) {
             return Err("the graphics card can't draw into its picture".into());
         }
         if self.shown == size && self.may_wait() {
@@ -551,9 +725,15 @@ impl Wallpaper {
         }
         let painter = self.painter.as_mut().expect("it was made above");
         let scene = SCENE.get();
-        let program = painter.program(scene)?;
+        painter.take_art();
+        let (light, stage) = (painter.program(Made::Air)?, painter.program(Made::Stage)?);
         let ui = window.global::<Ui>();
-        painter.paint(program, scene, self.began.elapsed().as_secs_f32(), window, &self.answer);
+        let time = self.began.elapsed().as_secs_f32();
+        painter.ready();
+        if !window.global::<Look>().get_light() {
+            painter.paint_light(light, scene, time, window, &self.answer);
+        }
+        painter.paint(stage, time, window, &self.answer);
         if self.shown != size {
             self.shown = size;
             let id = std::num::NonZeroU32::new(painter.texture).ok_or("there is no picture")?;
@@ -595,6 +775,17 @@ impl Wallpaper {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_eye_always_moves_and_never_shows_an_edge() {
+        for second in 0..600 {
+            let (now, later) = (eye(second as f32, [1.0, -1.0]), eye(second as f32 + 1.5, [1.0, -1.0]));
+            // On a 4K screen a near thing moves by some pixels, even where the eye turns round.
+            assert!((now[0] - later[0]).hypot(now[1] - later[1]) * 3840.0 > 3.0, "{second}");
+            // The picture is enlarged by at least 13.7 percent, glides by at most 0.9 of the eye's way and flows a little.
+            assert!(now.iter().all(|way| way.abs() * 0.9 + 0.0104 < 0.5 - 0.5 / 1.137 + 0.004), "{now:?}");
+        }
+    }
 
     #[test]
     fn themes_have_the_scenes_of_the_phone() {

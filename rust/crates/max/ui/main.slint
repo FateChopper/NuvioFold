@@ -119,7 +119,7 @@ export component MainWindow inherits Window {
             property <length> room-y: self.height * 0.012;
             property <length> art-x: self.room-x * (-1 - Ui.lean-x);
             property <length> art-y: self.room-y * (-1 + Ui.lean-y);
-            if !self.plain: Image {
+            if !self.plain && !Ui.wallpapered: Image {
                 x: parent.art-x;
                 y: parent.art-y;
                 width: parent.width + 2 * parent.room-x;
@@ -127,7 +127,7 @@ export component MainWindow inherits Window {
                 source: Ui.scene-a;
                 image-fit: cover;
             }
-            if !self.plain: Image {
+            if !self.plain && !Ui.wallpapered: Image {
                 x: parent.art-x;
                 y: parent.art-y;
                 width: parent.width + 2 * parent.room-x;
@@ -137,15 +137,15 @@ export component MainWindow inherits Window {
                 opacity: Ui.scene-front ? 1 : 0;
                 animate opacity { duration: Ui.fade; easing: ease-in-out; }
             }
-            if !self.plain && !Ui.tv: Trailer { width: 100%; height: 100%; }
             if Ui.alive && !Ui.wallpapered && Ui.screen != Screen.splash: Living { }
-            if Ui.wallpapered: Image {
+            if Ui.wallpapered && !self.plain: Image {
                 width: 100%;
                 height: 100%;
                 source: Ui.wallpaper;
                 image-fit: fill;
                 opacity: Ui.wallpaper-share;
             }
+            if !self.plain && !Ui.tv: Trailer { width: 100%; height: 100%; }
             if Ui.traced && (Ui.rays || Ui.bounce) && Ui.screen != Screen.splash: Image { width: 100%; height: 100%; source: Ui.glow; image-fit: fill; }
             TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
         }

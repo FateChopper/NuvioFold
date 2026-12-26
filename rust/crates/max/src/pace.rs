@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 /// After this long without a touch nobody is there to feel the difference.
-const LONELY: Duration = Duration::from_secs(20);
+const LONELY: Duration = Duration::from_secs(300);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Pace {
@@ -100,7 +100,7 @@ mod tests {
     fn backgrounds_rest_when_nobody_looks() {
         let seen = Seen { in_use: true, hidden: false, touched: None };
         assert_eq!(of(seen, Duration::from_secs(1)), Pace::Full);
-        assert_eq!(of(seen, Duration::from_secs(60)), Pace::Slow);
+        assert_eq!(of(seen, Duration::from_secs(400)), Pace::Slow);
         assert_eq!(of(Seen { in_use: false, ..seen }, Duration::ZERO), Pace::Slow);
         assert_eq!(of(Seen { hidden: true, ..seen }, Duration::ZERO), Pace::Still);
     }

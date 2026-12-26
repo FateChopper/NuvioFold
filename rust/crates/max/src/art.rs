@@ -342,6 +342,12 @@ fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32, qui
         .map(|x| if quiet { 78.0 } else { 96.0 + 160.0 * smooth(0.50, 0.74, x as f32 / width as f32) })
         .collect();
     let light = style().light;
+    // How bright the art is around a place. Bright parts are turned down together, so that they keep their shapes.
+    let around = art.map(|art| {
+        let small = imageops::blur(&resized_rgb(art, None, 96, 54), 2.5);
+        resized_rgb(&small, None, width, height)
+    });
+    let grey = |[r, g, b]: [f32; 3]| 0.299 * r + 0.587 * g + 0.114 * b;
     let mut seed = 0x9E37_79B9u32;
     for (y, row) in picture.make_mut_slice().chunks_exact_mut(width as usize).enumerate() {
         let down = if quiet { 0.0 } else { smooth(0.34, 0.74, y as f32 / height as f32) };
@@ -359,15 +365,24 @@ fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32, qui
                 art + (base - art) * melt
             };
             let [r, g, b] = [mix(0), mix(1), mix(2)];
-            let brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+            let brightness = grey([r, g, b]);
             let [r, g, b] = if light {
                 // Dark text needs the opposite: dark art is lifted towards white.
                 let floor = 256.0 - caps[x] * 0.9;
                 let lift = ((floor - brightness) / (255.0 - brightness).max(1.0)).clamp(0.0, 1.0);
                 [r, g, b].map(|channel| (channel + (255.0 - channel) * lift).min(254.0))
             } else {
-                let held = (caps[x] / brightness.max(1.0)).min(1.0);
-                [r, g, b].map(|channel| channel * held)
+                let nearby = around.as_ref().map_or(brightness, |around| {
+                    let art = grey(around.get_pixel(x as u32, y as u32).0.map(f32::from));
+                    art + (grey(base.map(f32::from)) - art) * melt
+                });
+                // Where no words lie, the art keeps its light.
+                let knee = caps[x] * (0.80 + 0.19 * smooth(120.0, 250.0, caps[x]));
+                let left = brightness * (knee / nearby.max(1.0)).min(1.0);
+                // What still stands out is only bent down, not cut off.
+                let room = caps[x] - knee;
+                let bent = if left > knee { knee + room * (1.0 - ((knee - left) / room).exp()) } else { left };
+                [r, g, b].map(|channel| channel * bent / brightness.max(1.0))
             };
             let [r, g, b] = [r, g, b].map(|channel| (channel + noise) as u8);
             *out = Rgb8Pixel::new(r, g, b);

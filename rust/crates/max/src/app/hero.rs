@@ -239,6 +239,7 @@ impl App {
 
     fn show_scene(&mut self, picture: Image, glass: Image) {
         crate::light::scene(&picture, &glass);
+        crate::wallpaper::picture(&picture, &glass);
         self.scene_front = !self.scene_front;
         let front = self.scene_front;
         self.ui(|ui| {

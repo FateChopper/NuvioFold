@@ -334,7 +334,9 @@ export global Ui {
     in property <bool> wallpapered;
     in property <image> wallpaper;
     // How much of it shows: on Home and a title's page it lies over the art.
-    out property <float> wallpaper-share: self.screen == Screen.details ? 0.16 : self.screen == Screen.home ? 0.56 : 0.9;
+    out property <float> wallpaper-share: 1;
+    // Home is scrolled down to its shelves, so what is behind them steps back.
+    in property <bool> past-top;
     in property <color> tint-a: #3a4fd0;
     in property <color> tint-b: #8a4fe0;
     in property <string> clock;

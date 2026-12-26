@@ -50,6 +50,7 @@ export component DeskHome inherits Arriving {
                 opacity: Ui.scene-front ? 1 : 0;
                 animate opacity { duration: Ui.fade; easing: ease-in-out; }
             }
+            if Ui.wallpapered: Image { width: 100%; height: 100%; source: Ui.wallpaper; image-fit: cover; }
             Trailer { width: 100%; height: 100%; }
         }
         if Ui.featured-count > 0: Rectangle {
