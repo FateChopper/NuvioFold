@@ -73,7 +73,12 @@ class Device:
         for _ in range(10):
             if "Not Responding" not in shell("dumpsys window | grep mCurrentFocus || true"):
                 return
-            self.find("")
+            if self.app == APPS["tv"]:
+                # The lower of its two lines is "Wait". The reader doesn't always see this window on a TV.
+                wide, high = self.screen().size
+                shell(f"input tap {wide // 2} {high * 62 // 100}")
+            else:
+                self.find("")
             time.sleep(3)
 
     def key(self, *names):
@@ -186,6 +191,10 @@ def install(device, file):
 
 def start(device, seconds):
     with device.tester.step("Start", needed=True) as note:
+        # Android is busy with itself after its first start, and an app opened then doesn't get to answer.
+        end = time.time() + 150
+        while time.time() < end and float(shell("cat /proc/loadavg").split()[0]) > 3:
+            time.sleep(5)
         began = time.time()
         device.start()
         until(device.alive, 30, "The app didn't start")
