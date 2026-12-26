@@ -447,9 +447,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "Glass bends and mirrors what is around it, and posters cast shadows and show in the page",
             settings.rays,
         ),
-        Setting::Bounce => {
-            toggle("Global illumination", "Posters light the page and each other", settings.bounce)
-        }
+        Setting::Bounce => toggle("Global illumination", "Posters light the page and each other", settings.bounce),
         Setting::Loading => value("Loading animation", "What moves while a video loads", settings.loading.name()),
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),

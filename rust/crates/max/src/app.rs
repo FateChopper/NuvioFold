@@ -555,6 +555,9 @@ impl App {
     }
 
     pub fn open(&mut self, screen: Screen) {
+        if self.menu.is_some() {
+            self.menu_pick(None);
+        }
         if screen != Screen::Account {
             self.stop_tracker_sign_in();
         }
