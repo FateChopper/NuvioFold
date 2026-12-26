@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	لا ت
 The download didn't finish. Check your connection and try again.	لم يكتمل التنزيل. تحقق من اتصالك وحاول مجددًا.
 Finding titles…	جارٍ البحث عن عناوين…
 AI search is ready	البحث بالذكاء الاصطناعي جاهز
+Plugins	المكوّنات
+Add plugins	إضافة مكوّنات
+Paste the link of a plugin repository in Add-ons, or send it there	الصق رابط مستودع مكوّنات في الإضافات، أو أرسله إليها
+Open Add-ons	فتح الإضافات
+Use plugins	استخدام المكوّنات
+Small programs by others that look for streams. Add only those of people you trust	برامج صغيرة من آخرين تبحث عن المصادر. أضف فقط ما يأتي ممن تثق بهم
+One entry for each repository	إدخال واحد لكل مستودع
+The list of streams then names the repository instead of each plugin	تعرض قائمة المصادر عندها اسم المستودع بدلًا من كل مكوّن
+Choose	اختيار
+Use this plugin	استخدام هذا المكوّن
+Its repository has paused it	أوقفه مستودعه مؤقتًا
+Try it	تجربته
+Try	تجربة
+Looks for streams of a well-known title	يبحث عن مصادر لعنوان معروف
+Looking…	جارٍ البحث…
+Found nothing	لم يُعثر على شيء
+1 stream	مصدر واحد
+{} streams	عدد المصادر: {}
+It failed	فشل
+Added {}. Its plugins are in Settings under Plugins	تمت إضافة {}. مكوّناته في الإعدادات ضمن المكوّنات
+{} of {} plugins on	{} من {} مكوّنات مفعّلة
+Not loaded	لم يُحمّل
+Press again to remove these plugins	اضغط مرة أخرى لإزالة هذه المكوّنات
+This link has no plugins any more	لم يعد في هذا الرابط مكوّنات
+The repository has no name	المستودع بلا اسم
+The repository has no plugins	المستودع بلا مكوّنات
+None of its plugins could be loaded	تعذّر تحميل أي من مكوّناته
+It took longer than a minute	استغرق أكثر من دقيقة
+Catalogs	القوائم
+TV playlist	قائمة تلفاز
+It didn't answer. It is tried again later.	لم تستجب. ستُعاد المحاولة لاحقًا.

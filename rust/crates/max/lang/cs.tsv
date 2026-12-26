@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Na tomt
 The download didn't finish. Check your connection and try again.	Stahování se nedokončilo. Zkontrolujte připojení a zkuste to znovu.
 Finding titles…	Hledají se tituly…
 AI search is ready	Hledání s AI je připraveno
+Plugins	Pluginy
+Add plugins	Přidat pluginy
+Paste the link of a plugin repository in Add-ons, or send it there	Vložte odkaz na repozitář pluginů v Doplňcích nebo ho tam pošlete
+Open Add-ons	Otevřít Doplňky
+Use plugins	Používat pluginy
+Small programs by others that look for streams. Add only those of people you trust	Malé programy od jiných lidí, které hledají streamy. Přidávejte jen od těch, kterým věříte
+One entry for each repository	Jedna položka na repozitář
+The list of streams then names the repository instead of each plugin	Seznam streamů pak uvádí repozitář místo jednotlivých pluginů
+Choose	Vybrat
+Use this plugin	Používat tento plugin
+Its repository has paused it	Jeho repozitář ho pozastavil
+Try it	Vyzkoušet
+Try	Zkusit
+Looks for streams of a well-known title	Hledá streamy známého titulu
+Looking…	Hledá se…
+Found nothing	Nic nenalezeno
+1 stream	1 stream
+{} streams	Streamy: {}
+It failed	Nepodařilo se
+Added {}. Its plugins are in Settings under Plugins	Přidáno: {}. Pluginy jsou v Nastavení v části Pluginy
+{} of {} plugins on	Zapnuté pluginy: {} z {}
+Not loaded	Nenačteno
+Press again to remove these plugins	Dalším stisknutím tyto pluginy odeberete
+This link has no plugins any more	Na tomto odkazu už žádné pluginy nejsou
+The repository has no name	Repozitář nemá název
+The repository has no plugins	Repozitář nemá žádné pluginy
+None of its plugins could be loaded	Žádný z jeho pluginů se nepodařilo načíst
+It took longer than a minute	Trvalo to déle než minutu
+Catalogs	Katalogy
+TV playlist	TV playlist
+It didn't answer. It is tried again later.	Neodpověděl. Později se to zkusí znovu.

@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Il n’
 The download didn't finish. Check your connection and try again.	Le téléchargement ne s’est pas terminé. Vérifiez votre connexion et réessayez.
 Finding titles…	Recherche de titres…
 AI search is ready	La recherche par IA est prête
+Plugins	Plugins
+Add plugins	Ajouter des plugins
+Paste the link of a plugin repository in Add-ons, or send it there	Collez le lien d’un dépôt de plugins dans Extensions, ou envoyez-le là
+Open Add-ons	Ouvrir Extensions
+Use plugins	Utiliser les plugins
+Small programs by others that look for streams. Add only those of people you trust	De petits programmes faits par d’autres qui cherchent des flux. N’ajoutez que ceux de personnes de confiance
+One entry for each repository	Une entrée par dépôt
+The list of streams then names the repository instead of each plugin	La liste des flux indique alors le dépôt au lieu de chaque plugin
+Choose	Choisir
+Use this plugin	Utiliser ce plugin
+Its repository has paused it	Son dépôt l’a mis en pause
+Try it	L’essayer
+Try	Essayer
+Looks for streams of a well-known title	Cherche des flux d’un titre connu
+Looking…	Recherche…
+Found nothing	Rien trouvé
+1 stream	1 flux
+{} streams	{} flux
+It failed	Échec
+Added {}. Its plugins are in Settings under Plugins	{} ajouté. Ses plugins sont dans Paramètres, sous Plugins
+{} of {} plugins on	{} plugins activés sur {}
+Not loaded	Non chargé
+Press again to remove these plugins	Appuyez encore pour retirer ces plugins
+This link has no plugins any more	Ce lien n’a plus de plugins
+The repository has no name	Le dépôt n’a pas de nom
+The repository has no plugins	Le dépôt n’a pas de plugins
+None of its plugins could be loaded	Aucun de ses plugins n’a pu être chargé
+It took longer than a minute	Cela a pris plus d’une minute
+Catalogs	Catalogues
+TV playlist	Playlist TV
+It didn't answer. It is tried again later.	Pas de réponse. Un nouvel essai aura lieu plus tard.

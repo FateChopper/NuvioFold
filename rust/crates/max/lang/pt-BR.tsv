@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Não h�
 The download didn't finish. Check your connection and try again.	O download não terminou. Verifique sua conexão e tente de novo.
 Finding titles…	Procurando títulos…
 AI search is ready	A busca com IA está pronta
+Plugins	Plugins
+Add plugins	Adicionar plugins
+Paste the link of a plugin repository in Add-ons, or send it there	Cole o link de um repositório de plugins em Complementos ou envie-o para lá
+Open Add-ons	Abrir Complementos
+Use plugins	Usar plugins
+Small programs by others that look for streams. Add only those of people you trust	Pequenos programas de outras pessoas que procuram fontes. Adicione só os de quem você confia
+One entry for each repository	Uma entrada por repositório
+The list of streams then names the repository instead of each plugin	A lista de fontes mostra então o repositório em vez de cada plugin
+Choose	Escolher
+Use this plugin	Usar este plugin
+Its repository has paused it	O repositório o pausou
+Try it	Experimentar
+Try	Testar
+Looks for streams of a well-known title	Procura fontes de um título conhecido
+Looking…	Procurando…
+Found nothing	Nada encontrado
+1 stream	1 fonte
+{} streams	{} fontes
+It failed	Falhou
+Added {}. Its plugins are in Settings under Plugins	{} adicionado. Os plugins estão em Configurações, em Plugins
+{} of {} plugins on	{} de {} plugins ativados
+Not loaded	Não carregado
+Press again to remove these plugins	Pressione de novo para remover estes plugins
+This link has no plugins any more	Este link não tem mais plugins
+The repository has no name	O repositório não tem nome
+The repository has no plugins	O repositório não tem plugins
+None of its plugins could be loaded	Nenhum dos plugins pôde ser carregado
+It took longer than a minute	Demorou mais de um minuto
+Catalogs	Catálogos
+TV playlist	Playlist de TV
+It didn't answer. It is tried again later.	Não respondeu. Uma nova tentativa será feita mais tarde.

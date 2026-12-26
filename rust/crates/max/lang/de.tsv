@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Auf die
 The download didn't finish. Check your connection and try again.	Der Download wurde nicht fertig. Prüfe deine Verbindung und versuche es noch einmal.
 Finding titles…	Titel werden gesucht…
 AI search is ready	Die KI-Suche ist bereit
+Plugins	Plugins
+Add plugins	Plugins hinzufügen
+Paste the link of a plugin repository in Add-ons, or send it there	Füge den Link eines Plugin-Repositorys unter Add-ons ein oder sende ihn dorthin
+Open Add-ons	Add-ons öffnen
+Use plugins	Plugins verwenden
+Small programs by others that look for streams. Add only those of people you trust	Kleine Programme von anderen, die nach Streams suchen. Füge nur solche von Leuten hinzu, denen du vertraust
+One entry for each repository	Ein Eintrag je Repository
+The list of streams then names the repository instead of each plugin	Die Liste der Streams nennt dann das Repository statt jedes einzelnen Plugins
+Choose	Wählen
+Use this plugin	Dieses Plugin verwenden
+Its repository has paused it	Sein Repository hat es pausiert
+Try it	Ausprobieren
+Try	Testen
+Looks for streams of a well-known title	Sucht Streams eines bekannten Titels
+Looking…	Suche läuft…
+Found nothing	Nichts gefunden
+1 stream	1 Stream
+{} streams	{} Streams
+It failed	Fehlgeschlagen
+Added {}. Its plugins are in Settings under Plugins	{} hinzugefügt. Die Plugins sind in den Einstellungen unter Plugins
+{} of {} plugins on	{} von {} Plugins an
+Not loaded	Nicht geladen
+Press again to remove these plugins	Noch einmal drücken, um diese Plugins zu entfernen
+This link has no plugins any more	Unter diesem Link gibt es keine Plugins mehr
+The repository has no name	Das Repository hat keinen Namen
+The repository has no plugins	Das Repository hat keine Plugins
+None of its plugins could be loaded	Keines seiner Plugins konnte geladen werden
+It took longer than a minute	Es dauerte länger als eine Minute
+Catalogs	Kataloge
+TV playlist	TV-Playlist
+It didn't answer. It is tried again later.	Keine Antwort. Es wird später noch einmal versucht.

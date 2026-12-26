@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Na tym 
 The download didn't finish. Check your connection and try again.	Pobieranie nie zostało ukończone. Sprawdź połączenie i spróbuj ponownie.
 Finding titles…	Szukanie tytułów…
 AI search is ready	Wyszukiwanie z AI jest gotowe
+Plugins	Wtyczki
+Add plugins	Dodaj wtyczki
+Paste the link of a plugin repository in Add-ons, or send it there	Wklej link do repozytorium wtyczek w Dodatkach albo wyślij go tam
+Open Add-ons	Otwórz Dodatki
+Use plugins	Używaj wtyczek
+Small programs by others that look for streams. Add only those of people you trust	Małe programy innych osób, które szukają źródeł. Dodawaj tylko te od osób, którym ufasz
+One entry for each repository	Jedna pozycja na repozytorium
+The list of streams then names the repository instead of each plugin	Lista źródeł podaje wtedy repozytorium zamiast każdej wtyczki
+Choose	Wybierz
+Use this plugin	Używaj tej wtyczki
+Its repository has paused it	Jej repozytorium ją wstrzymało
+Try it	Wypróbuj ją
+Try	Wypróbuj
+Looks for streams of a well-known title	Szuka źródeł znanego tytułu
+Looking…	Szukanie…
+Found nothing	Nic nie znaleziono
+1 stream	1 źródło
+{} streams	Źródła: {}
+It failed	Nie udało się
+Added {}. Its plugins are in Settings under Plugins	Dodano: {}. Wtyczki są w Ustawieniach w sekcji Wtyczki
+{} of {} plugins on	Włączone wtyczki: {} z {}
+Not loaded	Nie wczytano
+Press again to remove these plugins	Naciśnij ponownie, aby usunąć te wtyczki
+This link has no plugins any more	Pod tym linkiem nie ma już wtyczek
+The repository has no name	Repozytorium nie ma nazwy
+The repository has no plugins	Repozytorium nie ma wtyczek
+None of its plugins could be loaded	Nie udało się wczytać żadnej z jego wtyczek
+It took longer than a minute	Trwało to dłużej niż minutę
+Catalogs	Katalogi
+TV playlist	Playlista TV
+It didn't answer. It is tried again later.	Brak odpowiedzi. Próba zostanie ponowiona później.

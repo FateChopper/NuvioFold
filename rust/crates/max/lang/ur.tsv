@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	اس ک
 The download didn't finish. Check your connection and try again.	ڈاؤن لوڈ مکمل نہیں ہوا۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔
 Finding titles…	عنوان ڈھونڈے جا رہے ہیں…
 AI search is ready	AI تلاش تیار ہے
+Plugins	پلگ انز
+Add plugins	پلگ انز شامل کریں
+Paste the link of a plugin repository in Add-ons, or send it there	پلگ ان ریپوزیٹری کا لنک ایڈ آنز میں پیسٹ کریں، یا وہاں بھیجیں
+Open Add-ons	ایڈ آنز کھولیں
+Use plugins	پلگ انز استعمال کریں
+Small programs by others that look for streams. Add only those of people you trust	دوسروں کے بنائے چھوٹے پروگرام جو ذرائع ڈھونڈتے ہیں۔ صرف قابلِ اعتماد لوگوں کے شامل کریں
+One entry for each repository	ہر ریپوزیٹری کے لیے ایک اندراج
+The list of streams then names the repository instead of each plugin	پھر ذرائع کی فہرست ہر پلگ ان کے بجائے ریپوزیٹری کا نام دکھاتی ہے
+Choose	چنیں
+Use this plugin	یہ پلگ ان استعمال کریں
+Its repository has paused it	اس کی ریپوزیٹری نے اسے روک رکھا ہے
+Try it	اسے آزمائیں
+Try	آزمائیں
+Looks for streams of a well-known title	ایک مشہور عنوان کے ذرائع ڈھونڈتا ہے
+Looking…	تلاش جاری ہے…
+Found nothing	کچھ نہیں ملا
+1 stream	1 ذریعہ
+{} streams	{} ذرائع
+It failed	ناکام رہا
+Added {}. Its plugins are in Settings under Plugins	{} شامل ہو گیا۔ اس کے پلگ انز ترتیبات میں پلگ انز کے تحت ہیں
+{} of {} plugins on	{} آن، کل {} پلگ انز
+Not loaded	لوڈ نہیں ہوا
+Press again to remove these plugins	یہ پلگ انز ہٹانے کے لیے دوبارہ دبائیں
+This link has no plugins any more	اس لنک پر اب کوئی پلگ ان نہیں
+The repository has no name	ریپوزیٹری کا کوئی نام نہیں
+The repository has no plugins	ریپوزیٹری میں کوئی پلگ ان نہیں
+None of its plugins could be loaded	اس کا کوئی پلگ ان لوڈ نہیں ہو سکا
+It took longer than a minute	ایک منٹ سے زیادہ لگ گیا
+Catalogs	کیٹلاگ
+TV playlist	ٹی وی پلے لسٹ
+It didn't answer. It is tried again later.	جواب نہیں ملا۔ بعد میں دوبارہ کوشش ہوگی۔

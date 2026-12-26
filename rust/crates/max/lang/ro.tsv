@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Nu este
 The download didn't finish. Check your connection and try again.	Descărcarea nu s-a terminat. Verifică conexiunea și încearcă din nou.
 Finding titles…	Se caută titluri…
 AI search is ready	Căutarea cu AI este gata
+Plugins	Pluginuri
+Add plugins	Adaugă pluginuri
+Paste the link of a plugin repository in Add-ons, or send it there	Lipește linkul unui depozit de pluginuri în Suplimente sau trimite-l acolo
+Open Add-ons	Deschide Suplimente
+Use plugins	Folosește pluginuri
+Small programs by others that look for streams. Add only those of people you trust	Programe mici făcute de alții, care caută surse. Adaugă doar de la oameni în care ai încredere
+One entry for each repository	O intrare pentru fiecare depozit
+The list of streams then names the repository instead of each plugin	Lista de surse arată atunci depozitul în locul fiecărui plugin
+Choose	Alege
+Use this plugin	Folosește acest plugin
+Its repository has paused it	Depozitul lui l-a pus în pauză
+Try it	Încearcă-l
+Try	Încearcă
+Looks for streams of a well-known title	Caută surse pentru un titlu cunoscut
+Looking…	Se caută…
+Found nothing	Nu s-a găsit nimic
+1 stream	1 sursă
+{} streams	Surse: {}
+It failed	Nu a reușit
+Added {}. Its plugins are in Settings under Plugins	{} a fost adăugat. Pluginurile sunt în Setări, la Pluginuri
+{} of {} plugins on	Pluginuri pornite: {} din {}
+Not loaded	Neîncărcat
+Press again to remove these plugins	Apasă din nou pentru a elimina aceste pluginuri
+This link has no plugins any more	Acest link nu mai are pluginuri
+The repository has no name	Depozitul nu are nume
+The repository has no plugins	Depozitul nu are pluginuri
+None of its plugins could be loaded	Niciunul dintre pluginuri nu a putut fi încărcat
+It took longer than a minute	A durat mai mult de un minut
+Catalogs	Cataloage
+TV playlist	Listă TV
+It didn't answer. It is tried again later.	Nu a răspuns. Se va încerca din nou mai târziu.

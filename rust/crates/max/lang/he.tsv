@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	אין 
 The download didn't finish. Check your connection and try again.	ההורדה לא הסתיימה. בדקו את החיבור ונסו שוב.
 Finding titles…	מחפש כותרים…
 AI search is ready	החיפוש עם AI מוכן
+Plugins	פלאגינים
+Add plugins	הוספת פלאגינים
+Paste the link of a plugin repository in Add-ons, or send it there	הדביקו קישור של מאגר פלאגינים בתוספים, או שלחו אותו לשם
+Open Add-ons	פתיחת התוספים
+Use plugins	שימוש בפלאגינים
+Small programs by others that look for streams. Add only those of people you trust	תוכנות קטנות של אחרים שמחפשות מקורות. הוסיפו רק של אנשים שאתם סומכים עליהם
+One entry for each repository	רשומה אחת לכל מאגר
+The list of streams then names the repository instead of each plugin	רשימת המקורות מציגה אז את המאגר במקום כל פלאגין
+Choose	בחירה
+Use this plugin	שימוש בפלאגין הזה
+Its repository has paused it	המאגר שלו השהה אותו
+Try it	לנסות אותו
+Try	ניסיון
+Looks for streams of a well-known title	מחפש מקורות לכותר מוכר
+Looking…	מתבצע חיפוש…
+Found nothing	לא נמצא דבר
+1 stream	מקור אחד
+{} streams	{} מקורות
+It failed	נכשל
+Added {}. Its plugins are in Settings under Plugins	{} נוסף. הפלאגינים שלו נמצאים בהגדרות, תחת פלאגינים
+{} of {} plugins on	{} מתוך {} פלאגינים פועלים
+Not loaded	לא נטען
+Press again to remove these plugins	לחצו שוב כדי להסיר את הפלאגינים האלה
+This link has no plugins any more	בקישור הזה כבר אין פלאגינים
+The repository has no name	למאגר אין שם
+The repository has no plugins	במאגר אין פלאגינים
+None of its plugins could be loaded	אף אחד מהפלאגינים שלו לא נטען
+It took longer than a minute	זה לקח יותר מדקה
+Catalogs	קטלוגים
+TV playlist	רשימת טלוויזיה
+It didn't answer. It is tried again later.	לא התקבלה תשובה. יתבצע ניסיון נוסף מאוחר יותר.

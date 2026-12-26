@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	На т
 The download didn't finish. Check your connection and try again.	Изтеглянето не завърши. Проверете връзката и опитайте отново.
 Finding titles…	Търсене на заглавия…
 AI search is ready	Търсенето с ИИ е готово
+Plugins	Плъгини
+Add plugins	Добавяне на плъгини
+Paste the link of a plugin repository in Add-ons, or send it there	Поставете връзката на хранилище с плъгини в „Добавки“ или я изпратете там
+Open Add-ons	Отваряне на „Добавки“
+Use plugins	Използване на плъгини
+Small programs by others that look for streams. Add only those of people you trust	Малки програми от други хора, които търсят източници. Добавяйте само от хора, на които имате доверие
+One entry for each repository	По един запис за хранилище
+The list of streams then names the repository instead of each plugin	Тогава списъкът с източници показва хранилището вместо всеки плъгин
+Choose	Избор
+Use this plugin	Използване на този плъгин
+Its repository has paused it	Хранилището му го е спряло временно
+Try it	Изпробване
+Try	Изпробвай
+Looks for streams of a well-known title	Търси източници за известно заглавие
+Looking…	Търси се…
+Found nothing	Нищо не е намерено
+1 stream	1 източник
+{} streams	{} източника
+It failed	Неуспешно
+Added {}. Its plugins are in Settings under Plugins	Добавено: {}. Плъгините са в „Настройки“, раздел „Плъгини“
+{} of {} plugins on	Включени плъгини: {} от {}
+Not loaded	Не е заредено
+Press again to remove these plugins	Натиснете отново, за да премахнете тези плъгини
+This link has no plugins any more	На тази връзка вече няма плъгини
+The repository has no name	Хранилището няма име
+The repository has no plugins	Хранилището няма плъгини
+None of its plugins could be loaded	Нито един от плъгините му не можа да се зареди
+It took longer than a minute	Отне повече от минута
+Catalogs	Каталози
+TV playlist	ТВ списък
+It didn't answer. It is tried again later.	Не отговори. По-късно ще се опита отново.

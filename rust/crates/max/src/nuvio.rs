@@ -48,6 +48,7 @@ pub struct Profile {
     /// One of Nuvio's own pictures, which has no address of its own in here.
     pub avatar_id: Option<String>,
     pub uses_primary_addons: bool,
+    pub uses_primary_plugins: bool,
     pub pin_enabled: bool,
 }
 

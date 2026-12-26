@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Na ovom
 The download didn't finish. Check your connection and try again.	Preuzimanje nije dovršeno. Provjerite vezu i pokušajte ponovno.
 Finding titles…	Traženje naslova…
 AI search is ready	Pretraživanje uz AI je spremno
+Plugins	Pluginovi
+Add plugins	Dodaj pluginove
+Paste the link of a plugin repository in Add-ons, or send it there	Zalijepite poveznicu repozitorija pluginova u Dodatke ili je pošaljite onamo
+Open Add-ons	Otvori Dodatke
+Use plugins	Koristi pluginove
+Small programs by others that look for streams. Add only those of people you trust	Mali programi drugih ljudi koji traže izvore. Dodajte samo one od ljudi kojima vjerujete
+One entry for each repository	Jedan unos po repozitoriju
+The list of streams then names the repository instead of each plugin	Popis izvora tada navodi repozitorij umjesto svakog plugina
+Choose	Odaberi
+Use this plugin	Koristi ovaj plugin
+Its repository has paused it	Njegov ga je repozitorij pauzirao
+Try it	Isprobaj ga
+Try	Isprobaj
+Looks for streams of a well-known title	Traži izvore poznatog naslova
+Looking…	Traženje…
+Found nothing	Ništa nije pronađeno
+1 stream	1 izvor
+{} streams	Izvora: {}
+It failed	Nije uspjelo
+Added {}. Its plugins are in Settings under Plugins	Dodano: {}. Pluginovi su u Postavkama pod Pluginovi
+{} of {} plugins on	Uključeni pluginovi: {} od {}
+Not loaded	Nije učitano
+Press again to remove these plugins	Pritisnite ponovno za uklanjanje ovih pluginova
+This link has no plugins any more	Na ovoj poveznici više nema pluginova
+The repository has no name	Repozitorij nema naziv
+The repository has no plugins	Repozitorij nema pluginova
+None of its plugins could be loaded	Nijedan njegov plugin nije se mogao učitati
+It took longer than a minute	Trajalo je dulje od minute
+Catalogs	Katalozi
+TV playlist	TV popis
+It didn't answer. It is tried again later.	Nema odgovora. Pokušat će se ponovno kasnije.

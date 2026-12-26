@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	এই 
 The download didn't finish. Check your connection and try again.	ডাউনলোড শেষ হয়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।
 Finding titles…	শিরোনাম খোঁজা হচ্ছে…
 AI search is ready	AI দিয়ে খোঁজা প্রস্তুত
+Plugins	প্লাগইন
+Add plugins	প্লাগইন যোগ করুন
+Paste the link of a plugin repository in Add-ons, or send it there	অ্যাড-অন পাতায় প্লাগইন রিপোজিটরির লিংক পেস্ট করুন, বা সেখানে পাঠান
+Open Add-ons	অ্যাড-অন খুলুন
+Use plugins	প্লাগইন ব্যবহার করুন
+Small programs by others that look for streams. Add only those of people you trust	অন্যদের তৈরি ছোট প্রোগ্রাম, যা স্ট্রিম খোঁজে। শুধু বিশ্বস্ত মানুষেরগুলো যোগ করুন
+One entry for each repository	প্রতি রিপোজিটরির জন্য একটি নাম
+The list of streams then names the repository instead of each plugin	তখন স্ট্রিমের তালিকায় প্রতিটি প্লাগইনের বদলে রিপোজিটরির নাম থাকে
+Choose	বেছে নিন
+Use this plugin	এই প্লাগইন ব্যবহার করুন
+Its repository has paused it	এর রিপোজিটরি এটি থামিয়ে রেখেছে
+Try it	পরখ করুন
+Try	পরখ
+Looks for streams of a well-known title	একটি পরিচিত শিরোনামের স্ট্রিম খোঁজে
+Looking…	খোঁজা হচ্ছে…
+Found nothing	কিছু পাওয়া যায়নি
+1 stream	১টি স্ট্রিম
+{} streams	{}টি স্ট্রিম
+It failed	ব্যর্থ হয়েছে
+Added {}. Its plugins are in Settings under Plugins	{} যোগ হয়েছে। এর প্লাগইনগুলো সেটিংসে প্লাগইন অংশে আছে
+{} of {} plugins on	{}টি চালু, মোট {}টি প্লাগইন
+Not loaded	লোড হয়নি
+Press again to remove these plugins	এই প্লাগইনগুলো সরাতে আবার চাপুন
+This link has no plugins any more	এই লিংকে আর কোনো প্লাগইন নেই
+The repository has no name	রিপোজিটরির কোনো নাম নেই
+The repository has no plugins	রিপোজিটরিতে কোনো প্লাগইন নেই
+None of its plugins could be loaded	এর কোনো প্লাগইন লোড করা যায়নি
+It took longer than a minute	এক মিনিটের বেশি সময় লেগেছে
+Catalogs	ক্যাটালগ
+TV playlist	টিভি প্লেলিস্ট
+It didn't answer. It is tried again later.	সাড়া দেয়নি। পরে আবার চেষ্টা করা হবে।

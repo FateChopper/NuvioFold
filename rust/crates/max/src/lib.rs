@@ -70,6 +70,7 @@ mod pieces;
 mod placement;
 mod playback;
 mod player;
+mod plugins;
 mod portal;
 mod posters;
 #[cfg(not(target_os = "android"))]

@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Non c�
 The download didn't finish. Check your connection and try again.	Il download non è terminato. Controlla la connessione e riprova.
 Finding titles…	Ricerca dei titoli…
 AI search is ready	La ricerca con IA è pronta
+Plugins	Plugin
+Add plugins	Aggiungi plugin
+Paste the link of a plugin repository in Add-ons, or send it there	Incolla il link di un repository di plugin in Componenti aggiuntivi, o invialo lì
+Open Add-ons	Apri Componenti aggiuntivi
+Use plugins	Usa i plugin
+Small programs by others that look for streams. Add only those of people you trust	Piccoli programmi di altri che cercano flussi. Aggiungi solo quelli di persone di cui ti fidi
+One entry for each repository	Una voce per repository
+The list of streams then names the repository instead of each plugin	L'elenco dei flussi indica allora il repository invece di ogni plugin
+Choose	Scegli
+Use this plugin	Usa questo plugin
+Its repository has paused it	Il suo repository lo ha messo in pausa
+Try it	Provalo
+Try	Prova
+Looks for streams of a well-known title	Cerca flussi di un titolo noto
+Looking…	Ricerca…
+Found nothing	Non è stato trovato nulla
+1 stream	1 flusso
+{} streams	{} flussi
+It failed	Non riuscito
+Added {}. Its plugins are in Settings under Plugins	{} aggiunto. I suoi plugin sono in Impostazioni, sotto Plugin
+{} of {} plugins on	{} plugin attivi su {}
+Not loaded	Non caricato
+Press again to remove these plugins	Premi di nuovo per rimuovere questi plugin
+This link has no plugins any more	Questo link non ha più plugin
+The repository has no name	Il repository non ha un nome
+The repository has no plugins	Il repository non ha plugin
+None of its plugins could be loaded	Non è stato possibile caricare nessuno dei suoi plugin
+It took longer than a minute	Ci è voluto più di un minuto
+Catalogs	Cataloghi
+TV playlist	Playlist TV
+It didn't answer. It is tried again later.	Non ha risposto. Si riproverà più tardi.

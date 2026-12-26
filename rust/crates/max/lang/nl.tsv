@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Er is n
 The download didn't finish. Check your connection and try again.	De download is niet afgerond. Controleer je verbinding en probeer het opnieuw.
 Finding titles…	Titels zoeken…
 AI search is ready	Zoeken met AI is klaar voor gebruik
+Plugins	Plug-ins
+Add plugins	Plug-ins toevoegen
+Paste the link of a plugin repository in Add-ons, or send it there	Plak de link van een plug-inrepository bij Add-ons, of stuur hem daarheen
+Open Add-ons	Add-ons openen
+Use plugins	Plug-ins gebruiken
+Small programs by others that look for streams. Add only those of people you trust	Kleine programma's van anderen die streams zoeken. Voeg alleen die van mensen toe die je vertrouwt
+One entry for each repository	Eén vermelding per repository
+The list of streams then names the repository instead of each plugin	De lijst met streams noemt dan de repository in plaats van elke plug-in
+Choose	Kiezen
+Use this plugin	Deze plug-in gebruiken
+Its repository has paused it	De repository heeft hem gepauzeerd
+Try it	Uitproberen
+Try	Proberen
+Looks for streams of a well-known title	Zoekt streams van een bekende titel
+Looking…	Zoeken…
+Found nothing	Niets gevonden
+1 stream	1 stream
+{} streams	{} streams
+It failed	Mislukt
+Added {}. Its plugins are in Settings under Plugins	{} toegevoegd. De plug-ins staan in Instellingen onder Plug-ins
+{} of {} plugins on	{} van {} plug-ins aan
+Not loaded	Niet geladen
+Press again to remove these plugins	Druk nog eens om deze plug-ins te verwijderen
+This link has no plugins any more	Deze link heeft geen plug-ins meer
+The repository has no name	De repository heeft geen naam
+The repository has no plugins	De repository heeft geen plug-ins
+None of its plugins could be loaded	Geen van de plug-ins kon worden geladen
+It took longer than a minute	Het duurde langer dan een minuut
+Catalogs	Catalogi
+TV playlist	Tv-playlist
+It didn't answer. It is tried again later.	Geen antwoord. Het wordt later opnieuw geprobeerd.

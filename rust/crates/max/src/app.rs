@@ -201,6 +201,7 @@ pub struct App {
     pub theme_scroll: usize,
     /// A dialog with a text field is open.
     pub typing_key: bool,
+    pub plugins: crate::plugins::Shown,
     /// The setting whose key is being typed, and whether in capitals.
     pub key_for: crate::settings::Setting,
     pub capitals: bool,
@@ -414,6 +415,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         setting_scroll: 0,
         theme_scroll: 0,
         typing_key: false,
+        plugins: crate::plugins::Shown { kept: crate::plugins::Kept::open(&platform.data), ..Default::default() },
         key_for: crate::settings::Setting::TmdbKey,
         capitals: false,
         life: Timer::default(),
@@ -453,6 +455,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.scene_of(None, false);
         app.reload_sources();
         app.warm_up_home();
+        app.renew_plugins();
         app.open_account();
         app.open_trackers();
         app.run_downloads();

@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Bu bilg
 The download didn't finish. Check your connection and try again.	İndirme tamamlanmadı. Bağlantınızı denetleyip yeniden deneyin.
 Finding titles…	Başlıklar aranıyor…
 AI search is ready	Yapay zekâ ile arama hazır
+Plugins	Plugin'ler
+Add plugins	Plugin ekle
+Paste the link of a plugin repository in Add-ons, or send it there	Bir plugin deposunun bağlantısını Eklentiler'e yapıştır ya da oraya gönder
+Open Add-ons	Eklentiler'i aç
+Use plugins	Plugin'leri kullan
+Small programs by others that look for streams. Add only those of people you trust	Başkalarının yazdığı, kaynak arayan küçük programlar. Yalnızca güvendiğin kişilerinkini ekle
+One entry for each repository	Her depo için tek kayıt
+The list of streams then names the repository instead of each plugin	Kaynak listesi o zaman her plugin yerine depoyu gösterir
+Choose	Seç
+Use this plugin	Bu plugin'i kullan
+Its repository has paused it	Deposu onu duraklatmış
+Try it	Dene ve gör
+Try	Dene
+Looks for streams of a well-known title	Bilinen bir yapım için kaynak arar
+Looking…	Aranıyor…
+Found nothing	Hiçbir şey bulunamadı
+1 stream	1 kaynak
+{} streams	{} kaynak
+It failed	Başarısız oldu
+Added {}. Its plugins are in Settings under Plugins	{} eklendi. Plugin'leri Ayarlar'da, Plugin'ler bölümünde
+{} of {} plugins on	Açık plugin: {} / {}
+Not loaded	Yüklenmedi
+Press again to remove these plugins	Bu plugin'leri kaldırmak için yeniden bas
+This link has no plugins any more	Bu bağlantıda artık plugin yok
+The repository has no name	Deponun adı yok
+The repository has no plugins	Depoda plugin yok
+None of its plugins could be loaded	Plugin'lerinin hiçbiri yüklenemedi
+It took longer than a minute	Bir dakikadan uzun sürdü
+Catalogs	Kataloglar
+TV playlist	TV listesi
+It didn't answer. It is tried again later.	Yanıt vermedi. Daha sonra yeniden denenecek.

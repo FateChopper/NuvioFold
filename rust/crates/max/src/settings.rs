@@ -168,6 +168,14 @@ pub enum Setting {
     /// Signs in, and syncs after that.
     Tracker(Tracker),
     TrackerOut(Tracker),
+    PluginAdd,
+    PluginsOn,
+    PluginsGrouped,
+    /// A plugin, by its place among all. Pressing it shows the next rows, which are about it.
+    Plugin(usize),
+    PluginOn,
+    PluginTry,
+    PluginField(usize),
     Private,
     ClearHistory,
     ClearSearches,
@@ -188,6 +196,7 @@ pub const SECTIONS: &[&str] = &[
     "Streams",
     "Sound and subtitles",
     "Services",
+    "Plugins",
     "Privacy",
     "About",
 ];
@@ -203,6 +212,7 @@ pub struct Around<'a> {
     /// The key and name of every row Home could show.
     pub home_rows: &'a [(String, String)],
     pub trackers: &'a [(Tracker, Shown)],
+    pub plugins: &'a crate::plugins::Shown,
     /// What is known about a new version, and what pressing does.
     pub updates: (String, String),
     /// What the screen was found to show.
@@ -313,6 +323,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 }))
                 .collect()
         }
+        "Plugins" => crate::plugins::rows(around.plugins),
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
         _ => vec![Version, Updates, TellUpdates, Source, Licences],
     };
@@ -702,6 +713,13 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::BackupPhone => {
             value("Backup", "Your phone keeps it. Scan the code in Add-ons and choose Backup there", "Open Add-ons")
         }
+        Setting::PluginAdd
+        | Setting::PluginsOn
+        | Setting::PluginsGrouped
+        | Setting::Plugin(_)
+        | Setting::PluginOn
+        | Setting::PluginTry
+        | Setting::PluginField(_) => around.plugins.row(setting),
         Setting::Private => toggle("Private viewing", "Nothing you play now is remembered", settings.private),
         Setting::ClearHistory => value(
             "Clear watch history",
@@ -886,6 +904,7 @@ mod tests {
             friends: "",
             home_rows: &[],
             trackers: &[],
+            plugins: &Default::default(),
             updates: Default::default(),
             screen: "",
             screen_rate: None,

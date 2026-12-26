@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	この�
 The download didn't finish. Check your connection and try again.	ダウンロードが完了しませんでした。接続を確認して、もう一度お試しください。
 Finding titles…	作品を探しています…
 AI search is ready	AI検索の準備ができました
+Plugins	プラグイン
+Add plugins	プラグインを追加
+Paste the link of a plugin repository in Add-ons, or send it there	プラグインのリポジトリのリンクをアドオンに貼り付けるか、そこへ送信します
+Open Add-ons	アドオンを開く
+Use plugins	プラグインを使う
+Small programs by others that look for streams. Add only those of people you trust	ストリームを探す、他の人が作った小さなプログラムです。信頼できる人のものだけを追加してください
+One entry for each repository	リポジトリごとに1項目
+The list of streams then names the repository instead of each plugin	ストリームの一覧に、各プラグインの代わりにリポジトリ名を表示します
+Choose	選択
+Use this plugin	このプラグインを使う
+Its repository has paused it	リポジトリ側で停止されています
+Try it	試してみる
+Try	試す
+Looks for streams of a well-known title	有名な作品のストリームを探します
+Looking…	検索中…
+Found nothing	見つかりませんでした
+1 stream	1件のストリーム
+{} streams	{}件のストリーム
+It failed	失敗しました
+Added {}. Its plugins are in Settings under Plugins	{}を追加しました。プラグインは設定の「プラグイン」にあります
+{} of {} plugins on	オンのプラグイン: {}/{}
+Not loaded	読み込めていません
+Press again to remove these plugins	もう一度押すと、これらのプラグインを削除します
+This link has no plugins any more	このリンクにはもうプラグインがありません
+The repository has no name	リポジトリに名前がありません
+The repository has no plugins	リポジトリにプラグインがありません
+None of its plugins could be loaded	プラグインを1つも読み込めませんでした
+It took longer than a minute	1分以上かかりました
+Catalogs	カタログ
+TV playlist	テレビのプレイリスト
+It didn't answer. It is tried again later.	応答がありませんでした。後でもう一度試します。

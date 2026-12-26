@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Det er 
 The download didn't finish. Check your connection and try again.	Nedlastingen ble ikke ferdig. Sjekk tilkoblingen og prøv igjen.
 Finding titles…	Finner titler…
 AI search is ready	KI-søket er klart
+Plugins	Programtillegg
+Add plugins	Legg til programtillegg
+Paste the link of a plugin repository in Add-ons, or send it there	Lim inn lenken til et programtilleggslager under Tillegg, eller send den dit
+Open Add-ons	Åpne Tillegg
+Use plugins	Bruk programtillegg
+Small programs by others that look for streams. Add only those of people you trust	Små programmer laget av andre som leter etter strømmer. Legg bare til fra folk du stoler på
+One entry for each repository	Én oppføring per lager
+The list of streams then names the repository instead of each plugin	Listen over strømmer viser da lageret i stedet for hvert programtillegg
+Choose	Velg
+Use this plugin	Bruk dette programtillegget
+Its repository has paused it	Lageret har satt det på pause
+Try it	Prøv det
+Try	Prøv
+Looks for streams of a well-known title	Leter etter strømmer til en kjent tittel
+Looking…	Leter…
+Found nothing	Fant ingenting
+1 stream	1 strøm
+{} streams	{} strømmer
+It failed	Det mislyktes
+Added {}. Its plugins are in Settings under Plugins	La til {}. Programtilleggene ligger i Innstillinger under Programtillegg
+{} of {} plugins on	{} av {} programtillegg på
+Not loaded	Ikke lastet
+Press again to remove these plugins	Trykk igjen for å fjerne disse programtilleggene
+This link has no plugins any more	Denne lenken har ikke lenger programtillegg
+The repository has no name	Lageret har ikke noe navn
+The repository has no plugins	Lageret har ingen programtillegg
+None of its plugins could be loaded	Ingen av programtilleggene kunne lastes
+It took longer than a minute	Det tok mer enn ett minutt
+Catalogs	Kataloger
+TV playlist	TV-spilleliste
+It didn't answer. It is tried again later.	Svarte ikke. Det prøves igjen senere.

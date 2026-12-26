@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	这台�
 The download didn't finish. Check your connection and try again.	下载未完成。请检查网络连接后重试。
 Finding titles…	正在查找作品…
 AI search is ready	AI 搜索已就绪
+Plugins	脚本插件
+Add plugins	添加脚本插件
+Paste the link of a plugin repository in Add-ons, or send it there	在“插件”中粘贴脚本插件仓库的链接，或发送到那里
+Open Add-ons	打开插件
+Use plugins	使用脚本插件
+Small programs by others that look for streams. Add only those of people you trust	由他人编写、用来寻找片源的小程序。请只添加你信任的人的脚本插件
+One entry for each repository	每个仓库一个条目
+The list of streams then names the repository instead of each plugin	片源列表会显示仓库名称，而不是每个脚本插件
+Choose	选择
+Use this plugin	使用此脚本插件
+Its repository has paused it	其仓库已将它暂停
+Try it	试一试
+Try	测试
+Looks for streams of a well-known title	寻找一部知名作品的片源
+Looking…	正在寻找…
+Found nothing	什么都没找到
+1 stream	1 个片源
+{} streams	{} 个片源
+It failed	失败了
+Added {}. Its plugins are in Settings under Plugins	已添加 {}。其脚本插件位于设置的“脚本插件”中
+{} of {} plugins on	已开启 {} 个，共 {} 个脚本插件
+Not loaded	未加载
+Press again to remove these plugins	再按一次即可移除这些脚本插件
+This link has no plugins any more	此链接已没有脚本插件
+The repository has no name	仓库没有名称
+The repository has no plugins	仓库没有脚本插件
+None of its plugins could be loaded	它的脚本插件都无法加载
+It took longer than a minute	用时超过一分钟
+Catalogs	目录
+TV playlist	电视播放列表
+It didn't answer. It is tried again later.	没有响应。稍后会再试一次。

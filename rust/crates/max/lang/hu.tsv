@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Nincs e
 The download didn't finish. Check your connection and try again.	A letöltés nem fejeződött be. Ellenőrizd a kapcsolatot, és próbáld újra.
 Finding titles…	Címek keresése…
 AI search is ready	Az MI-keresés készen áll
+Plugins	Pluginek
+Add plugins	Pluginek hozzáadása
+Paste the link of a plugin repository in Add-ons, or send it there	Illeszd be egy plugintároló linkjét a Bővítményeknél, vagy küldd oda
+Open Add-ons	Bővítmények megnyitása
+Use plugins	Pluginek használata
+Small programs by others that look for streams. Add only those of people you trust	Mások kis programjai, amelyek forrásokat keresnek. Csak olyanokét add hozzá, akikben megbízol
+One entry for each repository	Tárolónként egy bejegyzés
+The list of streams then names the repository instead of each plugin	A források listája ekkor a tárolót nevezi meg az egyes pluginek helyett
+Choose	Választás
+Use this plugin	Plugin használata
+Its repository has paused it	A tárolója szünetelteti
+Try it	Kipróbálás
+Try	Próba
+Looks for streams of a well-known title	Egy ismert cím forrásait keresi
+Looking…	Keresés…
+Found nothing	Nincs találat
+1 stream	1 forrás
+{} streams	{} forrás
+It failed	Nem sikerült
+Added {}. Its plugins are in Settings under Plugins	Hozzáadva: {}. A pluginjei a Beállításokban, a Pluginek alatt vannak
+{} of {} plugins on	{} bekapcsolva {} pluginből
+Not loaded	Nincs betöltve
+Press again to remove these plugins	Nyomd meg újra a pluginek eltávolításához
+This link has no plugins any more	Ezen a linken már nincsenek pluginek
+The repository has no name	A tárolónak nincs neve
+The repository has no plugins	A tárolóban nincsenek pluginek
+None of its plugins could be loaded	Egyik pluginjét sem sikerült betölteni
+It took longer than a minute	Egy percnél tovább tartott
+Catalogs	Katalógusok
+TV playlist	TV-lista
+It didn't answer. It is tried again later.	Nem válaszolt. Később újra próbáljuk.

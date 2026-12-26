@@ -48,6 +48,19 @@ impl App {
                     }
                 });
             }
+            let plugins = crate::plugins::read(&client, &typed).await;
+            if let Some(result) = plugins.transpose() {
+                return post(move |app| {
+                    let text = match result {
+                        Ok(repository) => app.add_plugins(repository),
+                        Err(error) => format!("Not added. {error}"),
+                    };
+                    app.ui(|ui| ui.set_addon_note(text.as_str().into()));
+                    if let Some(reply) = reply {
+                        let _ = reply.send(text);
+                    }
+                });
+            }
             let result = sources::install(&client, &typed).await;
             post(move |app| {
                 let text = match result {
@@ -185,6 +198,10 @@ impl App {
     /// The button of the add-on or playlist with the focus: on or off, up, or away.
     pub fn change_addon(&mut self) {
         let (addons, playlists) = (self.store.data.addons.len(), self.store.data.playlists.len());
+        let music = self.music.kept.addons.len();
+        if self.row >= addons + playlists + music {
+            return self.change_repository(self.row - addons - playlists - music);
+        }
         if self.row >= addons + playlists {
             return self.change_music_addon(self.row - addons - playlists);
         }
@@ -296,7 +313,10 @@ impl App {
 
     /// The rows of the Add-ons screen.
     pub fn addon_count(&self) -> usize {
-        self.store.data.addons.len() + self.store.data.playlists.len() + self.music.kept.addons.len()
+        self.store.data.addons.len()
+            + self.store.data.playlists.len()
+            + self.music.kept.addons.len()
+            + self.plugins.kept.repositories.len()
     }
 
     pub fn show_addons(&mut self) {
@@ -351,7 +371,7 @@ impl App {
             };
             let manifest = source.manifest;
             let gives: Vec<&str> =
-                [("catalog", "catalogs"), ("meta", "details"), ("stream", "streams"), ("subtitles", "subtitles")]
+                [("catalog", "Catalogs"), ("meta", "Details"), ("stream", "Streams"), ("subtitles", "Subtitles")]
                     .into_iter()
                     .filter(|(name, _)| manifest.resources.iter().any(|resource| resource.name == *name))
                     .map(|(_, text)| text)
@@ -359,7 +379,7 @@ impl App {
             let detail = if gives.is_empty() || servers::is_server(&addon.url) {
                 manifest.description.clone()
             } else {
-                format!("Brings {}", gives.join(", "))
+                gives.join(" · ")
             };
             if let Some(logo) = manifest.logo_url.filter(|url| url.starts_with("http")) {
                 logos.push((index, logo));
@@ -382,14 +402,12 @@ impl App {
             });
         }
         for addon in &self.music.kept.addons {
-            let detail = if addon.about.is_empty() {
-                if addon.books { "Brings audiobooks" } else { "Brings music" }
-            } else {
-                &addon.about
-            };
+            let detail =
+                if addon.about.is_empty() { if addon.books { "Audiobooks" } else { "Music" } } else { &addon.about };
             let (name, detail) = (addon.name.as_str().into(), detail.into());
             rows.push(AddonRow { name, detail, enabled: addon.enabled, ..AddonRow::default() });
         }
+        rows.extend(self.plugin_rows());
         self.row = self.row.min(rows.len().saturating_sub(1));
         self.addon_rows.set_vec(rows);
         for (index, logo) in logos {

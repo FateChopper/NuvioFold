@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	На ц
 The download didn't finish. Check your connection and try again.	Завантаження не завершилося. Перевірте з’єднання й спробуйте ще раз.
 Finding titles…	Триває пошук…
 AI search is ready	Пошук зі ШІ готовий
+Plugins	Плагіни
+Add plugins	Додати плагіни
+Paste the link of a plugin repository in Add-ons, or send it there	Вставте посилання на репозиторій плагінів у «Додатках» або надішліть його туди
+Open Add-ons	Відкрити «Додатки»
+Use plugins	Використовувати плагіни
+Small programs by others that look for streams. Add only those of people you trust	Невеликі програми інших людей, які шукають джерела. Додавайте лише від тих, кому довіряєте
+One entry for each repository	Один запис на репозиторій
+The list of streams then names the repository instead of each plugin	У списку джерел тоді вказано репозиторій, а не кожен плагін
+Choose	Вибрати
+Use this plugin	Використовувати цей плагін
+Its repository has paused it	Репозиторій призупинив його
+Try it	Перевірити його
+Try	Перевірити
+Looks for streams of a well-known title	Шукає джерела відомого фільму
+Looking…	Пошук…
+Found nothing	Нічого не знайдено
+1 stream	1 джерело
+{} streams	Джерела: {}
+It failed	Не вдалося
+Added {}. Its plugins are in Settings under Plugins	Додано: {}. Плагіни є в налаштуваннях, у розділі «Плагіни»
+{} of {} plugins on	Увімкнено плагінів: {} із {}
+Not loaded	Не завантажено
+Press again to remove these plugins	Натисніть ще раз, щоб вилучити ці плагіни
+This link has no plugins any more	За цим посиланням більше немає плагінів
+The repository has no name	Репозиторій не має назви
+The repository has no plugins	У репозиторії немає плагінів
+None of its plugins could be loaded	Не вдалося завантажити жоден із його плагінів
+It took longer than a minute	Це тривало довше хвилини
+Catalogs	Каталоги
+TV playlist	ТВ-плейлист
+It didn't answer. It is tried again later.	Немає відповіді. Пізніше буде нова спроба.

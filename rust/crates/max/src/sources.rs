@@ -99,6 +99,9 @@ async fn fetch_text(client: &Client, url: &str) -> Result<String> {
     if crate::servers::is_server(url) {
         return Ok(crate::servers::answer(client, url).await?.to_string());
     }
+    if crate::plugins::is_plugin(url) {
+        return Ok(crate::plugins::answer(client, url).await?.to_string());
+    }
     Ok(String::from_utf8_lossy(&fetch(client, url, MAX_RESPONSE).await?).into_owned())
 }
 

@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	Na tem 
 The download didn't finish. Check your connection and try again.	Prenos se ni končal. Preverite povezavo in poskusite znova.
 Finding titles…	Iskanje naslovov…
 AI search is ready	Iskanje z AI je pripravljeno
+Plugins	Vtičniki
+Add plugins	Dodaj vtičnike
+Paste the link of a plugin repository in Add-ons, or send it there	Prilepite povezavo repozitorija vtičnikov v Dodatke ali jo pošljite tja
+Open Add-ons	Odpri Dodatke
+Use plugins	Uporabi vtičnike
+Small programs by others that look for streams. Add only those of people you trust	Majhni programi drugih, ki iščejo vire. Dodajte le tiste od ljudi, ki jim zaupate
+One entry for each repository	En vnos na repozitorij
+The list of streams then names the repository instead of each plugin	Seznam virov nato navaja repozitorij namesto posameznih vtičnikov
+Choose	Izberi
+Use this plugin	Uporabi ta vtičnik
+Its repository has paused it	Njegov repozitorij ga je začasno ustavil
+Try it	Preizkusi ga
+Try	Preizkusi
+Looks for streams of a well-known title	Išče vire znanega naslova
+Looking…	Iskanje…
+Found nothing	Nič ni bilo najdeno
+1 stream	1 vir
+{} streams	Viri: {}
+It failed	Ni uspelo
+Added {}. Its plugins are in Settings under Plugins	Dodano: {}. Vtičniki so v Nastavitvah pod Vtičniki
+{} of {} plugins on	Vklopljeni vtičniki: {} od {}
+Not loaded	Ni naloženo
+Press again to remove these plugins	Pritisnite znova, da odstranite te vtičnike
+This link has no plugins any more	Na tej povezavi ni več vtičnikov
+The repository has no name	Repozitorij nima imena
+The repository has no plugins	Repozitorij nima vtičnikov
+None of its plugins could be loaded	Nobenega od njegovih vtičnikov ni bilo mogoče naložiti
+It took longer than a minute	Trajalo je dlje kot minuto
+Catalogs	Katalogi
+TV playlist	TV-seznam
+It didn't answer. It is tried again later.	Ni odgovora. Pozneje bo nov poskus.

@@ -97,7 +97,7 @@ pub async fn known_id(client: &Client, key: &str, title: &Title) -> String {
 }
 
 /// TMDB's own number for a title of IMDb's.
-async fn find(client: &Client, key: &str, imdb: &str, media: &str) -> Result<Option<String>> {
+pub async fn find(client: &Client, key: &str, imdb: &str, media: &str) -> Result<Option<String>> {
     let imdb = imdb.split(':').next().unwrap_or_default();
     let found = get(client, key, &format!("/find/{imdb}"), &[("external_source", "imdb_id".into())]).await?;
     let first = found.get(if media == "tv" { "tv_results" } else { "movie_results" }).and_then(|list| list.get(0));

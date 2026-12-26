@@ -7,6 +7,7 @@ on:
       - 'rust/crates/core/**'
       - 'rust/crates/translate/**'
       - 'rust/crates/ask/**'
+      - 'rust/crates/plug/**'
       - 'rust/.cargo/**'
       - 'rust/Cargo.*'
       - '.github/workflows/nuvio-max.yml'

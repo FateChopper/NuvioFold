@@ -95,6 +95,7 @@ impl Details {
     pub fn parse(payload: &str, known: &Title) -> Option<Self> {
         let root: Value = serde_json::from_str(payload).ok()?;
         let meta = root.get("meta").filter(|meta| meta.is_object())?;
+        crate::plugins::number(&known.id, meta);
         let or = |value: Option<String>, known: &String| value.unwrap_or_else(|| known.clone());
         let genres = texts(meta.get("genres").or_else(|| meta.get("genre")));
         let title = Title {

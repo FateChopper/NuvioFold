@@ -489,3 +489,34 @@ There isn't enough free space on this computer. The AI needs about 4 GB.	На э
 The download didn't finish. Check your connection and try again.	Загрузка не завершилась. Проверьте подключение и попробуйте ещё раз.
 Finding titles…	Идёт поиск…
 AI search is ready	Поиск с ИИ готов
+Plugins	Плагины
+Add plugins	Добавить плагины
+Paste the link of a plugin repository in Add-ons, or send it there	Вставьте ссылку на репозиторий плагинов в «Дополнениях» или отправьте её туда
+Open Add-ons	Открыть «Дополнения»
+Use plugins	Использовать плагины
+Small programs by others that look for streams. Add only those of people you trust	Небольшие программы других людей, которые ищут источники. Добавляйте только от тех, кому доверяете
+One entry for each repository	Одна запись на репозиторий
+The list of streams then names the repository instead of each plugin	В списке источников тогда указан репозиторий, а не каждый плагин
+Choose	Выбрать
+Use this plugin	Использовать этот плагин
+Its repository has paused it	Репозиторий приостановил его
+Try it	Проверить его
+Try	Проверить
+Looks for streams of a well-known title	Ищет источники известного фильма
+Looking…	Поиск…
+Found nothing	Ничего не найдено
+1 stream	1 источник
+{} streams	Источники: {}
+It failed	Не удалось
+Added {}. Its plugins are in Settings under Plugins	Добавлено: {}. Плагины находятся в настройках, в разделе «Плагины»
+{} of {} plugins on	Включено плагинов: {} из {}
+Not loaded	Не загружено
+Press again to remove these plugins	Нажмите ещё раз, чтобы удалить эти плагины
+This link has no plugins any more	По этой ссылке больше нет плагинов
+The repository has no name	У репозитория нет названия
+The repository has no plugins	В репозитории нет плагинов
+None of its plugins could be loaded	Не удалось загрузить ни один из его плагинов
+It took longer than a minute	Это заняло больше минуты
+Catalogs	Каталоги
+TV playlist	ТВ-плейлист
+It didn't answer. It is tried again later.	Нет ответа. Позже будет новая попытка.
