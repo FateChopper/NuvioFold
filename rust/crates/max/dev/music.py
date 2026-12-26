@@ -2,7 +2,7 @@
 """Pretend music catalogues, for trying the Music screen without asking the real ones.
 
     python3 music.py [PORT]
-    NUVIO_MAX_MUSIC=http://127.0.0.1:PORT cargo build
+    NUVIO_MAX_MUSIC=http://127.0.0.1:PORT NUVIO_MAX_LYRICS=http://127.0.0.1:PORT/lrclib.net cargo build
 
 A request for https://HOST/PATH arrives here as /HOST/PATH. The songs are made up, and all play the same few tones.
 /addon/manifest.json is an add-on for music.
@@ -126,6 +126,15 @@ def answer(host, path, asked):
         return rows
     if host == "addon":
         return addon(path, asked)
+    if host == "lrclib.net" and path == "api/search":
+        lines = [f"Line {i + 1} of the song that nobody wrote" + ", and it is long enough to need a second row" * (i % 5 == 3) for i in range(14)]
+        timed = "\n".join(f"[00:{2 + i * 4:02}.00]{'' if i == 6 else line}" for i, line in enumerate(lines))
+        name, by = asked.get("track_name", ""), asked.get("artist_name", "")
+        # Every third song has no times, and every fifth nothing.
+        which = sum(map(ord, name))
+        if which % 5 == 0:
+            return []
+        return [{"trackName": name, "artistName": by, "duration": 60, "plainLyrics": "\n".join(lines), "syncedLyrics": None if which % 3 == 0 else timed}]
     return None
 
 

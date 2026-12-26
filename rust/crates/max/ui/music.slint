@@ -308,15 +308,64 @@ export component Seek inherits Rectangle {
 // The song that plays, over the whole screen: large on the left, what follows on the right.
 // After a while without a button only the cover, the names and the time stay, and they wander slowly,
 // so that nothing burns into an OLED screen.
+// The words of the song, which follow what is sung. Without times they go by as the song does.
+component Lyrics inherits Rectangle {
+    private property <length> middle;
+    private property <length> rolled;
+    private property <float> pointed: over.has-hover ? 1 : 0;
+    private property <int> now: Tunes.lyrics-at;
+    private property <int> song: Tunes.song-turn;
+    changed now => { if (root.now < 0) { root.middle = 0; } }
+    changed song => { root.middle = 0; root.rolled = 0; }
+    clip: true;
+    over := TouchArea {
+        scroll-event(e) => { root.rolled = max(-words.height, min(words.height, root.rolled + e.delta-y)); back.running = Tunes.lyrics-timed; accept }
+    }
+    // Finds back to the song after looking around.
+    back := Timer { interval: 4s; running: false; triggered => { root.rolled = 0; self.running = false; } }
+    words := VerticalLayout {
+        width: root.width;
+        height: self.preferred-height;
+        y: root.height * 0.36 + root.rolled - (Tunes.lyrics-timed ? root.middle : self.height * Tunes.share);
+        animate y { duration: Ui.reduce-motion ? 0ms : 620ms; easing: cubic-bezier(0.22, 0.9, 0.24, 1); }
+        for text[i] in Tunes.lyrics: line := Rectangle {
+            property <bool> sung: Tunes.lyrics-timed && i == root.now;
+            property <length> center: self.y + self.height / 2;
+            property <int> away: abs(i - max(0, root.now));
+            changed sung => { if (self.sung) { root.middle = self.center; } }
+            changed center => { if (self.sung) { root.middle = self.center; } }
+            init => { if (self.sung) { root.middle = self.center; } }
+            height: (text == "" && !Tunes.lyrics-timed ? 26 * Ui.u : label.preferred-height) + 18 * Ui.u;
+            opacity: self.sung ? 1 : !Tunes.lyrics-timed ? 0.86 : max(0.14, 0.5 - self.away * 0.05) + root.pointed * 0.14 + (tap.has-hover ? 0.2 : 0);
+            animate opacity { duration: Ui.reduce-motion ? 0ms : 420ms; easing: ease-out; }
+            tap := TouchArea { enabled: Tunes.lyrics-timed; mouse-cursor: pointer; clicked => { root.rolled = 0; Tunes.sing(i); } }
+            label := Text {
+                width: parent.width - 24 * Ui.u;
+                x: 12 * Ui.u;
+                text: text == "" && Tunes.lyrics-timed ? "•  •  •" : text;
+                wrap: word-wrap;
+                font-family: Look.font;
+                font-size: (Tunes.lyrics-timed ? 30 : 23) * Ui.u;
+                font-weight: Tunes.lyrics-timed ? 700 : 600;
+                color: Ink.text;
+            }
+        }
+    }
+}
+
 export component NowPlaying inherits Rectangle {
     private property <length> room: root.width * 0.055;
     private property <length> size: min(root.height * 0.50, root.width * 0.31);
     private property <length> list: root.width * 0.40;
     private property <bool> quiet: Tunes.quiet;
-    private property <float> calm: root.quiet ? 1 : 0;
+    private property <bool> singing: Tunes.lyrics-wanted && Tunes.lyrics.length > 0;
+    // With lyrics the cover stays beside them, and only the buttons go.
+    private property <float> calm: root.quiet && !root.singing ? 1 : 0;
+    private property <float> gone: root.quiet ? 1 : 0;
+    animate gone { duration: Ui.reduce-motion ? 0ms : 1100ms; easing: ease-in-out; }
     animate calm { duration: Ui.reduce-motion ? 0ms : 1100ms; easing: ease-in-out; }
-    private property <length> wander-x: root.calm * 26 * Ui.u * sin(Ui.drift * 3deg);
-    private property <length> wander-y: root.calm * 18 * Ui.u * cos(Ui.drift * 2.3deg);
+    private property <length> wander-x: root.gone * 26 * Ui.u * sin(Ui.drift * 3deg);
+    private property <length> wander-y: root.gone * 18 * Ui.u * cos(Ui.drift * 2.3deg);
     private property <length> wide: max(root.size, min(root.width * 0.42, 520 * Ui.u));
     // Alone in the middle once it is quiet.
     private property <length> left: root.room + (root.width / 2 - root.wide / 2 - root.room) * root.calm + root.wander-x;
@@ -360,7 +409,7 @@ export component NowPlaying inherits Rectangle {
         y: root.top + root.size + 172 * Ui.u;
         width: root.wide;
         height: 58 * Ui.u;
-        opacity: 1 - root.calm;
+        opacity: 1 - root.gone;
         alignment: space-between;
         for tool[i] in Tunes.tools: VerticalLayout {
             alignment: center;
@@ -390,9 +439,16 @@ export component NowPlaying inherits Rectangle {
         text: Tunes.name(Tunes.tools[Ui.col]);
         font-size: 15 * Ui.u;
         color: Ink.soft;
-        opacity: 1 - root.calm;
+        opacity: 1 - root.gone;
     }
-    Rectangle {
+    if root.singing: Lyrics {
+        x: root.width - root.list - root.room;
+        // Below the window's own buttons.
+        y: Ui.tv ? 0px : 56 * Ui.u;
+        width: root.list;
+        height: root.height - self.y;
+    }
+    if !root.singing: Rectangle {
         x: root.width - root.list - root.room;
         y: root.height * 0.09;
         width: root.list;

@@ -54,6 +54,11 @@ impl Speaker {
         self.player.now_on_air()
     }
 
+    /// The lyrics that stand in the file.
+    pub fn lyrics(&self) -> Option<String> {
+        self.player.lyrics()
+    }
+
     pub fn take_commands(&mut self) -> Vec<Command> {
         Vec::new()
     }

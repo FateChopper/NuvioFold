@@ -15,6 +15,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -147,6 +148,10 @@ class MusicService : MediaSessionService() {
             tell()
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            tracks.lyrics()?.let { lyrics(turn, it) }
+        }
+
         override fun onMetadata(metadata: Metadata) {
             for (index in 0 until metadata.length()) (metadata[index] as? IcyInfo)?.title?.let { onAir = it.trim() }
         }
@@ -230,6 +235,7 @@ class MusicService : MediaSessionService() {
 
         // Written in Rust.
         @JvmStatic private external fun report(turn: Int, position: Long, duration: Long, flags: Int, error: String, onAir: String)
+        @JvmStatic private external fun lyrics(turn: Int, text: String)
         @JvmStatic private external fun command(what: Int)
     }
 }

@@ -57,8 +57,8 @@ fn plain(letter: char) -> char {
     FROM.chars().position(|from| from == letter).and_then(|at| TO.chars().nth(at)).unwrap_or(letter)
 }
 
-/// The words that make up a name: "Slow Tide (feat. Juno) [2019 Remaster]" is "slow tide".
-pub fn words(name: &str) -> Vec<String> {
+/// A name in small letters without its notes: "Slow Tide (feat. Juno) [2019 Remaster]" is "slow tide".
+pub fn without_notes(name: &str) -> String {
     let mut text = name.to_lowercase();
     while let Some((start, end)) = text.find(['(', '[']).and_then(|start| {
         // The first note that says nothing, wherever it stands.
@@ -82,6 +82,12 @@ pub fn words(name: &str) -> Vec<String> {
     {
         text = before.to_owned();
     }
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The words that make up a name, to compare it with another one.
+pub fn words(name: &str) -> Vec<String> {
+    let text = without_notes(name);
     let text: String = text.chars().filter(|letter| !matches!(letter, '\'' | '’')).map(plain).collect();
     let all = text.split(|letter: char| !letter.is_alphanumeric());
     let kept: Vec<String> =
@@ -253,6 +259,19 @@ mod tests {
         assert!(!same_song(&wanted, &song("Slow Tide (Live)", "Quiet Pier", 187.0)));
         assert!(!same_song(&wanted, &song("Slow Tide", "Quiet Pier", 240.0)));
         assert!(!same_song(&wanted, &song("Slow Tide", "Someone", 187.0)));
+    }
+
+    /// The phone app has the same list, so that both choose the same songs.
+    #[test]
+    fn the_phone_agrees_on_the_same_song() {
+        let wanted = song("Slow Tide (feat. Juno Hart)", "Mira Vale & Kestrel", 187.0);
+        assert!(same_song(&wanted, &song("Slow Tide [2019 Remaster]", "Mira Vale", 0.0)));
+        assert!(same_song(&wanted, &song("Slow Tide - Remastered 2011", "mira vale", 190.0)));
+        assert!(!same_song(&wanted, &song("Slow Tide (Live)", "Mira Vale", 0.0)));
+        assert!(!same_song(&wanted, &song("Slow Tide", "Mira Vale", 260.0)));
+        assert!(!same_song(&wanted, &song("Slow Tide", "Somebody Else", 0.0)));
+        assert!(!same_song(&wanted, &song("Slow Tide", "", 0.0)));
+        assert!(same_song(&song("Hélène", "The Quiet Pier", 0.0), &song("Quiet Pier Helene", "", 0.0)));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Music, podcasts, audiobooks and radio.
 //!
 //! `catalogue`, `feed`, `cloud` and `addons` know what there is, `find` turns a name into sound, `queue` and `play`
-//! play it, and `page` and `keys` are the screen.
+//! play it, `lyrics` has the words, and `page` and `keys` are the screen.
 
 pub mod addons;
 pub mod catalogue;
@@ -9,6 +9,7 @@ mod cloud;
 mod feed;
 mod find;
 mod keys;
+mod lyrics;
 mod menu;
 mod page;
 pub mod play;
@@ -36,6 +37,8 @@ pub struct Music {
     pub sound: play::Playing,
     /// The id of the song that the screens show.
     shown: String,
+    /// The words of a song, by its id. Empty while they are looked for, or when nobody has them.
+    words: (String, lyrics::Lyrics),
     /// The volume before the sound was taken away.
     loud: u32,
     tab: usize,
@@ -68,6 +71,7 @@ impl Music {
             queue: Default::default(),
             sound: Default::default(),
             shown: String::new(),
+            words: Default::default(),
             loud: 100,
             tab: 0,
             shelves: Vec::new(),

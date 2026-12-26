@@ -117,6 +117,8 @@ pub struct Kept {
     pub speed: u32,
     /// In percent. Only a computer has its own.
     pub volume: u32,
+    /// The queue stands beside the cover instead of the lyrics.
+    pub without_lyrics: bool,
     #[serde(skip)]
     file: PathBuf,
 }

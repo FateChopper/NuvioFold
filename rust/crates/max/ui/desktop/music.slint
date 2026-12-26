@@ -133,6 +133,7 @@ export component PlayerBar inherits Rectangle {
         width: self.preferred-width;
         spacing: 4 * Ui.u;
         if Tunes.spoken: VerticalLayout { alignment: center; Small { tool: 8; } }
+        if !Tunes.spoken && !Tunes.live && !root.narrow: VerticalLayout { alignment: center; Small { tool: 15; } }
         if !root.narrow: VerticalLayout { alignment: center; Small { tool: 7; } }
         VerticalLayout { alignment: center; Small { tool: 6; } }
         if !root.narrow: VerticalLayout { alignment: center; Small { tool: 11; } }

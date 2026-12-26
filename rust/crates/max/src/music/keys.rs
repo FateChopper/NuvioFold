@@ -36,9 +36,10 @@ pub enum Tool {
     Stop,
     Back,
     On,
+    Lyrics,
 }
 
-const ALL: [Tool; 15] = [
+const ALL: [Tool; 16] = [
     Tool::Shuffle,
     Tool::Previous,
     Tool::Play,
@@ -54,6 +55,7 @@ const ALL: [Tool; 15] = [
     Tool::Stop,
     Tool::Back,
     Tool::On,
+    Tool::Lyrics,
 ];
 
 pub fn connect(window: &MainWindow) {
@@ -69,6 +71,7 @@ pub fn connect(window: &MainWindow) {
     tunes.on_seek(|share| with(|app| app.seek_music(f64::from(share) * app.music.sound.state.duration)));
     tunes.on_loud(|share| with(|app| app.set_music_volume(f64::from(share) * 100.0)));
     tunes.on_pick(|at| with(|app| app.play_at(at as usize)));
+    tunes.on_sing(|line| with(|app| app.sing_from(line as usize)));
     tunes.on_about(|at, x, y| with(|app| app.open_queue_menu(at as usize, x, y)));
 }
 
@@ -87,6 +90,7 @@ impl App {
                 Tool::Next,
                 Tool::Repeat,
                 Tool::Save,
+                Tool::Lyrics,
                 Tool::Sleep,
                 Tool::More,
             ],
@@ -141,6 +145,19 @@ impl App {
             Tool::Stop => self.stop_music(),
             Tool::Back => self.seek_music_by(-JUMP),
             Tool::On => self.seek_music_by(JUMP),
+            Tool::Lyrics => self.toggle_lyrics(),
+        }
+    }
+
+    /// The desktop's bar opens the full view for them.
+    fn toggle_lyrics(&mut self) {
+        let shown = self.screen == Screen::Song && !self.music.kept.without_lyrics;
+        self.music.kept.without_lyrics = shown;
+        self.music.kept.save();
+        self.open_now_playing();
+        self.follow_lyrics();
+        if self.zone == 12 {
+            (self.zone, self.col) = (10, 0);
         }
     }
 
@@ -163,6 +180,7 @@ impl App {
         self.show_tools();
         self.show_queue();
         self.now_playing_scene();
+        self.follow_lyrics();
     }
 
     pub fn close_now_playing(&mut self) {
@@ -193,7 +211,7 @@ impl App {
         match (self.zone, press) {
             (_, Press::Back) => return self.close_now_playing(),
             (10, Press::Left) => drop(step(&mut self.col, false, tools.len())),
-            (10, Press::Right) if self.col + 1 >= tools.len() && songs > 1 => into_queue(self),
+            (10, Press::Right) if self.col + 1 >= tools.len() && songs > 1 && !self.shows_lyrics() => into_queue(self),
             (10, Press::Right) => drop(step(&mut self.col, true, tools.len())),
             (10, Press::Up) if !self.on_station() => self.zone = 11,
             (10, Press::Ok) => {

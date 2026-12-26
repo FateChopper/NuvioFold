@@ -817,6 +817,16 @@ impl Player {
         (!said.is_empty()).then(|| said.to_owned())
     }
 
+    /// The lyrics that stand in the file of a song. Each kind of file names them a little differently.
+    pub fn lyrics(&self) -> Option<String> {
+        let count = self.number("metadata/list/count") as usize;
+        let named = |at: usize| {
+            let name = self.get(&format!("metadata/list/{at}/key"))?.to_lowercase();
+            ["lyrics", "unsyncedlyrics", "syncedlyrics"].iter().any(|known| name.starts_with(known)).then_some(at)
+        };
+        (0..count.min(200)).filter_map(named).find_map(|at| self.get(&format!("metadata/list/{at}/value")))
+    }
+
     pub fn toggle_mute(&self) -> bool {
         let muted = !self.is_muted();
         self.set("mute", if muted { "yes" } else { "no" });

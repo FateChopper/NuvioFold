@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use slint::{Timer, TimerMode};
 
 use super::find::Finder;
+use super::lyrics;
 use super::queue::Repeat;
 use super::song::{Entry, Kind, Song, clock};
 use super::speaker::{Order, Speaker};
@@ -261,6 +262,7 @@ impl App {
             }
             self.watch_song();
         }
+        self.follow_lyrics();
         self.show_time();
         self.quiet_down();
     }
@@ -435,6 +437,92 @@ impl App {
 
     pub fn on_station(&self) -> bool {
         self.music.queue.now().is_some_and(|song| song.kind == Kind::Station)
+    }
+
+    /// Whether the lyrics stand where the queue would be.
+    pub fn shows_lyrics(&self) -> bool {
+        let playing = self.music.queue.now().is_some_and(|song| song.id == self.music.words.0);
+        playing && !self.music.kept.without_lyrics && !self.music.words.1.is_empty()
+    }
+
+    /// Shows the line that is sung, and looks for the words of a new song. Only while somebody can see them.
+    pub fn follow_lyrics(&mut self) {
+        if self.screen != crate::Screen::Song {
+            return;
+        }
+        let wanted = !self.music.kept.without_lyrics;
+        let sound = &self.music.sound;
+        let Some(song) = self.music.queue.now() else { return };
+        if self.music.words.0 != song.id {
+            let heard = sound.loaded && sound.state.position > 0.0;
+            let song = song.clone();
+            self.ui_tunes(|tunes| {
+                tunes.set_lyrics_wanted(wanted);
+                tunes.set_lyrics(Default::default());
+                tunes.set_lyrics_missing(!lyrics::may_have(&song));
+            });
+            // What stands in the file is known once it plays.
+            if wanted && heard {
+                self.look_for_lyrics(song);
+            }
+            return;
+        }
+        let at = self.music.words.1.at(sound.state.position).map_or(-1, |line| line as i32);
+        self.ui_tunes(|tunes| {
+            tunes.set_lyrics_wanted(wanted);
+            if tunes.get_lyrics_at() != at {
+                tunes.set_lyrics_at(at);
+            }
+        });
+    }
+
+    fn look_for_lyrics(&mut self, mut song: Song) {
+        self.music.words = (song.id.clone(), Default::default());
+        let written = self.music.sound.speaker.as_ref().and_then(Speaker::lyrics);
+        let written = written.map(|text| lyrics::Lyrics::read(&text)).filter(|words| !words.is_empty());
+        if written.as_ref().is_some_and(|words| words.timed) || !lyrics::may_have(&song) {
+            return self.lyrics_arrived(&song.id, written);
+        }
+        if song.seconds <= 0.0 {
+            song.seconds = self.music.sound.state.duration;
+        }
+        let client = self.client.clone();
+        self.spawn(async move {
+            // Words that follow the song are better than the file's plain ones.
+            let found = lyrics::look(&client, &song).await;
+            let words = match (found, written) {
+                (Some(found), Some(written)) => Some(if found.timed { found } else { written }),
+                (found, written) => found.or(written),
+            };
+            post(move |app| app.lyrics_arrived(&song.id, words));
+        });
+    }
+
+    fn lyrics_arrived(&mut self, song: &str, words: Option<lyrics::Lyrics>) {
+        if self.music.words.0 != song {
+            return;
+        }
+        let words = words.unwrap_or_default();
+        let lines: Vec<slint::SharedString> = words.lines.iter().map(|line| line.text.as_str().into()).collect();
+        self.ui_tunes(|tunes| {
+            tunes.set_lyrics_at(-1);
+            tunes.set_lyrics_timed(words.timed);
+            tunes.set_lyrics_missing(lines.is_empty());
+            tunes.set_lyrics(crate::app::model(lines));
+        });
+        self.music.words.1 = words;
+        if self.zone == 12 && self.screen == crate::Screen::Song && self.shows_lyrics() {
+            (self.zone, self.col) = (10, 0);
+            self.show_focus();
+        }
+        self.follow_lyrics();
+    }
+
+    /// Goes to where a line is sung.
+    pub fn sing_from(&mut self, line: usize) {
+        if let Some(line) = self.music.words.1.lines.get(line).filter(|_| self.music.words.1.timed) {
+            self.seek_music(line.at);
+        }
     }
 
     pub fn seek_music(&mut self, to: f64) {

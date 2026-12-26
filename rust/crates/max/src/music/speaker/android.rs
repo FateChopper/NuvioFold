@@ -23,6 +23,8 @@ struct Report {
 }
 
 static REPORT: Mutex<Option<Report>> = Mutex::new(None);
+/// The lyrics that stand in the file of the song with this turn.
+static LYRICS: Mutex<Option<(i32, String)>> = Mutex::new(None);
 static COMMANDS: Mutex<Vec<Command>> = Mutex::new(Vec::new());
 
 fn lock<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
@@ -98,6 +100,11 @@ impl Speaker {
         report.as_ref().filter(|report| report.turn == self.turn).map(|report| report.on_air.clone())
     }
 
+    /// The lyrics that stand in the file.
+    pub fn lyrics(&self) -> Option<String> {
+        lock(&LYRICS).as_ref().filter(|(turn, _)| *turn == self.turn).map(|(_, text)| text.clone())
+    }
+
     pub fn take_commands(&mut self) -> Vec<Command> {
         std::mem::take(&mut lock(&COMMANDS))
     }
@@ -132,6 +139,20 @@ pub extern "system" fn Java_com_nuviomax_tv_MusicService_report<'local>(
         ..State::default()
     };
     *lock(&REPORT) = Some(Report { turn, state, on_air });
+}
+
+/// `MusicService.lyrics`, once the file was opened and has some.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_MusicService_lyrics<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    turn: jint,
+    text: JString<'local>,
+) {
+    let read = env.with_env(|env| text.try_to_string(env)).into_outcome();
+    if let jni::Outcome::Ok(text) = read {
+        *lock(&LYRICS) = Some((turn, text));
+    }
 }
 
 /// `MusicService.command`: a button of the TV's own controls, or another app that wants to be heard.
