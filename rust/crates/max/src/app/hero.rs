@@ -1,5 +1,6 @@
 //! The title at the top of a screen: its facts, its ratings, and the scene and lights made from its art.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use slint::{Image, ModelRc};
@@ -10,6 +11,9 @@ use crate::pictures;
 use crate::sources;
 use crate::titles::{Details, Title};
 use crate::{Hero, Screen};
+
+/// Counts the scenes that were asked for, so that only the newest is made.
+static NEWEST: AtomicU64 = AtomicU64::new(0);
 
 impl App {
     /// Shows a title at the top once the focus rests on it, so moving quickly stays smooth.
@@ -160,21 +164,22 @@ impl App {
             return;
         }
         let width = if self.tv { 1280 } else { 1920 };
+        let turn = NEWEST.fetch_add(1, Ordering::Relaxed) + 1;
         let (client, folder) = (self.client.clone(), self.pictures.folder.clone());
         self.spawn(async move {
             let bytes = match &url {
                 Some(url) => pictures::download(&client, &folder, url).await.ok(),
                 None => None,
             };
-            let made = tokio::task::spawn_blocking(move || {
-                let lights = bytes.as_deref().and_then(art::lights);
-                let scene = match bytes {
-                    Some(bytes) => art::scene(&bytes, width, quiet).unwrap_or_else(|_| art::brand_scene(width)),
-                    None => art::brand_scene(width),
-                };
-                (scene, lights)
+            let made = pictures::by_hand(move || {
+                // The viewer moved on while this one waited.
+                if NEWEST.load(Ordering::Relaxed) != turn {
+                    return None;
+                }
+                let art = bytes.and_then(|bytes| art::scene(&bytes, width, quiet).ok());
+                Some(art.unwrap_or_else(|| art::brand_scene(width)))
             });
-            let Ok((Scene { picture, glass }, lights)) = made.await else { return };
+            let Ok(Some(Scene { picture, glass, lights })) = made.await else { return };
             post(move |app| {
                 let (picture, glass) = (Image::from_rgb8(picture), Image::from_rgb8(glass));
                 app.scenes.push_back((key.clone(), picture.clone(), glass.clone(), lights));

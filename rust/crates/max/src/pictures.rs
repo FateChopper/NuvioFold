@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::SystemTime;
 
 use anyhow::{Context, Result};
@@ -31,6 +31,16 @@ pub struct Pictures {
     pub keep: usize,
     pub folder: PathBuf,
     pub gate: Arc<Semaphore>,
+}
+
+/// Reading and resizing pictures takes the whole of a processor's core. Half of them stay free for what moves.
+static HANDS: LazyLock<Semaphore> =
+    LazyLock::new(|| Semaphore::new(std::thread::available_parallelism().map_or(1, |cores| cores.get() / 2).max(1)));
+
+/// Does work on pictures away from the UI, with only as many others at once as this device can bear.
+pub async fn by_hand<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T> {
+    let _hand = HANDS.acquire().await?;
+    Ok(tokio::task::spawn_blocking(work).await?)
 }
 
 impl Pictures {
@@ -104,10 +114,10 @@ pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, w
     let shape = key.1;
     if let Some(id) = key.0.strip_prefix(COVER) {
         let drawing = crate::collections::cover(id).context("There is no such cover")?;
-        return tokio::task::spawn_blocking(move || art::drawing(drawing, shape, width)).await?;
+        return by_hand(move || art::drawing(drawing, shape, width)).await?;
     }
     let bytes = download(client, folder, &key.0).await?;
-    tokio::task::spawn_blocking(move || art::picture(&bytes, shape, width)).await?
+    by_hand(move || art::picture(&bytes, shape, width)).await?
 }
 
 /// The picture's bytes, from the disk when it was loaded before.

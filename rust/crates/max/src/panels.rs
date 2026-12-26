@@ -34,6 +34,7 @@ pub enum Panel {
 pub enum More {
     Sleep,
     Picture,
+    #[cfg(not(target_os = "android"))]
     SubtitleTop,
     SubtitleDelay,
     SubtitleSize,
@@ -52,6 +53,7 @@ pub enum More {
 const MORE: &[More] = &[
     More::Sleep,
     More::Picture,
+    #[cfg(not(target_os = "android"))]
     More::SubtitleTop,
     More::SubtitleSize,
     More::SubtitleColour,
@@ -170,6 +172,7 @@ impl App {
             More::Chapters => chapters,
             More::Party => !live,
             More::Keys => !self.tv,
+            #[cfg(not(target_os = "android"))]
             More::SubtitleTop => words > 0,
             _ => true,
         };
@@ -253,6 +256,7 @@ impl App {
                 let rows = self.more_rows().into_iter().map(|more| match more {
                     More::Sleep => row("Sleep timer", &self.sleep_name(), false),
                     More::Picture => row("Picture", tuning.picture.name(), false),
+                    #[cfg(not(target_os = "android"))]
                     More::SubtitleTop => row("Subtitles at the top", &self.top_name(), false),
                     More::SubtitleSize => row("Subtitle size", &format!("{}%", settings.subtitle_size), false),
                     More::SubtitleColour => row("Subtitle colour", &settings.subtitle_colour, false),
@@ -356,6 +360,10 @@ impl App {
             More::Night => Some(Setting::NightMode),
             _ => None,
         };
+        #[cfg(not(target_os = "android"))]
+        if more == More::SubtitleTop {
+            self.step_top(forward);
+        }
         if let Some(setting) = setting {
             let mut settings = self.store.data.settings.clone();
             self.around(|around| step(setting, &mut settings, forward, around));
@@ -363,8 +371,6 @@ impl App {
             self.store.save();
         } else if more == More::Sleep {
             self.step_sleep(forward);
-        } else if more == More::SubtitleTop {
-            self.step_top(forward);
         } else if let Some(playing) = &mut self.playing {
             let tuning = &mut playing.tuning;
             match more {

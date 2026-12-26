@@ -212,10 +212,21 @@ pub fn texts<S: AsRef<str>>(items: impl IntoIterator<Item = S>) -> ModelRc<Share
     model(items.into_iter().map(|item| item.as_ref().into()).collect())
 }
 
+/// The threads for everything that may take a while. They make way for the one that draws.
+fn background() -> std::io::Result<Runtime> {
+    let mut threads = tokio::runtime::Builder::new_multi_thread();
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    threads.on_thread_start(|| {
+        // Here every thread has its own. Without it they only work at the same pace.
+        let _ = rustix::process::nice(8);
+    });
+    threads.enable_all().build()
+}
+
 pub fn start(window: &MainWindow, platform: Platform) {
     #[cfg(not(target_os = "android"))]
     let mut link = platform.link;
-    let runtime = Runtime::new().expect("the system can start threads");
+    let runtime = background().expect("the system can start threads");
     let pictures_folder = platform.cache.join("pictures");
     let tidy = pictures_folder.clone();
     runtime.spawn_blocking(move || pictures::tidy(&tidy));

@@ -24,6 +24,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
 fs4 = "0.13"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+fast_image_resize = "6.2"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
 quick-xml = "0.41"
@@ -39,6 +40,9 @@ tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
 tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
 tokio-util = { version = "0.7", features = ["io"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+rustix = { version = "1", features = ["process"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keepawake = "0.6"

@@ -7,7 +7,9 @@ use std::io::Cursor;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result};
-use image::imageops::{self, FilterType};
+use fast_image_resize::images::{Image, ImageRef};
+use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
+use image::imageops;
 use image::{ImageReader, Limits, Rgb, RgbImage, RgbaImage};
 use slint::{Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer};
 
@@ -66,6 +68,8 @@ pub struct Scene {
     pub picture: Backdrop,
     /// The scene blurred, for the glass panels.
     pub glass: Backdrop,
+    /// Two colours for the lights that move behind the screens, if the art has any.
+    pub lights: Option<[[u8; 3]; 2]>,
 }
 
 fn decode(bytes: &[u8]) -> Result<image::DynamicImage> {
@@ -78,17 +82,72 @@ fn decode(bytes: &[u8]) -> Result<image::DynamicImage> {
     Ok(reader.decode()?)
 }
 
+/// The part of a picture from `left` and `top`, in another size.
+struct Part {
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+}
+
+/// Works out another size of a picture with the processor's vector instructions. A TV's processor would need a second
+/// for each scene without them.
+fn resized(
+    pixels: &[u8],
+    (width, height): (u32, u32),
+    part: Option<Part>,
+    (to_width, to_height): (u32, u32),
+) -> Vec<u8> {
+    let kind = if pixels.len() == (width * height * 4) as usize { PixelType::U8x4 } else { PixelType::U8x3 };
+    let source = ImageRef::new(width, height, pixels, kind).expect("the pixels fit the size");
+    let mut out = Image::new(to_width.max(1), to_height.max(1), kind);
+    let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Bilinear));
+    let options = match part {
+        Some(part) => options.crop(part.left, part.top, part.width, part.height),
+        None => options,
+    };
+    Resizer::new().resize(&source, &mut out, &options).expect("the part lies inside the picture");
+    out.into_vec()
+}
+
+fn resized_rgb(source: &RgbImage, part: Option<Part>, width: u32, height: u32) -> RgbImage {
+    let pixels = resized(source.as_raw(), source.dimensions(), part, (width, height));
+    RgbImage::from_raw(width.max(1), height.max(1), pixels).expect("the size matches")
+}
+
+fn resized_rgba(source: &RgbaImage, part: Option<Part>, width: u32, height: u32) -> RgbaImage {
+    let pixels = resized(source.as_raw(), source.dimensions(), part, (width, height));
+    RgbaImage::from_raw(width.max(1), height.max(1), pixels).expect("the size matches")
+}
+
+/// The part that fills a size, with `above` of what is cut off taken from the top.
+fn filling(source: (u32, u32), (width, height): (u32, u32), above: f64) -> Part {
+    let (source_w, source_h) = (f64::from(source.0), f64::from(source.1));
+    let scale = (f64::from(width) / source_w).max(f64::from(height) / source_h);
+    let (part_w, part_h) = ((f64::from(width) / scale).min(source_w), (f64::from(height) / scale).min(source_h));
+    Part { left: (source_w - part_w) / 2.0, top: (source_h - part_h) * above, width: part_w, height: part_h }
+}
+
+/// The whole picture in its own shape, as large as fits.
+fn fitted(source: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+    let (source_w, source_h) = (source.width() as f32, source.height() as f32);
+    let scale = (width as f32 / source_w).min(height as f32 / source_h);
+    resized_rgba(source, None, (source_w * scale).round() as u32, (source_h * scale).round() as u32)
+}
+
 /// A picture `width` pixels wide in its shape, filled and with round corners. Logos keep their own shape.
 pub fn picture(bytes: &[u8], shape: Shape, width: u32) -> Result<Picture> {
     let source = decode(bytes)?;
     let picture = match shape {
-        Shape::Logo => source.resize(width, width / 2, FilterType::Triangle).into_rgba8(),
-        Shape::Mark => source.resize(width, width * 3 / 5, FilterType::Triangle).into_rgba8(),
+        Shape::Logo => fitted(&source.into_rgba8(), width, width / 2),
+        Shape::Mark => fitted(&source.into_rgba8(), width, width * 3 / 5),
         _ => {
             let (units, high) = shape.size();
             let height = (width as f32 * high / units).round() as u32;
             let source = if shape == Shape::Face { upper(source) } else { source };
-            let mut filled = source.resize_to_fill(width, height, FilterType::Triangle).into_rgba8();
+            let source = source.into_rgba8();
+            let part = filling(source.dimensions(), (width, height), 0.5);
+            let mut filled = resized_rgba(&source, Some(part), width, height);
             let corner = if shape == Shape::Face { units } else { style().corner };
             round(&mut filled, (width as f32 * corner / units).min(width.min(height) as f32 / 2.0));
             filled
@@ -143,20 +202,15 @@ fn smooth(from: f32, to: f32, at: f32) -> f32 {
 
 /// Fills the size with the middle of a picture.
 fn cover(source: &RgbImage, width: u32, height: u32) -> RgbImage {
-    let scale = (width as f32 / source.width() as f32).max(height as f32 / source.height() as f32);
-    let crop_w = ((width as f32 / scale) as u32).clamp(1, source.width());
-    let crop_h = ((height as f32 / scale) as u32).clamp(1, source.height());
     // Faces are usually in the upper part.
-    let crop =
-        imageops::crop_imm(source, (source.width() - crop_w) / 2, (source.height() - crop_h) / 4, crop_w, crop_h);
-    imageops::resize(&crop.to_image(), width, height, FilterType::Triangle)
+    resized_rgb(source, Some(filling(source.dimensions(), (width, height), 0.25)), width, height)
 }
 
 /// Without wide art, the poster fills the right side and melts into its own colours.
 fn poster_side(source: &RgbImage, field: &RgbImage, width: u32, height: u32) -> RgbImage {
     let start = width * 56 / 100;
     let poster = cover(source, width - start, height);
-    let mut art = imageops::resize(field, width, height, FilterType::Triangle);
+    let mut art = resized_rgb(field, None, width, height);
     for (x, y, pixel) in poster.enumerate_pixels() {
         let share = smooth(0.0, 0.40, x as f32 / poster.width() as f32);
         let out = art.get_pixel_mut(start + x, y);
@@ -174,10 +228,12 @@ pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
     let source = decode(bytes)?;
     let wide = source.width() > source.height();
     let source = source.into_rgb8();
-    let field = themed_field().unwrap_or_else(|| ambient(&source));
+    let own = ambient(&source);
+    let lights = lights(&own);
+    let field = themed_field().unwrap_or(own);
     let art = (!quiet)
         .then(|| if wide { cover(&source, width, height) } else { poster_side(&source, &field, width, height) });
-    Ok(finish(art.as_ref(), &field, width, height))
+    Ok(Scene { lights, ..finish(art.as_ref(), &field, width, height) })
 }
 
 /// The art alone, filling a wide screen, for when nothing lies on it.
@@ -195,9 +251,8 @@ pub fn brand_scene(width: u32) -> Scene {
     finish(None, &field, width, width * 9 / 16)
 }
 
-/// Two colours of a scene, for the lights that move behind the screens.
-pub fn lights(bytes: &[u8]) -> Option<[[u8; 3]; 2]> {
-    let field = ambient(&decode(bytes).ok()?.into_rgb8());
+/// Two colours of the art, from its small blurred copy.
+fn lights(field: &RgbImage) -> Option<[[u8; 3]; 2]> {
     // Brighter than the background they lie on.
     let bright = |x: u32| {
         let pixel = field.get_pixel(x, 20).0.map(f32::from);
@@ -231,7 +286,7 @@ fn brand_field() -> RgbImage {
 
 /// The art's own colours: small, blurred, richer and dark enough for white text.
 fn ambient(source: &RgbImage) -> RgbImage {
-    let small = imageops::thumbnail(source, 96, 54);
+    let small = resized_rgb(source, None, 96, 54);
     let mut field = imageops::blur(&small, 9.0);
     for pixel in field.pixels_mut() {
         let [r, g, b] = pixel.0.map(f32::from);
@@ -245,7 +300,7 @@ fn ambient(source: &RgbImage) -> RgbImage {
 }
 
 fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32) -> Scene {
-    let field = imageops::resize(field, width, height, FilterType::Triangle);
+    let field = resized_rgb(field, None, width, height);
     let mut picture = Backdrop::new(width, height);
     let columns: Vec<f32> = (0..width).map(|x| 0.86 * (1.0 - smooth(0.10, 0.62, x as f32 / width as f32))).collect();
     // Where the title and story sit, bright art is held down enough for white text.
@@ -283,13 +338,13 @@ fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32) -> 
         }
     }
     let flat = RgbImage::from_raw(width, height, picture.as_bytes().to_vec()).expect("the size matches");
-    let mut glass = imageops::blur(&imageops::thumbnail(&flat, 320, 180), 2.6);
+    let mut glass = imageops::blur(&resized_rgb(&flat, None, 320, 180), 2.6);
     if !light {
         for channel in glass.iter_mut() {
             *channel = (f32::from(*channel) * 0.92 + 9.0) as u8;
         }
     }
-    Scene { picture, glass: Backdrop::clone_from_slice(glass.as_raw(), 320, 180) }
+    Scene { picture, glass: Backdrop::clone_from_slice(glass.as_raw(), 320, 180), lights: None }
 }
 
 #[cfg(test)]
