@@ -520,3 +520,747 @@ It took longer than a minute	1分以上かかりました
 Catalogs	カタログ
 TV playlist	テレビのプレイリスト
 It didn't answer. It is tried again later.	応答がありませんでした。後でもう一度試します。
+Frames	フレーム
+Colours	色
+Video format	映像の形式
+Sound format	音声の形式
+Sound channels	音声チャンネル
+Loaded ahead	先読み済み
+Frames left out	落ちたフレーム
+Ends at	終了時刻
+Dictionary	辞書
+Say a film, a series or a name	映画、シリーズ、名前を話してください
+{} left, ends at {} if you continue now	残り{}、今再開すると{}に終わります
+It took too long.	時間がかかりすぎました。
+Translated by AI	AIによる翻訳
+There is nothing here to translate	ここには翻訳するものがありません
+No {} subtitles. {}	字幕なし: {}。{}
+Getting {} subtitles ready: {}%	字幕を準備中（{}）: {}%
+{} subtitles, translated by AI	字幕（{}）、AIによる翻訳
+OK opens one large. Hold OK for more	OKで1つを大きく表示。OK長押しでその他の操作
+Syncing…	同期中…
+Not synced yet	まだ同期していません
+Synced just now	たった今同期しました
+Synced {} minutes ago	{}分前に同期しました
+Nuvio account	Nuvioアカウント
+Your account	あなたのアカウント
+Watching now	視聴中
+Getting a code…	コードを取得中…
+PIN for {}	{}のPIN
+Signed out	サインアウトしました
+Everything is up to date	すべて最新です
+Checking the link…	リンクを確認中…
+Not added. {}	追加できませんでした。{}
+Updated {}	{}を更新しました
+Added {}	{}を追加しました
+Added {} channels from {}	{}チャンネルを追加しました（{}）
+Press again to remove this add-on	もう一度押すとこのアドオンを削除します
+Press again to remove this playlist	もう一度押すとこのプレイリストを削除します
+Added {}. It is on under Music	{}を追加しました。音楽で有効です
+Starting…	起動中…
+The backup is saved	バックアップを保存しました
+Nothing found for “{}”	「{}」は見つかりませんでした
+No new episodes yet	新しいエピソードはまだありません
+Save or watch a series, and its next episodes show here with their days.	シリーズを保存するか視聴すると、次のエピソードが放送日とともにここに表示されます。
+No history yet	履歴はまだありません
+Titles you start show here, so you can go back to them.	見始めたものがここに表示され、続きに戻れます。
+What you finish shows here, day by day.	見終わったものが日ごとにここに表示されます。
+Nothing watched yet	まだ何も見ていません
+All channels	すべてのチャンネル
+Favourites	お気に入り
+{} didn't load. {}	{}を読み込めませんでした。{}
+TV playlist with {} channels	{}チャンネルのテレビプレイリスト
+Loading your channels…	チャンネルを読み込み中…
+No channel has that name	その名前のチャンネルはありません
+Added to your favourite channels	お気に入りのチャンネルに追加しました
+Removed from your favourite channels	お気に入りのチャンネルから削除しました
+This video is gone	この動画はもうありません
+Your cloud is empty. Streams that aren't ready can be saved to it.	クラウドは空です。準備ができていないストリームをここに保存できます。
+Getting the video…	動画を取得中…
+Saved to {}. Follow it in your library, under Cloud	{}に保存しました。ライブラリの「クラウド」で確認できます
+Trending	話題
+Trending films	話題の映画
+Trending series	話題のシリーズ
+New series	新しいシリーズ
+Coming soon	近日公開
+Best of the year	今年のベスト
+Christmas	クリスマス
+Christmas films	クリスマス映画
+Christmas with the family	家族のクリスマス
+Snowed in together	雪に閉ざされて一緒に
+Christmas classics	クリスマスの名作
+For everyone on the sofa	ソファのみんなで
+By the fire	暖炉のそばで
+A little magic	少しの魔法
+Love stories	ラブストーリー
+Romantic comedies	ロマンティックコメディ
+Big feelings	大きな感動
+Old romances	昔の恋物語
+Great dramas	本格ドラマ
+True stories	実話
+Documentaries	ドキュメンタリー
+Summer	夏
+Explosions	大爆発
+To the stars	星々へ
+For the whole family	家族みんなで
+Summer laughs	夏の笑い
+Halloween films	ハロウィーン映画
+Pure horror	純粋なホラー
+Spooky, not scary	不気味だけど怖くない
+Dark mysteries	闇のミステリー
+Old monsters	昔の怪物
+In the mood	今の気分は
+Feeling good	楽しい気分
+Edge of your seat	手に汗握る
+Mind-bending	頭を使う
+Date night	デートの夜
+A good scare	たっぷり怖がる
+Epic journeys	壮大な旅
+A good cry	思いきり泣く
+Through	たどる
+the decades	年代
+Classics	名作
+Studios	スタジオ
+and networks	とネットワーク
+Franchises	映画シリーズ
+Action & Adventure	アクション＆アドベンチャー
+Science Fiction	SF
+Sci-Fi & Fantasy	SF＆ファンタジー
+War & Politics	戦争＆政治
+{} can't be reached	{}に接続できません
+{} doesn't accept your key, or your plan there has ended	{}がキーを受け付けないか、契約が終了しています
+{} doesn't have this one ready. Choose another stream	{}ではまだ準備できていません。別のストリームを選んでください
+Watch	見る
+Side by side with others	ほかと並べて
+Watch it large	大きく見る
+Take it away	外す
+In your library	ライブラリにあります
+Watched up to here	ここまで視聴済み
+The file was moved or deleted	ファイルが移動または削除されました
+Torrents are off. You can turn them on in Settings.	トレントはオフです。設定でオンにできます。
+This stream can't be downloaded. Choose another one.	このストリームはダウンロードできません。別のものを選んでください。
+{} is ready to watch offline	{}をオフラインで見られます
+{} couldn't be downloaded	{}をダウンロードできませんでした
+Every episode of this season is in your downloads	このシーズンの全エピソードがダウンロードにあります
+Looking for {} episodes…	{}話を探しています…
+The season is in your downloads	シーズンはダウンロードにあります
+Kept in {}	{}に保存
+Waiting	待機中
+Paused, {}	一時停止中、{}
+Press again to delete this download	もう一度押すとこのダウンロードを削除します
+The server can't be reached	サーバーに接続できません
+There isn't enough free space	空き容量が足りません
+The connection broke off	接続が切れました
+Nobody has that code	そのコードの人はいません
+You're already friends	すでにフレンドです
+That didn't work. Try again	うまくいきませんでした。もう一度お試しください
+just now	たった今
+{} min ago	{}分前
+{} h ago	{}時間前
+{} d ago	{}日前
+Watching {}	{}を視聴中
+Finished {}, {}	{}を見終わりました、{}
+Watched {}, {}	{}を見ました、{}
+Nothing shared yet	まだ何も共有していません
+Not sharing	共有していません
+{} and {} more	{}、ほか{}人
+Watching this too	同じものを視聴中
+Online	オンライン
+You've watched together	一緒に見たことがあります
+Your playlists bring no guide	プレイリストに番組表がありません
+Press to be reminded	押すと通知を設定します
+The guide doesn't tell what is on	番組表に放送内容がありません
+You will be told when {} starts, while NUVIO MAX is open	NUVIO MAXを開いていれば、{}が始まるときにお知らせします
+The reminder is gone	通知を解除しました
+{} starts now on {}	{}が{}で今始まります
+and coming up	と今後の番組
+Bring your own films and series	自分の映画とシリーズを追加しましょう
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	アドオンのカタログがこのページに並びます。最初のアドオンを追加すると、その内容がここに表示されます。
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	アドオンからカタログが届きませんでした。接続を確認するか、カタログのあるアドオンを追加してください。
+Open it to see every film and series inside.	開くと、中の映画とシリーズをすべて見られます。
+Connect this computer to a network first	まずこのコンピューターをネットワークに接続してください
+Channel {}	チャンネル{}
+Playlist	プレイリスト
+Your own	カスタム
+Colours, letters and shapes that you choose	好みの色、文字、形
+The saved pictures are gone	保存した画像を消去しました
+{} key, easier from a phone in Add-ons	{}のキー。スマートフォンの「アドオン」からの入力が簡単です
+Your {} API key	{}のAPIキー
+Pictures a second, from 30 to 500	1秒あたりの画像数、30から500
+Checking the key…	キーを確認中…
+{} is on. Torrents now play through it	{}がオンです。トレントはこれを通して再生します
+MDBList is on. Title pages now show more ratings	MDBListがオンです。作品ページに表示される評価が増えました
+TMDB is on. Home has more collections now	TMDBがオンです。ホームのコレクションが増えました
+Critics	批評家
+Audience	観客
+Even pace	均一なペース
+Your own: {}	カスタム: {}
+{} a second	毎秒{}
+Electronic	エレクトロニック
+Classical	クラシック
+More by {}	{}のその他の作品
+Remove from this playlist	このプレイリストから削除
+Forget where I was	再生位置を忘れる
+Delete this playlist	このプレイリストを削除
+At the end of this one	これが終わったら
+The music stops in {} minutes	音楽は{}分後に止まります
+Plays next	次に再生
+Added to the queue	再生待ちに追加しました
+Added to {}	{}に追加しました
+Saved to your music	自分の音楽に保存しました
+Removed from your music	自分の音楽から削除しました
+Only songs that are in your cloud can be kept	保存できるのはクラウドにある曲だけです
+This can't be kept offline	これはオフラインに保存できません
+Downloading it	ダウンロード中
+Downloading them	すべてダウンロード中
+Removed from this device	このデバイスから削除しました
+from their artists	アーティスト本人から
+Free albums	無料アルバム
+from small labels	小さなレーベルから
+recorded live	ライブ録音
+Free books	無料の本
+read by volunteers	ボランティアの朗読
+Top albums	トップアルバム
+albums	アルバム
+videos and channels	動画とチャンネル
+Hold OK on a song or an album to save it here.	曲やアルバムでOKを長押しすると、ここに保存できます。
+Right-click a song or an album to save it here.	曲やアルバムを右クリックすると、ここに保存できます。
+The lists couldn't be loaded. Check your connection and try again.	リストを読み込めませんでした。接続を確認して、もう一度お試しください。
+from {}	{}から
+on the sites	各サイトで
+Nobody answers. Check your connection and try again	応答がありません。接続を確認して、もう一度お試しください
+Remove download	ダウンロードを削除
+Stop download	ダウンロードを停止
+Album	アルバム
+Artist	アーティスト
+Podcast	ポッドキャスト
+Audiobook	オーディオブック
+Press again to delete this playlist	もう一度押すとこのプレイリストを削除します
+Getting it ready…	準備中…
+There is nothing to play here	ここには再生できるものがありません
+End of song	曲の終わり
+My playlist {}	マイプレイリスト{}
+Sign in again to go on	続けるにはもう一度サインインしてください
+That PIN is wrong	PINが違います
+Playing in {}	{}で再生中
+Black	ブラック
+Night	ナイト
+Ink blue	インクブルー
+Deep sea	深海
+Forest	フォレスト
+Olive	オリーブ
+Coffee	コーヒー
+Wine	ワイン
+Plum	プラム
+Slate	スレート
+Snow	スノー
+Cream	クリーム
+Blush	淡いピンク
+Mint	ミント
+Sky	スカイ
+Lilac	ライラック
+Cyan	シアン
+Blue	ブルー
+Purple	パープル
+Magenta	マゼンタ
+Pink	ピンク
+Red	レッド
+Coral	コーラル
+Orange	オレンジ
+Lime	ライム
+Teal	ティール
+Narrow	細い
+Modern	モダン
+Slight	軽め
+Round	丸い
+Dock at the side	横のドック
+Bar at the side	横のバー
+Tabs on top	上部のタブ
+Capsule on top	上部のカプセル
+In a frame	枠付き
+Small	小
+Wide pictures	横長の画像
+Squares	正方形
+No add-on has this title's episodes.	この作品のエピソードを持つアドオンがありません。
+The trailer opens in YouTube	予告編はYouTubeで開きます
+Space or K	スペースまたはK
+Back and forward	戻る・進む
+Left and Right	左と右
+10 seconds back and forward	10秒戻る・進む
+J and L	JとL
+Picture by picture	1コマずつ
+Comma and full stop	カンマとピリオド
+Episodes or channels	エピソードまたはチャンネル
+These keys	このキー一覧
+Special	スペシャル
+pressed play	が再生しました
+went to {}	が{}へ移動しました
+Someone	だれか
+The party is over	パーティーは終了しました
+Only the host pauses and seeks now	今は一時停止と移動はホストだけができます
+Everyone can pause and seek	全員が一時停止と移動をできます
+{} joined	{}が参加しました
+Loading	読み込み中
+A little behind	少し遅れています
+Looking around	見て回っています
+Host	ホスト
+{} (you)	{}（あなた）
+Waiting for {}	{}を待っています
+Only the host pauses and seeks	一時停止と移動はホストだけができます
+Sign in to your Nuvio account first	先にNuvioアカウントにサインインしてください
+No party has that code	そのコードのパーティーはありません
+{} invites you to watch {}	{}から招待: {}
+An invite	招待
+A request	リクエスト
+Their code	相手のコード
+Your friends key	あなたのフレンドキー
+The same friends as in the phone app.	スマートフォンアプリと同じフレンドです。
+Request sent. You're friends once they accept	リクエストを送りました。承認されるとフレンドになります
+Invite copied	招待をコピーしました
+Friends key copied	フレンドキーをコピーしました
+You have a new code	新しいコードになりました
+Invited	招待済み
+Invites to watch together	一緒に見る招待
+Invites you to watch {}	視聴に招待されています: {}
+Answer	返事をする
+Friend requests	フレンドリクエスト
+Wants to be friends	フレンドになりたがっています
+Request sent	リクエスト送信済み
+No friends yet. Send someone your code to get started.	フレンドはまだいません。コードをだれかに送って始めましょう。
+Add a friend	フレンドを追加
+With their code, or by showing them yours	相手のコードを使うか、自分のコードを見せて
+Sharing and privacy	共有とプライバシー
+Share what I watch	見ているものを共有
+What friends see	フレンドに見えるもの
+Take away what they shouldn't	見せたくないものを外します
+Keeps the same friends on another device	別のデバイスでも同じフレンドを使えます
+Friends key	フレンドキー
+Show	表示
+Delete friends profile	フレンドプロフィールを削除
+Removes you and everything you shared	あなたと共有した内容をすべて削除します
+Blocked	ブロック済み
+Unblock	ブロック解除
+Friends need a Nuvio account	フレンドにはNuvioアカウントが必要です
+Use this key	このキーを使う
+Brings your friends to this device	フレンドをこのデバイスに移します
+Start	開始
+If you have friends in the phone app already	スマートフォンアプリにすでにフレンドがいる場合
+Get started	始める
+Friends see your profile's name and picture	フレンドにはプロフィールの名前と画像が見えます
+I have a friends key	フレンドキーを持っています
+Type it	入力する
+Loading your friends…	フレンドを読み込み中…
+Block	ブロック
+They can't see you, add you or invite you, and aren't told	あなたの表示、追加、招待ができなくなります。相手には通知されません
+Remove friend	フレンドを削除
+You no longer see what the other watches	お互いが見ているものは表示されなくなります
+Accept	承認
+Decline	拒否
+They aren't told	相手には通知されません
+Watch it at the same time, each on their own device	それぞれのデバイスで同時に視聴
+Send a request	リクエストを送る
+You're friends once they accept	承認されるとフレンドになります
+Copy my invite	招待をコピー
+A message with your code, to send to someone	コード入りのメッセージ。だれかに送れます
+Copy	コピー
+Change	変更
+Get a new code	新しいコードを取得
+Your old code and its links stop working	古いコードとそのリンクは使えなくなります
+Whoever has it can use your friends profile. Use it only on your own devices.	これを持つ人はあなたのフレンドプロフィールを使えます。自分のデバイスでだけ使ってください。
+Copy friends key	フレンドキーをコピー
+Nothing yet. A title appears here after you play it for two minutes.	まだありません。2分間再生するとここに表示されます。
+Invite to the party	パーティーに招待
+None of your friends can be invited to this one.	これに招待できるフレンドがいません。
+Invite	招待
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	フレンドが見ているものを知り、アイデアをもらい、一緒に見ようと誘えます。スマートフォンアプリ、テレビ、コンピューターで参加できます。
+Live TV, files and home servers are never shared.	ライブTV、ファイル、ホームサーバーは共有されません。
+Watch with friends	フレンドと見る
+{} doesn't share anything yet.	{}はまだ何も共有していません。
+What {} watches	{}が見ているもの
+Ideas appear here when friends share what they watch.	フレンドが見ているものを共有すると、ここにおすすめが表示されます。
+Because friends watch	フレンドが見ているから
+Because	視聴履歴から
+you watched {}	{}
+for you	あなたへ
+Highest	高評価
+this week	今週
+right now	今
+in {}	{}
+From	あなたの
+your watchlist	リストから
+Anything	指定なし
+Under 100 minutes	100分未満
+Only what I saved	保存したものだけ
+Show everything	すべて表示
+Something else	ほかのもの
+The only title that suits	条件に合う唯一の作品
+One of {} titles that suit	条件に合う{}作品のうちの1つ
+Nothing suits	合うものがありません
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	保存した作品にもホームの作品にも該当するものがありません。条件を1つ外すか、アドオンを追加してください。
+Try next: {}	次を試す: {}
+This channel	このチャンネル
+This stream	このストリーム
+{} didn't play. {}	{}を再生できませんでした。{}
+The video can't be read.	動画を読み取れません。
+The sound of this video can't be played here.	この動画の音声はここでは再生できません。
+Waiting for the host to go on	ホストの再開を待っています
+Not while you watch together	一緒に見ている間はできません
+No stream found for the next episode	次のエピソードのストリームが見つかりません
+Download {}	{}をダウンロード
+Not ready. Save it to your cloud	準備できていません。クラウドに保存してください
+Torrent, {} sharing	トレント、{}人が共有
+Ready	準備完了
+Opens in your browser	ブラウザで開きます
+May stop to load	読み込みで止まることがあります
+This is a torrent, so others can see your IP address. Press again to allow torrents.	これはトレントのため、ほかの人にIPアドレスが見える可能性があります。もう一度押すとトレントを許可します。
+Added to your downloads	ダウンロードに追加しました
+Most shared first	共有の多い順
+{} weeks	{}週間
+{} months	{}か月
+{} years	{}年
+You last watched {} ago and stopped {} minutes into {}.	前回の視聴は{}前、{}分で停止（全{}）。
+You last watched {} ago.	前回の視聴は{}前。
+This screen shows HDR and Dolby Vision, so streams with them come first	この画面はHDRとDolby Visionに対応しているため、そのストリームを優先します
+This screen shows HDR, so streams with it come first	この画面はHDRに対応しているため、そのストリームを優先します
+This TV shows no HDR, so streams made without it come first	このテレビはHDRに対応していないため、HDRでないストリームを優先します
+Your screen shows standard colours. Films and the app are matched to it	お使いの画面は標準の色を表示します。映画とアプリはそれに合わせて調整されます
+Your screen shows wide colour (P3). Films and the app are matched to it	お使いの画面は広い色域（P3）を表示します。映画とアプリはそれに合わせて調整されます
+Another	その他
+Sync	同期
+Keys in the account	アカウント内のキー
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	TMDB、MDBList、debrid、ライブTVのログイン情報をすべてのデバイスで使えます。Nuvioが読み取れる可能性があります
+Light ones turn the letters dark	明るい色では文字が暗くなります
+Fades into	次の色へ変化
+Towards the bottom	下に向かって
+Buttons, bars and what you have chosen	ボタン、バー、選んだもの
+The lights behind the screens	画面の背後の光
+Of covers, buttons and panels	カバー、ボタン、パネルの
+Top of Home	ホームの上部
+The picture of the title you are on	選択中の作品の画像
+Rows of Home	ホームの列
+Panels let the background through	パネルから背景が透けて見えます
+Big numbers	大きな数字
+On the first row of Home	ホームの最初の列に
+From BTTTR, with scores, genres and what is new or trending on them	BTTTRから。評価、ジャンル、新着や話題を表示
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSRは細部を際立たせます。「自動」はAIアップスケールが「最大」のとき最も強くなります
+Your streams came in at {} Mbit/s lately	最近のストリームの速度は{} Mbit/sでした
+The TV takes on the film's own pace. It may turn black for a moment	テレビが映画のペースに合わせます。一瞬黒くなることがあります
+Films glide evenly on screens whose pace doesn't fit theirs	ペースの異なる画面でも映画がなめらかに流れます
+New pictures between the frames. This screen shows {} a second, so it gets those	フレームの間に新しい画像を作ります。この画面は毎秒{}なので、その数だけ作ります
+New pictures between the frames, as many as the TV keeps up with	フレームの間に、テレビが追いつけるだけ新しい画像を作ります
+New pictures between the frames, as many as the graphics card keeps up with	フレームの間に、グラフィックカードが追いつけるだけ新しい画像を作ります
+Your own frame rate	カスタムのフレームレート
+For smooth motion. Any number from 30 to 500	なめらかな動きのために。30から500までの任意の数
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	DolbyとDTSはそのまま、その他のサラウンドはDolby Digitalで送ります。音量はレシーバーで調整してください
+Keeps what you watch. Free key at {}	見たものを記録します。無料のキー: {}
+Sign out of {}	{}からサインアウト
+What came from there stays on this device	そこから届いたものはこのデバイスに残ります
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	アドオンとテレビプレイリストも含みます。リンクにキーが含まれることがあるので、ファイルは自分だけで保管してください
+Backup	バックアップ
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	スマートフォンに保存されます。「アドオン」のコードを読み取り、そこで「バックアップ」を選んでください
+Forgets what you searched for	検索した内容を忘れます
+They are loaded again when needed	必要なときに再び読み込まれます
+For Android TV, Linux, Windows and Mac	Android TV、Linux、Windows、Mac用
+Version	バージョン
+Asks the NUVIO MAX website after the start	起動後にNUVIO MAXのサイトに問い合わせます
+Free software under the GPL 3.0, built on Nuvio	Nuvioを基にした、GPL 3.0の自由ソフトウェア
+{} and fonts under the Open Font License	{}と、Open Font Licenseのフォント
+News	ニュース
+Gaming	ゲーム
+Sports	スポーツ
+Nature	自然
+Travel	旅行
+Children	キッズ
+Talk	雑談
+Trains	鉄道
+Football	サッカー
+Cooking	料理
+Open the site	サイトを開く
+Everything	すべて
+{} live	{} ライブ
+Live now	ライブ配信中
+on YouTube	YouTubeで
+on Twitch	Twitchで
+Open this page	このページを開く
+Search for “{}”	「{}」を検索
+Opening {} in your browser	{}をブラウザで開いています
+Subtitles moved by {} s to fit the speech	音声に合わせて字幕を{}秒ずらしました
+Created by	企画・制作
+Studio	スタジオ
+One moment	お待ちください
+Go on	続ける
+Start a party with this	これでパーティーを開始
+Only I pause and seek	一時停止と移動は自分だけ
+Bring everyone to this video	全員をこの動画に集める
+Leave the party	パーティーを抜ける
+Nobody else yet	まだほかにだれもいません
+With {} more	ほか{}人と
+Change to {}	{}に切り替え
+End for everyone	全員のパーティーを終了
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	それぞれのデバイスで、同じものを同時に見られます。Nuvioアカウントが必要です。
+Watch the same thing at the same time as others, each on their own device.	それぞれのデバイスで、同じものを同時に見られます。
+A code has six letters. You find it in the other app.	コードは6文字です。もう一方のアプリで確認できます。
+Press again to end the party for everyone	もう一度押すと全員のパーティーを終了します
+Joining…	参加中…
+Now sign in to {} in Settings, under Services	設定の「サービス」で{}にサインインしてください
+What you watch here is kept there, and your watchlist and history come here.	ここで見たものがそちらに記録され、リストと履歴がここに届きます。
+Sign in to {}	{}にサインイン
+Signed in to {}. Getting your watchlist and history…	{}にサインインしました。リストと履歴を取得中…
+Signed out of {}	{}からサインアウトしました
+Looks on the NUVIO MAX website	NUVIO MAXのサイトを確認します
+Check now	今すぐ確認
+Looking on the NUVIO MAX website…	NUVIO MAXのサイトを確認中…
+A new version is ready	新しいバージョンがあります
+Get {}	{}を入手
+Loading version {}	バージョン{}を読み込み中
+The website can't be reached	サイトに接続できません
+The new version is there. Start the app again.	新しいバージョンを入れました。アプリを起動し直してください。
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {}が出ました。設定の「情報」から入手できます。
+Four channels fit side by side. Take one away first	並べられるのは4チャンネルまでです。先に1つ外してください
+in your catalogs	あなたのカタログから
+to explore	見つけよう
+Something	まずは
+to start with	ここから
+to take along	持ち出し用
+seconds back	秒戻る
+seconds on	秒進む
+Large window	大きなウィンドウ
+Playing on	再生先
+Minimize	最小化
+Maximize	最大化
+by this artist	このアーティストの作品
+like this	これに似たもの
+More buttons	その他のボタン
+Type to search	入力して検索
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	それぞれ色、文字、ナビゲーション、ホームが変わります。名前の由来となったサービスではなく、私たちが作ったデザインです。
+Eight letters	8文字
+They type it in their app, or scan it with a phone.	相手が自分のアプリに入力するか、スマートフォンで読み取ります。
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	アドオンはまだありません。アドオンがカタログ、詳細、ストリームを届けます。どれを使うかはあなたが選びます。
+Add one	追加する
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	同じWi-Fiでこれを読み取ると、リンクの貼り付け、Jellyfin・Emby・Plex・テレビプロバイダへのサインイン、バックアップの保存ができます。
+Scan this with your phone, or open	スマートフォンでこれを読み取るか、次を開いて
+and type	次を入力してください
+Your library, add-ons, progress and profiles from your phone, kept in step.	スマートフォンのライブラリ、アドオン、進行状況、プロフィールがいつも同じになります。
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Stremioの無料アドオンCinemetaを追加します。ポスター、詳細、リスト用で、ストリームはありません。
+Paste a link here, or scan a code and paste it on your phone.	ここにリンクを貼り付けるか、コードを読み取ってスマートフォンで貼り付けてください。
+Shuffle is on	シャッフルはオンです
+Repeats all	すべて繰り返します
+Repeats this song	この曲を繰り返します
+Stops: {}	停止: {}
+Full view	全体表示
+Sound	音声
+Whoever started it sees the six letters.	6文字は始めた人に表示されます。
+Six letters	6文字
+Or start one	または自分で始める
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	映画かエピソードを開いて「一緒に見る」を選びます。ほかの人はスマートフォン、テレビ、コンピューターからコードで参加します。
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	それぞれが自分のアドオンで再生します。一時停止と移動は全員に反映され、読み込み中の人を待ちます。
+Scan it with a phone, or type the code under Watch together in another app.	スマートフォンで読み取るか、別のアプリの「一緒に見る」でコードを入力してください。
+Here	参加中
+Chat	チャット
+Nobody has said anything yet.	まだだれも発言していません。
+Say something	何か書く
+Click to try again	クリックしてもう一度試す
+{} wins and {} nominations	受賞{}件、ノミネート{}件
+Your streams	あなたのストリーム
+Use Usenet	Usenetを使う
+Finds releases at your own indexers and plays them from your own news servers	自分のインデクサーでリリースを探し、自分のニュースサーバーから再生します
+Add a news server	ニュースサーバーを追加
+Your Usenet provider tells you its address, name and password	アドレス、名前、パスワードはUsenetプロバイダから届きます
+Add an indexer	インデクサーを追加
+Your page there shows its link and your key	そのサイトの自分のページにリンクとキーがあります
+New news server	新しいニュースサーバー
+News server	ニュースサーバー
+New indexer	新しいインデクサー
+Indexer	インデクサー
+Not finished	未完了
+Use it	使う
+Address	アドレス
+Such as {}	例: {}
+User name	ユーザー名
+Password	パスワード
+It stays on this device	このデバイスに残ります
+Port	ポート
+Mostly 563 with encryption and 119 without	通常は暗号化ありで563、なしで119
+Encryption	暗号化
+Without it others can see your password	ないと、ほかの人にパスワードが見える可能性があります
+Connections	接続数
+No more than your provider allows	プロバイダが許す数以下にしてください
+Only as a backup	予備としてのみ
+It gives what the others don't have	ほかにないものを補います
+Link	リンク
+Key	キー
+Test it	試す
+Signs in once	一度サインインします
+Test	テスト
+Remove it	削除
+It works	動作しています
+{} days old	{}日前
+{} years old	{}年前
+Parts of this release are gone. Choose another one	このリリースは一部が欠けています。別のものを選んでください
+English	英語
+Afrikaans	アフリカーンス語
+Albanian	アルバニア語
+Arabic	アラビア語
+Azerbaijani	アゼルバイジャン語
+Basque	バスク語
+Belarusian	ベラルーシ語
+Bengali	ベンガル語
+Bosnian	ボスニア語
+Bulgarian	ブルガリア語
+Catalan	カタロニア語
+Chinese	中国語
+Chinese, traditional	繁体中国語
+Croatian	クロアチア語
+Czech	チェコ語
+Danish	デンマーク語
+Dutch	オランダ語
+Estonian	エストニア語
+Filipino	フィリピノ語
+Finnish	フィンランド語
+French	フランス語
+Galician	ガリシア語
+German	ドイツ語
+Greek	ギリシャ語
+Gujarati	グジャラート語
+Hebrew	ヘブライ語
+Hindi	ヒンディー語
+Hungarian	ハンガリー語
+Icelandic	アイスランド語
+Indonesian	インドネシア語
+Italian	イタリア語
+Japanese	日本語
+Kannada	カンナダ語
+Korean	韓国語
+Latvian	ラトビア語
+Lithuanian	リトアニア語
+Malay	マレー語
+Malayalam	マラヤーラム語
+Marathi	マラーティー語
+Norwegian	ノルウェー語
+Persian	ペルシア語
+Polish	ポーランド語
+Portuguese	ポルトガル語
+Romanian	ルーマニア語
+Russian	ロシア語
+Serbian	セルビア語
+Slovak	スロバキア語
+Slovenian	スロベニア語
+Spanish	スペイン語
+Swedish	スウェーデン語
+Tamil	タミル語
+Telugu	テルグ語
+Thai	タイ語
+Turkish	トルコ語
+Ukrainian	ウクライナ語
+Urdu	ウルドゥー語
+Uyghur	ウイグル語
+Vietnamese	ベトナム語
+the Emirates	アラブ首長国連邦
+Argentina	アルゼンチン
+Austria	オーストリア
+Australia	オーストラリア
+Belgium	ベルギー
+Bulgaria	ブルガリア
+Brazil	ブラジル
+Canada	カナダ
+Switzerland	スイス
+Chile	チリ
+Colombia	コロンビア
+Cyprus	キプロス
+Czechia	チェコ
+Germany	ドイツ
+Denmark	デンマーク
+Estonia	エストニア
+Egypt	エジプト
+Spain	スペイン
+Finland	フィンランド
+France	フランス
+the UK	イギリス
+Greece	ギリシャ
+Hong Kong	香港
+Croatia	クロアチア
+Hungary	ハンガリー
+Indonesia	インドネシア
+Ireland	アイルランド
+Israel	イスラエル
+India	インド
+Iceland	アイスランド
+Italy	イタリア
+Japan	日本
+South Korea	韓国
+Lithuania	リトアニア
+Luxembourg	ルクセンブルク
+Latvia	ラトビア
+Malta	マルタ
+Mexico	メキシコ
+Malaysia	マレーシア
+the Netherlands	オランダ
+Norway	ノルウェー
+New Zealand	ニュージーランド
+Peru	ペルー
+the Philippines	フィリピン
+Poland	ポーランド
+Portugal	ポルトガル
+Romania	ルーマニア
+Serbia	セルビア
+Saudi Arabia	サウジアラビア
+Sweden	スウェーデン
+Singapore	シンガポール
+Slovenia	スロベニア
+Slovakia	スロバキア
+Thailand	タイ
+Turkey	トルコ
+Taiwan	台湾
+Ukraine	ウクライナ
+the US	アメリカ合衆国
+Vietnam	ベトナム
+South Africa	南アフリカ
+Jan	1月
+Feb	2月
+Mar	3月
+Apr	4月
+May	5月
+Jun	6月
+Jul	7月
+Aug	8月
+Sep	9月
+Oct	10月
+Nov	11月
+Dec	12月
+Monday	月曜日
+Tuesday	火曜日
+Wednesday	水曜日
+Thursday	木曜日
+Friday	金曜日
+Saturday	土曜日
+Sunday	日曜日
+{} Jan {}	{2}年1月{1}日
+{} Jan	1月{}日
+{} Feb {}	{2}年2月{1}日
+{} Feb	2月{}日
+{} Mar {}	{2}年3月{1}日
+{} Mar	3月{}日
+{} Apr {}	{2}年4月{1}日
+{} Apr	4月{}日
+{} May {}	{2}年5月{1}日
+{} May	5月{}日
+{} Jun {}	{2}年6月{1}日
+{} Jun	6月{}日
+{} Jul {}	{2}年7月{1}日
+{} Jul	7月{}日
+{} Aug {}	{2}年8月{1}日
+{} Aug	8月{}日
+{} Sep {}	{2}年9月{1}日
+{} Sep	9月{}日
+{} Oct {}	{2}年10月{1}日
+{} Oct	10月{}日
+{} Nov {}	{2}年11月{1}日
+{} Nov	11月{}日
+{} Dec {}	{2}年12月{1}日
+{} Dec	12月{}日
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	やわらかめ
+Plain	シンプル
+All films	すべての映画
+All series	すべてのシリーズ

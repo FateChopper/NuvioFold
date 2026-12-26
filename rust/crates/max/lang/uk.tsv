@@ -520,3 +520,747 @@ It took longer than a minute	Це тривало довше хвилини
 Catalogs	Каталоги
 TV playlist	ТВ-плейлист
 It didn't answer. It is tried again later.	Немає відповіді. Пізніше буде нова спроба.
+Frames	Кадри
+Colours	Кольори
+Video format	Формат відео
+Sound format	Формат звуку
+Sound channels	Звукові канали
+Loaded ahead	Завантажено наперед
+Frames left out	Пропущено кадрів
+Ends at	Закінчиться о
+Dictionary	Словник
+Say a film, a series or a name	Назвіть фільм, серіал або ім'я
+{} left, ends at {} if you continue now	Залишилося {}, закінчиться о {}, якщо продовжити зараз
+It took too long.	Це тривало надто довго.
+Translated by AI	Переклад ШІ
+There is nothing here to translate	Тут нема чого перекладати
+No {} subtitles. {}	Без субтитрів: {}. {}
+Getting {} subtitles ready: {}%	Готуємо субтитри ({}): {}%
+{} subtitles, translated by AI	Субтитри ({}), переклад ШІ
+OK opens one large. Hold OK for more	OK відкриває один великим. Утримуйте OK, щоб побачити більше
+Syncing…	Синхронізація…
+Not synced yet	Ще не синхронізовано
+Synced just now	Синхронізовано щойно
+Synced {} minutes ago	Синхронізовано {} хв тому
+Nuvio account	Акаунт Nuvio
+Your account	Ваш акаунт
+Watching now	Зараз дивиться
+Getting a code…	Отримуємо код…
+PIN for {}	PIN для {}
+Signed out	Ви вийшли
+Everything is up to date	Усе оновлено
+Checking the link…	Перевіряємо посилання…
+Not added. {}	Не додано. {}
+Updated {}	Оновлено: {}
+Added {}	Додано: {}
+Added {} channels from {}	Додано каналів: {}, джерело: {}
+Press again to remove this add-on	Натисніть ще раз, щоб видалити цей додаток
+Press again to remove this playlist	Натисніть ще раз, щоб видалити цей плейлист
+Added {}. It is on under Music	Додано: {}. Працює в розділі «Музика»
+Starting…	Запуск…
+The backup is saved	Резервну копію збережено
+Nothing found for “{}”	Нічого не знайдено за запитом «{}»
+No new episodes yet	Нових серій поки немає
+Save or watch a series, and its next episodes show here with their days.	Збережіть або подивіться серіал, і його наступні серії з'являться тут із датами.
+No history yet	Історії поки немає
+Titles you start show here, so you can go back to them.	Розпочате з'являється тут, щоб до нього можна було повернутися.
+What you finish shows here, day by day.	Додивлене з'являється тут, день за днем.
+Nothing watched yet	Поки нічого не переглянуто
+All channels	Усі канали
+Favourites	Обране
+{} didn't load. {}	Не завантажилося: {}. {}
+TV playlist with {} channels	ТБ-плейлист, каналів: {}
+Loading your channels…	Завантажуємо ваші канали…
+No channel has that name	Каналу з такою назвою немає
+Added to your favourite channels	Додано до обраних каналів
+Removed from your favourite channels	Видалено з обраних каналів
+This video is gone	Цього відео більше немає
+Your cloud is empty. Streams that aren't ready can be saved to it.	Ваша хмара порожня. У ній можна зберігати джерела, які ще не готові.
+Getting the video…	Отримуємо відео…
+Saved to {}. Follow it in your library, under Cloud	Збережено в {}. Стежте за цим у бібліотеці, у розділі «Хмара»
+Trending	У тренді
+Trending films	Фільми в тренді
+Trending series	Серіали в тренді
+New series	Нові серіали
+Coming soon	Незабаром
+Best of the year	Найкраще за рік
+Christmas	Різдво
+Christmas films	Різдвяні фільми
+Christmas with the family	Родинне Різдво
+Snowed in together	Разом у снігу
+Christmas classics	Різдвяна класика
+For everyone on the sofa	Для всіх на дивані
+By the fire	Біля каміна
+A little magic	Трохи чарів
+Love stories	Історії кохання
+Romantic comedies	Романтичні комедії
+Big feelings	Великі почуття
+Old romances	Давні романи
+Great dramas	Великі драми
+True stories	Справжні історії
+Documentaries	Документальні
+Summer	Літо
+Explosions	Вибухи
+To the stars	До зірок
+For the whole family	Для всієї родини
+Summer laughs	Літній сміх
+Halloween films	Фільми на Геловін
+Pure horror	Чистий жах
+Spooky, not scary	Моторошно, але не страшно
+Dark mysteries	Темні таємниці
+Old monsters	Старі монстри
+In the mood	Настрій:
+Feeling good	Гарний настрій
+Edge of your seat	На краю крісла
+Mind-bending	Головоломки
+Date night	Вечір удвох
+A good scare	Добряче налякатися
+Epic journeys	Епічні подорожі
+A good cry	Поплакати
+Through	Крізь
+the decades	десятиліття
+Classics	Класика
+Studios	Студії
+and networks	й телемережі
+Franchises	Кіносерії
+Action & Adventure	Бойовики та пригоди
+Science Fiction	Фантастика
+Sci-Fi & Fantasy	Фантастика й фентезі
+War & Politics	Війна та політика
+{} can't be reached	Немає зв'язку з {}
+{} doesn't accept your key, or your plan there has ended	{} не приймає ваш ключ, або ваша підписка там закінчилася
+{} doesn't have this one ready. Choose another stream	У {} це не готово. Виберіть інше джерело
+Watch	Дивитися
+Side by side with others	Поруч з іншими
+Watch it large	Дивитися великим
+Take it away	Прибрати
+In your library	У вашій бібліотеці
+Watched up to here	Переглянуто до цього місця
+The file was moved or deleted	Файл переміщено або видалено
+Torrents are off. You can turn them on in Settings.	Торенти вимкнено. Їх можна ввімкнути в налаштуваннях.
+This stream can't be downloaded. Choose another one.	Це джерело не можна завантажити. Виберіть інше.
+{} is ready to watch offline	Можна дивитися без мережі: {}
+{} couldn't be downloaded	Не вдалося завантажити: {}
+Every episode of this season is in your downloads	Усі серії цього сезону є в завантаженнях
+Looking for {} episodes…	Шукаємо серії ({})…
+The season is in your downloads	Сезон є в завантаженнях
+Kept in {}	Зберігається в {}
+Waiting	Очікує
+Paused, {}	На паузі, {}
+Press again to delete this download	Натисніть ще раз, щоб видалити це завантаження
+The server can't be reached	Немає зв'язку із сервером
+There isn't enough free space	Недостатньо вільного місця
+The connection broke off	З'єднання перервалося
+Nobody has that code	Такого коду ні в кого немає
+You're already friends	Ви вже друзі
+That didn't work. Try again	Не вийшло. Спробуйте ще раз
+just now	щойно
+{} min ago	{} хв тому
+{} h ago	{} год тому
+{} d ago	{} дн. тому
+Watching {}	Дивиться: {}
+Finished {}, {}	Додивлено: {}, {}
+Watched {}, {}	Переглянуто: {}, {}
+Nothing shared yet	Поки нічим не поділилися
+Not sharing	Не ділиться
+{} and {} more	{} і ще {}
+Watching this too	Теж це дивиться
+Online	У мережі
+You've watched together	Ви дивилися разом
+Your playlists bring no guide	У ваших плейлистах немає програми
+Press to be reminded	Натисніть, щоб отримати нагадування
+The guide doesn't tell what is on	У програмі не вказано, що йде
+You will be told when {} starts, while NUVIO MAX is open	Ми повідомимо, коли почнеться {}, поки NUVIO MAX відкритий
+The reminder is gone	Нагадування видалено
+{} starts now on {}	{} починається зараз на {}
+and coming up	і незабаром
+Bring your own films and series	Додайте власні фільми та серіали
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Додатки наповнюють цю сторінку своїми каталогами. Додайте перший, і все, що він знає, з'явиться тут.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Ваші додатки не надіслали каталогів. Перевірте з'єднання або додайте додаток із каталогами.
+Open it to see every film and series inside.	Відкрийте, щоб побачити всі фільми та серіали всередині.
+Connect this computer to a network first	Спершу під'єднайте комп'ютер до мережі
+Channel {}	Канал {}
+Playlist	Плейлист
+Your own	Власний
+Colours, letters and shapes that you choose	Кольори, літери та форми на ваш вибір
+The saved pictures are gone	Збережені зображення видалено
+{} key, easier from a phone in Add-ons	Ключ {}, простіше з телефона в розділі «Додатки»
+Your {} API key	Ваш ключ API {}
+Pictures a second, from 30 to 500	Кадрів за секунду, від 30 до 500
+Checking the key…	Перевіряємо ключ…
+{} is on. Torrents now play through it	{} увімкнено. Торенти тепер ідуть через нього
+MDBList is on. Title pages now show more ratings	MDBList увімкнено. На сторінках тепер більше оцінок
+TMDB is on. Home has more collections now	TMDB увімкнено. На головній тепер більше добірок
+Critics	Критики
+Audience	Глядачі
+Even pace	Рівний ритм
+Your own: {}	Власна: {}
+{} a second	{} за секунду
+Electronic	Електронна
+Classical	Класична
+More by {}	Ще від {}
+Remove from this playlist	Прибрати з цього плейлиста
+Forget where I was	Забути, де я зупинився
+Delete this playlist	Видалити цей плейлист
+At the end of this one	Наприкінці цього
+The music stops in {} minutes	Музика зупиниться через {} хв
+Plays next	Грає наступним
+Added to the queue	Додано до черги
+Added to {}	Додано до {}
+Saved to your music	Збережено у вашій музиці
+Removed from your music	Видалено з вашої музики
+Only songs that are in your cloud can be kept	Можна зберегти лише пісні з вашої хмари
+This can't be kept offline	Це не можна зберегти без мережі
+Downloading it	Завантажується
+Downloading them	Завантажуються всі
+Removed from this device	Видалено з цього пристрою
+from their artists	від самих виконавців
+Free albums	Безкоштовні альбоми
+from small labels	від невеликих лейблів
+recorded live	живі записи
+Free books	Безкоштовні книги
+read by volunteers	читають волонтери
+Top albums	Найкращі альбоми
+albums	альбоми
+videos and channels	відео та канали
+Hold OK on a song or an album to save it here.	Утримуйте OK на пісні або альбомі, щоб зберегти тут.
+Right-click a song or an album to save it here.	Клацніть правою кнопкою пісню або альбом, щоб зберегти тут.
+The lists couldn't be loaded. Check your connection and try again.	Не вдалося завантажити списки. Перевірте з'єднання та спробуйте ще раз.
+from {}	з {}
+on the sites	на сайтах
+Nobody answers. Check your connection and try again	Ніхто не відповідає. Перевірте з'єднання та спробуйте ще раз
+Remove download	Видалити завантаження
+Stop download	Зупинити завантаження
+Album	Альбом
+Artist	Виконавець
+Podcast	Подкаст
+Audiobook	Аудіокнига
+Press again to delete this playlist	Натисніть ще раз, щоб видалити цей плейлист
+Getting it ready…	Готуємо…
+There is nothing to play here	Тут нема чого відтворювати
+End of song	Кінець пісні
+My playlist {}	Мій плейлист {}
+Sign in again to go on	Увійдіть знову, щоб продовжити
+That PIN is wrong	Неправильний PIN
+Playing in {}	Грає в {}
+Black	Чорний
+Night	Ніч
+Ink blue	Чорнильний
+Deep sea	Глибоке море
+Forest	Ліс
+Olive	Оливковий
+Coffee	Кава
+Wine	Вино
+Plum	Слива
+Slate	Сланець
+Snow	Сніг
+Cream	Кремовий
+Blush	Блідо-рожевий
+Mint	М'ята
+Sky	Небо
+Lilac	Бузковий
+Cyan	Блакитний
+Blue	Синій
+Purple	Фіолетовий
+Magenta	Пурпуровий
+Pink	Рожевий
+Red	Червоний
+Coral	Кораловий
+Orange	Помаранчевий
+Lime	Лайм
+Teal	Бірюзовий
+Narrow	Вузький
+Modern	Сучасний
+Slight	Легкий
+Round	Округлий
+Dock at the side	Док збоку
+Bar at the side	Панель збоку
+Tabs on top	Вкладки вгорі
+Capsule on top	Капсула вгорі
+In a frame	У рамці
+Small	Малий
+Wide pictures	Широкі зображення
+Squares	Квадрати
+No add-on has this title's episodes.	Жоден додаток не має серій цього серіалу.
+The trailer opens in YouTube	Трейлер відкриється в YouTube
+Space or K	Пробіл або K
+Back and forward	Назад і вперед
+Left and Right	Ліворуч і праворуч
+10 seconds back and forward	10 секунд назад і вперед
+J and L	J і L
+Picture by picture	Кадр за кадром
+Comma and full stop	Кома і крапка
+Episodes or channels	Серії або канали
+These keys	Ці клавіші
+Special	Спецвипуск
+pressed play	вмикає відтворення
+went to {}	переходить до {}
+Someone	Хтось
+The party is over	Вечірка закінчилася
+Only the host pauses and seeks now	Тепер паузу та перемотування вмикає лише ведучий
+Everyone can pause and seek	Паузу та перемотування можуть вмикати всі
+{} joined	{} приєднується
+Loading	Завантаження
+A little behind	Трохи позаду
+Looking around	Роздивляється
+Host	Ведучий
+{} (you)	{} (ви)
+Waiting for {}	Чекаємо: {}
+Only the host pauses and seeks	Паузу та перемотування вмикає лише ведучий
+Sign in to your Nuvio account first	Спершу увійдіть в акаунт Nuvio
+No party has that code	Вечірки з таким кодом немає
+{} invites you to watch {}	{} запрошує вас подивитися {}
+An invite	Запрошення
+A request	Запит
+Their code	Код друга
+Your friends key	Ваш ключ друзів
+The same friends as in the phone app.	Ті самі друзі, що й у застосунку на телефоні.
+Request sent. You're friends once they accept	Запит надіслано. Ви станете друзями, коли його приймуть
+Invite copied	Запрошення скопійовано
+Friends key copied	Ключ друзів скопійовано
+You have a new code	У вас новий код
+Invited	Запрошено
+Invites to watch together	Запрошення дивитися разом
+Invites you to watch {}	Запрошує вас подивитися {}
+Answer	Відповісти
+Friend requests	Запити в друзі
+Wants to be friends	Хоче стати вашим другом
+Request sent	Запит надіслано
+No friends yet. Send someone your code to get started.	Друзів поки немає. Надішліть комусь свій код, щоб почати.
+Add a friend	Додати друга
+With their code, or by showing them yours	За кодом друга або показавши свій
+Sharing and privacy	Поширення й приватність
+Share what I watch	Ділитися тим, що я дивлюся
+What friends see	Що бачать друзі
+Take away what they shouldn't	Приберіть те, чого їм не слід бачити
+Keeps the same friends on another device	Зберігає тих самих друзів на іншому пристрої
+Friends key	Ключ друзів
+Show	Показати
+Delete friends profile	Видалити профіль друзів
+Removes you and everything you shared	Видаляє вас і все, чим ви поділилися
+Blocked	Заблоковані
+Unblock	Розблокувати
+Friends need a Nuvio account	Для друзів потрібен акаунт Nuvio
+Use this key	Використати цей ключ
+Brings your friends to this device	Переносить ваших друзів на цей пристрій
+Start	Почати
+If you have friends in the phone app already	Якщо у вас уже є друзі в застосунку на телефоні
+Get started	Почати
+Friends see your profile's name and picture	Друзі бачать ім'я та зображення вашого профілю
+I have a friends key	Я маю ключ друзів
+Type it	Ввести його
+Loading your friends…	Завантажуємо ваших друзів…
+Block	Заблокувати
+They can't see you, add you or invite you, and aren't told	Не зможе бачити, додавати чи запрошувати вас і не дізнається про це
+Remove friend	Видалити з друзів
+You no longer see what the other watches	Ви більше не бачитимете, що дивиться інший
+Accept	Прийняти
+Decline	Відхилити
+They aren't told	Друг не дізнається про це
+Watch it at the same time, each on their own device	Дивитися одночасно, кожен на своєму пристрої
+Send a request	Надіслати запит
+You're friends once they accept	Ви станете друзями, коли його приймуть
+Copy my invite	Скопіювати моє запрошення
+A message with your code, to send to someone	Повідомлення з вашим кодом, щоб надіслати комусь
+Copy	Копіювати
+Change	Змінити
+Get a new code	Отримати новий код
+Your old code and its links stop working	Старий код і його посилання перестануть працювати
+Whoever has it can use your friends profile. Use it only on your own devices.	Той, хто його має, може користуватися вашим профілем друзів. Використовуйте його лише на своїх пристроях.
+Copy friends key	Скопіювати ключ друзів
+Nothing yet. A title appears here after you play it for two minutes.	Поки нічого. Назва з'явиться тут після двох хвилин перегляду.
+Invite to the party	Запросити на вечірку
+None of your friends can be invited to this one.	Нікого з друзів не можна запросити на це.
+Invite	Запросити
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Дізнайтеся, що дивляться друзі, знайдіть ідеї та запросіть їх дивитися разом. Підійде застосунок на телефоні, телевізор або комп'ютер.
+Live TV, files and home servers are never shared.	Прямий ефір, файли та домашні сервери ніколи не показуються друзям.
+Watch with friends	Дивитися з друзями
+{} doesn't share anything yet.	{} поки нічим не ділиться.
+What {} watches	Що дивиться {}
+Ideas appear here when friends share what they watch.	Ідеї з'являться тут, коли друзі поділяться тим, що дивляться.
+Because friends watch	Бо дивляться друзі
+Because	Бо ви
+you watched {}	дивилися {}
+for you	для вас
+Highest	З найвищою оцінкою
+this week	цього тижня
+right now	просто зараз
+in {}	{}
+From	З
+your watchlist	вашого списку
+Anything	Будь-яке
+Under 100 minutes	До 100 хвилин
+Only what I saved	Лише збережене мною
+Show everything	Показати все
+Something else	Щось інше
+The only title that suits	Єдина відповідна назва
+One of {} titles that suit	Одна з відповідних: {}
+Nothing suits	Нічого не підходить
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Серед збереженого й того, що на головній, такого немає. Приберіть одне побажання або додайте додатків.
+Try next: {}	Спробувати наступне: {}
+This channel	Цей канал
+This stream	Це джерело
+{} didn't play. {}	Не вдалося відтворити {}. {}
+The video can't be read.	Відео не читається.
+The sound of this video can't be played here.	Звук цього відео тут не відтворюється.
+Waiting for the host to go on	Чекаємо, коли ведучий продовжить
+Not while you watch together	Не під час спільного перегляду
+No stream found for the next episode	Для наступної серії джерело не знайдено
+Download {}	Завантажити {}
+Not ready. Save it to your cloud	Не готово. Збережіть у своїй хмарі
+Torrent, {} sharing	Торент, роздають: {}
+Ready	Готово
+Opens in your browser	Відкриється в браузері
+May stop to load	Може перериватися на завантаження
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Це торент, тож інші можуть побачити вашу IP-адресу. Натисніть ще раз, щоб дозволити торенти.
+Added to your downloads	Додано до завантажень
+Most shared first	Спершу ті, що роздають найбільше
+{} weeks	{} тиж.
+{} months	{} міс.
+{} years	{} р.
+You last watched {} ago and stopped {} minutes into {}.	Останній перегляд {} тому, зупинено на {} хв із {}.
+You last watched {} ago.	Останній перегляд {} тому.
+This screen shows HDR and Dolby Vision, so streams with them come first	Цей екран підтримує HDR і Dolby Vision, тож такі джерела йдуть першими
+This screen shows HDR, so streams with it come first	Цей екран підтримує HDR, тож такі джерела йдуть першими
+This TV shows no HDR, so streams made without it come first	Цей телевізор не підтримує HDR, тож джерела без HDR ідуть першими
+Your screen shows standard colours. Films and the app are matched to it	Ваш екран показує стандартні кольори. Фільми та застосунок підлаштовано під нього
+Your screen shows wide colour (P3). Films and the app are matched to it	Ваш екран показує широку гаму кольорів (P3). Фільми та застосунок підлаштовано під нього
+Another	Інші
+Sync	Синхронізація
+Keys in the account	Ключі в акаунті
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Дані для TMDB, MDBList, debrid і ТБ для всіх ваших пристроїв. Nuvio могла б їх прочитати
+Light ones turn the letters dark	Світлі роблять літери темними
+Fades into	Переходить у
+Towards the bottom	Донизу
+Buttons, bars and what you have chosen	Кнопки, смуги та вибране
+The lights behind the screens	Світло позаду екранів
+Of covers, buttons and panels	Обкладинок, кнопок і панелей
+Top of Home	Верх головної
+The picture of the title you are on	Зображення вибраної назви
+Rows of Home	Ряди головної
+Panels let the background through	Крізь панелі видно тло
+Big numbers	Великі цифри
+On the first row of Home	У першому ряду головної
+From BTTTR, with scores, genres and what is new or trending on them	Із BTTTR, з оцінками, жанрами й тим, що нове або в тренді
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR увиразнює дрібні деталі. «Автоматично» найсильніше, коли ШІ-масштабування на максимумі
+Your streams came in at {} Mbit/s lately	Останнім часом ваші джерела надходили зі швидкістю {} Мбіт/с
+The TV takes on the film's own pace. It may turn black for a moment	Телевізор підхоплює ритм фільму. Екран може на мить згаснути
+Films glide evenly on screens whose pace doesn't fit theirs	Фільми йдуть рівно на екранах з іншим ритмом
+New pictures between the frames. This screen shows {} a second, so it gets those	Нові кадри між кадрами. Цей екран показує {} за секунду, стільки він і отримує
+New pictures between the frames, as many as the TV keeps up with	Нові кадри між кадрами, скільки встигає телевізор
+New pictures between the frames, as many as the graphics card keeps up with	Нові кадри між кадрами, скільки встигає відеокарта
+Your own frame rate	Власна частота кадрів
+For smooth motion. Any number from 30 to 500	Для плавного руху. Будь-яке число від 30 до 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Передає Dolby і DTS без змін, а інший об'ємний звук як Dolby Digital. Гучність налаштуйте на ресивері
+Keeps what you watch. Free key at {}	Запам'ятовує, що ви дивитеся. Безкоштовний ключ на {}
+Sign out of {}	Вийти з {}
+What came from there stays on this device	Усе, що прийшло звідти, залишиться на цьому пристрої
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Додатки й ТБ-плейлисти теж. У посиланнях може бути ключ, тож нікому не давайте цей файл
+Backup	Резервна копія
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Її зберігає ваш телефон. Відскануйте код у розділі «Додатки» й виберіть там «Резервна копія»
+Forgets what you searched for	Забуває, що ви шукали
+They are loaded again when needed	Завантажаться знову, коли знадобляться
+For Android TV, Linux, Windows and Mac	Для Android TV, Linux, Windows і Mac
+Version	Версія
+Asks the NUVIO MAX website after the start	Після запуску звертається до сайту NUVIO MAX
+Free software under the GPL 3.0, built on Nuvio	Вільна програма за ліцензією GPL 3.0, створена на основі Nuvio
+{} and fonts under the Open Font License	{} і шрифти за ліцензією Open Font License
+News	Новини
+Gaming	Ігри
+Sports	Спорт
+Nature	Природа
+Travel	Подорожі
+Children	Дітям
+Talk	Розмови
+Trains	Потяги
+Football	Футбол
+Cooking	Кулінарія
+Open the site	Відкрити сайт
+Everything	Усе
+{} live	{} в ефірі
+Live now	Зараз в ефірі
+on YouTube	на YouTube
+on Twitch	на Twitch
+Open this page	Відкрити цю сторінку
+Search for “{}”	Шукати «{}»
+Opening {} in your browser	Відкриваємо {} у браузері
+Subtitles moved by {} s to fit the speech	Субтитри зсунуто на {} с, щоб збігалися з мовленням
+Created by	Творці
+Studio	Студія
+One moment	Хвилинку
+Go on	Продовжити
+Start a party with this	Почати вечірку з цим
+Only I pause and seek	Паузу та перемотування вмикаю лише я
+Bring everyone to this video	Перевести всіх на це відео
+Leave the party	Залишити вечірку
+Nobody else yet	Поки більше нікого
+With {} more	І ще {}
+Change to {}	Перемкнути на {}
+End for everyone	Завершити для всіх
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Дивіться те саме одночасно з іншими, кожен на своєму пристрої. Потрібен акаунт Nuvio.
+Watch the same thing at the same time as others, each on their own device.	Дивіться те саме одночасно з іншими, кожен на своєму пристрої.
+A code has six letters. You find it in the other app.	У коді шість літер. Він є в іншому застосунку.
+Press again to end the party for everyone	Натисніть ще раз, щоб завершити вечірку для всіх
+Joining…	Приєднуємося…
+Now sign in to {} in Settings, under Services	Тепер увійдіть у {} в налаштуваннях, у розділі «Сервіси»
+What you watch here is kept there, and your watchlist and history come here.	Те, що ви дивитеся тут, зберігається там, а ваш список та історія приходять сюди.
+Sign in to {}	Увійти в {}
+Signed in to {}. Getting your watchlist and history…	Ви увійшли в {}. Отримуємо список та історію…
+Signed out of {}	Ви вийшли з {}
+Looks on the NUVIO MAX website	Перевіряє сайт NUVIO MAX
+Check now	Перевірити зараз
+Looking on the NUVIO MAX website…	Перевіряємо сайт NUVIO MAX…
+A new version is ready	Нова версія готова
+Get {}	Отримати {}
+Loading version {}	Завантажуємо версію {}
+The website can't be reached	Немає зв'язку із сайтом
+The new version is there. Start the app again.	Нова версія на місці. Запустіть застосунок знову.
+NUVIO MAX {} is out. Get it in Settings, under About.	Вийшов NUVIO MAX {}. Він чекає в налаштуваннях, у розділі «Про застосунок».
+Four channels fit side by side. Take one away first	Поруч уміщаються чотири канали. Спершу приберіть один
+in your catalogs	у ваших каталогах
+to explore	для відкриттів
+Something	Щось
+to start with	для початку
+to take along	узяти із собою
+seconds back	секунд назад
+seconds on	секунд уперед
+Large window	Велике вікно
+Playing on	Грає на
+Minimize	Згорнути
+Maximize	Розгорнути
+by this artist	цього виконавця
+like this	схоже на це
+More buttons	Інші кнопки
+Type to search	Введіть текст для пошуку
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Кожне оформлення змінює кольори, літери, навігацію та головну. Їх створили ми, а не сервіси, за якими вони названі.
+Eight letters	Вісім літер
+They type it in their app, or scan it with a phone.	Друг введе його у своєму застосунку або відсканує телефоном.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Додатків поки немає. Вони дають каталоги, описи та джерела, а ви вибираєте, якими користуватися.
+Add one	Додати
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	У тій самій мережі Wi-Fi відскануйте це, щоб вставити посилання, увійти в Jellyfin, Emby, Plex чи до ТБ-провайдера або зберегти резервну копію.
+Scan this with your phone, or open	Відскануйте це телефоном або відкрийте
+and type	і введіть
+Your library, add-ons, progress and profiles from your phone, kept in step.	Бібліотека, додатки, прогрес і профілі з телефона, завжди однакові.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Додає Cinemeta, безкоштовний додаток Stremio, для постерів, описів і списків. Джерел у ньому немає.
+Paste a link here, or scan a code and paste it on your phone.	Вставте посилання тут або відскануйте код і вставте його на телефоні.
+Shuffle is on	Перемішування ввімкнено
+Repeats all	Повторює все
+Repeats this song	Повторює цю пісню
+Stops: {}	Зупиниться: {}
+Full view	Повний вигляд
+Sound	Звук
+Whoever started it sees the six letters.	Шість літер бачить той, хто її почав.
+Six letters	Шість літер
+Or start one	Або почніть свою
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Відкрийте фільм або серію та виберіть «Дивитися разом». Інші приєднаються за кодом на телефоні, телевізорі або комп'ютері.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Кожен дивиться через свої додатки. Пауза й перемотування діють для всіх, а вечірка чекає тих, у кого ще триває завантаження.
+Scan it with a phone, or type the code under Watch together in another app.	Відскануйте його телефоном або введіть код у розділі «Дивитися разом» в іншому застосунку.
+Here	Тут
+Chat	Чат
+Nobody has said anything yet.	Поки ніхто нічого не написав.
+Say something	Напишіть щось
+Click to try again	Натисніть, щоб спробувати ще раз
+{} wins and {} nominations	Нагороди: {}, номінації: {}
+Your streams	Ваші джерела
+Use Usenet	Використовувати Usenet
+Finds releases at your own indexers and plays them from your own news servers	Знаходить релізи у ваших індексаторах і відтворює їх із ваших серверів новин
+Add a news server	Додати сервер новин
+Your Usenet provider tells you its address, name and password	Адресу, ім'я та пароль дає ваш провайдер Usenet
+Add an indexer	Додати індексатор
+Your page there shows its link and your key	Посилання та ваш ключ указано на вашій сторінці там
+New news server	Новий сервер новин
+News server	Сервер новин
+New indexer	Новий індексатор
+Indexer	Індексатор
+Not finished	Не закінчено
+Use it	Використовувати
+Address	Адреса
+Such as {}	Наприклад {}
+User name	Ім'я користувача
+Password	Пароль
+It stays on this device	Залишається на цьому пристрої
+Port	Порт
+Mostly 563 with encryption and 119 without	Зазвичай 563 із шифруванням і 119 без нього
+Encryption	Шифрування
+Without it others can see your password	Без нього інші можуть побачити ваш пароль
+Connections	З'єднання
+No more than your provider allows	Не більше, ніж дозволяє провайдер
+Only as a backup	Лише як резерв
+It gives what the others don't have	Дає те, чого немає в інших
+Link	Посилання
+Key	Ключ
+Test it	Перевірити
+Signs in once	Входить один раз
+Test	Перевірка
+Remove it	Видалити
+It works	Працює
+{} days old	{} дн. тому
+{} years old	{} р. тому
+Parts of this release are gone. Choose another one	Бракує частин цього релізу. Виберіть інший
+English	Англійська
+Afrikaans	Африкаанс
+Albanian	Албанська
+Arabic	Арабська
+Azerbaijani	Азербайджанська
+Basque	Баскська
+Belarusian	Білоруська
+Bengali	Бенгальська
+Bosnian	Боснійська
+Bulgarian	Болгарська
+Catalan	Каталонська
+Chinese	Китайська
+Chinese, traditional	Китайська (традиційне письмо)
+Croatian	Хорватська
+Czech	Чеська
+Danish	Данська
+Dutch	Нідерландська
+Estonian	Естонська
+Filipino	Філіппінська
+Finnish	Фінська
+French	Французька
+Galician	Галісійська
+German	Німецька
+Greek	Грецька
+Gujarati	Гуджараті
+Hebrew	Іврит
+Hindi	Гінді
+Hungarian	Угорська
+Icelandic	Ісландська
+Indonesian	Індонезійська
+Italian	Італійська
+Japanese	Японська
+Kannada	Каннада
+Korean	Корейська
+Latvian	Латиська
+Lithuanian	Литовська
+Malay	Малайська
+Malayalam	Малаялам
+Marathi	Маратхі
+Norwegian	Норвезька
+Persian	Перська
+Polish	Польська
+Portuguese	Португальська
+Romanian	Румунська
+Russian	Російська
+Serbian	Сербська
+Slovak	Словацька
+Slovenian	Словенська
+Spanish	Іспанська
+Swedish	Шведська
+Tamil	Тамільська
+Telugu	Телугу
+Thai	Тайська
+Turkish	Турецька
+Ukrainian	Українська
+Urdu	Урду
+Uyghur	Уйгурська
+Vietnamese	Вʼєтнамська
+the Emirates	Обʼєднані Арабські Емірати
+Argentina	Аргентина
+Austria	Австрія
+Australia	Австралія
+Belgium	Бельгія
+Bulgaria	Болгарія
+Brazil	Бразилія
+Canada	Канада
+Switzerland	Швейцарія
+Chile	Чилі
+Colombia	Колумбія
+Cyprus	Кіпр
+Czechia	Чехія
+Germany	Німеччина
+Denmark	Данія
+Estonia	Естонія
+Egypt	Єгипет
+Spain	Іспанія
+Finland	Фінляндія
+France	Франція
+the UK	Велика Британія
+Greece	Греція
+Hong Kong	Гонконг
+Croatia	Хорватія
+Hungary	Угорщина
+Indonesia	Індонезія
+Ireland	Ірландія
+Israel	Ізраїль
+India	Індія
+Iceland	Ісландія
+Italy	Італія
+Japan	Японія
+South Korea	Південна Корея
+Lithuania	Литва
+Luxembourg	Люксембург
+Latvia	Латвія
+Malta	Мальта
+Mexico	Мексика
+Malaysia	Малайзія
+the Netherlands	Нідерланди
+Norway	Норвегія
+New Zealand	Нова Зеландія
+Peru	Перу
+the Philippines	Філіппіни
+Poland	Польща
+Portugal	Португалія
+Romania	Румунія
+Serbia	Сербія
+Saudi Arabia	Саудівська Аравія
+Sweden	Швеція
+Singapore	Сінгапур
+Slovenia	Словенія
+Slovakia	Словаччина
+Thailand	Таїланд
+Turkey	Туреччина
+Taiwan	Тайвань
+Ukraine	Україна
+the US	Сполучені Штати
+Vietnam	Вʼєтнам
+South Africa	Південно-Африканська Республіка
+Jan	Січ.
+Feb	Лют.
+Mar	Бер.
+Apr	Квіт.
+May	Трав.
+Jun	Черв.
+Jul	Лип.
+Aug	Серп.
+Sep	Вер.
+Oct	Жовт.
+Nov	Лист.
+Dec	Груд.
+Monday	Понеділок
+Tuesday	Вівторок
+Wednesday	Середа
+Thursday	Четвер
+Friday	Пʼятниця
+Saturday	Субота
+Sunday	Неділя
+{} Jan {}	{1} січ. {2} р.
+{} Jan	{} січ.
+{} Feb {}	{1} лют. {2} р.
+{} Feb	{} лют.
+{} Mar {}	{1} бер. {2} р.
+{} Mar	{} бер.
+{} Apr {}	{1} квіт. {2} р.
+{} Apr	{} квіт.
+{} May {}	{1} трав. {2} р.
+{} May	{} трав.
+{} Jun {}	{1} черв. {2} р.
+{} Jun	{} черв.
+{} Jul {}	{1} лип. {2} р.
+{} Jul	{} лип.
+{} Aug {}	{1} серп. {2} р.
+{} Aug	{} серп.
+{} Sep {}	{1} вер. {2} р.
+{} Sep	{} вер.
+{} Oct {}	{1} жовт. {2} р.
+{} Oct	{} жовт.
+{} Nov {}	{1} лист. {2} р.
+{} Nov	{} лист.
+{} Dec {}	{1} груд. {2} р.
+{} Dec	{} груд.
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	М'який
+Plain	Простий
+All films	Усі фільми
+All series	Усі серіали

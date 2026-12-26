@@ -12,6 +12,11 @@ pub fn here() -> Option<(String, &'static str)> {
     of(&sys_locale::get_locale()?)
 }
 
+/// Whether `here` could have given this name.
+pub fn is_country(name: &str) -> bool {
+    NAMES.split(',').any(|entry| entry.split_once(' ').is_some_and(|(_, known)| known == name))
+}
+
 fn of(locale: &str) -> Option<(String, &'static str)> {
     let code = locale.split(['-', '_', '.']).skip(1).find(|part| part.len() == 2)?.to_uppercase();
     let name = NAMES.split(',').find_map(|entry| entry.split_once(' ').filter(|(known, _)| *known == code))?.1;

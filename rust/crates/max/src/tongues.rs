@@ -85,12 +85,29 @@ impl Words {
     fn part(&self, text: &str) -> Option<String> {
         let pattern = |(parts, own): &(Vec<String>, String)| {
             let found = between(text, parts)?;
+            if says_little(parts) && !found.iter().all(|found| found.contains(|letter: char| letter.is_ascii_digit())) {
+                return None;
+            }
             let found: Vec<String> =
-                found.into_iter().map(|found| self.length(found).unwrap_or_else(|| found.to_owned())).collect();
+                found.into_iter().map(|found| self.piece(found).unwrap_or_else(|| found.to_owned())).collect();
             Some(fill(own, &found))
         };
         let whole = || self.whole.get(text).cloned();
         whole().or_else(|| self.length(text)).or_else(|| self.patterns.iter().find_map(pattern))
+    }
+
+    /// What stands in a gap: a length, a date, a language, a country or a whole sentence. A title stays as it is.
+    fn piece(&self, text: &str) -> Option<String> {
+        if let Some(length) = self.length(text) {
+            return Some(length);
+        }
+        if text.starts_with(|letter: char| letter.is_ascii_digit()) {
+            return self.part(text);
+        }
+        let known =
+            crate::settings::LANGUAGES.iter().any(|(name, _)| *name == text) || crate::personal::is_country(text);
+        let sentence = text.len() > 12 && text.contains(' ');
+        (known || sentence).then(|| self.whole.get(text).cloned()).flatten()
     }
 
     /// "1h 20m" and "52m", with the language's own short words for hours and minutes.
@@ -124,6 +141,13 @@ impl Words {
         }
         own.map_or_else(|| text.to_owned(), |own| text.replacen(inner, &own, 1))
     }
+}
+
+/// "{} of {}", "{} May {}" and "Get {}" would fit many a title, so those need numbers in their gaps.
+fn says_little(parts: &[String]) -> bool {
+    let letters = parts.iter().flat_map(|part| part.chars()).filter(|letter| letter.is_alphabetic()).count();
+    let inside = parts[0].starts_with(char::is_lowercase) || parts.iter().any(|part| part.contains(['(', ':']));
+    letters <= 3 && !inside
 }
 
 /// What stands where the pattern has gaps.
@@ -262,13 +286,49 @@ mod tests {
             words.add(english, own);
         }
         assert_eq!(words.say("Up to 20 GB"), "Jusqu'à 20 Go");
-        assert_eq!(words.say("5 min left, ends at 20:15"), "Fin à 20:15, reste 5 min");
+        assert_eq!(words.say("5 min left, ends at 20:15"), "Fin à 20:15, reste 5 mn");
         assert_eq!(words.say("Drama · 2024 · Kindling"), "Drame · 2024 · Kindling");
         assert_eq!(words.say("Drama · 52m"), "Drame · 52 mn");
         assert_eq!(words.say("1h 20m left"), "Reste 1 h 20 mn");
         assert_eq!(words.say(" Drama "), " Drame ");
         assert_eq!(words.say("Play "), "Play ");
         assert_eq!(words.say("A film nobody knows"), "A film nobody knows");
+    }
+
+    #[test]
+    fn what_stands_in_a_gap_is_said_too_but_no_title_is() {
+        let mut words = Words::default();
+        for (english, own) in [
+            ("{} May {}", "{2}. máj. {1}."),
+            ("{} to {}", "{} – {}"),
+            ("{} of {}", "{} / {}"),
+            ("Get {}", "Letöltés: {}"),
+            ("{} min", "{} perc"),
+            ("in {}", "itt: {}"),
+            ("{} (you)", "{} (Ön)"),
+            ("Greek", "Görög"),
+            ("Greece", "Görögország"),
+            ("Drama", "Dráma"),
+            ("Subtitles ({}), translated by AI", "Feliratok ({}), MI fordította"),
+            ("{} didn't load. {}", "Nem töltődött be: {}. {}"),
+            ("Nobody answers. Check your connection", "Senki sem válaszol"),
+        ] {
+            words.add(english, own);
+        }
+        assert_eq!(words.say("3 May 2024"), "2024. máj. 3.");
+        assert_eq!(words.say("13:00 to 13:30"), "13:00 – 13:30");
+        assert_eq!(words.say("2 of 8"), "2 / 8");
+        assert_eq!(words.say("Get 1.2.0"), "Letöltés: 1.2.0");
+        assert_eq!(words.say("in Greece"), "itt: Görögország");
+        assert_eq!(words.say("Dana (you)"), "Dana (Ön)");
+        assert_eq!(words.say("Subtitles (Greek), translated by AI"), "Feliratok (Görög), MI fordította");
+        assert_eq!(
+            words.say("Drama didn't load. Nobody answers. Check your connection"),
+            "Nem töltődött be: Drama. Senki sem válaszol"
+        );
+        for title in ["Get Out", "Lord of War", "Road to Perdition", "It May Rain"] {
+            assert_eq!(words.say(title), title);
+        }
     }
 
     #[test]

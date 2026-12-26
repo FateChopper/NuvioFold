@@ -520,3 +520,747 @@ It took longer than a minute	Ci è voluto più di un minuto
 Catalogs	Cataloghi
 TV playlist	Playlist TV
 It didn't answer. It is tried again later.	Non ha risposto. Si riproverà più tardi.
+Frames	Fotogrammi
+Colours	Colori
+Video format	Formato video
+Sound format	Formato audio
+Sound channels	Canali audio
+Loaded ahead	Caricato in anticipo
+Frames left out	Fotogrammi saltati
+Ends at	Finisce alle
+Dictionary	Dizionario
+Say a film, a series or a name	Di' un film, una serie o un nome
+{} left, ends at {} if you continue now	Mancano {}, finisce alle {} se continui ora
+It took too long.	Ci è voluto troppo.
+Translated by AI	Tradotto dall'IA
+There is nothing here to translate	Qui non c'è nulla da tradurre
+No {} subtitles. {}	Nessun sottotitolo: {}. {}
+Getting {} subtitles ready: {}%	Preparo i sottotitoli ({}): {}%
+{} subtitles, translated by AI	Sottotitoli ({}), tradotti dall'IA
+OK opens one large. Hold OK for more	OK ne apre uno grande. Tieni premuto OK per altro
+Syncing…	Sincronizzo…
+Not synced yet	Non ancora sincronizzato
+Synced just now	Sincronizzato proprio ora
+Synced {} minutes ago	Sincronizzato {} minuti fa
+Nuvio account	Account Nuvio
+Your account	Il tuo account
+Watching now	Sta guardando ora
+Getting a code…	Ottengo un codice…
+PIN for {}	PIN di {}
+Signed out	Disconnesso
+Everything is up to date	Tutto è aggiornato
+Checking the link…	Controllo il link…
+Not added. {}	Non aggiunto. {}
+Updated {}	{} aggiornato
+Added {}	{} aggiunto
+Added {} channels from {}	{} canali aggiunti da {}
+Press again to remove this add-on	Premi di nuovo per rimuovere questo componente
+Press again to remove this playlist	Premi di nuovo per rimuovere questa playlist
+Added {}. It is on under Music	{} aggiunto. È attivo in Musica
+Starting…	Avvio…
+The backup is saved	Il backup è salvato
+Nothing found for “{}”	Nessun risultato per “{}”
+No new episodes yet	Ancora nessun nuovo episodio
+Save or watch a series, and its next episodes show here with their days.	Salva o guarda una serie e i suoi prossimi episodi appariranno qui con i loro giorni.
+No history yet	Ancora nessuna cronologia
+Titles you start show here, so you can go back to them.	I titoli che inizi appaiono qui, così puoi tornarci.
+What you finish shows here, day by day.	Quello che finisci appare qui, giorno per giorno.
+Nothing watched yet	Ancora niente di visto
+All channels	Tutti i canali
+Favourites	Preferiti
+{} didn't load. {}	{} non si è caricato. {}
+TV playlist with {} channels	Playlist TV con {} canali
+Loading your channels…	Carico i tuoi canali…
+No channel has that name	Nessun canale ha quel nome
+Added to your favourite channels	Aggiunto ai tuoi canali preferiti
+Removed from your favourite channels	Rimosso dai tuoi canali preferiti
+This video is gone	Questo video non c'è più
+Your cloud is empty. Streams that aren't ready can be saved to it.	Il tuo cloud è vuoto. I flussi non ancora pronti si possono salvare lì.
+Getting the video…	Ottengo il video…
+Saved to {}. Follow it in your library, under Cloud	Salvato in {}. Seguilo nella libreria, sotto Cloud
+Trending	Di tendenza
+Trending films	Film di tendenza
+Trending series	Serie di tendenza
+New series	Nuove serie
+Coming soon	In arrivo
+Best of the year	Il meglio dell'anno
+Christmas	Natale
+Christmas films	Film di Natale
+Christmas with the family	Natale in famiglia
+Snowed in together	Insieme sotto la neve
+Christmas classics	Classici di Natale
+For everyone on the sofa	Per tutti sul divano
+By the fire	Davanti al camino
+A little magic	Un po' di magia
+Love stories	Storie d'amore
+Romantic comedies	Commedie romantiche
+Big feelings	Grandi emozioni
+Old romances	Amori d'altri tempi
+Great dramas	Grandi drammi
+True stories	Storie vere
+Documentaries	Documentari
+Summer	Estate
+Explosions	Esplosioni
+To the stars	Verso le stelle
+For the whole family	Per tutta la famiglia
+Summer laughs	Risate estive
+Halloween films	Film di Halloween
+Pure horror	Puro horror
+Spooky, not scary	Inquietante, non spaventoso
+Dark mysteries	Misteri oscuri
+Old monsters	Vecchi mostri
+In the mood	Voglia di
+Feeling good	Buonumore
+Edge of your seat	Col fiato sospeso
+Mind-bending	Rompicapo
+Date night	Serata di coppia
+A good scare	Un bello spavento
+Epic journeys	Viaggi epici
+A good cry	Per piangere
+Through	Attraverso
+the decades	i decenni
+Classics	Classici
+Studios	Studi
+and networks	e reti
+Franchises	Saghe
+Action & Adventure	Azione e avventura
+Science Fiction	Fantascienza
+Sci-Fi & Fantasy	Fantascienza e fantasy
+War & Politics	Guerra e politica
+{} can't be reached	{} non è raggiungibile
+{} doesn't accept your key, or your plan there has ended	{} non accetta la tua chiave, o il tuo piano lì è scaduto
+{} doesn't have this one ready. Choose another stream	{} non ha questo pronto. Scegli un altro flusso
+Watch	Guarda
+Side by side with others	Accanto ad altri
+Watch it large	Guarda in grande
+Take it away	Togli
+In your library	Nella tua libreria
+Watched up to here	Visto fin qui
+The file was moved or deleted	Il file è stato spostato o eliminato
+Torrents are off. You can turn them on in Settings.	I torrent sono disattivati. Puoi attivarli nelle Impostazioni.
+This stream can't be downloaded. Choose another one.	Questo flusso non si può scaricare. Scegline un altro.
+{} is ready to watch offline	{} è pronto da guardare offline
+{} couldn't be downloaded	Non è stato possibile scaricare {}
+Every episode of this season is in your downloads	Tutti gli episodi di questa stagione sono nei tuoi download
+Looking for {} episodes…	Cerco {} episodi…
+The season is in your downloads	La stagione è nei tuoi download
+Kept in {}	Conservato in {}
+Waiting	In attesa
+Paused, {}	In pausa, {}
+Press again to delete this download	Premi di nuovo per eliminare questo download
+The server can't be reached	Il server non è raggiungibile
+There isn't enough free space	Non c'è abbastanza spazio libero
+The connection broke off	La connessione si è interrotta
+Nobody has that code	Nessuno ha quel codice
+You're already friends	Siete già amici
+That didn't work. Try again	Non ha funzionato. Riprova
+just now	proprio ora
+{} min ago	{} min fa
+{} h ago	{} h fa
+{} d ago	{} g fa
+Watching {}	Sta guardando {}
+Finished {}, {}	Ha finito {}, {}
+Watched {}, {}	Ha guardato {}, {}
+Nothing shared yet	Ancora niente di condiviso
+Not sharing	Non condivide
+{} and {} more	{} e altri {}
+Watching this too	Lo sta guardando anche lui
+Online	Online
+You've watched together	Avete guardato insieme
+Your playlists bring no guide	Le tue playlist non hanno una guida
+Press to be reminded	Premi per un promemoria
+The guide doesn't tell what is on	La guida non dice cosa c'è in onda
+You will be told when {} starts, while NUVIO MAX is open	Ti avviseremo quando inizia {}, finché NUVIO MAX è aperto
+The reminder is gone	Il promemoria è stato tolto
+{} starts now on {}	{} inizia ora su {}
+and coming up	e in arrivo
+Bring your own films and series	Porta i tuoi film e le tue serie
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	I componenti riempiono questa pagina con i loro cataloghi. Aggiungi il primo e tutto ciò che conosce apparirà qui.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	I tuoi componenti non hanno inviato cataloghi. Controlla la connessione o aggiungine uno che ne ha.
+Open it to see every film and series inside.	Aprila per vedere tutti i film e le serie che contiene.
+Connect this computer to a network first	Collega prima questo computer a una rete
+Channel {}	Canale {}
+Playlist	Playlist
+Your own	Il tuo
+Colours, letters and shapes that you choose	Colori, lettere e forme che scegli tu
+The saved pictures are gone	Le immagini salvate sono state eliminate
+{} key, easier from a phone in Add-ons	Chiave {}, più facile dal telefono in Componenti aggiuntivi
+Your {} API key	La tua chiave API di {}
+Pictures a second, from 30 to 500	Immagini al secondo, da 30 a 500
+Checking the key…	Controllo la chiave…
+{} is on. Torrents now play through it	{} è attivo. Ora i torrent passano da lì
+MDBList is on. Title pages now show more ratings	MDBList è attivo. Le schede ora mostrano più valutazioni
+TMDB is on. Home has more collections now	TMDB è attivo. La Home ora ha più raccolte
+Critics	Critica
+Audience	Pubblico
+Even pace	Ritmo regolare
+Your own: {}	Personale: {}
+{} a second	{} al secondo
+Electronic	Elettronica
+Classical	Classica
+More by {}	Altro di {}
+Remove from this playlist	Rimuovi da questa playlist
+Forget where I was	Dimentica dov'ero
+Delete this playlist	Elimina questa playlist
+At the end of this one	Alla fine di questo
+The music stops in {} minutes	La musica si ferma tra {} minuti
+Plays next	Subito dopo
+Added to the queue	Aggiunto alla coda
+Added to {}	Aggiunto a {}
+Saved to your music	Salvato nella tua musica
+Removed from your music	Rimosso dalla tua musica
+Only songs that are in your cloud can be kept	Si possono conservare solo i brani nel tuo cloud
+This can't be kept offline	Questo non si può conservare offline
+Downloading it	Lo scarico
+Downloading them	Li scarico
+Removed from this device	Rimosso da questo dispositivo
+from their artists	dai loro artisti
+Free albums	Album gratuiti
+from small labels	di piccole etichette
+recorded live	registrati dal vivo
+Free books	Libri gratuiti
+read by volunteers	letti da volontari
+Top albums	Album top
+albums	album
+videos and channels	video e canali
+Hold OK on a song or an album to save it here.	Tieni premuto OK su un brano o un album per salvarlo qui.
+Right-click a song or an album to save it here.	Clic destro su un brano o un album per salvarlo qui.
+The lists couldn't be loaded. Check your connection and try again.	Non è stato possibile caricare le liste. Controlla la connessione e riprova.
+from {}	da {}
+on the sites	sui siti
+Nobody answers. Check your connection and try again	Nessuno risponde. Controlla la connessione e riprova
+Remove download	Rimuovi download
+Stop download	Ferma download
+Album	Album
+Artist	Artista
+Podcast	Podcast
+Audiobook	Audiolibro
+Press again to delete this playlist	Premi di nuovo per eliminare questa playlist
+Getting it ready…	Lo preparo…
+There is nothing to play here	Qui non c'è nulla da riprodurre
+End of song	Fine del brano
+My playlist {}	La mia playlist {}
+Sign in again to go on	Accedi di nuovo per continuare
+That PIN is wrong	Quel PIN è sbagliato
+Playing in {}	In riproduzione in {}
+Black	Nero
+Night	Notte
+Ink blue	Blu inchiostro
+Deep sea	Mare profondo
+Forest	Foresta
+Olive	Oliva
+Coffee	Caffè
+Wine	Vino
+Plum	Prugna
+Slate	Ardesia
+Snow	Neve
+Cream	Crema
+Blush	Rosa pallido
+Mint	Menta
+Sky	Cielo
+Lilac	Lillà
+Cyan	Ciano
+Blue	Blu
+Purple	Viola
+Magenta	Magenta
+Pink	Rosa
+Red	Rosso
+Coral	Corallo
+Orange	Arancione
+Lime	Lime
+Teal	Ottanio
+Narrow	Stretto
+Modern	Moderno
+Slight	Leggero
+Round	Tondo
+Dock at the side	Dock laterale
+Bar at the side	Barra laterale
+Tabs on top	Schede in alto
+Capsule on top	Capsula in alto
+In a frame	In una cornice
+Small	Piccolo
+Wide pictures	Immagini larghe
+Squares	Quadrati
+No add-on has this title's episodes.	Nessun componente ha gli episodi di questo titolo.
+The trailer opens in YouTube	Il trailer si apre in YouTube
+Space or K	Spazio o K
+Back and forward	Indietro e avanti
+Left and Right	Sinistra e Destra
+10 seconds back and forward	10 secondi indietro e avanti
+J and L	J e L
+Picture by picture	Immagine per immagine
+Comma and full stop	Virgola e punto
+Episodes or channels	Episodi o canali
+These keys	Questi tasti
+Special	Speciale
+pressed play	ha premuto play
+went to {}	è andato a {}
+Someone	Qualcuno
+The party is over	La festa è finita
+Only the host pauses and seeks now	Ora solo l'host mette in pausa e si sposta
+Everyone can pause and seek	Tutti possono mettere in pausa e spostarsi
+{} joined	{} si è unito
+Loading	Caricamento
+A little behind	Un po' indietro
+Looking around	Si guarda intorno
+Host	Host
+{} (you)	{} (tu)
+Waiting for {}	In attesa di {}
+Only the host pauses and seeks	Solo l'host mette in pausa e si sposta
+Sign in to your Nuvio account first	Accedi prima al tuo account Nuvio
+No party has that code	Nessuna festa ha quel codice
+{} invites you to watch {}	{} ti invita a guardare {}
+An invite	Un invito
+A request	Una richiesta
+Their code	Il suo codice
+Your friends key	La tua chiave amici
+The same friends as in the phone app.	Gli stessi amici dell'app sul telefono.
+Request sent. You're friends once they accept	Richiesta inviata. Sarete amici quando accetta
+Invite copied	Invito copiato
+Friends key copied	Chiave amici copiata
+You have a new code	Hai un nuovo codice
+Invited	Invitato
+Invites to watch together	Inviti a guardare insieme
+Invites you to watch {}	Ti invita a guardare {}
+Answer	Rispondi
+Friend requests	Richieste di amicizia
+Wants to be friends	Vuole essere tuo amico
+Request sent	Richiesta inviata
+No friends yet. Send someone your code to get started.	Ancora nessun amico. Manda il tuo codice a qualcuno per iniziare.
+Add a friend	Aggiungi un amico
+With their code, or by showing them yours	Con il suo codice, o mostrando il tuo
+Sharing and privacy	Condivisione e privacy
+Share what I watch	Condividi quello che guardo
+What friends see	Cosa vedono gli amici
+Take away what they shouldn't	Togli ciò che non devono vedere
+Keeps the same friends on another device	Mantiene gli stessi amici su un altro dispositivo
+Friends key	Chiave amici
+Show	Mostra
+Delete friends profile	Elimina profilo amici
+Removes you and everything you shared	Rimuove te e tutto ciò che hai condiviso
+Blocked	Bloccati
+Unblock	Sblocca
+Friends need a Nuvio account	Per gli amici serve un account Nuvio
+Use this key	Usa questa chiave
+Brings your friends to this device	Porta i tuoi amici su questo dispositivo
+Start	Inizia
+If you have friends in the phone app already	Se hai già amici nell'app del telefono
+Get started	Inizia
+Friends see your profile's name and picture	Gli amici vedono nome e immagine del tuo profilo
+I have a friends key	Ho una chiave amici
+Type it	Scrivila
+Loading your friends…	Carico i tuoi amici…
+Block	Blocca
+They can't see you, add you or invite you, and aren't told	Non può vederti, aggiungerti o invitarti, e non viene avvisato
+Remove friend	Rimuovi amico
+You no longer see what the other watches	Non vedrete più cosa guarda l'altro
+Accept	Accetta
+Decline	Rifiuta
+They aren't told	Non viene avvisato
+Watch it at the same time, each on their own device	Guardarlo insieme, ognuno sul proprio dispositivo
+Send a request	Invia una richiesta
+You're friends once they accept	Sarete amici quando accetta
+Copy my invite	Copia il mio invito
+A message with your code, to send to someone	Un messaggio con il tuo codice, da mandare a qualcuno
+Copy	Copia
+Change	Cambia
+Get a new code	Ottieni un nuovo codice
+Your old code and its links stop working	Il vecchio codice e i suoi link smettono di funzionare
+Whoever has it can use your friends profile. Use it only on your own devices.	Chi ce l'ha può usare il tuo profilo amici. Usala solo sui tuoi dispositivi.
+Copy friends key	Copia chiave amici
+Nothing yet. A title appears here after you play it for two minutes.	Ancora niente. Un titolo appare qui dopo due minuti di visione.
+Invite to the party	Invita alla festa
+None of your friends can be invited to this one.	Nessuno dei tuoi amici può essere invitato a questo.
+Invite	Invita
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Vedi cosa guardano i tuoi amici, prendi spunto e invitali a guardare insieme. Possono usare l'app del telefono, una TV o un computer.
+Live TV, files and home servers are never shared.	TV in diretta, file e server di casa non vengono mai condivisi.
+Watch with friends	Guarda con gli amici
+{} doesn't share anything yet.	{} non condivide ancora nulla.
+What {} watches	Cosa guarda {}
+Ideas appear here when friends share what they watch.	Qui appaiono idee quando gli amici condividono ciò che guardano.
+Because friends watch	Perché gli amici guardano
+Because	Perché
+you watched {}	hai visto {}
+for you	per te
+Highest	I più votati
+this week	questa settimana
+right now	proprio ora
+in {}	in {}
+From	Dalla
+your watchlist	tua lista
+Anything	Qualsiasi
+Under 100 minutes	Meno di 100 minuti
+Only what I saved	Solo quelli che ho salvato
+Show everything	Mostra tutto
+Something else	Qualcos'altro
+The only title that suits	L'unico titolo adatto
+One of {} titles that suit	Uno dei {} titoli adatti
+Nothing suits	Niente di adatto
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Nessuno dei titoli salvati o mostrati nella Home è così. Togli un desiderio o aggiungi altri componenti.
+Try next: {}	Prova il prossimo: {}
+This channel	Questo canale
+This stream	Questo flusso
+{} didn't play. {}	{} non è partito. {}
+The video can't be read.	Il video non si può leggere.
+The sound of this video can't be played here.	L'audio di questo video non si può riprodurre qui.
+Waiting for the host to go on	In attesa che l'host continui
+Not while you watch together	Non mentre guardate insieme
+No stream found for the next episode	Nessun flusso trovato per il prossimo episodio
+Download {}	Scarica {}
+Not ready. Save it to your cloud	Non pronto. Salvalo nel tuo cloud
+Torrent, {} sharing	Torrent, {} in condivisione
+Ready	Pronto
+Opens in your browser	Si apre nel browser
+May stop to load	Può fermarsi a caricare
+This is a torrent, so others can see your IP address. Press again to allow torrents.	È un torrent, quindi altri possono vedere il tuo indirizzo IP. Premi di nuovo per consentire i torrent.
+Added to your downloads	Aggiunto ai tuoi download
+Most shared first	Prima i più condivisi
+{} weeks	{} settimane
+{} months	{} mesi
+{} years	{} anni
+You last watched {} ago and stopped {} minutes into {}.	Visto l'ultima volta {} fa, fermato dopo {} minuti di {}.
+You last watched {} ago.	Visto l'ultima volta {} fa.
+This screen shows HDR and Dolby Vision, so streams with them come first	Questo schermo mostra HDR e Dolby Vision, quindi quei flussi vengono prima
+This screen shows HDR, so streams with it come first	Questo schermo mostra l'HDR, quindi quei flussi vengono prima
+This TV shows no HDR, so streams made without it come first	Questa TV non mostra l'HDR, quindi i flussi senza HDR vengono prima
+Your screen shows standard colours. Films and the app are matched to it	Il tuo schermo mostra colori standard. Film e app sono adattati
+Your screen shows wide colour (P3). Films and the app are matched to it	Il tuo schermo mostra colori ampi (P3). Film e app sono adattati
+Another	Altre
+Sync	Sincronizzazione
+Keys in the account	Chiavi nell'account
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Accessi a TMDB, MDBList, debrid e TV in diretta per tutti i tuoi dispositivi. Nuvio potrebbe leggerli
+Light ones turn the letters dark	Quelli chiari rendono scure le lettere
+Fades into	Sfuma in
+Towards the bottom	Verso il basso
+Buttons, bars and what you have chosen	Pulsanti, barre e ciò che hai scelto
+The lights behind the screens	Le luci dietro le schermate
+Of covers, buttons and panels	Di copertine, pulsanti e pannelli
+Top of Home	In cima alla Home
+The picture of the title you are on	L'immagine del titolo su cui sei
+Rows of Home	Righe della Home
+Panels let the background through	I pannelli lasciano vedere lo sfondo
+Big numbers	Numeri grandi
+On the first row of Home	Nella prima riga della Home
+From BTTTR, with scores, genres and what is new or trending on them	Da BTTTR, con voti, generi e ciò che è nuovo o di tendenza
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR fa risaltare i dettagli. Automatico è più forte quando l'upscaling IA è al massimo
+Your streams came in at {} Mbit/s lately	I tuoi flussi ultimamente arrivavano a {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	La TV prende il ritmo del film. Può diventare nera per un momento
+Films glide evenly on screens whose pace doesn't fit theirs	I film scorrono regolari sugli schermi con un ritmo diverso
+New pictures between the frames. This screen shows {} a second, so it gets those	Nuove immagini tra i fotogrammi. Questo schermo ne mostra {} al secondo, quindi ne riceve altrettante
+New pictures between the frames, as many as the TV keeps up with	Nuove immagini tra i fotogrammi, quante ne regge la TV
+New pictures between the frames, as many as the graphics card keeps up with	Nuove immagini tra i fotogrammi, quante ne regge la scheda grafica
+Your own frame rate	La tua frequenza
+For smooth motion. Any number from 30 to 500	Per un movimento fluido. Qualsiasi numero da 30 a 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Invia Dolby e DTS intatti e l'altro surround come Dolby Digital. Regola il volume sul ricevitore
+Keeps what you watch. Free key at {}	Ricorda quello che guardi. Chiave gratuita su {}
+Sign out of {}	Esci da {}
+What came from there stays on this device	Ciò che è arrivato da lì resta su questo dispositivo
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Anche componenti e playlist TV. I link possono contenere una chiave, quindi tieni il file per te
+Backup	Backup
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Lo conserva il tuo telefono. Scansiona il codice in Componenti aggiuntivi e scegli lì Backup
+Forgets what you searched for	Dimentica quello che hai cercato
+They are loaded again when needed	Vengono ricaricate quando servono
+For Android TV, Linux, Windows and Mac	Per Android TV, Linux, Windows e Mac
+Version	Versione
+Asks the NUVIO MAX website after the start	Chiede al sito di NUVIO MAX dopo l'avvio
+Free software under the GPL 3.0, built on Nuvio	Software libero con licenza GPL 3.0, basato su Nuvio
+{} and fonts under the Open Font License	{} e caratteri con Open Font License
+News	Notizie
+Gaming	Videogiochi
+Sports	Sport
+Nature	Natura
+Travel	Viaggi
+Children	Bambini
+Talk	Chiacchiere
+Trains	Treni
+Football	Calcio
+Cooking	Cucina
+Open the site	Apri il sito
+Everything	Tutto
+{} live	{} in diretta
+Live now	In diretta ora
+on YouTube	su YouTube
+on Twitch	su Twitch
+Open this page	Apri questa pagina
+Search for “{}”	Cerca “{}”
+Opening {} in your browser	Apro {} nel browser
+Subtitles moved by {} s to fit the speech	Sottotitoli spostati di {} s per seguire la voce
+Created by	Creato da
+Studio	Studio
+One moment	Un momento
+Go on	Continua
+Start a party with this	Inizia una festa con questo
+Only I pause and seek	Solo io metto in pausa e mi sposto
+Bring everyone to this video	Porta tutti a questo video
+Leave the party	Lascia la festa
+Nobody else yet	Ancora nessun altro
+With {} more	Con altri {}
+Change to {}	Passa a {}
+End for everyone	Termina per tutti
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Guardate la stessa cosa nello stesso momento, ognuno sul proprio dispositivo. Serve un account Nuvio.
+Watch the same thing at the same time as others, each on their own device.	Guardate la stessa cosa nello stesso momento, ognuno sul proprio dispositivo.
+A code has six letters. You find it in the other app.	Un codice ha sei lettere. Lo trovi nell'altra app.
+Press again to end the party for everyone	Premi di nuovo per terminare la festa per tutti
+Joining…	Mi unisco…
+Now sign in to {} in Settings, under Services	Ora accedi a {} nelle Impostazioni, sotto Servizi
+What you watch here is kept there, and your watchlist and history come here.	Quello che guardi qui viene ricordato lì, e la tua lista e la cronologia arrivano qui.
+Sign in to {}	Accedi a {}
+Signed in to {}. Getting your watchlist and history…	Accesso a {} riuscito. Ottengo lista e cronologia…
+Signed out of {}	Uscito da {}
+Looks on the NUVIO MAX website	Guarda sul sito di NUVIO MAX
+Check now	Controlla ora
+Looking on the NUVIO MAX website…	Controllo il sito di NUVIO MAX…
+A new version is ready	Una nuova versione è pronta
+Get {}	Ottieni {}
+Loading version {}	Carico la versione {}
+The website can't be reached	Il sito non è raggiungibile
+The new version is there. Start the app again.	La nuova versione c'è. Riavvia l'app.
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} è uscito. Prendilo nelle Impostazioni, sotto Informazioni.
+Four channels fit side by side. Take one away first	Ci stanno quattro canali affiancati. Prima togline uno
+in your catalogs	nei tuoi cataloghi
+to explore	da esplorare
+Something	Qualcosa
+to start with	per iniziare
+to take along	da portare con te
+seconds back	secondi indietro
+seconds on	secondi avanti
+Large window	Finestra grande
+Playing on	In riproduzione su
+Minimize	Riduci a icona
+Maximize	Ingrandisci
+by this artist	di questo artista
+like this	come questo
+More buttons	Altri pulsanti
+Type to search	Scrivi per cercare
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Ognuno cambia colori, lettere, navigazione e Home. Sono creazioni nostre, non fatte dai servizi di cui portano il nome.
+Eight letters	Otto lettere
+They type it in their app, or scan it with a phone.	Lo scrive nella sua app o lo scansiona con un telefono.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Ancora nessun componente. Portano cataloghi, dettagli e flussi, e scegli tu quali usare.
+Add one	Aggiungine uno
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Sulla stessa rete Wi-Fi, scansiona questo per incollare link, accedere a Jellyfin, Emby, Plex o a un fornitore TV, o conservare un backup.
+Scan this with your phone, or open	Scansiona questo con il telefono, o apri
+and type	e scrivi
+Your library, add-ons, progress and profiles from your phone, kept in step.	Libreria, componenti, progressi e profili dal telefono, sempre allineati.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Aggiunge Cinemeta, il componente gratuito di Stremio, per locandine, dettagli e liste. Non ha flussi.
+Paste a link here, or scan a code and paste it on your phone.	Incolla un link qui, o scansiona un codice e incollalo sul telefono.
+Shuffle is on	La riproduzione casuale è attiva
+Repeats all	Ripete tutto
+Repeats this song	Ripete questo brano
+Stops: {}	Si ferma: {}
+Full view	Vista completa
+Sound	Audio
+Whoever started it sees the six letters.	Chi l'ha iniziata vede le sei lettere.
+Six letters	Sei lettere
+Or start one	Oppure iniziane una
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Apri un film o un episodio e scegli Guarda insieme. Gli altri si uniscono con il codice, su un telefono, una TV o un computer.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Ognuno usa i propri componenti. Pausa e spostamenti valgono per tutti, e la festa aspetta chi sta ancora caricando.
+Scan it with a phone, or type the code under Watch together in another app.	Scansionalo con un telefono, o scrivi il codice in Guarda insieme in un'altra app.
+Here	Qui
+Chat	Chat
+Nobody has said anything yet.	Nessuno ha ancora detto nulla.
+Say something	Di' qualcosa
+Click to try again	Fai clic per riprovare
+{} wins and {} nominations	{} premi e {} candidature
+Your streams	I tuoi flussi
+Use Usenet	Usa Usenet
+Finds releases at your own indexers and plays them from your own news servers	Trova release sui tuoi indexer e le riproduce dai tuoi server di news
+Add a news server	Aggiungi un server di news
+Your Usenet provider tells you its address, name and password	Il tuo fornitore Usenet ti dà indirizzo, nome e password
+Add an indexer	Aggiungi un indexer
+Your page there shows its link and your key	La tua pagina lì mostra il link e la tua chiave
+New news server	Nuovo server di news
+News server	Server di news
+New indexer	Nuovo indexer
+Indexer	Indexer
+Not finished	Non completo
+Use it	Usalo
+Address	Indirizzo
+Such as {}	Per esempio {}
+User name	Nome utente
+Password	Password
+It stays on this device	Resta su questo dispositivo
+Port	Porta
+Mostly 563 with encryption and 119 without	Di solito 563 con cifratura e 119 senza
+Encryption	Cifratura
+Without it others can see your password	Senza, altri possono vedere la tua password
+Connections	Connessioni
+No more than your provider allows	Non più di quante ne consente il fornitore
+Only as a backup	Solo come riserva
+It gives what the others don't have	Dà quello che gli altri non hanno
+Link	Link
+Key	Chiave
+Test it	Provalo
+Signs in once	Accede una volta
+Test	Prova
+Remove it	Rimuovilo
+It works	Funziona
+{} days old	{} giorni fa
+{} years old	{} anni fa
+Parts of this release are gone. Choose another one	Mancano parti di questa release. Scegline un'altra
+English	Inglese
+Afrikaans	Afrikaans
+Albanian	Albanese
+Arabic	Arabo
+Azerbaijani	Azerbaigiano
+Basque	Basco
+Belarusian	Bielorusso
+Bengali	Bengalese
+Bosnian	Bosniaco
+Bulgarian	Bulgaro
+Catalan	Catalano
+Chinese	Cinese
+Chinese, traditional	Cinese tradizionale
+Croatian	Croato
+Czech	Ceco
+Danish	Danese
+Dutch	Olandese
+Estonian	Estone
+Filipino	Filippino
+Finnish	Finlandese
+French	Francese
+Galician	Galiziano
+German	Tedesco
+Greek	Greco
+Gujarati	Gujarati
+Hebrew	Ebraico
+Hindi	Hindi
+Hungarian	Ungherese
+Icelandic	Islandese
+Indonesian	Indonesiano
+Italian	Italiano
+Japanese	Giapponese
+Kannada	Kannada
+Korean	Coreano
+Latvian	Lettone
+Lithuanian	Lituano
+Malay	Malese
+Malayalam	Malayalam
+Marathi	Marathi
+Norwegian	Norvegese
+Persian	Persiano
+Polish	Polacco
+Portuguese	Portoghese
+Romanian	Rumeno
+Russian	Russo
+Serbian	Serbo
+Slovak	Slovacco
+Slovenian	Sloveno
+Spanish	Spagnolo
+Swedish	Svedese
+Tamil	Tamil
+Telugu	Telugu
+Thai	Thailandese
+Turkish	Turco
+Ukrainian	Ucraino
+Urdu	Urdu
+Uyghur	Uiguro
+Vietnamese	Vietnamita
+the Emirates	Emirati Arabi Uniti
+Argentina	Argentina
+Austria	Austria
+Australia	Australia
+Belgium	Belgio
+Bulgaria	Bulgaria
+Brazil	Brasile
+Canada	Canada
+Switzerland	Svizzera
+Chile	Cile
+Colombia	Colombia
+Cyprus	Cipro
+Czechia	Cechia
+Germany	Germania
+Denmark	Danimarca
+Estonia	Estonia
+Egypt	Egitto
+Spain	Spagna
+Finland	Finlandia
+France	Francia
+the UK	Regno Unito
+Greece	Grecia
+Hong Kong	Hong Kong
+Croatia	Croazia
+Hungary	Ungheria
+Indonesia	Indonesia
+Ireland	Irlanda
+Israel	Israele
+India	India
+Iceland	Islanda
+Italy	Italia
+Japan	Giappone
+South Korea	Corea del Sud
+Lithuania	Lituania
+Luxembourg	Lussemburgo
+Latvia	Lettonia
+Malta	Malta
+Mexico	Messico
+Malaysia	Malaysia
+the Netherlands	Paesi Bassi
+Norway	Norvegia
+New Zealand	Nuova Zelanda
+Peru	Perù
+the Philippines	Filippine
+Poland	Polonia
+Portugal	Portogallo
+Romania	Romania
+Serbia	Serbia
+Saudi Arabia	Arabia Saudita
+Sweden	Svezia
+Singapore	Singapore
+Slovenia	Slovenia
+Slovakia	Slovacchia
+Thailand	Thailandia
+Turkey	Turchia
+Taiwan	Taiwan
+Ukraine	Ucraina
+the US	Stati Uniti
+Vietnam	Vietnam
+South Africa	Sudafrica
+Jan	Gen
+Feb	Feb
+Mar	Mar
+Apr	Apr
+May	Mag
+Jun	Giu
+Jul	Lug
+Aug	Ago
+Sep	Set
+Oct	Ott
+Nov	Nov
+Dec	Dic
+Monday	Lunedì
+Tuesday	Martedì
+Wednesday	Mercoledì
+Thursday	Giovedì
+Friday	Venerdì
+Saturday	Sabato
+Sunday	Domenica
+{} Jan {}	{1} gen {2}
+{} Jan	{} gen
+{} Feb {}	{1} feb {2}
+{} Feb	{} feb
+{} Mar {}	{1} mar {2}
+{} Mar	{} mar
+{} Apr {}	{1} apr {2}
+{} Apr	{} apr
+{} May {}	{1} mag {2}
+{} May	{} mag
+{} Jun {}	{1} giu {2}
+{} Jun	{} giu
+{} Jul {}	{1} lug {2}
+{} Jul	{} lug
+{} Aug {}	{1} ago {2}
+{} Aug	{} ago
+{} Sep {}	{1} set {2}
+{} Sep	{} set
+{} Oct {}	{1} ott {2}
+{} Oct	{} ott
+{} Nov {}	{1} nov {2}
+{} Nov	{} nov
+{} Dec {}	{1} dic {2}
+{} Dec	{} dic
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Morbido
+Plain	Semplice
+All films	Tutti i film
+All series	Tutte le serie

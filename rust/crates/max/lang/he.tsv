@@ -520,3 +520,747 @@ It took longer than a minute	זה לקח יותר מדקה
 Catalogs	קטלוגים
 TV playlist	רשימת טלוויזיה
 It didn't answer. It is tried again later.	לא התקבלה תשובה. יתבצע ניסיון נוסף מאוחר יותר.
+Frames	פריימים
+Colours	צבעים
+Video format	פורמט וידאו
+Sound format	פורמט שמע
+Sound channels	ערוצי שמע
+Loaded ahead	נטען מראש
+Frames left out	פריימים שדולגו
+Ends at	מסתיים ב-
+Dictionary	מילון
+Say a film, a series or a name	אמרו סרט, סדרה או שם
+{} left, ends at {} if you continue now	נשארו {}, מסתיים ב-{} אם תמשיכו עכשיו
+It took too long.	זה לקח יותר מדי זמן.
+Translated by AI	תורגם על ידי AI
+There is nothing here to translate	אין כאן מה לתרגם
+No {} subtitles. {}	אין כתוביות: {}. {}
+Getting {} subtitles ready: {}%	מכין כתוביות ({}): {}%
+{} subtitles, translated by AI	כתוביות ({}), תורגמו על ידי AI
+OK opens one large. Hold OK for more	OK פותח אחד בגדול. לחיצה ארוכה על OK לעוד
+Syncing…	מסנכרן…
+Not synced yet	עדיין לא סונכרן
+Synced just now	סונכרן ממש עכשיו
+Synced {} minutes ago	סונכרן לפני {} דקות
+Nuvio account	חשבון Nuvio
+Your account	החשבון שלך
+Watching now	בצפייה עכשיו
+Getting a code…	מקבל קוד…
+PIN for {}	קוד PIN עבור {}
+Signed out	התנתקת
+Everything is up to date	הכול מעודכן
+Checking the link…	בודק את הקישור…
+Not added. {}	לא נוסף. {}
+Updated {}	{} עודכן
+Added {}	{} נוסף
+Added {} channels from {}	נוספו {} ערוצים מתוך {}
+Press again to remove this add-on	לחיצה נוספת תסיר את התוסף הזה
+Press again to remove this playlist	לחיצה נוספת תסיר את הרשימה הזאת
+Added {}. It is on under Music	{} נוסף. הוא פעיל תחת מוזיקה
+Starting…	מתחיל…
+The backup is saved	הגיבוי נשמר
+Nothing found for “{}”	לא נמצא דבר עבור ”{}“
+No new episodes yet	עדיין אין פרקים חדשים
+Save or watch a series, and its next episodes show here with their days.	שמרו סדרה או צפו בה, והפרקים הבאים שלה יופיעו כאן עם הימים שלהם.
+No history yet	עדיין אין היסטוריה
+Titles you start show here, so you can go back to them.	מה שתתחילו יופיע כאן, כדי שתוכלו לחזור אליו.
+What you finish shows here, day by day.	מה שתסיימו יופיע כאן, יום אחר יום.
+Nothing watched yet	עדיין לא נצפה דבר
+All channels	כל הערוצים
+Favourites	מועדפים
+{} didn't load. {}	{} לא נטען. {}
+TV playlist with {} channels	רשימת טלוויזיה עם {} ערוצים
+Loading your channels…	טוען את הערוצים שלך…
+No channel has that name	אין ערוץ בשם הזה
+Added to your favourite channels	נוסף לערוצים המועדפים
+Removed from your favourite channels	הוסר מהערוצים המועדפים
+This video is gone	הסרטון הזה כבר לא קיים
+Your cloud is empty. Streams that aren't ready can be saved to it.	הענן שלך ריק. אפשר לשמור בו מקורות שעדיין לא מוכנים.
+Getting the video…	מקבל את הווידאו…
+Saved to {}. Follow it in your library, under Cloud	נשמר ב-{}. אפשר לעקוב בספרייה, תחת ענן
+Trending	חם עכשיו
+Trending films	סרטים חמים
+Trending series	סדרות חמות
+New series	סדרות חדשות
+Coming soon	בקרוב
+Best of the year	הטובים של השנה
+Christmas	חג המולד
+Christmas films	סרטי חג המולד
+Christmas with the family	חג מולד משפחתי
+Snowed in together	ביחד בשלג
+Christmas classics	קלאסיקות של חג המולד
+For everyone on the sofa	לכל מי שעל הספה
+By the fire	ליד האח
+A little magic	קצת קסם
+Love stories	סיפורי אהבה
+Romantic comedies	קומדיות רומנטיות
+Big feelings	רגשות גדולים
+Old romances	רומנים של פעם
+Great dramas	דרמות גדולות
+True stories	סיפורים אמיתיים
+Documentaries	סרטים תיעודיים
+Summer	קיץ
+Explosions	פיצוצים
+To the stars	אל הכוכבים
+For the whole family	לכל המשפחה
+Summer laughs	צחוק של קיץ
+Halloween films	סרטי ליל כל הקדושים
+Pure horror	אימה טהורה
+Spooky, not scary	מצמרר, לא מפחיד
+Dark mysteries	תעלומות אפלות
+Old monsters	מפלצות של פעם
+In the mood	במצב רוח ל
+Feeling good	מצב רוח טוב
+Edge of your seat	על קצה הכיסא
+Mind-bending	חידות למוח
+Date night	ערב לשניים
+A good scare	פחד כמו שצריך
+Epic journeys	מסעות אפיים
+A good cry	לבכות כהוגן
+Through	לאורך
+the decades	העשורים
+Classics	קלאסיקות
+Studios	אולפנים
+and networks	ורשתות
+Franchises	סדרות סרטים
+Action & Adventure	פעולה והרפתקאות
+Science Fiction	מדע בדיוני
+Sci-Fi & Fantasy	מדע בדיוני ופנטזיה
+War & Politics	מלחמה ופוליטיקה
+{} can't be reached	אין חיבור אל {}
+{} doesn't accept your key, or your plan there has ended	{} לא מקבל את המפתח שלך, או שהמנוי שלך שם הסתיים
+{} doesn't have this one ready. Choose another stream	ל-{} זה עדיין לא מוכן. בחרו מקור אחר
+Watch	צפייה
+Side by side with others	לצד ערוצים אחרים
+Watch it large	צפייה בגדול
+Take it away	הוצאה
+In your library	בספרייה שלך
+Watched up to here	נצפה עד כאן
+The file was moved or deleted	הקובץ הועבר או נמחק
+Torrents are off. You can turn them on in Settings.	הטורנטים כבויים. אפשר להפעיל אותם בהגדרות.
+This stream can't be downloaded. Choose another one.	אי אפשר להוריד את המקור הזה. בחרו אחר.
+{} is ready to watch offline	{} מוכן לצפייה בלי רשת
+{} couldn't be downloaded	לא ניתן היה להוריד את {}
+Every episode of this season is in your downloads	כל הפרקים של העונה הזאת בהורדות שלך
+Looking for {} episodes…	מחפש {} פרקים…
+The season is in your downloads	העונה בהורדות שלך
+Kept in {}	נשמר ב-{}
+Waiting	ממתין
+Paused, {}	מושהה, {}
+Press again to delete this download	לחיצה נוספת תמחק את ההורדה הזאת
+The server can't be reached	אין חיבור לשרת
+There isn't enough free space	אין מספיק מקום פנוי
+The connection broke off	החיבור נותק
+Nobody has that code	לאף אחד אין את הקוד הזה
+You're already friends	אתם כבר חברים
+That didn't work. Try again	זה לא הצליח. נסו שוב
+just now	ממש עכשיו
+{} min ago	לפני {} דק׳
+{} h ago	לפני {} שע׳
+{} d ago	לפני {} ימים
+Watching {}	בצפייה: {}
+Finished {}, {}	נצפה עד הסוף: {}, {}
+Watched {}, {}	נצפה: {}, {}
+Nothing shared yet	עדיין לא שותף דבר
+Not sharing	לא משתף
+{} and {} more	{} ועוד {}
+Watching this too	גם בצפייה בזה
+Online	מחובר
+You've watched together	כבר צפיתם יחד
+Your playlists bring no guide	לרשימות שלך אין לוח שידורים
+Press to be reminded	לחצו לתזכורת
+The guide doesn't tell what is on	לוח השידורים לא אומר מה משודר
+You will be told when {} starts, while NUVIO MAX is open	תקבלו הודעה כש-{} יתחיל, כל עוד NUVIO MAX פתוח
+The reminder is gone	התזכורת הוסרה
+{} starts now on {}	{} מתחיל עכשיו ב-{}
+and coming up	ומה בהמשך
+Bring your own films and series	הביאו סרטים וסדרות משלכם
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	תוספים ממלאים את הדף הזה בקטלוגים שלהם. הוסיפו את הראשון, וכל מה שהוא מכיר יופיע כאן.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	התוספים שלך לא שלחו קטלוגים. בדקו את החיבור או הוסיפו תוסף שיש לו קטלוגים.
+Open it to see every film and series inside.	פתחו אותו כדי לראות את כל הסרטים והסדרות שבו.
+Connect this computer to a network first	חברו קודם את המחשב הזה לרשת
+Channel {}	ערוץ {}
+Playlist	רשימה
+Your own	משלך
+Colours, letters and shapes that you choose	צבעים, אותיות וצורות לבחירתך
+The saved pictures are gone	התמונות השמורות נמחקו
+{} key, easier from a phone in Add-ons	מפתח {}, קל יותר מהטלפון תחת תוספים
+Your {} API key	מפתח ה-API שלך ל-{}
+Pictures a second, from 30 to 500	תמונות בשנייה, מ-30 עד 500
+Checking the key…	בודק את המפתח…
+{} is on. Torrents now play through it	{} פעיל. הטורנטים מתנגנים עכשיו דרכו
+MDBList is on. Title pages now show more ratings	MDBList פעיל. דפי הכותרים מציגים עכשיו יותר דירוגים
+TMDB is on. Home has more collections now	TMDB פעיל. בדף הבית יש עכשיו יותר אוספים
+Critics	מבקרים
+Audience	קהל
+Even pace	קצב אחיד
+Your own: {}	מותאם: {}
+{} a second	{} בשנייה
+Electronic	אלקטרונית
+Classical	קלאסית
+More by {}	עוד מאת {}
+Remove from this playlist	הסרה מהרשימה הזאת
+Forget where I was	לשכוח איפה הייתי
+Delete this playlist	מחיקת הרשימה הזאת
+At the end of this one	בסוף זה
+The music stops in {} minutes	המוזיקה תיפסק בעוד {} דקות
+Plays next	הבא בתור
+Added to the queue	נוסף לתור
+Added to {}	נוסף אל {}
+Saved to your music	נשמר במוזיקה שלך
+Removed from your music	הוסר מהמוזיקה שלך
+Only songs that are in your cloud can be kept	אפשר לשמור רק שירים שנמצאים בענן שלך
+This can't be kept offline	אי אפשר לשמור את זה בלי רשת
+Downloading it	בהורדה
+Downloading them	הכול בהורדה
+Removed from this device	הוסר מהמכשיר הזה
+from their artists	מהאמנים עצמם
+Free albums	אלבומים בחינם
+from small labels	מחברות קטנות
+recorded live	הוקלט בהופעה חיה
+Free books	ספרים בחינם
+read by volunteers	בקריאת מתנדבים
+Top albums	האלבומים המובילים
+albums	אלבומים
+videos and channels	סרטונים וערוצים
+Hold OK on a song or an album to save it here.	לחיצה ארוכה על OK על שיר או אלבום תשמור אותו כאן.
+Right-click a song or an album to save it here.	לחיצה ימנית על שיר או אלבום תשמור אותו כאן.
+The lists couldn't be loaded. Check your connection and try again.	לא ניתן היה לטעון את הרשימות. בדקו את החיבור ונסו שוב.
+from {}	מתוך {}
+on the sites	באתרים
+Nobody answers. Check your connection and try again	אין תשובה. בדקו את החיבור ונסו שוב
+Remove download	הסרת ההורדה
+Stop download	עצירת ההורדה
+Album	אלבום
+Artist	אמן
+Podcast	פודקאסט
+Audiobook	ספר קולי
+Press again to delete this playlist	לחיצה נוספת תמחק את הרשימה הזאת
+Getting it ready…	מכין…
+There is nothing to play here	אין כאן מה לנגן
+End of song	סוף השיר
+My playlist {}	הרשימה שלי {}
+Sign in again to go on	יש להתחבר שוב כדי להמשיך
+That PIN is wrong	קוד ה-PIN שגוי
+Playing in {}	מתנגן ב-{}
+Black	שחור
+Night	לילה
+Ink blue	כחול דיו
+Deep sea	ים עמוק
+Forest	יער
+Olive	זית
+Coffee	קפה
+Wine	יין
+Plum	שזיף
+Slate	צפחה
+Snow	שלג
+Cream	שמנת
+Blush	ורוד בהיר
+Mint	מנטה
+Sky	שמיים
+Lilac	לילך
+Cyan	ציאן
+Blue	כחול
+Purple	סגול
+Magenta	מג׳נטה
+Pink	ורוד
+Red	אדום
+Coral	אלמוג
+Orange	כתום
+Lime	ליים
+Teal	טורקיז כהה
+Narrow	צר
+Modern	מודרני
+Slight	קל
+Round	עגול
+Dock at the side	עגינה בצד
+Bar at the side	סרגל בצד
+Tabs on top	לשוניות למעלה
+Capsule on top	קפסולה למעלה
+In a frame	במסגרת
+Small	קטן
+Wide pictures	תמונות רחבות
+Squares	ריבועים
+No add-on has this title's episodes.	לאף תוסף אין את הפרקים של הכותר הזה.
+The trailer opens in YouTube	הקדימון נפתח ב-YouTube
+Space or K	רווח או K
+Back and forward	אחורה וקדימה
+Left and Right	שמאלה וימינה
+10 seconds back and forward	10 שניות אחורה וקדימה
+J and L	J ו-L
+Picture by picture	תמונה אחר תמונה
+Comma and full stop	פסיק ונקודה
+Episodes or channels	פרקים או ערוצים
+These keys	המקשים האלה
+Special	ספיישל
+pressed play	הפעיל את הניגון
+went to {}	עבר אל {}
+Someone	מישהו
+The party is over	המסיבה הסתיימה
+Only the host pauses and seeks now	עכשיו רק המארח משהה ומדלג
+Everyone can pause and seek	כולם יכולים להשהות ולדלג
+{} joined	{} הצטרף
+Loading	טוען
+A little behind	קצת מאחור
+Looking around	מסתכל מסביב
+Host	מארח
+{} (you)	{} (את/ה)
+Waiting for {}	ממתין ל-{}
+Only the host pauses and seeks	רק המארח משהה ומדלג
+Sign in to your Nuvio account first	יש להתחבר קודם לחשבון Nuvio
+No party has that code	אין מסיבה עם הקוד הזה
+{} invites you to watch {}	הזמנה מ-{} לצפייה: {}
+An invite	הזמנה
+A request	בקשה
+Their code	הקוד של החבר
+Your friends key	מפתח החברים שלך
+The same friends as in the phone app.	אותם חברים כמו באפליקציית הטלפון.
+Request sent. You're friends once they accept	הבקשה נשלחה. תהיו חברים כשהיא תאושר
+Invite copied	ההזמנה הועתקה
+Friends key copied	מפתח החברים הועתק
+You have a new code	יש לך קוד חדש
+Invited	הוזמן
+Invites to watch together	הזמנות לצפייה ביחד
+Invites you to watch {}	הזמנה לצפייה: {}
+Answer	תשובה
+Friend requests	בקשות חברות
+Wants to be friends	רוצה להיות חבר
+Request sent	הבקשה נשלחה
+No friends yet. Send someone your code to get started.	עדיין אין חברים. שלחו למישהו את הקוד שלכם כדי להתחיל.
+Add a friend	הוספת חבר
+With their code, or by showing them yours	עם הקוד שלו, או בהצגת הקוד שלך
+Sharing and privacy	שיתוף ופרטיות
+Share what I watch	שיתוף מה שאני רואה
+What friends see	מה החברים רואים
+Take away what they shouldn't	הוציאו מה שהם לא אמורים לראות
+Keeps the same friends on another device	שומר את אותם חברים במכשיר אחר
+Friends key	מפתח חברים
+Show	הצגה
+Delete friends profile	מחיקת פרופיל החברים
+Removes you and everything you shared	מסיר אותך ואת כל מה ששיתפת
+Blocked	חסומים
+Unblock	ביטול חסימה
+Friends need a Nuvio account	כדי להוסיף חברים צריך חשבון Nuvio
+Use this key	שימוש במפתח הזה
+Brings your friends to this device	מביא את החברים שלך למכשיר הזה
+Start	התחלה
+If you have friends in the phone app already	אם כבר יש לך חברים באפליקציית הטלפון
+Get started	בואו נתחיל
+Friends see your profile's name and picture	החברים רואים את השם והתמונה של הפרופיל שלך
+I have a friends key	יש לי מפתח חברים
+Type it	הקלדה
+Loading your friends…	טוען את החברים שלך…
+Block	חסימה
+They can't see you, add you or invite you, and aren't told	לא יוכל לראות, להוסיף או להזמין אותך, ולא יקבל על כך הודעה
+Remove friend	הסרת חבר
+You no longer see what the other watches	לא תראו יותר מה השני רואה
+Accept	אישור
+Decline	דחייה
+They aren't told	לא תישלח על כך הודעה
+Watch it at the same time, each on their own device	צפייה באותו זמן, כל אחד במכשיר שלו
+Send a request	שליחת בקשה
+You're friends once they accept	תהיו חברים כשהיא תאושר
+Copy my invite	העתקת ההזמנה שלי
+A message with your code, to send to someone	הודעה עם הקוד שלך, לשליחה למישהו
+Copy	העתקה
+Change	שינוי
+Get a new code	קבלת קוד חדש
+Your old code and its links stop working	הקוד הישן והקישורים שלו יפסיקו לעבוד
+Whoever has it can use your friends profile. Use it only on your own devices.	מי שיש לו אותו יכול להשתמש בפרופיל החברים שלך. השתמשו בו רק במכשירים שלכם.
+Copy friends key	העתקת מפתח החברים
+Nothing yet. A title appears here after you play it for two minutes.	עדיין אין כלום. כותר מופיע כאן אחרי שתי דקות של ניגון.
+Invite to the party	הזמנה למסיבה
+None of your friends can be invited to this one.	אי אפשר להזמין לזה אף אחד מהחברים שלך.
+Invite	הזמנה
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	ראו במה החברים צופים, קבלו רעיונות והזמינו אותם לצפות ביחד. הם יכולים להשתמש באפליקציית הטלפון, בטלוויזיה או במחשב.
+Live TV, files and home servers are never shared.	שידורים חיים, קבצים ושרתים ביתיים אף פעם לא משותפים.
+Watch with friends	צפייה עם חברים
+{} doesn't share anything yet.	{} עדיין לא משתף דבר.
+What {} watches	מה {} רואה
+Ideas appear here when friends share what they watch.	רעיונות מופיעים כאן כשחברים משתפים מה הם רואים.
+Because friends watch	כי החברים צופים
+Because	כי
+you watched {}	צפית ב-{}
+for you	בשבילך
+Highest	הדירוג הגבוה ביותר
+this week	השבוע
+right now	ברגע זה
+in {}	ב-{}
+From	מתוך
+your watchlist	הרשימה שלך
+Anything	לא משנה
+Under 100 minutes	פחות מ-100 דקות
+Only what I saved	רק מה ששמרתי
+Show everything	הצגת הכול
+Something else	משהו אחר
+The only title that suits	הכותר היחיד שמתאים
+One of {} titles that suit	אחד מתוך {} כותרים שמתאימים
+Nothing suits	שום דבר לא מתאים
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	אין כותר כזה בין אלה ששמרת או שמופיעים בדף הבית. הוציאו משאלה אחת או הוסיפו עוד תוספים.
+Try next: {}	ננסה את הבא: {}
+This channel	הערוץ הזה
+This stream	המקור הזה
+{} didn't play. {}	{} לא התנגן. {}
+The video can't be read.	אי אפשר לקרוא את הווידאו.
+The sound of this video can't be played here.	אי אפשר לנגן כאן את השמע של הווידאו הזה.
+Waiting for the host to go on	ממתין שהמארח ימשיך
+Not while you watch together	לא בזמן צפייה ביחד
+No stream found for the next episode	לא נמצא מקור לפרק הבא
+Download {}	הורדת {}
+Not ready. Save it to your cloud	לא מוכן. אפשר לשמור בענן שלך
+Torrent, {} sharing	טורנט, {} משתפים
+Ready	מוכן
+Opens in your browser	נפתח בדפדפן
+May stop to load	עלול לעצור כדי לטעון
+This is a torrent, so others can see your IP address. Press again to allow torrents.	זה טורנט, ולכן אחרים יכולים לראות את כתובת ה-IP שלך. לחיצה נוספת תאפשר טורנטים.
+Added to your downloads	נוסף להורדות שלך
+Most shared first	המשותפים ביותר קודם
+{} weeks	{} שבועות
+{} months	{} חודשים
+{} years	{} שנים
+You last watched {} ago and stopped {} minutes into {}.	צפייה אחרונה לפני {}, נעצרה אחרי {} דקות מתוך {}.
+You last watched {} ago.	צפייה אחרונה לפני {}.
+This screen shows HDR and Dolby Vision, so streams with them come first	המסך הזה מציג HDR ו-Dolby Vision, ולכן המקורות האלה ראשונים
+This screen shows HDR, so streams with it come first	המסך הזה מציג HDR, ולכן המקורות האלה ראשונים
+This TV shows no HDR, so streams made without it come first	הטלוויזיה הזאת לא מציגה HDR, ולכן מקורות בלי HDR ראשונים
+Your screen shows standard colours. Films and the app are matched to it	המסך שלך מציג צבעים רגילים. הסרטים והאפליקציה מותאמים אליו
+Your screen shows wide colour (P3). Films and the app are matched to it	המסך שלך מציג צבעים רחבים (P3). הסרטים והאפליקציה מותאמים אליו
+Another	אחרים
+Sync	סנכרון
+Keys in the account	מפתחות בחשבון
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	פרטי כניסה ל-TMDB, MDBList, debrid ושידורים חיים, לכל המכשירים שלך. ייתכן ש-Nuvio תוכל לקרוא אותם
+Light ones turn the letters dark	צבעים בהירים הופכים את האותיות לכהות
+Fades into	נמוג אל
+Towards the bottom	לכיוון התחתית
+Buttons, bars and what you have chosen	כפתורים, פסים ומה שבחרת
+The lights behind the screens	האורות מאחורי המסכים
+Of covers, buttons and panels	של עטיפות, כפתורים ולוחות
+Top of Home	ראש דף הבית
+The picture of the title you are on	התמונה של הכותר שעליו עומדים
+Rows of Home	השורות בדף הבית
+Panels let the background through	הרקע נראה דרך הלוחות
+Big numbers	מספרים גדולים
+On the first row of Home	בשורה הראשונה בדף הבית
+From BTTTR, with scores, genres and what is new or trending on them	מ-BTTTR, עם ציונים, ז׳אנרים ומה שחדש או חם
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR מדגיש פרטים עדינים. אוטומטי הכי חזק כשהגדלת ה-AI על מרבי
+Your streams came in at {} Mbit/s lately	המקורות שלך הגיעו לאחרונה במהירות {} Mbit/s
+The TV takes on the film's own pace. It may turn black for a moment	הטלוויזיה מאמצת את קצב הסרט. היא עשויה להשחיר לרגע
+Films glide evenly on screens whose pace doesn't fit theirs	הסרטים זורמים בקצב אחיד גם במסכים עם קצב אחר
+New pictures between the frames. This screen shows {} a second, so it gets those	תמונות חדשות בין הפריימים. המסך הזה מציג {} בשנייה, ולכן זה מה שהוא מקבל
+New pictures between the frames, as many as the TV keeps up with	תמונות חדשות בין הפריימים, כמה שהטלוויזיה עומדת בהן
+New pictures between the frames, as many as the graphics card keeps up with	תמונות חדשות בין הפריימים, כמה שכרטיס המסך עומד בהן
+Your own frame rate	קצב פריימים משלך
+For smooth motion. Any number from 30 to 500	לתנועה חלקה. כל מספר מ-30 עד 500
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	שולח Dolby ו-DTS ללא שינוי, וסראונד אחר כ-Dolby Digital. כוונו את עוצמת הקול במקלט
+Keeps what you watch. Free key at {}	זוכר מה ראית. מפתח חינם ב-{}
+Sign out of {}	התנתקות מ-{}
+What came from there stays on this device	מה שהגיע משם נשאר במכשיר הזה
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	גם תוספים ורשימות טלוויזיה. קישורים עלולים להכיל מפתח, אז שמרו את הקובץ לעצמכם
+Backup	גיבוי
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	הטלפון שלך שומר אותו. סרקו את הקוד תחת תוספים ובחרו שם גיבוי
+Forgets what you searched for	שוכח מה חיפשת
+They are loaded again when needed	הן נטענות שוב כשצריך
+For Android TV, Linux, Windows and Mac	ל-Android TV, Linux, Windows ו-Mac
+Version	גרסה
+Asks the NUVIO MAX website after the start	שואל את האתר של NUVIO MAX אחרי ההפעלה
+Free software under the GPL 3.0, built on Nuvio	תוכנה חופשית ברישיון GPL 3.0, מבוססת על Nuvio
+{} and fonts under the Open Font License	{} וגופנים ברישיון Open Font License
+News	חדשות
+Gaming	משחקים
+Sports	ספורט
+Nature	טבע
+Travel	טיולים
+Children	ילדים
+Talk	שיחות
+Trains	רכבות
+Football	כדורגל
+Cooking	בישול
+Open the site	פתיחת האתר
+Everything	הכול
+{} live	{} בשידור חי
+Live now	עכשיו בשידור חי
+on YouTube	ב-YouTube
+on Twitch	ב-Twitch
+Open this page	פתיחת הדף הזה
+Search for “{}”	חיפוש ”{}“
+Opening {} in your browser	פותח את {} בדפדפן
+Subtitles moved by {} s to fit the speech	הכתוביות הוזזו ב-{} שנ׳ כדי להתאים לדיבור
+Created by	יוצרים
+Studio	אולפן
+One moment	רק רגע
+Go on	המשך
+Start a party with this	התחלת מסיבה עם זה
+Only I pause and seek	רק אני משהה ומדלג
+Bring everyone to this video	להביא את כולם לסרטון הזה
+Leave the party	יציאה מהמסיבה
+Nobody else yet	עדיין אין אף אחד אחר
+With {} more	ועוד {}
+Change to {}	עבר אל {}
+End for everyone	סיום לכולם
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	צפו באותו דבר באותו זמן עם אחרים, כל אחד במכשיר שלו. צריך חשבון Nuvio.
+Watch the same thing at the same time as others, each on their own device.	צפו באותו דבר באותו זמן עם אחרים, כל אחד במכשיר שלו.
+A code has six letters. You find it in the other app.	קוד הוא בן שש אותיות. תמצאו אותו באפליקציה השנייה.
+Press again to end the party for everyone	לחיצה נוספת תסיים את המסיבה לכולם
+Joining…	מצטרף…
+Now sign in to {} in Settings, under Services	עכשיו התחברו אל {} בהגדרות, תחת שירותים
+What you watch here is kept there, and your watchlist and history come here.	מה שתראו כאן נשמר שם, והרשימה וההיסטוריה שלך מגיעות לכאן.
+Sign in to {}	התחברות אל {}
+Signed in to {}. Getting your watchlist and history…	התחברת אל {}. מקבל את הרשימה וההיסטוריה שלך…
+Signed out of {}	התנתקת מ-{}
+Looks on the NUVIO MAX website	מסתכל באתר של NUVIO MAX
+Check now	בדיקה עכשיו
+Looking on the NUVIO MAX website…	בודק באתר של NUVIO MAX…
+A new version is ready	גרסה חדשה מוכנה
+Get {}	קבלת {}
+Loading version {}	טוען את גרסה {}
+The website can't be reached	אין חיבור לאתר
+The new version is there. Start the app again.	הגרסה החדשה במקומה. הפעילו את האפליקציה שוב.
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} יצא. אפשר לקבל אותו בהגדרות, תחת אודות.
+Four channels fit side by side. Take one away first	יש מקום לארבעה ערוצים זה לצד זה. הוציאו קודם אחד
+in your catalogs	בקטלוגים שלך
+to explore	לגלות
+Something	משהו
+to start with	להתחיל איתו
+to take along	לקחת איתך
+seconds back	שניות אחורה
+seconds on	שניות קדימה
+Large window	חלון גדול
+Playing on	מתנגן על
+Minimize	מזעור
+Maximize	הגדלה
+by this artist	מהאמן הזה
+like this	כמו זה
+More buttons	עוד כפתורים
+Type to search	הקלידו כדי לחפש
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	כל אחד משנה את הצבעים, האותיות, הניווט ודף הבית. אלה עיצובים שלנו, ולא של השירותים שעל שמם הם נקראים.
+Eight letters	שמונה אותיות
+They type it in their app, or scan it with a phone.	החבר מקליד אותו באפליקציה שלו, או סורק אותו בטלפון.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	עדיין אין תוספים. תוספים מביאים את הקטלוגים, הפרטים והמקורות, ואתם בוחרים במה להשתמש.
+Add one	הוספת אחד
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	באותה רשת Wi-Fi, סרקו את זה כדי להדביק קישורים, להתחבר ל-Jellyfin, Emby, Plex או לספק טלוויזיה, או לשמור גיבוי.
+Scan this with your phone, or open	סרקו את זה בטלפון, או פתחו
+and type	והקלידו
+Your library, add-ons, progress and profiles from your phone, kept in step.	הספרייה, התוספים, ההתקדמות והפרופילים מהטלפון שלך, תמיד זהים.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	מוסיף את Cinemeta, התוסף החינמי של Stremio, לכרזות, פרטים ורשימות. אין בו מקורות.
+Paste a link here, or scan a code and paste it on your phone.	הדביקו קישור כאן, או סרקו קוד והדביקו אותו בטלפון.
+Shuffle is on	הערבוב פעיל
+Repeats all	חוזר על הכול
+Repeats this song	חוזר על השיר הזה
+Stops: {}	נעצר: {}
+Full view	תצוגה מלאה
+Sound	שמע
+Whoever started it sees the six letters.	מי שהתחיל אותה רואה את שש האותיות.
+Six letters	שש אותיות
+Or start one	או להתחיל אחת
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	פתחו סרט או פרק ובחרו צפייה ביחד. האחרים מצטרפים עם הקוד בטלפון, בטלוויזיה או במחשב.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	כל אחד מנגן מהתוספים שלו. השהיה ודילוג חלים על כולם, והמסיבה ממתינה למי שעדיין טוען.
+Scan it with a phone, or type the code under Watch together in another app.	סרקו אותו בטלפון, או הקלידו את הקוד תחת צפייה ביחד באפליקציה אחרת.
+Here	כאן
+Chat	צ׳אט
+Nobody has said anything yet.	עדיין אף אחד לא כתב כלום.
+Say something	כתבו משהו
+Click to try again	לחצו כדי לנסות שוב
+{} wins and {} nominations	{} פרסים ו-{} מועמדויות
+Your streams	המקורות שלך
+Use Usenet	שימוש ב-Usenet
+Finds releases at your own indexers and plays them from your own news servers	מוצא מהדורות במפתחי התוכן שלך ומנגן אותן משרתי החדשות שלך
+Add a news server	הוספת שרת חדשות
+Your Usenet provider tells you its address, name and password	ספק ה-Usenet שלך נותן את הכתובת, השם והסיסמה
+Add an indexer	הוספת מפתח תוכן
+Your page there shows its link and your key	הדף שלך שם מציג את הקישור ואת המפתח
+New news server	שרת חדשות חדש
+News server	שרת חדשות
+New indexer	מפתח תוכן חדש
+Indexer	מפתח תוכן
+Not finished	לא גמור
+Use it	שימוש
+Address	כתובת
+Such as {}	לדוגמה {}
+User name	שם משתמש
+Password	סיסמה
+It stays on this device	נשארת במכשיר הזה
+Port	פורט
+Mostly 563 with encryption and 119 without	בדרך כלל 563 עם הצפנה ו-119 בלי
+Encryption	הצפנה
+Without it others can see your password	בלעדיה אחרים יכולים לראות את הסיסמה שלך
+Connections	חיבורים
+No more than your provider allows	לא יותר ממה שהספק מרשה
+Only as a backup	רק כגיבוי
+It gives what the others don't have	נותן מה שאין לאחרים
+Link	קישור
+Key	מפתח
+Test it	בדיקה
+Signs in once	מתחבר פעם אחת
+Test	בדיקה
+Remove it	הסרה
+It works	עובד
+{} days old	בן {} ימים
+{} years old	בן {} שנים
+Parts of this release are gone. Choose another one	חסרים חלקים במהדורה הזאת. בחרו אחרת
+English	אנגלית
+Afrikaans	אפריקאנס
+Albanian	אלבנית
+Arabic	ערבית
+Azerbaijani	אזרית
+Basque	בסקית
+Belarusian	בלארוסית
+Bengali	בנגלית
+Bosnian	בוסנית
+Bulgarian	בולגרית
+Catalan	קטלאנית
+Chinese	סינית
+Chinese, traditional	סינית מסורתית
+Croatian	קרואטית
+Czech	צ׳כית
+Danish	דנית
+Dutch	הולנדית
+Estonian	אסטונית
+Filipino	פיליפינית
+Finnish	פינית
+French	צרפתית
+Galician	גליציאנית
+German	גרמנית
+Greek	יוונית
+Gujarati	גוג׳ארטי
+Hebrew	עברית
+Hindi	הינדי
+Hungarian	הונגרית
+Icelandic	איסלנדית
+Indonesian	אינדונזית
+Italian	איטלקית
+Japanese	יפנית
+Kannada	קנאדה
+Korean	קוריאנית
+Latvian	לטבית
+Lithuanian	ליטאית
+Malay	מלאית
+Malayalam	מליאלאם
+Marathi	מראטהית
+Norwegian	נורווגית
+Persian	פרסית
+Polish	פולנית
+Portuguese	פורטוגזית
+Romanian	רומנית
+Russian	רוסית
+Serbian	סרבית
+Slovak	סלובקית
+Slovenian	סלובנית
+Spanish	ספרדית
+Swedish	שוודית
+Tamil	טמילית
+Telugu	טלוגו
+Thai	תאית
+Turkish	טורקית
+Ukrainian	אוקראינית
+Urdu	אורדו
+Uyghur	אויגורית
+Vietnamese	וייטנאמית
+the Emirates	איחוד האמירויות הערביות
+Argentina	ארגנטינה
+Austria	אוסטריה
+Australia	אוסטרליה
+Belgium	בלגיה
+Bulgaria	בולגריה
+Brazil	ברזיל
+Canada	קנדה
+Switzerland	שווייץ
+Chile	צ׳ילה
+Colombia	קולומביה
+Cyprus	קפריסין
+Czechia	צ׳כיה
+Germany	גרמניה
+Denmark	דנמרק
+Estonia	אסטוניה
+Egypt	מצרים
+Spain	ספרד
+Finland	פינלנד
+France	צרפת
+the UK	בריטניה
+Greece	יוון
+Hong Kong	הונג קונג
+Croatia	קרואטיה
+Hungary	הונגריה
+Indonesia	אינדונזיה
+Ireland	אירלנד
+Israel	ישראל
+India	הודו
+Iceland	איסלנד
+Italy	איטליה
+Japan	יפן
+South Korea	קוריאה הדרומית
+Lithuania	ליטא
+Luxembourg	לוקסמבורג
+Latvia	לטביה
+Malta	מלטה
+Mexico	מקסיקו
+Malaysia	מלזיה
+the Netherlands	הולנד
+Norway	נורווגיה
+New Zealand	ניו זילנד
+Peru	פרו
+the Philippines	הפיליפינים
+Poland	פולין
+Portugal	פורטוגל
+Romania	רומניה
+Serbia	סרביה
+Saudi Arabia	ערב הסעודית
+Sweden	שוודיה
+Singapore	סינגפור
+Slovenia	סלובניה
+Slovakia	סלובקיה
+Thailand	תאילנד
+Turkey	טורקיה
+Taiwan	טייוואן
+Ukraine	אוקראינה
+the US	ארצות הברית
+Vietnam	וייטנאם
+South Africa	דרום אפריקה
+Jan	ינו׳
+Feb	פבר׳
+Mar	מרץ
+Apr	אפר׳
+May	מאי
+Jun	יוני
+Jul	יולי
+Aug	אוג׳
+Sep	ספט׳
+Oct	אוק׳
+Nov	נוב׳
+Dec	דצמ׳
+Monday	יום שני
+Tuesday	יום שלישי
+Wednesday	יום רביעי
+Thursday	יום חמישי
+Friday	יום שישי
+Saturday	יום שבת
+Sunday	יום ראשון
+{} Jan {}	{1} בינו׳ {2}
+{} Jan	{} בינו׳
+{} Feb {}	{1} בפבר׳ {2}
+{} Feb	{} בפבר׳
+{} Mar {}	{1} במרץ {2}
+{} Mar	{} במרץ
+{} Apr {}	{1} באפר׳ {2}
+{} Apr	{} באפר׳
+{} May {}	{1} במאי {2}
+{} May	{} במאי
+{} Jun {}	{1} ביוני {2}
+{} Jun	{} ביוני
+{} Jul {}	{1} ביולי {2}
+{} Jul	{} ביולי
+{} Aug {}	{1} באוג׳ {2}
+{} Aug	{} באוג׳
+{} Sep {}	{1} בספט׳ {2}
+{} Sep	{} בספט׳
+{} Oct {}	{1} באוק׳ {2}
+{} Oct	{} באוק׳
+{} Nov {}	{1} בנוב׳ {2}
+{} Nov	{} בנוב׳
+{} Dec {}	{1} בדצמ׳ {2}
+{} Dec	{} בדצמ׳
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	רך
+Plain	פשוט
+All films	כל הסרטים
+All series	כל הסדרות

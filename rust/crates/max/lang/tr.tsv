@@ -520,3 +520,747 @@ It took longer than a minute	Bir dakikadan uzun sürdü
 Catalogs	Kataloglar
 TV playlist	TV listesi
 It didn't answer. It is tried again later.	Yanıt vermedi. Daha sonra yeniden denenecek.
+Frames	Kareler
+Colours	Renkler
+Video format	Video biçimi
+Sound format	Ses biçimi
+Sound channels	Ses kanalları
+Loaded ahead	Önceden yüklenen
+Frames left out	Atlanan kareler
+Ends at	Bitiş
+Dictionary	Sözlük
+Say a film, a series or a name	Bir film, dizi veya isim söyleyin
+{} left, ends at {} if you continue now	{} kaldı, şimdi devam ederseniz {} biter
+It took too long.	Çok uzun sürdü.
+Translated by AI	Yapay zekâ çevirdi
+There is nothing here to translate	Burada çevrilecek bir şey yok
+No {} subtitles. {}	Altyazı yok: {}. {}
+Getting {} subtitles ready: {}%	Altyazılar hazırlanıyor ({}): %{}
+{} subtitles, translated by AI	Altyazılar ({}), yapay zekâ çevirdi
+OK opens one large. Hold OK for more	OK birini büyük açar. Daha fazlası için OK'e basılı tutun
+Syncing…	Eşitleniyor…
+Not synced yet	Henüz eşitlenmedi
+Synced just now	Az önce eşitlendi
+Synced {} minutes ago	{} dakika önce eşitlendi
+Nuvio account	Nuvio hesabı
+Your account	Hesabınız
+Watching now	Şimdi izliyor
+Getting a code…	Kod alınıyor…
+PIN for {}	{} için PIN
+Signed out	Çıkış yapıldı
+Everything is up to date	Her şey güncel
+Checking the link…	Bağlantı denetleniyor…
+Not added. {}	Eklenmedi. {}
+Updated {}	{} güncellendi
+Added {}	{} eklendi
+Added {} channels from {}	{} kanal eklendi, kaynak: {}
+Press again to remove this add-on	Bu eklentiyi kaldırmak için yeniden basın
+Press again to remove this playlist	Bu listeyi kaldırmak için yeniden basın
+Added {}. It is on under Music	{} eklendi. Müzik bölümünde açık
+Starting…	Başlatılıyor…
+The backup is saved	Yedek kaydedildi
+Nothing found for “{}”	“{}” için bir şey bulunamadı
+No new episodes yet	Henüz yeni bölüm yok
+Save or watch a series, and its next episodes show here with their days.	Bir dizi kaydedin veya izleyin, sonraki bölümleri günleriyle burada görünsün.
+No history yet	Henüz geçmiş yok
+Titles you start show here, so you can go back to them.	Başladıklarınız burada görünür, böylece geri dönebilirsiniz.
+What you finish shows here, day by day.	Bitirdikleriniz gün gün burada görünür.
+Nothing watched yet	Henüz bir şey izlenmedi
+All channels	Tüm kanallar
+Favourites	Favoriler
+{} didn't load. {}	{} yüklenmedi. {}
+TV playlist with {} channels	{} kanallı TV listesi
+Loading your channels…	Kanallarınız yükleniyor…
+No channel has that name	Bu adda bir kanal yok
+Added to your favourite channels	Favori kanallarınıza eklendi
+Removed from your favourite channels	Favori kanallarınızdan çıkarıldı
+This video is gone	Bu video artık yok
+Your cloud is empty. Streams that aren't ready can be saved to it.	Bulutunuz boş. Hazır olmayan kaynaklar buraya kaydedilebilir.
+Getting the video…	Video alınıyor…
+Saved to {}. Follow it in your library, under Cloud	{} içine kaydedildi. Kitaplığınızda, Bulut altında izleyin
+Trending	Gündemdekiler
+Trending films	Gündemdeki filmler
+Trending series	Gündemdeki diziler
+New series	Yeni diziler
+Coming soon	Çok yakında
+Best of the year	Yılın en iyileri
+Christmas	Noel
+Christmas films	Noel filmleri
+Christmas with the family	Ailece Noel
+Snowed in together	Karda birlikte
+Christmas classics	Noel klasikleri
+For everyone on the sofa	Koltuktaki herkes için
+By the fire	Şömine başında
+A little magic	Biraz sihir
+Love stories	Aşk hikâyeleri
+Romantic comedies	Romantik komediler
+Big feelings	Büyük duygular
+Old romances	Eski aşklar
+Great dramas	Büyük dramalar
+True stories	Gerçek hikâyeler
+Documentaries	Belgeseller
+Summer	Yaz
+Explosions	Patlamalar
+To the stars	Yıldızlara doğru
+For the whole family	Tüm aile için
+Summer laughs	Yaz kahkahaları
+Halloween films	Cadılar Bayramı filmleri
+Pure horror	Saf korku
+Spooky, not scary	Ürpertici, korkunç değil
+Dark mysteries	Karanlık gizemler
+Old monsters	Eski canavarlar
+In the mood	Canınız ne istiyor:
+Feeling good	Keyifli
+Edge of your seat	Nefes kesen
+Mind-bending	Zekâ oyunları
+Date night	Baş başa gece
+A good scare	İyi bir ürküntü
+Epic journeys	Destansı yolculuklar
+A good cry	İyi bir ağlama
+Through	Yolculuk:
+the decades	on yıllar boyunca
+Classics	Klasikler
+Studios	Stüdyolar
+and networks	ve kanallar
+Franchises	Film serileri
+Action & Adventure	Aksiyon ve macera
+Science Fiction	Bilim kurgu
+Sci-Fi & Fantasy	Bilim kurgu ve fantastik
+War & Politics	Savaş ve politika
+{} can't be reached	{} hizmetine ulaşılamıyor
+{} doesn't accept your key, or your plan there has ended	{} anahtarınızı kabul etmiyor veya oradaki paketiniz bitti
+{} doesn't have this one ready. Choose another stream	{} bunu hazır tutmuyor. Başka bir kaynak seçin
+Watch	İzle
+Side by side with others	Diğerlerinin yanında
+Watch it large	Büyük izle
+Take it away	Çıkar
+In your library	Kitaplığınızda
+Watched up to here	Buraya kadar izlendi
+The file was moved or deleted	Dosya taşındı veya silindi
+Torrents are off. You can turn them on in Settings.	Torrentler kapalı. Ayarlar'dan açabilirsiniz.
+This stream can't be downloaded. Choose another one.	Bu kaynak indirilemez. Başka birini seçin.
+{} is ready to watch offline	{} çevrimdışı izlenmeye hazır
+{} couldn't be downloaded	{} indirilemedi
+Every episode of this season is in your downloads	Bu sezonun tüm bölümleri indirilenlerinizde
+Looking for {} episodes…	{} bölüm aranıyor…
+The season is in your downloads	Sezon indirilenlerinizde
+Kept in {}	{} içinde saklanıyor
+Waiting	Bekliyor
+Paused, {}	Duraklatıldı, {}
+Press again to delete this download	Bu indirmeyi silmek için yeniden basın
+The server can't be reached	Sunucuya ulaşılamıyor
+There isn't enough free space	Yeterli boş alan yok
+The connection broke off	Bağlantı koptu
+Nobody has that code	Bu kod kimsede yok
+You're already friends	Zaten arkadaşsınız
+That didn't work. Try again	Olmadı. Yeniden deneyin
+just now	az önce
+{} min ago	{} dk önce
+{} h ago	{} sa önce
+{} d ago	{} gün önce
+Watching {}	{} izliyor
+Finished {}, {}	{} bitirdi, {}
+Watched {}, {}	{} izledi, {}
+Nothing shared yet	Henüz bir şey paylaşılmadı
+Not sharing	Paylaşmıyor
+{} and {} more	{} ve {} kişi daha
+Watching this too	O da bunu izliyor
+Online	Çevrimiçi
+You've watched together	Birlikte izlediniz
+Your playlists bring no guide	Listelerinizde yayın akışı yok
+Press to be reminded	Hatırlatma için basın
+The guide doesn't tell what is on	Yayın akışı ne olduğunu söylemiyor
+You will be told when {} starts, while NUVIO MAX is open	NUVIO MAX açık olduğu sürece {} başlayınca haber verilecek
+The reminder is gone	Hatırlatma kaldırıldı
+{} starts now on {}	{} şimdi {} kanalında başlıyor
+and coming up	ve yakında
+Bring your own films and series	Kendi filmlerinizi ve dizilerinizi getirin
+Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here.	Eklentiler bu sayfayı kataloglarıyla doldurur. İlkini ekleyin, bildiği her şey burada görünsün.
+Your add-ons sent no catalogs. Check your connection, or add one that has catalogs.	Eklentileriniz katalog göndermedi. Bağlantınızı denetleyin veya kataloğu olan bir eklenti ekleyin.
+Open it to see every film and series inside.	İçindeki tüm filmleri ve dizileri görmek için açın.
+Connect this computer to a network first	Önce bu bilgisayarı bir ağa bağlayın
+Channel {}	Kanal {}
+Playlist	Liste
+Your own	Kendi tarzınız
+Colours, letters and shapes that you choose	Seçtiğiniz renkler, harfler ve biçimler
+The saved pictures are gone	Kayıtlı görseller silindi
+{} key, easier from a phone in Add-ons	{} anahtarı, telefondan Eklentiler'de daha kolay
+Your {} API key	{} API anahtarınız
+Pictures a second, from 30 to 500	Saniyedeki görüntü, 30 ile 500 arası
+Checking the key…	Anahtar denetleniyor…
+{} is on. Torrents now play through it	{} açık. Torrentler artık onun üzerinden oynuyor
+MDBList is on. Title pages now show more ratings	MDBList açık. Başlık sayfaları artık daha çok puan gösteriyor
+TMDB is on. Home has more collections now	TMDB açık. Ana sayfada artık daha çok koleksiyon var
+Critics	Eleştirmenler
+Audience	İzleyiciler
+Even pace	Dengeli
+Your own: {}	Kendi: {}
+{} a second	Saniyede {}
+Electronic	Elektronik
+Classical	Klasik
+More by {}	Daha fazla: {}
+Remove from this playlist	Bu listeden çıkar
+Forget where I was	Kaldığım yeri unut
+Delete this playlist	Bu listeyi sil
+At the end of this one	Bunun sonunda
+The music stops in {} minutes	Müzik {} dakika sonra duracak
+Plays next	Sırada bu var
+Added to the queue	Sıraya eklendi
+Added to {}	{} listesine eklendi
+Saved to your music	Müziğinize kaydedildi
+Removed from your music	Müziğinizden çıkarıldı
+Only songs that are in your cloud can be kept	Yalnızca bulutunuzdaki şarkılar saklanabilir
+This can't be kept offline	Bu çevrimdışı saklanamaz
+Downloading it	İndiriliyor
+Downloading them	Hepsi indiriliyor
+Removed from this device	Bu aygıttan kaldırıldı
+from their artists	sanatçıların kendisinden
+Free albums	Ücretsiz albümler
+from small labels	küçük şirketlerden
+recorded live	canlı kayıtlar
+Free books	Ücretsiz kitaplar
+read by volunteers	gönüllülerin sesinden
+Top albums	En iyi albümler
+albums	albümler
+videos and channels	videolar ve kanallar
+Hold OK on a song or an album to save it here.	Buraya kaydetmek için bir şarkı veya albümde OK'e basılı tutun.
+Right-click a song or an album to save it here.	Buraya kaydetmek için bir şarkıya veya albüme sağ tıklayın.
+The lists couldn't be loaded. Check your connection and try again.	Listeler yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.
+from {}	kaynak: {}
+on the sites	sitelerde
+Nobody answers. Check your connection and try again	Yanıt yok. Bağlantınızı denetleyip yeniden deneyin
+Remove download	İndirmeyi kaldır
+Stop download	İndirmeyi durdur
+Album	Albüm
+Artist	Sanatçı
+Podcast	Podcast
+Audiobook	Sesli kitap
+Press again to delete this playlist	Bu listeyi silmek için yeniden basın
+Getting it ready…	Hazırlanıyor…
+There is nothing to play here	Burada oynatılacak bir şey yok
+End of song	Şarkının sonu
+My playlist {}	Listem {}
+Sign in again to go on	Sürdürmek için yeniden giriş yapın
+That PIN is wrong	Bu PIN yanlış
+Playing in {}	{} içinde oynuyor
+Black	Siyah
+Night	Gece
+Ink blue	Mürekkep mavisi
+Deep sea	Derin deniz
+Forest	Orman
+Olive	Zeytin
+Coffee	Kahve
+Wine	Şarap
+Plum	Erik
+Slate	Arduvaz
+Snow	Kar
+Cream	Krem
+Blush	Soluk pembe
+Mint	Nane
+Sky	Gökyüzü
+Lilac	Leylak
+Cyan	Camgöbeği
+Blue	Mavi
+Purple	Mor
+Magenta	Macenta
+Pink	Pembe
+Red	Kırmızı
+Coral	Mercan
+Orange	Turuncu
+Lime	Misket limonu
+Teal	Petrol mavisi
+Narrow	Dar
+Modern	Modern
+Slight	Hafif
+Round	Yuvarlak
+Dock at the side	Yanda dok
+Bar at the side	Yanda çubuk
+Tabs on top	Üstte sekmeler
+Capsule on top	Üstte kapsül
+In a frame	Çerçevede
+Small	Küçük
+Wide pictures	Geniş görseller
+Squares	Kareler
+No add-on has this title's episodes.	Hiçbir eklentide bu başlığın bölümleri yok.
+The trailer opens in YouTube	Fragman YouTube'da açılır
+Space or K	Boşluk veya K
+Back and forward	Geri ve ileri
+Left and Right	Sol ve Sağ
+10 seconds back and forward	10 saniye geri ve ileri
+J and L	J ve L
+Picture by picture	Kare kare
+Comma and full stop	Virgül ve nokta
+Episodes or channels	Bölümler veya kanallar
+These keys	Bu tuşlar
+Special	Özel bölüm
+pressed play	oynatmayı başlattı
+went to {}	{} konumuna gitti
+Someone	Biri
+The party is over	Parti bitti
+Only the host pauses and seeks now	Artık yalnızca ev sahibi duraklatıp sarabilir
+Everyone can pause and seek	Herkes duraklatıp sarabilir
+{} joined	{} katıldı
+Loading	Yükleniyor
+A little behind	Biraz geride
+Looking around	Göz gezdiriyor
+Host	Ev sahibi
+{} (you)	{} (siz)
+Waiting for {}	{} bekleniyor
+Only the host pauses and seeks	Yalnızca ev sahibi duraklatıp sarabilir
+Sign in to your Nuvio account first	Önce Nuvio hesabınıza giriş yapın
+No party has that code	Bu kodda bir parti yok
+{} invites you to watch {}	{} sizi izlemeye davet ediyor: {}
+An invite	Davet
+A request	İstek
+Their code	Arkadaşın kodu
+Your friends key	Arkadaş anahtarınız
+The same friends as in the phone app.	Telefon uygulamasındaki arkadaşların aynısı.
+Request sent. You're friends once they accept	İstek gönderildi. Kabul edilince arkadaş olacaksınız
+Invite copied	Davet kopyalandı
+Friends key copied	Arkadaş anahtarı kopyalandı
+You have a new code	Yeni bir kodunuz var
+Invited	Davet edildi
+Invites to watch together	Birlikte izleme davetleri
+Invites you to watch {}	Sizi izlemeye davet ediyor: {}
+Answer	Yanıtla
+Friend requests	Arkadaşlık istekleri
+Wants to be friends	Arkadaşınız olmak istiyor
+Request sent	İstek gönderildi
+No friends yet. Send someone your code to get started.	Henüz arkadaş yok. Başlamak için birine kodunuzu gönderin.
+Add a friend	Arkadaş ekle
+With their code, or by showing them yours	Onun koduyla veya kendinizinkini göstererek
+Sharing and privacy	Paylaşım ve gizlilik
+Share what I watch	İzlediklerimi paylaş
+What friends see	Arkadaşların gördükleri
+Take away what they shouldn't	Görmemeleri gerekenleri çıkarın
+Keeps the same friends on another device	Aynı arkadaşları başka bir aygıtta da tutar
+Friends key	Arkadaş anahtarı
+Show	Göster
+Delete friends profile	Arkadaş profilini sil
+Removes you and everything you shared	Sizi ve paylaştığınız her şeyi kaldırır
+Blocked	Engellenenler
+Unblock	Engeli kaldır
+Friends need a Nuvio account	Arkadaşlar için Nuvio hesabı gerekir
+Use this key	Bu anahtarı kullan
+Brings your friends to this device	Arkadaşlarınızı bu aygıta getirir
+Start	Başla
+If you have friends in the phone app already	Telefon uygulamasında zaten arkadaşlarınız varsa
+Get started	Başlayın
+Friends see your profile's name and picture	Arkadaşlar profilinizin adını ve resmini görür
+I have a friends key	Arkadaş anahtarım var
+Type it	Yaz
+Loading your friends…	Arkadaşlarınız yükleniyor…
+Block	Engelle
+They can't see you, add you or invite you, and aren't told	Sizi göremez, ekleyemez, davet edemez ve bundan haberdar edilmez
+Remove friend	Arkadaşı çıkar
+You no longer see what the other watches	Artık birbirinizin ne izlediğini görmezsiniz
+Accept	Kabul et
+Decline	Reddet
+They aren't told	Haberdar edilmez
+Watch it at the same time, each on their own device	Herkes kendi aygıtında, aynı anda izleyin
+Send a request	İstek gönder
+You're friends once they accept	Kabul edilince arkadaş olacaksınız
+Copy my invite	Davetimi kopyala
+A message with your code, to send to someone	Birine göndermek için kodunuzu içeren bir ileti
+Copy	Kopyala
+Change	Değiştir
+Get a new code	Yeni kod al
+Your old code and its links stop working	Eski kodunuz ve bağlantıları artık çalışmaz
+Whoever has it can use your friends profile. Use it only on your own devices.	Buna sahip olan arkadaş profilinizi kullanabilir. Yalnızca kendi aygıtlarınızda kullanın.
+Copy friends key	Arkadaş anahtarını kopyala
+Nothing yet. A title appears here after you play it for two minutes.	Henüz bir şey yok. Bir başlık iki dakika oynadıktan sonra burada görünür.
+Invite to the party	Partiye davet et
+None of your friends can be invited to this one.	Buna hiçbir arkadaşınız davet edilemez.
+Invite	Davet et
+See what your friends are watching, get ideas from it, and invite them to watch together. They can use the phone app, a TV or a computer.	Arkadaşlarınızın ne izlediğini görün, fikir alın ve onları birlikte izlemeye davet edin. Telefon uygulamasını, bir TV'yi veya bilgisayarı kullanabilirler.
+Live TV, files and home servers are never shared.	Canlı TV, dosyalar ve ev sunucuları asla paylaşılmaz.
+Watch with friends	Arkadaşlarla izle
+{} doesn't share anything yet.	{} henüz bir şey paylaşmıyor.
+What {} watches	İzledikleri: {}
+Ideas appear here when friends share what they watch.	Arkadaşlar izlediklerini paylaşınca burada fikirler görünür.
+Because friends watch	Arkadaşlar izlediği için
+Because	İzlediğiniz için:
+you watched {}	{}
+for you	size özel
+Highest	En yüksek puanlı
+this week	bu hafta
+right now	şu anda
+in {}	{}
+From	Sizin
+your watchlist	listenizden
+Anything	Herhangi biri
+Under 100 minutes	100 dakikadan kısa
+Only what I saved	Yalnızca kaydettiklerim
+Show everything	Tümünü göster
+Something else	Başka bir şey
+The only title that suits	Uyan tek başlık
+One of {} titles that suit	Uyan {} başlıktan biri
+Nothing suits	Hiçbiri uymuyor
+None of the titles you saved or that Home shows are like this. Take away a wish, or add more add-ons.	Kaydettiğiniz veya Ana sayfanın gösterdiği başlıkların hiçbiri böyle değil. Bir isteği çıkarın veya daha çok eklenti ekleyin.
+Try next: {}	Sıradakini dene: {}
+This channel	Bu kanal
+This stream	Bu kaynak
+{} didn't play. {}	{} oynatılamadı. {}
+The video can't be read.	Video okunamıyor.
+The sound of this video can't be played here.	Bu videonun sesi burada oynatılamıyor.
+Waiting for the host to go on	Ev sahibinin sürdürmesi bekleniyor
+Not while you watch together	Birlikte izlerken olmaz
+No stream found for the next episode	Sonraki bölüm için kaynak bulunamadı
+Download {}	İndir: {}
+Not ready. Save it to your cloud	Hazır değil. Bulutunuza kaydedin
+Torrent, {} sharing	Torrent, {} paylaşan
+Ready	Hazır
+Opens in your browser	Tarayıcınızda açılır
+May stop to load	Yüklemek için durabilir
+This is a torrent, so others can see your IP address. Press again to allow torrents.	Bu bir torrent, bu yüzden başkaları IP adresinizi görebilir. Torrentlere izin vermek için yeniden basın.
+Added to your downloads	İndirilenlerinize eklendi
+Most shared first	Önce en çok paylaşılanlar
+{} weeks	{} hafta
+{} months	{} ay
+{} years	{} yıl
+You last watched {} ago and stopped {} minutes into {}.	Bunu en son {} önce izlediniz ve {} dakika sonra durdurdunuz (toplam {}).
+You last watched {} ago.	Bunu en son {} önce izlediniz.
+This screen shows HDR and Dolby Vision, so streams with them come first	Bu ekran HDR ve Dolby Vision gösteriyor, bu yüzden o kaynaklar önce gelir
+This screen shows HDR, so streams with it come first	Bu ekran HDR gösteriyor, bu yüzden o kaynaklar önce gelir
+This TV shows no HDR, so streams made without it come first	Bu TV HDR göstermiyor, bu yüzden HDR olmayan kaynaklar önce gelir
+Your screen shows standard colours. Films and the app are matched to it	Ekranınız standart renkler gösteriyor. Filmler ve uygulama ona göre ayarlanır
+Your screen shows wide colour (P3). Films and the app are matched to it	Ekranınız geniş renkler (P3) gösteriyor. Filmler ve uygulama ona göre ayarlanır
+Another	Diğer
+Sync	Eşitleme
+Keys in the account	Hesaptaki anahtarlar
+TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them	Tüm aygıtlarınız için TMDB, MDBList, debrid ve canlı TV girişleri. Nuvio bunları okuyabilir
+Light ones turn the letters dark	Açık olanlar harfleri koyu yapar
+Fades into	Şuna geçer
+Towards the bottom	Alta doğru
+Buttons, bars and what you have chosen	Düğmeler, çubuklar ve seçtikleriniz
+The lights behind the screens	Ekranların arkasındaki ışıklar
+Of covers, buttons and panels	Kapakların, düğmelerin ve panellerin
+Top of Home	Ana sayfanın üstü
+The picture of the title you are on	Üzerinde olduğunuz başlığın görseli
+Rows of Home	Ana sayfanın sıraları
+Panels let the background through	Paneller arka planı gösterir
+Big numbers	Büyük sayılar
+On the first row of Home	Ana sayfanın ilk sırasında
+From BTTTR, with scores, genres and what is new or trending on them	BTTTR'den; puanlar, türler ve yeni ya da gündemde olanlarla
+AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum	AMD FSR ince ayrıntıları ortaya çıkarır. Otomatik, yapay zekâ büyütmesi En yüksek iken en güçlüdür
+Your streams came in at {} Mbit/s lately	Kaynaklarınız son zamanlarda {} Mbit/sn hızla geldi
+The TV takes on the film's own pace. It may turn black for a moment	TV filmin hızını alır. Bir an kararabilir
+Films glide evenly on screens whose pace doesn't fit theirs	Filmler farklı hızdaki ekranlarda dengeli akar
+New pictures between the frames. This screen shows {} a second, so it gets those	Karelerin arasında yeni görüntüler. Bu ekran saniyede {} gösterir ve o kadarını alır
+New pictures between the frames, as many as the TV keeps up with	Karelerin arasında, TV'nin yetişebildiği kadar yeni görüntü
+New pictures between the frames, as many as the graphics card keeps up with	Karelerin arasında, ekran kartının yetişebildiği kadar yeni görüntü
+Your own frame rate	Kendi kare hızınız
+For smooth motion. Any number from 30 to 500	Akıcı hareket için. 30 ile 500 arası herhangi bir sayı
+Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver	Dolby ve DTS'yi olduğu gibi, diğer surround sesleri Dolby Digital olarak gönderir. Sesi alıcıdan ayarlayın
+Keeps what you watch. Free key at {}	İzlediklerinizi hatırlar. Ücretsiz anahtar: {}
+Sign out of {}	Çıkış yap: {}
+What came from there stays on this device	Oradan gelenler bu aygıtta kalır
+Add-ons and TV playlists too. Links can hold a key, so keep such a file to yourself	Eklentiler ve TV listeleri de. Bağlantılar anahtar içerebilir, bu yüzden dosyayı kendinize saklayın
+Backup	Yedek
+Your phone keeps it. Scan the code in Add-ons and choose Backup there	Telefonunuz saklar. Eklentiler'deki kodu tarayın ve orada Yedek'i seçin
+Forgets what you searched for	Aradıklarınızı unutur
+They are loaded again when needed	Gerektiğinde yeniden yüklenirler
+For Android TV, Linux, Windows and Mac	Android TV, Linux, Windows ve Mac için
+Version	Sürüm
+Asks the NUVIO MAX website after the start	Açılıştan sonra NUVIO MAX sitesine sorar
+Free software under the GPL 3.0, built on Nuvio	GPL 3.0 lisanslı, Nuvio üzerine kurulu özgür yazılım
+{} and fonts under the Open Font License	Open Font License lisanslı {} ve yazı tipleri
+News	Haberler
+Gaming	Oyunlar
+Sports	Spor
+Nature	Doğa
+Travel	Seyahat
+Children	Çocuklar
+Talk	Sohbet
+Trains	Trenler
+Football	Futbol
+Cooking	Yemek
+Open the site	Siteyi aç
+Everything	Her şey
+{} live	{} canlı
+Live now	Şimdi canlı
+on YouTube	YouTube'da
+on Twitch	Twitch'te
+Open this page	Bu sayfayı aç
+Search for “{}”	“{}” ara
+Opening {} in your browser	{} tarayıcınızda açılıyor
+Subtitles moved by {} s to fit the speech	Altyazılar konuşmaya uyması için {} sn kaydırıldı
+Created by	Yaratanlar
+Studio	Stüdyo
+One moment	Bir dakika
+Go on	Sürdür
+Start a party with this	Bununla parti başlat
+Only I pause and seek	Yalnızca ben duraklatıp sararım
+Bring everyone to this video	Herkesi bu videoya getir
+Leave the party	Partiden ayrıl
+Nobody else yet	Henüz başka kimse yok
+With {} more	{} kişi daha
+Change to {}	Şuna geç: {}
+End for everyone	Herkes için bitir
+Watch the same thing at the same time as others, each on their own device. It needs a Nuvio account.	Aynı şeyi başkalarıyla aynı anda, herkes kendi aygıtında izleyin. Nuvio hesabı gerekir.
+Watch the same thing at the same time as others, each on their own device.	Aynı şeyi başkalarıyla aynı anda, herkes kendi aygıtında izleyin.
+A code has six letters. You find it in the other app.	Kod altı harflidir. Diğer uygulamada bulursunuz.
+Press again to end the party for everyone	Partiyi herkes için bitirmek üzere yeniden basın
+Joining…	Katılınıyor…
+Now sign in to {} in Settings, under Services	Şimdi Ayarlar'da, Hizmetler altında giriş yapın: {}
+What you watch here is kept there, and your watchlist and history come here.	Burada izledikleriniz orada tutulur, listeniz ve geçmişiniz buraya gelir.
+Sign in to {}	Giriş yap: {}
+Signed in to {}. Getting your watchlist and history…	Giriş yapıldı: {}. Listeniz ve geçmişiniz alınıyor…
+Signed out of {}	Çıkış yapıldı: {}
+Looks on the NUVIO MAX website	NUVIO MAX sitesine bakar
+Check now	Şimdi denetle
+Looking on the NUVIO MAX website…	NUVIO MAX sitesine bakılıyor…
+A new version is ready	Yeni bir sürüm hazır
+Get {}	Al: {}
+Loading version {}	{} sürümü yükleniyor
+The website can't be reached	Siteye ulaşılamıyor
+The new version is there. Start the app again.	Yeni sürüm yerinde. Uygulamayı yeniden başlatın.
+NUVIO MAX {} is out. Get it in Settings, under About.	NUVIO MAX {} çıktı. Ayarlar'da, Hakkında altından alın.
+Four channels fit side by side. Take one away first	Yan yana dört kanal sığar. Önce birini çıkarın
+in your catalogs	kataloglarınızda
+to explore	keşfetmek için
+Something	Bir şeyler
+to start with	başlamak için
+to take along	yanınıza almak için
+seconds back	saniye geri
+seconds on	saniye ileri
+Large window	Büyük pencere
+Playing on	Oynatıldığı yer
+Minimize	Simge durumuna küçült
+Maximize	Ekranı kapla
+by this artist	bu sanatçıdan
+like this	buna benzer
+More buttons	Daha fazla düğme
+Type to search	Aramak için yazın
+Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after.	Her biri renkleri, harfleri, gezinmeyi ve Ana sayfayı değiştirir. Bunlar bizim tasarımlarımızdır, adlarını aldıkları hizmetler yapmadı.
+Eight letters	Sekiz harf
+They type it in their app, or scan it with a phone.	Arkadaşınız kendi uygulamasına yazar veya telefonla tarar.
+No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.	Henüz eklenti yok. Eklentiler katalogları, ayrıntıları ve kaynakları getirir, hangilerini kullanacağınızı siz seçersiniz.
+Add one	Bir tane ekle
+On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Aynı Wi-Fi ağında bunu tarayın; bağlantı yapıştırın, Jellyfin, Emby, Plex veya bir TV sağlayıcısına giriş yapın ya da yedek alın.
+Scan this with your phone, or open	Bunu telefonunuzla tarayın veya şunu açın
+and type	ve şunu yazın
+Your library, add-ons, progress and profiles from your phone, kept in step.	Telefonunuzdaki kitaplık, eklentiler, ilerleme ve profiller, her zaman aynı.
+Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.	Afişler, ayrıntılar ve listeler için Stremio'nun ücretsiz eklentisi Cinemeta'yı ekler. Kaynağı yoktur.
+Paste a link here, or scan a code and paste it on your phone.	Buraya bir bağlantı yapıştırın veya bir kod tarayıp telefonunuzda yapıştırın.
+Shuffle is on	Karıştırma açık
+Repeats all	Her şeyi yineler
+Repeats this song	Bu şarkıyı yineler
+Stops: {}	Durur: {}
+Full view	Tam görünüm
+Sound	Ses
+Whoever started it sees the six letters.	Altı harfi başlatan kişi görür.
+Six letters	Altı harf
+Or start one	Veya bir tane başlatın
+Open a film or an episode and choose Watch together. The others join with the code, on a phone, a TV or a computer.	Bir film veya bölüm açıp Birlikte izle'yi seçin. Diğerleri telefonda, TV'de veya bilgisayarda kodla katılır.
+Everyone plays from their own add-ons. Pausing and seeking happen for all, and the party waits for whoever still loads.	Herkes kendi eklentilerinden oynatır. Duraklatma ve sarma herkes için geçerlidir ve parti hâlâ yükleyenleri bekler.
+Scan it with a phone, or type the code under Watch together in another app.	Telefonla tarayın veya kodu başka bir uygulamada Birlikte izle altına yazın.
+Here	Burada
+Chat	Sohbet
+Nobody has said anything yet.	Henüz kimse bir şey yazmadı.
+Say something	Bir şey yazın
+Click to try again	Yeniden denemek için tıklayın
+{} wins and {} nominations	{} ödül ve {} adaylık
+Your streams	Kaynaklarınız
+Use Usenet	Usenet kullan
+Finds releases at your own indexers and plays them from your own news servers	Yayınları kendi dizinleyicilerinizde bulur ve kendi haber sunucularınızdan oynatır
+Add a news server	Haber sunucusu ekle
+Your Usenet provider tells you its address, name and password	Adresi, adı ve parolayı Usenet sağlayıcınız verir
+Add an indexer	Dizinleyici ekle
+Your page there shows its link and your key	Oradaki sayfanız bağlantıyı ve anahtarınızı gösterir
+New news server	Yeni haber sunucusu
+News server	Haber sunucusu
+New indexer	Yeni dizinleyici
+Indexer	Dizinleyici
+Not finished	Tamamlanmadı
+Use it	Kullan
+Address	Adres
+Such as {}	Örneğin {}
+User name	Kullanıcı adı
+Password	Parola
+It stays on this device	Bu aygıtta kalır
+Port	Bağlantı noktası
+Mostly 563 with encryption and 119 without	Çoğunlukla şifrelemeyle 563, şifrelemesiz 119
+Encryption	Şifreleme
+Without it others can see your password	Bu olmadan başkaları parolanızı görebilir
+Connections	Bağlantılar
+No more than your provider allows	Sağlayıcınızın izin verdiğinden fazla olmasın
+Only as a backup	Yalnızca yedek olarak
+It gives what the others don't have	Diğerlerinde olmayanı verir
+Link	Bağlantı
+Key	Anahtar
+Test it	Dene
+Signs in once	Bir kez giriş yapar
+Test	Deneme
+Remove it	Kaldır
+It works	Çalışıyor
+{} days old	{} günlük
+{} years old	{} yıllık
+Parts of this release are gone. Choose another one	Bu yayının parçaları eksik. Başka birini seçin
+English	İngilizce
+Afrikaans	Afrikaanca
+Albanian	Arnavutça
+Arabic	Arapça
+Azerbaijani	Azerbaycan dili
+Basque	Baskça
+Belarusian	Belarusça
+Bengali	Bengalce
+Bosnian	Boşnakça
+Bulgarian	Bulgarca
+Catalan	Katalanca
+Chinese	Çince
+Chinese, traditional	Geleneksel Çince
+Croatian	Hırvatça
+Czech	Çekçe
+Danish	Danca
+Dutch	Felemenkçe
+Estonian	Estonca
+Filipino	Filipince
+Finnish	Fince
+French	Fransızca
+Galician	Galiçyaca
+German	Almanca
+Greek	Yunanca
+Gujarati	Güceratça
+Hebrew	İbranice
+Hindi	Hintçe
+Hungarian	Macarca
+Icelandic	İzlandaca
+Indonesian	Endonezce
+Italian	İtalyanca
+Japanese	Japonca
+Kannada	Kannada dili
+Korean	Korece
+Latvian	Letonca
+Lithuanian	Litvanca
+Malay	Malayca
+Malayalam	Malayalam dili
+Marathi	Marathi dili
+Norwegian	Norveççe
+Persian	Farsça
+Polish	Lehçe
+Portuguese	Portekizce
+Romanian	Rumence
+Russian	Rusça
+Serbian	Sırpça
+Slovak	Slovakça
+Slovenian	Slovence
+Spanish	İspanyolca
+Swedish	İsveççe
+Tamil	Tamilce
+Telugu	Telugu dili
+Thai	Tayca
+Turkish	Türkçe
+Ukrainian	Ukraynaca
+Urdu	Urduca
+Uyghur	Uygurca
+Vietnamese	Vietnamca
+the Emirates	Birleşik Arap Emirlikleri
+Argentina	Arjantin
+Austria	Avusturya
+Australia	Avustralya
+Belgium	Belçika
+Bulgaria	Bulgaristan
+Brazil	Brezilya
+Canada	Kanada
+Switzerland	İsviçre
+Chile	Şili
+Colombia	Kolombiya
+Cyprus	Kıbrıs
+Czechia	Çekya
+Germany	Almanya
+Denmark	Danimarka
+Estonia	Estonya
+Egypt	Mısır
+Spain	İspanya
+Finland	Finlandiya
+France	Fransa
+the UK	Birleşik Krallık
+Greece	Yunanistan
+Hong Kong	Hong Kong
+Croatia	Hırvatistan
+Hungary	Macaristan
+Indonesia	Endonezya
+Ireland	İrlanda
+Israel	İsrail
+India	Hindistan
+Iceland	İzlanda
+Italy	İtalya
+Japan	Japonya
+South Korea	Güney Kore
+Lithuania	Litvanya
+Luxembourg	Lüksemburg
+Latvia	Letonya
+Malta	Malta
+Mexico	Meksika
+Malaysia	Malezya
+the Netherlands	Hollanda
+Norway	Norveç
+New Zealand	Yeni Zelanda
+Peru	Peru
+the Philippines	Filipinler
+Poland	Polonya
+Portugal	Portekiz
+Romania	Romanya
+Serbia	Sırbistan
+Saudi Arabia	Suudi Arabistan
+Sweden	İsveç
+Singapore	Singapur
+Slovenia	Slovenya
+Slovakia	Slovakya
+Thailand	Tayland
+Turkey	Türkiye
+Taiwan	Tayvan
+Ukraine	Ukrayna
+the US	Amerika Birleşik Devletleri
+Vietnam	Vietnam
+South Africa	Güney Afrika
+Jan	Oca
+Feb	Şub
+Mar	Mar
+Apr	Nis
+May	May
+Jun	Haz
+Jul	Tem
+Aug	Ağu
+Sep	Eyl
+Oct	Eki
+Nov	Kas
+Dec	Ara
+Monday	Pazartesi
+Tuesday	Salı
+Wednesday	Çarşamba
+Thursday	Perşembe
+Friday	Cuma
+Saturday	Cumartesi
+Sunday	Pazar
+{} Jan {}	{1} Oca {2}
+{} Jan	{} Oca
+{} Feb {}	{1} Şub {2}
+{} Feb	{} Şub
+{} Mar {}	{1} Mar {2}
+{} Mar	{} Mar
+{} Apr {}	{1} Nis {2}
+{} Apr	{} Nis
+{} May {}	{1} May {2}
+{} May	{} May
+{} Jun {}	{1} Haz {2}
+{} Jun	{} Haz
+{} Jul {}	{1} Tem {2}
+{} Jul	{} Tem
+{} Aug {}	{1} Ağu {2}
+{} Aug	{} Ağu
+{} Sep {}	{1} Eyl {2}
+{} Sep	{} Eyl
+{} Oct {}	{1} Eki {2}
+{} Oct	{} Eki
+{} Nov {}	{1} Kas {2}
+{} Nov	{} Kas
+{} Dec {}	{1} Ara {2}
+{} Dec	{} Ara
+{} to {}	{} – {}
+{} of {}	{} / {}
+Soft	Yumuşak
+Plain	Sade
+All films	Tüm filmler
+All series	Tüm diziler

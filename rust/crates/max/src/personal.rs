@@ -21,6 +21,7 @@ use crate::titles::{Title, today};
 use crate::{Screen, tmdb};
 
 mod countries;
+pub use countries::is_country;
 
 /// Answers are asked for again after this many seconds.
 const FRESH: u64 = 6 * 60 * 60;
