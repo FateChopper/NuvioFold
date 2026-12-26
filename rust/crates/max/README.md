@@ -21,6 +21,8 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Picking something to watch | `src/picker.rs` holds what can be offered, the wishes and the chance. Its page is the last one of the library |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
+| Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
+| Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
@@ -73,4 +75,4 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 
 ## Licence
 
-GPL-3.0, like the rest of the project. libmpv, FFmpeg, Slint, librqbit and ExoPlayer have their own licences, and so have the [fonts](ui/fonts/LICENSES.txt). `CertificateVerifier.kt` is from [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) (MIT or Apache-2.0).
+GPL-3.0, like the rest of the project. libmpv, FFmpeg, Slint, librqbit and ExoPlayer have their own licences, and so have the [fonts](ui/fonts/LICENSES.txt). Subtitles are translated with the models of [Firefox Translations](https://github.com/mozilla/translations) (MPL-2.0, Mozilla), which are downloaded when a language is needed, and speech is found with [Silero VAD](https://github.com/snakers4/silero-vad) (MIT). `CertificateVerifier.kt` is from [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) (MIT or Apache-2.0).

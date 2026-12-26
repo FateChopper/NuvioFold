@@ -4,6 +4,7 @@
 //! subtitles. The models are made by Mozilla for the page translation of Firefox (Mozilla Public License 2.0).
 
 pub mod captions;
+pub mod detection;
 mod kernel;
 pub mod languages;
 mod model;

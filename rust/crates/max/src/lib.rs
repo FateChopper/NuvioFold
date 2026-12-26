@@ -12,6 +12,7 @@ mod channels;
 #[cfg(any(target_os = "android", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod chapters;
+mod choice;
 mod cloud;
 mod collections;
 mod coming;
@@ -21,6 +22,7 @@ mod downloads;
 mod frames;
 mod friends;
 mod guide;
+mod hearing;
 mod history;
 mod home;
 mod input;
@@ -62,12 +64,15 @@ mod settings;
 mod setup;
 mod sources;
 mod store;
+#[cfg(not(target_os = "android"))]
+mod subtitles;
 mod sync;
 mod titles;
 mod tmdb;
 mod together;
 mod torrents;
 mod trackers;
+mod translation;
 mod updates;
 mod upscale;
 

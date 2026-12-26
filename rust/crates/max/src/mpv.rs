@@ -6,13 +6,15 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use libloading::Library;
+use nuvio_core::sync::fit::Fit;
+use nuvio_translate::captions::Cue;
 use serde_json::Value;
 
 use crate::boot::gl;
@@ -68,6 +70,7 @@ const PARAM_BLOCK: c_int = 12;
 const UPDATE_FRAME: u64 = 1;
 const EVENT_NONE: c_int = 0;
 const EVENT_LOG: c_int = 2;
+const EVENT_REPLY: c_int = 5;
 const EVENT_END_FILE: c_int = 7;
 const END_ERROR: c_int = 4;
 const GENERIC: c_int = -20;
@@ -76,6 +79,11 @@ const UNREADABLE: [c_int; 3] = [-13, -17, -18];
 
 const TIMED_FRAMES: usize = 5;
 const TIME_EVERY: Duration = Duration::from_millis(500);
+
+/// How far ahead of the picture the video's own subtitles are read for translation, in seconds.
+const LEAD: f64 = 12.0;
+/// Marks the answer to the command that saves a piece of the video.
+const PIECE: u64 = 1;
 
 macro_rules! api {
     ($($name:ident: fn($($arg:ty),*) $(-> $ret:ty)?;)*) => {
@@ -103,6 +111,7 @@ api! {
     mpv_set_option_string: fn(Handle, *const c_char, *const c_char) -> c_int;
     mpv_set_property_string: fn(Handle, *const c_char, *const c_char) -> c_int;
     mpv_get_property_string: fn(Handle, *const c_char) -> *mut c_char;
+    mpv_command: fn(Handle, *const *const c_char) -> c_int;
     mpv_command_async: fn(Handle, u64, *const *const c_char) -> c_int;
     mpv_wait_event: fn(Handle, f64) -> *mut Event;
     mpv_request_log_messages: fn(Handle, *const c_char) -> c_int;
@@ -201,6 +210,75 @@ pub struct Player {
     /// What the sound goes through now.
     sound_filters: RefCell<String>,
     sound_only: bool,
+    /// The delay the viewer chose, in seconds.
+    subtitle_delay: Cell<f64>,
+    /// Where the lines of the chosen subtitle file belong.
+    fit: Cell<Fit>,
+    /// The subtitles at the top of the picture.
+    top: Cell<Option<i64>>,
+    /// How far ahead another subtitle track is read, in seconds.
+    lead: Cell<f64>,
+    piece_saved: bool,
+    /// The app's own subtitle file, with the name and language that mpv forgets when it reads it again.
+    own_file: RefCell<Option<(PathBuf, String, String)>>,
+}
+
+impl Api {
+    fn open() -> Result<Self> {
+        let mut library = Err(anyhow::anyhow!("mpv isn't installed"));
+        for path in libraries() {
+            // SAFETY: libmpv's start-up code has no requirements of its own.
+            library = unsafe { Library::new(&path) }.map_err(Into::into);
+            if library.is_ok() {
+                break;
+            }
+        }
+        // SAFETY: the signatures match mpv/client.h and mpv/render.h, version 2.
+        unsafe { Self::read(library.context("The video player (libmpv) can't be opened")?) }
+    }
+}
+
+/// The sound of a video file as one channel with this many samples a second. Call it on a thread of its own.
+pub fn sound_of(file: &Path, rate: u32) -> Result<Vec<f32>> {
+    const LONGEST: Duration = Duration::from_secs(60);
+    let api = Api::open()?;
+    // SAFETY: a plain constructor.
+    let handle = unsafe { (api.mpv_create)() };
+    if handle.is_null() {
+        bail!("The video player can't start");
+    }
+    let out = file.with_extension("pcm");
+    for (name, value) in [
+        ("vid", "no"),
+        ("sid", "no"),
+        ("ytdl", "no"),
+        ("load-scripts", "no"),
+        ("ao", "pcm"),
+        ("ao-pcm-file", &out.to_string_lossy()),
+        ("ao-pcm-waveheader", "no"),
+        ("audio-samplerate", &rate.to_string()),
+        ("audio-channels", "mono"),
+        ("audio-format", "s16"),
+    ] {
+        // SAFETY: the handle is valid and both strings end with a zero.
+        unsafe { (api.mpv_set_option_string)(handle, c(name).as_ptr(), c(value).as_ptr()) };
+    }
+    let words = [c("loadfile"), c(&file.to_string_lossy())];
+    let pointers = [words[0].as_ptr(), words[1].as_ptr(), null_mut()];
+    let began = Instant::now();
+    // SAFETY: the handle is valid until it is destroyed here, once. mpv copies the words.
+    let done = unsafe {
+        let started = (api.mpv_initialize)(handle) >= 0 && (api.mpv_command_async)(handle, 0, pointers.as_ptr()) >= 0;
+        while started && began.elapsed() < LONGEST && (*(api.mpv_wait_event)(handle, 1.0)).id != EVENT_END_FILE {}
+        // This also finishes the file.
+        (api.mpv_terminate_destroy)(handle);
+        started
+    };
+    if !done {
+        bail!("The video player can't start");
+    }
+    let bytes = std::fs::read(&out)?;
+    Ok(bytes.as_chunks().0.iter().map(|&sample| f32::from(i16::from_le_bytes(sample)) / 32768.0).collect())
 }
 
 fn libraries() -> Vec<PathBuf> {
@@ -286,16 +364,7 @@ impl Player {
     }
 
     fn open(redraw: impl Fn() + Send + Sync + 'static, options: &[(&str, &str)], sound_only: bool) -> Result<Self> {
-        let mut library = Err(anyhow::anyhow!("mpv isn't installed"));
-        for path in libraries() {
-            // SAFETY: libmpv's start-up code has no requirements of its own.
-            library = unsafe { Library::new(&path) }.map_err(Into::into);
-            if library.is_ok() {
-                break;
-            }
-        }
-        // SAFETY: the signatures match mpv/client.h and mpv/render.h, version 2.
-        let api = unsafe { Api::read(library.context("The video player (libmpv) can't be opened")?)? };
+        let api = Api::open()?;
         // SAFETY: a plain constructor.
         let handle = unsafe { (api.mpv_create)() };
         if handle.is_null() {
@@ -321,6 +390,12 @@ impl Player {
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
             sound_only,
+            subtitle_delay: Cell::default(),
+            fit: Cell::default(),
+            top: Cell::default(),
+            lead: Cell::default(),
+            piece_saved: false,
+            own_file: RefCell::default(),
         };
         let shared = [
             // A video without sound is better than none, and `lost` notices what is missing.
@@ -469,6 +544,8 @@ impl Player {
         self.set("speed", "1");
         self.set("pause", "no");
         self.forget_part();
+        self.read_ahead(None);
+        self.fit(Fit::default());
         self.command(&["loadfile", &request.url, "replace"]);
     }
 
@@ -567,8 +644,10 @@ impl Player {
     pub fn tune(&self, tuning: &Tuning, settings: &Settings, colour: &str) {
         self.set("panscan", if tuning.picture == Fitting::Fill { "1" } else { "0" });
         self.set("keepaspect", if tuning.picture == Fitting::Stretch { "no" } else { "yes" });
-        self.set("secondary-sid", &tuning.top.map_or_else(|| "no".to_owned(), |id| id.to_string()));
-        self.set("sub-delay", &format!("{:.2}", tuning.subtitle_delay));
+        self.top.set(tuning.top);
+        self.show_top();
+        self.subtitle_delay.set(tuning.subtitle_delay);
+        self.time_subtitles();
         self.set("audio-delay", &format!("{:.2}", tuning.audio_delay));
         self.set("sub-scale", &format!("{:.2}", f64::from(settings.subtitle_size) / 100.0));
         self.set("sub-color", colour);
@@ -633,6 +712,141 @@ impl Player {
         add("Scaling", self.scaling.get().map(|scaling| scaling.name().to_owned()));
         add("Frames left out", text("frame-drop-count"));
         facts
+    }
+
+    // Subtitles that are translated or moved
+
+    /// Moves the lines of the chosen subtitles to where they belong.
+    pub fn fit(&self, fit: Fit) {
+        self.fit.set(fit);
+        self.time_subtitles();
+    }
+
+    fn time_subtitles(&self) {
+        let (fit, lead) = (self.fit.get(), self.lead.get());
+        let delay = self.subtitle_delay.get() + fit.shift_ms / 1000.0;
+        self.set("sub-speed", &format!("{:.6}", fit.scale));
+        if self.reads_apart() {
+            self.set("sub-delay", &format!("{delay:.3}"));
+            // The top is another file, which wasn't listened to.
+            let second = if lead > 0.0 { delay - lead } else { self.subtitle_delay.get() };
+            self.set("secondary-sub-delay", &format!("{second:.3}"));
+        } else {
+            self.set("sub-delay", &format!("{:.3}", delay - lead));
+        }
+    }
+
+    /// Whether the second track has a delay of its own. Before mpv 0.39 both share one.
+    fn reads_apart(&self) -> bool {
+        self.get("secondary-sub-delay").is_some()
+    }
+
+    /// How much later than its own times a file has to be written to show at the right moment, in milliseconds.
+    pub fn later(&self) -> i64 {
+        if self.reads_apart() { 0 } else { (self.lead.get() * 1000.0) as i64 }
+    }
+
+    /// Reads one of the video's own subtitle tracks ahead of the picture, without showing it.
+    pub fn read_ahead(&self, track: Option<i64>) {
+        self.lead.set(if track.is_some() { LEAD } else { 0.0 });
+        match track {
+            Some(track) => {
+                self.set("secondary-sub-visibility", "no");
+                self.set("secondary-sid", &track.to_string());
+            }
+            None => self.show_top(),
+        }
+        self.time_subtitles();
+    }
+
+    /// mpv has one more track than the chosen one. The top does without it while it is read ahead.
+    fn show_top(&self) {
+        if self.lead.get() > 0.0 {
+            return;
+        }
+        self.set("secondary-sub-visibility", "yes");
+        self.set("secondary-sid", &self.top.get().map_or_else(|| "no".to_owned(), |id| id.to_string()));
+    }
+
+    /// The lines that came up in the track that is read ahead during the last `seconds`. More than that it doesn't
+    /// read ahead, so more seconds give them all.
+    pub fn coming(&self, seconds: f64) -> Vec<Cue> {
+        /// Hardly any line is shorter.
+        const STEP: f64 = 0.5;
+        let lead = self.lead.get();
+        let mut cues: Vec<Cue> = Vec::new();
+        if seconds > STEP {
+            let mut ahead = (lead - seconds).max(0.0);
+            while ahead < lead {
+                self.lead.set(ahead);
+                self.time_subtitles();
+                cues.extend(self.second_line().filter(|cue| cues.last() != Some(cue)));
+                ahead += STEP;
+            }
+            self.lead.set(lead);
+            self.time_subtitles();
+        }
+        cues.extend(self.second_line());
+        cues
+    }
+
+    fn second_line(&self) -> Option<Cue> {
+        let text = self.get("secondary-sub-text").filter(|text| !text.trim().is_empty())?;
+        let time = |name: &str| Some((self.get(name)?.parse::<f64>().ok()? * 1000.0) as i64);
+        Some(Cue { start: time("secondary-sub-start")?, end: time("secondary-sub-end")?, text })
+    }
+
+    /// Shows a subtitle file of the app's own, or reads it again when it is there already.
+    pub fn show_file(&self, file: &Path, name: &str, language: &str, track: Option<i64>) {
+        match track {
+            Some(track) => self.command(&["sub-reload", &track.to_string()]),
+            None => {
+                *self.own_file.borrow_mut() = Some((file.to_owned(), name.to_owned(), language.to_owned()));
+                self.command(&["sub-add", &file.to_string_lossy(), "select", name, language]);
+            }
+        }
+    }
+
+    pub fn remove_file(&self, track: i64) {
+        self.command(&["sub-remove", &track.to_string()]);
+    }
+
+    /// Whether no line is on the screen now.
+    pub fn is_between_lines(&self) -> bool {
+        self.get("sub-text").is_none_or(|text| text.trim().is_empty())
+    }
+
+    /// Bytes for each second of the video that is loaded ahead.
+    pub fn weight(&self) -> Option<f64> {
+        let state: Value = serde_json::from_str(&self.get("demuxer-cache-state")?).ok()?;
+        let seconds = state.get("cache-duration")?.as_f64().filter(|seconds| *seconds > 1.0)?;
+        Some(state.get("fw-bytes")?.as_f64()? / seconds)
+    }
+
+    /// Saves a part of the video that is loaded already, without asking its server again. Gives the time it really
+    /// starts at. [`Player::piece_is_saved`] tells when it is there.
+    pub fn save_piece(&mut self, from: f64, to: f64, file: &Path) -> Option<f64> {
+        // The ends of a loop can be moved to where the video can be cut. It must never loop, though.
+        self.set("ab-loop-count", "0");
+        if self.get("ab-loop-count").as_deref() != Some("0") {
+            return None;
+        }
+        self.set("ab-loop-a", &format!("{from:.3}"));
+        self.set("ab-loop-b", &format!("{to:.3}"));
+        // This one is quick, and its answer is needed at once.
+        // SAFETY: the handle is valid, and the list ends with a null.
+        unsafe { (self.api.mpv_command)(self.handle, [c"ab-loop-align-cache".as_ptr(), null_mut()].as_ptr()) };
+        let start = self.get("ab-loop-a").and_then(|start| start.parse().ok());
+        self.set("ab-loop-a", "no");
+        self.set("ab-loop-b", "no");
+        self.piece_saved = false;
+        self.ask(PIECE, &["dump-cache", &format!("{from:.3}"), &format!("{to:.3}"), &file.to_string_lossy()]);
+        start
+    }
+
+    pub fn piece_is_saved(&mut self) -> bool {
+        self.read_events();
+        std::mem::take(&mut self.piece_saved)
     }
 
     /// Selects a track, or turns subtitles off with `None`.
@@ -797,17 +1011,30 @@ impl Player {
                     8 => "7.1".to_owned(),
                     count => format!("{count} channels"),
                 });
-                let language = text(track, "lang").unwrap_or_default();
-                let name = (!language.is_empty()).then(|| language_name(&language));
-                let parts: Vec<String> = [name, text(track, "title"), channels].into_iter().flatten().collect();
+                let file = text(track, "external-filename");
+                let own = self.own_file.borrow();
+                let own = own.as_ref().filter(|(own, ..)| file.as_deref().is_some_and(|file| *own == *file));
+                let title = own.map(|(_, name, _)| name.clone()).or_else(|| text(track, "title"));
+                let code = own.map(|(.., code)| code.clone()).or_else(|| text(track, "lang")).unwrap_or_default();
+                let spoken = (!code.is_empty()).then(|| language_name(&code));
+                let name = title.clone().unwrap_or_default().to_lowercase();
+                let marked = track.get("forced").and_then(Value::as_bool) == Some(true);
+                let part = ["forced", "sign", "song", "commentary"].iter().any(|word| name.contains(word));
+                let codec = text(track, "codec").unwrap_or_default();
+                let picture = ["pgs", "dvd", "dvb", "xsub", "vobsub"].iter().any(|kind| codec.contains(kind));
+                let parts: Vec<String> = [spoken, title, channels].into_iter().flatten().collect();
                 let id = track.get("id")?.as_i64()?;
                 Some(Track {
                     id,
                     audio,
                     title: if parts.is_empty() { format!("Track {id}") } else { parts.join(" · ") },
-                    language,
-                    forced: track.get("forced").and_then(Value::as_bool) == Some(true),
-                    selected: track.get("selected").and_then(Value::as_bool) == Some(true),
+                    language: code,
+                    forced: marked,
+                    // A second track, at the top or only read for its translation, isn't the chosen one.
+                    selected: track.get("selected").and_then(Value::as_bool) == Some(true)
+                        && track.get("main-selection").and_then(Value::as_i64).unwrap_or(0) == 0,
+                    file,
+                    whole: !marked && !part && !picture,
                 })
             })
             .collect()
@@ -830,7 +1057,7 @@ impl Player {
     fn read_events(&mut self) {
         loop {
             // SAFETY: the event stays valid until the next call.
-            let (id, end, shader) = unsafe {
+            let (id, end, reply, shader) = unsafe {
                 let event = &*(self.api.mpv_wait_event)(self.handle, 0.0);
                 let end = (event.id == EVENT_END_FILE && !event.data.is_null()).then(|| {
                     let end = &*event.data.cast::<EndFile>();
@@ -841,8 +1068,9 @@ impl Player {
                     CStr::from_ptr(line.prefix).to_bytes() == b"libmpv_render"
                         && CStr::from_ptr(line.text).to_string_lossy().contains("shader")
                 };
-                (event.id, end, shader)
+                (event.id, end, (event.id == EVENT_REPLY).then_some(event.userdata), shader)
             };
+            self.piece_saved |= reply == Some(PIECE);
             if id == EVENT_NONE {
                 return;
             }
@@ -886,11 +1114,16 @@ impl Player {
     }
 
     fn command(&self, words: &[&str]) {
+        self.ask(0, words);
+    }
+
+    /// A command whose end is reported with `answer`, unless that is 0.
+    fn ask(&self, answer: u64, words: &[&str]) {
         let words: Vec<CString> = words.iter().map(|word| c(word)).collect();
         let mut pointers: Vec<*const c_char> = words.iter().map(|word| word.as_ptr()).collect();
         pointers.push(null_mut());
         // SAFETY: mpv copies the words before it returns.
-        unsafe { (self.api.mpv_command_async)(self.handle, 0, pointers.as_ptr()) };
+        unsafe { (self.api.mpv_command_async)(self.handle, answer, pointers.as_ptr()) };
     }
 }
 
@@ -924,6 +1157,21 @@ fn language_name(code: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "needs libmpv"]
+    fn a_file_becomes_plain_sound() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("sound.wav");
+        // One second of silence: 8000 samples of 16 bits each second, one channel.
+        let mut wav =
+            b"RIFF\xA4\x3E\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data\x80\x3E\0\0"
+                .to_vec();
+        wav.resize(44 + 16_000, 0);
+        std::fs::write(&file, wav).unwrap();
+        let sound = sound_of(&file, 16_000).unwrap();
+        assert!((15_000..17_500).contains(&sound.len()), "{} samples", sound.len());
+    }
 
     #[test]
     fn the_volume_is_evened_out_before_night_mode_works_on_it() {

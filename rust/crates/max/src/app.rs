@@ -231,6 +231,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     let mut link = platform.link;
     let runtime = background().expect("the system can start threads");
     let pictures_folder = platform.cache.join("pictures");
+    let models_folder = platform.cache.join("translation");
     let tidy = pictures_folder.clone();
     runtime.spawn_blocking(move || pictures::tidy(&tidy));
     let (links, mut incoming) = mpsc::channel::<crate::setup::Incoming>(4);
@@ -268,12 +269,14 @@ pub fn start(window: &MainWindow, platform: Platform) {
     ui.set_similar(similar_cards.clone().into());
     ui.set_sections(texts(crate::settings::SECTIONS));
 
+    let client = {
+        let _inside = runtime.enter();
+        sources::client()
+    };
+    crate::translation::prepare(client.clone(), runtime.handle().clone(), models_folder);
     let app = App {
         window: window.as_weak(),
-        client: {
-            let _inside = runtime.enter();
-            sources::client()
-        },
+        client,
         runtime: Arc::new(runtime),
         store: Store::open(&platform.data),
         data_folder: platform.data.clone(),

@@ -43,6 +43,7 @@ enum class Panel(val title: String, val tool: Int) {
     Chapters("Chapters", 9),
     Info("About this video", 9),
     Party("Watch together", 9),
+    Languages("Translate to", 5),
     Still("Are you still watching?", 1),
 }
 
@@ -262,6 +263,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             highlight.jump(row.toFloat())
             return scroll.jump(top.toFloat())
         }
+        if (was == Panel.Languages) return open(Panel.Subtitles)
         panel = null
         zone = Zone.Tools
         tool = was.tool

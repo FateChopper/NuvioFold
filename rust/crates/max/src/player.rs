@@ -8,6 +8,8 @@ mod backend;
 mod backend;
 
 pub use backend::Player;
+#[cfg(not(target_os = "android"))]
+pub use backend::sound_of;
 
 use crate::intros::{Skip, Span, skip_at};
 use crate::store::Settings;
@@ -57,6 +59,10 @@ pub struct Track {
     /// Only for signs and foreign words.
     pub forced: bool,
     pub selected: bool,
+    /// The address of a file from an add-on.
+    pub file: Option<String>,
+    /// Subtitles that are text and hold everything that is said.
+    pub whole: bool,
 }
 
 #[cfg_attr(target_os = "android", allow(dead_code))]

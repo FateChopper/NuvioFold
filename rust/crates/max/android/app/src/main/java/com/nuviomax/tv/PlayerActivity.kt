@@ -51,6 +51,7 @@ class PlayerActivity : Activity(), Stage {
     private lateinit var choices: Choices
     private lateinit var delays: Delays
     private lateinit var repairs: Repairs
+    private lateinit var words: Words
     /** Whether to ask if someone still watches when this ends. */
     private var ask = false
     private var untouched = true
@@ -112,7 +113,8 @@ class PlayerActivity : Activity(), Stage {
         delays = Delays(this)
         delays.setEnableDecoderFallback(true)
         repairs = Repairs(getSharedPreferences("repairs", MODE_PRIVATE))
-        choices = Choices(view, delays) { name, value -> change(name, value.toString()) }
+        words = Words(view, delays, controls::say)
+        choices = Choices(view, delays, words) { name, value -> change(name, value.toString()) }
         controls.onShown = choices::style
         loading = Loading(findViewById(android.R.id.content))
         read(intent)
@@ -135,6 +137,11 @@ class PlayerActivity : Activity(), Stage {
         super.onStop()
         report(PLAYING)
         close()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        words.close()
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -299,6 +306,7 @@ class PlayerActivity : Activity(), Stage {
             player?.playWhenReady = false
             controls.say("Good night")
         }
+        words.tend()
         controls.refresh()
     }
 
@@ -323,6 +331,7 @@ class PlayerActivity : Activity(), Stage {
         controls.reset()
         controls.describe(BitmapFactory.decodeFile(look.optString("logo")), request.optString("facts"), request.optString("about"))
         choices.read(request)
+        words.read(request)
         choices.style(false)
         ask = request.optBoolean("ask")
         untouched = true
@@ -483,6 +492,7 @@ class PlayerActivity : Activity(), Stage {
         player = exo
         view.player = exo
         choices.player = exo
+        words.attach(exo)
         choices.upscaled = upscaler?.on == true
         choices.listen(sound)
         clock.post(tick)
@@ -536,6 +546,7 @@ class PlayerActivity : Activity(), Stage {
                 else -> MimeTypes.APPLICATION_SUBRIP
             }
             MediaItem.SubtitleConfiguration.Builder(Uri.parse(url))
+                .setId("${Words.FILE}$index")
                 .setMimeType(type)
                 .setLanguage(subtitle.optString("language"))
                 .setLabel(subtitle.optString("name").ifEmpty { null })
@@ -562,6 +573,7 @@ class PlayerActivity : Activity(), Stage {
         player = null
         view.player = null
         choices.release()
+        words.detach()
         old.release()
     }
 

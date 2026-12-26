@@ -26,6 +26,9 @@ pub enum Panel {
     Info,
     Keys,
     Party,
+    /// The languages that subtitles can be translated to.
+    #[cfg(not(target_os = "android"))]
+    Languages,
     /// Whether someone still watches, before another episode starts by itself.
     Still,
 }
@@ -220,7 +223,12 @@ impl App {
                 let tracks = playing.tracks.iter().filter(|track| track.audio == audio);
                 let off = (!audio)
                     .then(|| row("Off", "", !playing.tracks.iter().any(|track| !track.audio && track.selected)));
-                let rows = off.into_iter().chain(tracks.map(|track| row(&track.title, "", track.selected))).collect();
+                #[cfg(not(target_os = "android"))]
+                let more = (!audio && self.can_translate()).then(|| row("Another language", "By AI", false));
+                #[cfg(target_os = "android")]
+                let more = None;
+                let tracks = tracks.map(|track| row(&track.title, "", track.selected));
+                let rows = off.into_iter().chain(tracks).chain(more).collect();
                 (if audio { "Audio" } else { "Subtitles" }, rows)
             }
             Panel::Episodes if self.is_live() => ("Channels", self.channel_rows()),
@@ -244,6 +252,8 @@ impl App {
                 let lines = crate::together::lines();
                 ("Watch together", lines.iter().map(|(name, value, _)| row(name, value, false)).collect())
             }
+            #[cfg(not(target_os = "android"))]
+            Panel::Languages => ("Translate to", self.language_rows()),
             Panel::Still => {
                 let next = playing.next.as_ref().map(|next| format!("Yes, play {}", next.code())).unwrap_or_default();
                 ("Are you still watching?", vec![row(&next, "", false), row("No, stop here", "", false)])
@@ -314,6 +324,14 @@ impl App {
                     _ => More::Chapters,
                 };
                 self.row = self.more_rows().iter().position(|more| *more == from).unwrap_or(0);
+                if let Some(playing) = &mut self.playing {
+                    playing.track_scroll = follow(0, self.row, ROWS);
+                }
+            }
+            #[cfg(not(target_os = "android"))]
+            Panel::Languages => {
+                self.open_panel(Panel::Subtitles);
+                self.row = self.panel_rows().1.len().saturating_sub(1);
                 if let Some(playing) = &mut self.playing {
                     playing.track_scroll = follow(0, self.row, ROWS);
                 }
@@ -430,6 +448,14 @@ impl App {
             }
             Some(Panel::Subtitles) => {
                 let track = self.row.checked_sub(1).and_then(|index| tracks(false).nth(index)).map(|track| track.id);
+                #[cfg(not(target_os = "android"))]
+                {
+                    if track.is_none() && self.row > 0 {
+                        return self.open_panel(Panel::Languages);
+                    }
+                    return self.choose_subtitles(track);
+                }
+                #[cfg(target_os = "android")]
                 if let Some(player) = player {
                     player.select(false, track);
                 }
@@ -471,6 +497,8 @@ impl App {
                 }
                 return;
             }
+            #[cfg(not(target_os = "android"))]
+            Some(Panel::Languages) => return self.choose_language(self.row),
             Some(Panel::Info | Panel::Keys) => return,
             Some(Panel::Party) => return self.use_party_line(self.row),
             Some(Panel::Still) => {

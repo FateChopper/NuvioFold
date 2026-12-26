@@ -128,6 +128,10 @@ pub struct Settings {
     pub subtitle_top: String,
     /// Show what is said after going back a little.
     pub rewind_subtitles: bool,
+    /// Translate subtitles on this device when a video has none in the preferred language.
+    pub translate: bool,
+    /// Move an add-on's subtitles to where the speech is.
+    pub fit_subtitles: bool,
     pub subtitle_colour: String,
     pub subtitle_box: bool,
     /// How far subtitles are lifted from the bottom, in percent of the height.
@@ -195,6 +199,8 @@ impl Default for Settings {
             subtitle_language_2: String::new(),
             subtitle_top: String::new(),
             rewind_subtitles: false,
+            translate: true,
+            fit_subtitles: true,
             subtitle_colour: "White".into(),
             subtitle_box: false,
             subtitle_lift: 0,

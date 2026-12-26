@@ -72,7 +72,7 @@ pub struct Playing {
     pub suggestion: Option<Title>,
     /// What is played, to leave it out when it gives up.
     stream: Stream,
-    request: PlayRequest,
+    pub request: PlayRequest,
     /// When the player got its address.
     opening: Option<Instant>,
     pub state: State,
@@ -105,6 +105,8 @@ pub struct Playing {
     /// The subtitles at the top were found or chosen.
     #[cfg(not(target_os = "android"))]
     top_chosen: bool,
+    #[cfg(not(target_os = "android"))]
+    pub words: crate::subtitles::Words,
     /// The most bytes that arrived in a second.
     pub fastest: f64,
     /// When the upscaler last looked at the picture.
@@ -304,6 +306,8 @@ impl App {
             missed: None,
             #[cfg(not(target_os = "android"))]
             top_chosen: false,
+            #[cfg(not(target_os = "android"))]
+            words: Default::default(),
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
@@ -488,6 +492,8 @@ impl App {
                 player.use_processor(false);
                 playing.repair = Default::default();
             }
+            crate::translation::stop();
+            crate::hearing::reset();
             player.play(&request);
             playing.request = request;
             playing.opening = Some(Instant::now());
@@ -678,6 +684,7 @@ impl App {
         {
             self.repair();
             self.upscale();
+            self.tend_subtitles();
         }
         self.show_player();
     }
@@ -1060,6 +1067,7 @@ impl App {
         if let Some(player) = &mut self.player {
             player.stop();
         }
+        crate::translation::stop();
         party::playing(None);
         self.together.follow = false;
         let last = self.playing.take().and_then(|playing| playing.episode);

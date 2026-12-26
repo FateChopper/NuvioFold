@@ -8,3 +8,4 @@ description = "Translates subtitles on the device, with the models Firefox trans
 
 [dependencies]
 anyhow = "1"
+whatlang = "0.18"

@@ -6,13 +6,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::Result;
 use jni::EnvUnowned;
-use jni::objects::{JObject, JString};
+use jni::objects::{JByteArray, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong};
+use nuvio_translate::captions::Cue;
+use nuvio_translate::languages::Language;
 use serde_json::json;
 
+use crate::choice;
+use crate::hearing;
 use crate::panels::Tuning;
 use crate::settings::{SUBTITLE_COLOURS, SUBTITLE_LIFTS, SUBTITLE_SIZES};
 use crate::store::Settings;
+use crate::translation::{self, Source, State as Progress};
 
 use crate::intros::Span;
 
@@ -263,6 +268,163 @@ pub extern "system" fn Java_com_nuviomax_tv_PlayerActivity_act<'local>(
         party::note(party::HOST_ONLY.into());
     }
     allowed
+}
+
+/// `Words.pick`: what to translate, for a list of tracks as JSON. `to` is the language, or empty for the one that is
+/// missing. The answer is empty, or holds the language and the track to translate.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_pick<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    tracks: JString<'local>,
+    wanted: JString<'local>,
+    to: JString<'local>,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let tracks = tracks.try_to_string(env)?;
+        let answer = pick(&tracks, &wanted.try_to_string(env)?, &to.try_to_string(env)?).unwrap_or_default();
+        env.new_string(&answer)
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+fn pick(tracks: &str, wanted: &str, to: &str) -> Option<String> {
+    let tracks: Vec<serde_json::Value> = serde_json::from_str(tracks).ok()?;
+    let track = |(id, track): (usize, &serde_json::Value)| Track {
+        id: id as i64,
+        audio: track["audio"].as_bool() == Some(true),
+        selected: track["selected"].as_bool() == Some(true),
+        whole: track["whole"].as_bool() == Some(true),
+        language: track["language"].as_str().unwrap_or_default().to_owned(),
+        file: track["file"].as_str().filter(|file| !file.is_empty()).map(str::to_owned),
+        ..Track::default()
+    };
+    let tracks: Vec<Track> = tracks.iter().enumerate().map(track).collect();
+    let to = if to.is_empty() { choice::missing(&tracks, wanted)? } else { Language::find(to)? };
+    let source = choice::best(&tracks, to)?;
+    Some(json!({ "to": to.code, "name": to.name, "track": source.id }).to_string())
+}
+
+/// `Words.languages`: all of them, with the viewer's own first.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_languages<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    wanted: JString<'local>,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let all = choice::choices(&wanted.try_to_string(env)?);
+        let all: Vec<_> = all
+            .iter()
+            .map(|language| json!({ "code": language.code, "name": language.name, "own": language.own_name }))
+            .collect();
+        env.new_string(json!(all).to_string())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `Words.translate`: starts to translate. `url` is an add-on's file, or empty when the player hands over the lines.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_translate<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    to: JString<'local>,
+    from: JString<'local>,
+    url: JString<'local>,
+) {
+    let texts = env.with_env(|env| {
+        Ok::<_, jni::errors::Error>((to.try_to_string(env)?, from.try_to_string(env)?, url.try_to_string(env)?))
+    });
+    if let jni::Outcome::Ok((to, from, url)) = texts.into_outcome()
+        && let Some(to) = Language::find(&to)
+    {
+        let source = if url.is_empty() { Source::Video } else { Source::File(url) };
+        translation::start(to, Language::find(&from), source);
+    }
+}
+
+/// `Words.halt`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_halt<'local>(_env: EnvUnowned<'local>, _words: JObject<'local>) {
+    translation::stop();
+}
+
+/// `Words.add`: a line of the video itself, in milliseconds.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_add<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    start: jlong,
+    end: jlong,
+    text: JString<'local>,
+) {
+    let text = env.with_env(|env| text.try_to_string(env));
+    if let jni::Outcome::Ok(text) = text.into_outcome() {
+        translation::add(vec![Cue { start, end, text }]);
+    }
+}
+
+/// `Words.line`: the translated line at this millisecond of the subtitle.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_line<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    at: jlong,
+) -> JString<'local> {
+    translation::at(at);
+    let line = translation::line(at);
+    env.with_env(|env| env.new_string(&line)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `Words.progress`: the percentage while the models load, 100 once it works, or why it doesn't.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_progress<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+) -> JString<'local> {
+    let text = match translation::state() {
+        Some(Progress::Loading(share)) => share.min(99).to_string(),
+        Some(Progress::Failed(problem)) => problem,
+        Some(Progress::Working) if translation::version() == 0 => "99".into(),
+        Some(Progress::Working) => "100".into(),
+        None => String::new(),
+    };
+    env.with_env(|env| env.new_string(&text)).resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `Words.hear`: a second or so of the video's sound, from this millisecond on.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_hear<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    from: jlong,
+    sound: JByteArray<'local>,
+    rate: jint,
+    channels: jint,
+    floating: jboolean,
+) {
+    let bytes = env.with_env(|env| env.convert_byte_array(&sound));
+    if let jni::Outcome::Ok(bytes) = bytes.into_outcome() {
+        hearing::hear_all(from as f64, &bytes, rate.max(1) as u32, channels.max(1) as usize, floating);
+    }
+}
+
+/// `Words.place`: where the lines of an add-on's file belong, as "rate shift" with the shift in milliseconds, then
+/// whether more sound would help.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_Words_place<'local>(
+    mut env: EnvUnowned<'local>,
+    _words: JObject<'local>,
+    url: JString<'local>,
+    language: JString<'local>,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let url = url.try_to_string(env)?;
+        let language = Language::find(&language.try_to_string(env)?).map(|language| language.code);
+        let fit = hearing::place(&url, language).unwrap_or_default();
+        env.new_string(format!("{} {} {}", fit.scale, fit.shift_ms, hearing::wants_more(&url)))
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
 /// `PlayerActivity.lines`: the lines of the panel for watching together.

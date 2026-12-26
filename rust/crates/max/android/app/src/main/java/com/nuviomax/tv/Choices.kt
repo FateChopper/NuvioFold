@@ -27,7 +27,7 @@ fun JSONArray?.objects(): List<JSONObject> = (0 until (this?.length() ?: 0)).map
 
 /** Everything that can be chosen while a video plays, as the lines of the panels. */
 @OptIn(UnstableApi::class)
-class Choices(private val view: PlayerView, private val delays: Delays, private val change: (String, Any) -> Unit) {
+class Choices(private val view: PlayerView, private val delays: Delays, private val words: Words, private val change: (String, Any) -> Unit) {
     class Chapter(val title: String, val start: Long, val kind: String)
 
     private var settings = JSONObject()
@@ -90,7 +90,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             return
         }
         if (!flag("rewind_subtitles") || from - to !in MISSED || to < 1000) return
-        if (player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)) return
+        if (words.translation != null || player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)) return
         val words = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.flatMap { group ->
             (0 until group.length)
                 .filter { group.isTrackSupported(it) && group.getTrackFormat(it).selectionFlags and C.SELECTION_FLAG_FORCED == 0 }
@@ -113,7 +113,10 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
 
     /** Subtitles as the viewer likes them, above the controls when those are up. */
     fun style(raised: Boolean) {
-        val words = view.subtitleView ?: return
+        listOfNotNull(view.subtitleView, words.own).forEach { style(it, raised) }
+    }
+
+    private fun style(words: SubtitleView, raised: Boolean) {
         val dark = flag("subtitle_box")
         words.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * number("subtitle_size", 100) / 100)
         words.setStyle(
@@ -163,8 +166,20 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         return when (panel) {
             Panel.Audio -> tracks(player, C.TRACK_TYPE_AUDIO, controls)
             Panel.Subtitles -> {
-                val off = !player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
-                listOf(Row("Off", chosen = off) { choose(player, C.TRACK_TYPE_TEXT, null, controls) }) + tracks(player, C.TRACK_TYPE_TEXT, controls)
+                val translation = words.translation
+                val off = translation == null && !player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
+                listOf(Row("Off", chosen = off) { choose(player, C.TRACK_TYPE_TEXT, null, controls) }) +
+                    tracks(player, C.TRACK_TYPE_TEXT, controls) +
+                    listOfNotNull(
+                        translation?.let { Row(it, chosen = true) { controls.close() } },
+                        Row("Another language", "By AI") { controls.open(Panel.Languages) }.takeIf { words.offers },
+                    )
+            }
+            Panel.Languages -> words.all().map { (code, name, own) ->
+                Row(name, own.takeIf { it != name }.orEmpty(), words.isOn(code)) {
+                    words.translate(code)
+                    controls.dismiss()
+                }
             }
             Panel.Speed -> SPEEDS.map { value ->
                 Row("${value.toString().removeSuffix(".0")}×", chosen = abs(value - speed) < 0.01f) {
@@ -216,13 +231,18 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
                     8 -> "7.1"
                     else -> ""
                 }
-                Row(name, channels, group.isTrackSelected(index)) { choose(player, type, group.mediaTrackGroup to index, controls) }
+                // A track that is only read for its translation isn't what the viewer sees.
+                val here = group.isTrackSelected(index) && (type != C.TRACK_TYPE_TEXT || words.translation == null)
+                Row(name, channels, here) { choose(player, type, group.mediaTrackGroup to index, controls) }
             }
         }
     }
 
     private fun choose(player: ExoPlayer, type: Int, track: Pair<TrackGroup, Int>?, controls: Controls) {
-        if (type == C.TRACK_TYPE_TEXT) missedUntil = 0
+        if (type == C.TRACK_TYPE_TEXT) {
+            missedUntil = 0
+            words.leave()
+        }
         select(player, type, track)
         controls.close()
     }

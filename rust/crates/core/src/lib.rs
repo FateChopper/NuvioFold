@@ -12,4 +12,5 @@ pub mod clear_keys;
 pub mod json;
 pub mod playback_url;
 pub mod streams;
+pub mod sync;
 mod text;

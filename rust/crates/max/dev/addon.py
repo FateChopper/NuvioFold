@@ -8,6 +8,7 @@ ADDON_RATE=8 sends that many megabytes each second at most, to watch a download.
 ADDON_FAILS=1 makes the best stream missing and the second best break off half way, to see what comes after them.
 ADDON_FAILS=silent makes the best stream never answer instead.
 ADDON_LOG=1 writes down what the app asks for, and when.
+ADDON_SUBTITLES=eng=/a/late.srt,ger=/a/b.srt gives these subtitle files in place of the pretend ones in Greek. "none" gives none.
 ART_FOLDER holds PNG pictures named after the titles below. VIDEO is any file the player can open.
 """
 import datetime
@@ -24,6 +25,8 @@ HLS = os.environ.get("ADDON_HLS")
 FAILS = os.environ.get("ADDON_FAILS")
 BEST = "silent" if FAILS == "silent" else "missing"
 RATE = float(os.environ.get("ADDON_RATE", 0))
+SUBTITLES = os.environ.get("ADDON_SUBTITLES")
+SUBTITLES = SUBTITLES and [entry.split("=", 1) for entry in SUBTITLES.split(",") if "=" in entry]
 HOST = f"http://{os.environ.get('ADDON_HOST', '127.0.0.1')}:{PORT}"
 
 TITLES = [
@@ -120,6 +123,8 @@ def answer(path):
         case [path] if path.startswith("segments"):
             # As IntroDB answers: build the app with NUVIO_MAX_INTRODB=http://127.0.0.1:PORT.
             return {"intro": {"start_sec": 12, "end_sec": 40}, "recap": {"start_sec": 2, "end_sec": 9}, "outro": {"start_ms": 50000, "end_ms": 58000}}
+        case ["subtitles", *_] if SUBTITLES is not None:
+            return {"subtitles": [{"id": str(at), "url": f"{HOST}/files/{at}", "lang": language} for at, (language, _) in enumerate(SUBTITLES)]}
         case ["subtitles", *_]:
             return {"subtitles": [{"id": "1", "url": f"{HOST}/subtitles.srt", "lang": "ell"}]}
     raise KeyError(path)
@@ -148,6 +153,8 @@ class Handler(SimpleHTTPRequestHandler):
             if size // 2 <= start < size * 0.98:
                 return self.send_error(503)
             return self.send_file(VIDEO, "video/x-matroska", size // 2 if start < size // 2 else None)
+        if SUBTITLES and self.path.startswith("/files/"):
+            return self.send_file(SUBTITLES[int(self.path.rsplit("/", 1)[1])][1], "application/x-subrip")
         if self.path == "/subtitles.srt":
             clock = lambda at: f"00:{at // 60:02}:{at % 60:02}"
             lines = (f"{at // 4 + 1}\n{clock(at)},500 --> {clock(at + 3)},900\nΔοκιμαστικοί υπότιτλοι {clock(at)}\n" for at in range(0, 600, 4))

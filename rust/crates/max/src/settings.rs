@@ -11,24 +11,63 @@ use crate::upscale::Mode;
 /// Names with the codes players use for them. The first code is the one that is stored.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("English", "eng,en"),
+    ("Afrikaans", "afr,af"),
+    ("Albanian", "alb,sq,sqi"),
     ("Arabic", "ara,ar"),
+    ("Azerbaijani", "aze,az"),
+    ("Basque", "baq,eu,eus"),
+    ("Belarusian", "bel,be"),
+    ("Bengali", "ben,bn"),
+    ("Bosnian", "bos,bs"),
+    ("Bulgarian", "bul,bg"),
+    ("Catalan", "cat,ca"),
     ("Chinese", "chi,zh,zho"),
+    ("Chinese, traditional", "zht,zh-tw,zh-hant"),
+    ("Croatian", "hrv,hr"),
+    ("Czech", "cze,cs,ces"),
+    ("Danish", "dan,da"),
     ("Dutch", "dut,nl,nld"),
+    ("Estonian", "est,et"),
+    ("Filipino", "fil,tl,tgl"),
+    ("Finnish", "fin,fi"),
     ("French", "fre,fr,fra"),
+    ("Galician", "glg,gl"),
     ("German", "ger,de,deu"),
     ("Greek", "gre,el,ell"),
+    ("Gujarati", "guj,gu"),
+    ("Hebrew", "heb,he,iw"),
     ("Hindi", "hin,hi"),
+    ("Hungarian", "hun,hu"),
+    ("Icelandic", "ice,is,isl"),
+    ("Indonesian", "ind,id"),
     ("Italian", "ita,it"),
     ("Japanese", "jpn,ja"),
+    ("Kannada", "kan,kn"),
     ("Korean", "kor,ko"),
+    ("Latvian", "lav,lv"),
+    ("Lithuanian", "lit,lt"),
+    ("Malay", "may,ms,msa"),
+    ("Malayalam", "mal,ml"),
+    ("Marathi", "mar,mr"),
+    ("Norwegian", "nor,no,nob,nb,nno,nn"),
+    ("Persian", "per,fa,fas"),
     ("Polish", "pol,pl"),
     ("Portuguese", "por,pt,pob,pt-br"),
     ("Romanian", "rum,ro,ron"),
     ("Russian", "rus,ru"),
+    ("Serbian", "srp,sr,scc"),
+    ("Slovak", "slo,sk,slk"),
+    ("Slovenian", "slv,sl"),
     ("Spanish", "spa,es"),
     ("Swedish", "swe,sv"),
+    ("Tamil", "tam,ta"),
+    ("Telugu", "tel,te"),
+    ("Thai", "tha,th"),
     ("Turkish", "tur,tr"),
     ("Ukrainian", "ukr,uk"),
+    ("Urdu", "urd,ur"),
+    ("Uyghur", "uig,ug"),
+    ("Vietnamese", "vie,vi"),
 ];
 
 pub const ZOOMS: &[u32] = &[80, 90, 100, 110, 125, 150];
@@ -104,6 +143,8 @@ pub enum Setting {
     SubtitleLanguage2,
     SubtitleTop,
     RewindSubtitles,
+    Translate,
+    FitSubtitles,
     SubtitleSize,
     SubtitleColour,
     SubtitleBox,
@@ -208,6 +249,8 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             SubtitleLanguage2,
             SubtitleTop,
             RewindSubtitles,
+            Translate,
+            FitSubtitles,
             SubtitleSize,
             SubtitleColour,
             SubtitleBox,
@@ -466,9 +509,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Loudest => {
             value("Loudest volume", "Above 100% is louder than the video itself", &format!("{}%", settings.loudest))
         }
-        Setting::SubtitleLanguage => {
-            value("Subtitles", "Turned on when a video has them", language(&settings.subtitle_language, "Off"))
-        }
+        Setting::SubtitleLanguage => value(
+            "Subtitles",
+            "Turned on when a video has them, or when they can be translated",
+            language(&settings.subtitle_language, "Off"),
+        ),
         Setting::SubtitleLanguage2 => value(
             "Second subtitle language",
             "When the first is missing",
@@ -483,6 +528,16 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "Subtitles after going back",
             "If you skip back to hear a line again, it is shown too, until you are where you were",
             settings.rewind_subtitles,
+        ),
+        Setting::Translate => toggle(
+            "Translate missing subtitles",
+            "AI on this device writes them in your language. It loads 15 to 80 MB once for a language",
+            settings.translate,
+        ),
+        Setting::FitSubtitles => toggle(
+            "Subtitles in step with the speech",
+            "AI on this device listens, and moves an add-on's subtitles that come early or late",
+            settings.fit_subtitles,
         ),
         Setting::SubtitleSize => value("Subtitle size", "", &format!("{}%", settings.subtitle_size)),
         Setting::SubtitleColour => value("Subtitle colour", "", &settings.subtitle_colour),
@@ -613,6 +668,8 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::FinePicture => flip(&mut settings.fine_picture),
         Setting::PauseScene => flip(&mut settings.pause_scene),
         Setting::RewindSubtitles => flip(&mut settings.rewind_subtitles),
+        Setting::Translate => flip(&mut settings.translate),
+        Setting::FitSubtitles => flip(&mut settings.fit_subtitles),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
         Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),
@@ -721,7 +778,7 @@ mod tests {
         };
         let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);
         step(Setting::SubtitleLanguage, &mut settings, false);
-        assert_eq!(settings.subtitle_language, "ukr,uk");
+        assert_eq!(settings.subtitle_language, "vie,vi");
         step(Setting::SubtitleLanguage, &mut settings, true);
         assert_eq!(settings.subtitle_language, "");
         step(Setting::MaxQuality, &mut settings, true);
