@@ -36,6 +36,9 @@ pub enum Panel {
     /// What one of them means.
     #[cfg(not(target_os = "android"))]
     Meaning,
+    /// The TVs that can play instead.
+    #[cfg(not(target_os = "android"))]
+    Screens,
     /// Whether someone still watches, before another episode starts by itself.
     Still,
 }
@@ -59,6 +62,8 @@ pub enum More {
     Chapters,
     Info,
     #[cfg(not(target_os = "android"))]
+    Cast,
+    #[cfg(not(target_os = "android"))]
     Outside,
     Keys,
 }
@@ -81,6 +86,8 @@ const MORE: &[More] = &[
     More::Chapters,
     More::Info,
     #[cfg(not(target_os = "android"))]
+    More::Cast,
+    #[cfg(not(target_os = "android"))]
     More::Outside,
     More::Keys,
 ];
@@ -101,6 +108,7 @@ const KEYS: &[(&str, &str)] = &[
     ("Audio", "A"),
     ("Subtitles", "S"),
     ("Look up a word", "W"),
+    ("Play on a TV", "C"),
     ("About this video", "I"),
     ("These keys", "?"),
 ];
@@ -191,7 +199,9 @@ impl App {
             More::Party => !live,
             More::Keys => !self.tv,
             #[cfg(not(target_os = "android"))]
-            More::Outside => self.other_player().is_some(),
+            More::Cast => self.can_cast(),
+            #[cfg(not(target_os = "android"))]
+            More::Outside => self.casts_to().is_none() && self.other_player().is_some(),
             #[cfg(not(target_os = "android"))]
             More::SubtitleTop => words > 0,
             _ => true,
@@ -276,6 +286,8 @@ impl App {
             #[cfg(not(target_os = "android"))]
             Panel::Languages => ("Translate to", self.language_rows()),
             #[cfg(not(target_os = "android"))]
+            Panel::Screens => ("Play on a TV", self.screen_rows()),
+            #[cfg(not(target_os = "android"))]
             Panel::Words => ("Look up a word", self.word_rows()),
             #[cfg(not(target_os = "android"))]
             Panel::Meaning => ("Meaning", self.meaning_rows()),
@@ -312,6 +324,8 @@ impl App {
                     More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
                     More::Info => row("About this video", "", false),
+                    #[cfg(not(target_os = "android"))]
+                    More::Cast => row("Play on a TV", self.casts_to().unwrap_or_default(), false),
                     #[cfg(not(target_os = "android"))]
                     More::Outside => row("Open in another player", self.other_player().unwrap_or_default(), false),
                     More::Keys => row("Keys", "", false),
@@ -352,6 +366,15 @@ impl App {
                     _ => More::Chapters,
                 };
                 self.row = self.more_rows().iter().position(|more| *more == from).unwrap_or(0);
+                if let Some(playing) = &mut self.playing {
+                    playing.track_scroll = follow(0, self.row, ROWS);
+                }
+            }
+            #[cfg(not(target_os = "android"))]
+            Panel::Screens => {
+                self.end_search();
+                self.open_panel(Panel::More);
+                self.row = self.more_rows().iter().position(|more| *more == More::Cast).unwrap_or(0);
                 if let Some(playing) = &mut self.playing {
                     playing.track_scroll = follow(0, self.row, ROWS);
                 }
@@ -398,7 +421,7 @@ impl App {
             return false;
         };
         #[cfg(not(target_os = "android"))]
-        if more == More::Outside {
+        if matches!(more, More::Outside | More::Cast) {
             return false;
         }
         if matches!(more, More::Chapters | More::Info | More::Keys | More::Party) {
@@ -540,6 +563,8 @@ impl App {
                     Some(More::Info) => self.open_panel(Panel::Info),
                     Some(More::Keys) => self.open_panel(Panel::Keys),
                     #[cfg(not(target_os = "android"))]
+                    Some(More::Cast) => self.open_screens(),
+                    #[cfg(not(target_os = "android"))]
                     Some(More::Outside) => self.play_outside(),
                     Some(More::Party) => self.open_panel(Panel::Party),
                     Some(more) => self.step_more(more, true),
@@ -549,6 +574,8 @@ impl App {
             }
             #[cfg(not(target_os = "android"))]
             Some(Panel::Languages) => return self.choose_language(self.row),
+            #[cfg(not(target_os = "android"))]
+            Some(Panel::Screens) => return self.choose_screen(self.row),
             #[cfg(not(target_os = "android"))]
             Some(Panel::Words | Panel::Meaning) => return self.choose_word(self.row),
             Some(Panel::Info | Panel::Keys) => return,

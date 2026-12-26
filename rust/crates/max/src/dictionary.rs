@@ -158,7 +158,7 @@ fn base(html: &str) -> Option<String> {
 }
 
 /// Without the page's tags.
-fn plain(html: &str) -> String {
+pub fn plain(html: &str) -> String {
     let mut text = String::new();
     let mut rest = html;
     while let Some(at) = rest.find(['<', '&', '{']) {

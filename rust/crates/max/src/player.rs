@@ -9,7 +9,7 @@ mod backend;
 
 pub use backend::Player;
 #[cfg(not(target_os = "android"))]
-pub use backend::sound_of;
+pub use backend::{language_name, sound_of};
 
 use crate::intros::{Skip, Span, skip_at};
 use crate::store::Settings;
@@ -38,6 +38,11 @@ pub struct PlayRequest {
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub settings: Settings,
     pub anime: bool,
+    /// What a TV with Google Cast shows of it.
+    #[cfg(not(target_os = "android"))]
+    pub art: Option<String>,
+    #[cfg(not(target_os = "android"))]
+    pub live: bool,
     /// Where newer upscaling models are, for Android's player.
     #[cfg(target_os = "android")]
     pub models: Option<String>,

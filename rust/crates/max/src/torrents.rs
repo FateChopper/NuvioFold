@@ -282,7 +282,7 @@ async fn serve(
 }
 
 /// The first byte and the one after the last, or `None` for a range outside the file.
-fn byte_range(header: Option<&str>, length: u64) -> Option<(u64, u64)> {
+pub fn byte_range(header: Option<&str>, length: u64) -> Option<(u64, u64)> {
     let Some((from, to)) = header.and_then(|range| range.strip_prefix("bytes=")?.split_once('-')) else {
         return Some((0, length));
     };

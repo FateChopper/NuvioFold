@@ -182,7 +182,7 @@ pub fn is_stream(url: &str, live: bool) -> bool {
 
 impl App {
     /// Covers the screen with the title's art and the loading animation.
-    fn show_loading(&self, line: String) {
+    pub fn show_loading(&self, line: String) {
         let settings = &self.store.data.settings;
         let kind = settings.loading.number(&settings.theme);
         let name = &self.title.name;
@@ -291,6 +291,10 @@ impl App {
             subtitle_language: languages(&settings.subtitle_language, &settings.subtitle_language_2),
             settings: settings.clone(),
             anime: is_anime(&self.title),
+            #[cfg(not(target_os = "android"))]
+            art: self.title.backdrop.clone().or_else(|| self.title.poster.clone()),
+            #[cfg(not(target_os = "android"))]
+            live: self.is_live(),
             #[cfg(target_os = "android")]
             models: self.models.folder.as_ref().map(|folder| folder.to_string_lossy().into_owned()),
             #[cfg(target_os = "android")]
@@ -552,6 +556,10 @@ impl App {
         if playing.request.url.is_empty() || playing.finished {
             return self.show_player();
         }
+        #[cfg(not(target_os = "android"))]
+        if let Some(problem) = player.cast().and_then(crate::cast::Session::problem) {
+            return self.end_cast(Some(problem));
+        }
         let last = playing.state.position;
         playing.state = player.state();
         if playing.state.error.is_some() && playing.state.position <= 0.0 {
@@ -581,7 +589,11 @@ impl App {
             return self.play_failed(&error);
         }
         // Android's player looks at the clock itself, because it alone knows when its first picture is there.
-        let slow = !playing.started && playing.opening.is_some_and(|since| since.elapsed() > SLOWEST);
+        #[cfg(not(target_os = "android"))]
+        let waits = player.cast().is_none();
+        #[cfg(target_os = "android")]
+        let waits = true;
+        let slow = waits && !playing.started && playing.opening.is_some_and(|since| since.elapsed() > SLOWEST);
         if slow && self.may_give_up() && self.another_stream() {
             return;
         }
@@ -668,7 +680,7 @@ impl App {
         #[cfg(not(target_os = "android"))]
         self.keep_words();
         #[cfg(not(target_os = "android"))]
-        let held = self.bar_is_held();
+        let held = self.bar_is_held() || self.casts_to().is_some();
         #[cfg(target_os = "android")]
         let held = false;
         let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
@@ -724,7 +736,7 @@ impl App {
 
     /// Opens the same stream once more.
     #[cfg(not(target_os = "android"))]
-    fn play_again(&mut self, start: f64) {
+    pub fn play_again(&mut self, start: f64) {
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             playing.opened = false;
             playing.started = false;
@@ -801,7 +813,7 @@ impl App {
     }
 
     #[cfg(not(target_os = "android"))]
-    fn stop_upscaling(&mut self) {
+    pub fn stop_upscaling(&mut self) {
         let sharpened = self.playing.as_mut().is_some_and(|playing| std::mem::take(&mut playing.sharpened) > 0);
         if self.upscaler.on() || sharpened {
             self.upscaler.restart();
@@ -896,10 +908,14 @@ impl App {
         };
         let now = crate::clock::now();
         #[cfg(not(target_os = "android"))]
+        let cast = self.casts_to().filter(|_| !loading).unwrap_or_default().to_owned();
+        #[cfg(not(target_os = "android"))]
         if let Some(player) = &self.player {
             player.hide_subtitles(scene);
         }
         self.ui(|ui| {
+            #[cfg(not(target_os = "android"))]
+            ui.set_player_cast(cast.into());
             ui.set_player_status(status.into());
             ui.set_party_line(party::line().into());
             ui.set_opening(loading);
@@ -1135,6 +1151,7 @@ impl App {
         let last = self.playing.take().and_then(|playing| playing.episode);
         #[cfg(not(target_os = "android"))]
         {
+            self.end_search();
             self.desktop = None;
             if self.large.is_some() {
                 self.toggle_mini();

@@ -170,6 +170,9 @@ pub struct App {
     pub playing: Option<Playing>,
     pub player: Option<crate::player::Player>,
     pub sleep: Option<crate::panels::Sleep>,
+    /// The TVs that can play instead of this window.
+    #[cfg(not(target_os = "android"))]
+    pub screens: crate::cast::Screens,
     /// Episodes that started by themselves since the last button.
     pub unattended: u32,
     #[cfg(not(target_os = "android"))]
@@ -383,6 +386,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         playing: None,
         player: None,
         sleep: None,
+        #[cfg(not(target_os = "android"))]
+        screens: Default::default(),
         unattended: 0,
         #[cfg(not(target_os = "android"))]
         upscaler: crate::upscale::Upscaler::default(),

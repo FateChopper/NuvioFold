@@ -13,6 +13,6 @@
   <key>LSMinimumSystemVersion</key><string>@SYSTEM@</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSLocalNetworkUsageDescription</key><string>Lets your phone open the page for adding add-ons, and plays from servers in your home.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Lets your phone open the page for adding add-ons, plays from servers in your home, and plays on your TV.</string>
 </dict>
 </plist>

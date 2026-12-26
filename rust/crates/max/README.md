@@ -24,6 +24,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
 | Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
+| Playing on a TV with Google Cast, from a computer | `src/cast.rs` steers it, `src/cast/find.rs` finds the TVs, `link.rs` speaks to one, and `relay.rs` hands it what only this computer can reach |
 | What a word of the subtitles means | `src/dictionary.rs` asks the free dictionary at en.wiktionary.org, which explains the words of every language in English. `Dictionary.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Music, podcasts, radio, and lyrics from the file or lrclib.net | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |

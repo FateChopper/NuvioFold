@@ -246,6 +246,9 @@ impl App {
         } else if text == "w" && !repeat {
             #[cfg(not(target_os = "android"))]
             self.open_words();
+        } else if text == "c" && !repeat {
+            #[cfg(not(target_os = "android"))]
+            self.open_screens();
         } else if text == "a" {
             self.open_panel(Panel::Audio);
         } else if text == "e"

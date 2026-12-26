@@ -456,3 +456,12 @@ Look up	查询
 The dictionary doesn't have this word	词典中没有这个词
 No subtitles were shown yet	尚未显示任何字幕
 The dictionary can't be reached	无法连接词典
+Play on a TV	在电视上播放
+Play on this computer	在这台电脑上播放
+Looking for TVs…	正在查找电视…
+On the same Wi-Fi, with Google Cast	在同一 Wi-Fi 下，支持 Google Cast
+Playing on {}	正在 {} 上播放
+Connecting to {}	正在连接 {}
+{} can't be reached. It plays here again	无法连接 {}，已回到这里播放
+The TV can't play this file. Another stream may work	电视无法播放此文件，可以试试其他来源
+Stopped on {}	已在 {} 上停止

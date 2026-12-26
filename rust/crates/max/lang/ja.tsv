@@ -456,3 +456,12 @@ Look up	調べる
 The dictionary doesn't have this word	この単語は辞書にありません
 No subtitles were shown yet	字幕はまだ表示されていません
 The dictionary can't be reached	辞書に接続できません
+Play on a TV	テレビで再生
+Play on this computer	このパソコンで再生
+Looking for TVs…	テレビを探しています…
+On the same Wi-Fi, with Google Cast	同じWi-FiにあるGoogle Cast対応テレビ
+Playing on {}	{}で再生中
+Connecting to {}	{}に接続しています
+{} can't be reached. It plays here again	{}に接続できません。こちらで再生を続けます
+The TV can't play this file. Another stream may work	このファイルはテレビで再生できません。別のソースなら再生できるかもしれません
+Stopped on {}	{}で停止しました

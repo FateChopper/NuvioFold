@@ -549,7 +549,7 @@ component Panel inherits Rectangle {
         root.scroll = Ui.track-scroll;
         if (Ui.player-panel-tool < 0) { Film.anchor = Ui.win-w / 2; }
         Film.panel-rows = min(8, Ui.player-tracks.length);
-        root.checks = (Ui.player-panel-tool != 9 && root.title != "Meaning" && root.title != "Look up a word") || root.title == "Chapters";
+        root.checks = (Ui.player-panel-tool != 9 && root.title != "Meaning" && root.title != "Look up a word") || root.title == "Chapters" || root.title == "Play on a TV";
     }
     init => { root.keep(); }
     changed now => { root.keep(); }
@@ -652,12 +652,23 @@ export component FilmPlayer inherits Rectangle {
         double-clicked => { Ui.click(9, 1, 0); }
         scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept }
     }
+    // A TV plays it, so only what it is stands here.
+    if Ui.player-cast != "": Rectangle {
+        background: #000000;
+        Image { width: 100%; height: 100%; source: Ui.scene-front ? Ui.scene-b : Ui.scene-a; image-fit: cover; opacity: 0.4; }
+        if !Ui.mini: Rectangle {
+            y: (parent.height - self.height) * 0.45;
+            height: 112 * Film.u;
+            Image { y: 0; width: 56 * Film.u; height: self.width; source: @image-url("../icons/cast.svg"); colorize: #ffffff; }
+            Label { y: 74 * Film.u; width: parent.width * 0.8; horizontal-alignment: center; text: Ui.say("Playing on " + Ui.player-cast); font-size: 22 * Film.u; font-weight: 600; color: #ffffff; }
+        }
+    }
     PauseScene { }
     if Ui.buffering && Ui.loading-plain: Dots { }
     // Just enough shade for white words on a white picture.
     Rectangle { y: 0; height: 190 * Film.u; opacity: Film.first; background: @linear-gradient(180deg, #00000099 0%, #0000004d 45%, #00000000 100%); }
     Rectangle { y: parent.height - self.height; height: 230 * Film.u; opacity: Film.first; background: @linear-gradient(0deg, #000000a6 0%, #0000006b 48%, #00000000 100%); }
-    if !Film.frosted: Rectangle {
+    if !Film.frosted || Ui.player-cast != "": Rectangle {
         for pane in Film.panes: Rectangle {
             x: pane.x;
             y: pane.y;
