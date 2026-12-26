@@ -47,7 +47,7 @@ index c086aa2..a44c06a 100644
            ram-size: 4096M
            emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..fb6bee4 100644
+index c512185..0bea31b 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -70,7 +70,19 @@ index c512185..fb6bee4 100644
          return " ".join(re.sub(r"^.*?[EF] ", "", line) for line in lines[:4])[:400]
  
      def screen(self):
-@@ -73,17 +73,14 @@ class Device:
+@@ -65,25 +65,22 @@ class Device:
+             shell(f"input keyevent KEYCODE_{name}")
+             time.sleep(0.6)
+ 
+-    def write(self, text):
+-        """Types in small pieces, because a slow emulator loses letters otherwise."""
+-        for start in range(0, len(text), 4):
+-            shell(f"input text '{text[start:start + 4]}'")
++    def write(self, text, letters=4):
++        """Types a few letters at a time, because a slow emulator loses some otherwise."""
++        for start in range(0, len(text), letters):
++            shell(f"input text '{text[start:start + letters]}'")
+             time.sleep(0.5)
  
      def fill(self, text):
          """Types into the field on the screen, and once more if letters got lost."""
@@ -80,9 +92,10 @@ index c512185..fb6bee4 100644
 -            # The keyboard slides in.
              time.sleep(2)
 -            shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
+-            self.write(text)
 +            if again:
 +                shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 40)
-             self.write(text)
++            self.write(text, 1 if again else 4)
              time.sleep(1)
              if self.find(re.escape(text)):
 -                # Without a keyboard, Back would leave the page.
@@ -91,7 +104,7 @@ index c512185..fb6bee4 100644
                  return
          self.look("field", 0)
          raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
-@@ -113,15 +110,26 @@ class Device:
+@@ -113,15 +110,31 @@ class Device:
                  found.append((words, ((left + right) // 2, (top + bottom) // 2)))
          return found
  
@@ -107,6 +120,11 @@ index c512185..fb6bee4 100644
 +        if self.app == APPS["phone"]:
 +            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
 +            shell("wm size 884x1104; wm density 210" if folds else "wm size 720x1600; wm density 280")
++            if int(shell("getprop ro.build.version.sdk")) > 30:
++                # The app's moving glass and wallpapers only came in with later versions. They rest while the phone
++                # saves power, and otherwise take seconds for one picture here.
++                shell("settings put system screen_off_timeout 7200000; dumpsys battery unplug; cmd power set-mode 1")
++                shell("settings put global animator_duration_scale 0")
  
      def find(self, words):
 -        return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
@@ -122,7 +140,7 @@ index c512185..fb6bee4 100644
  
      def reach(self, words):
          """Finds `words`, further down too."""
-@@ -148,7 +156,7 @@ def install(device, file):
+@@ -148,7 +161,7 @@ def install(device, file):
      with device.tester.step("Install", needed=True) as note:
          began = time.time()
          kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
@@ -131,7 +149,7 @@ index c512185..fb6bee4 100644
          note["text"] = f"{time.time() - began:.0f} seconds"
      adb("logcat", "-c")
  
-@@ -164,10 +172,13 @@ def start(device, seconds):
+@@ -164,10 +177,13 @@ def start(device, seconds):
  
  
  def finish(device):
@@ -146,12 +164,14 @@ index c512185..fb6bee4 100644
  
  
  def playing(device):
-@@ -259,12 +270,18 @@ def use_phone(device, folds):
+@@ -258,13 +274,19 @@ def use_phone(device, folds):
+             device.tap("Add Profile")
              device.look("new-profile")
              device.fill("Tester")
-             device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
+-            device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
 -            device.look("profile")
 -            device.tap("Tester")
++            device.tap("Create|Save|Done|Create Profile|Save Profile", 180, below=True)
 +            device.look("profile", 4)
 +            # The app asks for a theme then, and sometimes who is watching.
 +            for _ in range(3):
@@ -168,7 +188,7 @@ index c512185..fb6bee4 100644
          device.look("add-ons")
          device.fill(ADDON)
          device.look("link")
-@@ -305,7 +322,7 @@ def use_phone(device, folds):
+@@ -305,7 +327,7 @@ def use_phone(device, folds):
          if not asked("/film.mp4"):
              device.look("streams", 3)
          if not asked("/film.mp4"):
@@ -177,7 +197,7 @@ index c512185..fb6bee4 100644
          playing(device)
  
      if folds:
-@@ -328,7 +345,7 @@ def main():
+@@ -328,7 +350,7 @@ def main():
      pretend.start(everywhere=True)
      with tempfile.TemporaryDirectory() as folder:
          try:
