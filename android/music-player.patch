@@ -1,0 +1,1311 @@
+From d54d51b99e992a7f79fb710531e84ebaf5985864 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 00:43:54 +0000
+Subject: [PATCH] Media: a new music player, song menu and grouped filters
+
+The player gives its room to the cover, with the queue in its place on
+request or beside it on a wide window. Every song has one menu button for
+saving, the queue, playlists, downloads and its artist. The filters are in
+a few groups. Lists load smaller covers and redraw less.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y4TdW2dvmncDqgna26c5mj
+---
+ .../foldable/screens/FoldMediaMatrixTest.kt   |  48 ++-
+ .../composeResources/values/strings_media.xml |  27 +-
+ .../features/media/AudioCollectionScreen.kt   |  72 +++--
+ .../nuvio/app/features/media/AudioPlayer.kt   |   6 +
+ .../nuvio/app/features/media/MediaCatalog.kt  |  10 +
+ .../nuvio/app/features/media/MediaModels.kt   |   9 +-
+ .../nuvio/app/features/media/MediaParts.kt    |  64 ++--
+ .../nuvio/app/features/media/MediaScreen.kt   |  77 ++++-
+ .../nuvio/app/features/media/NowPlaying.kt    | 281 +++++++++++++-----
+ .../com/nuvio/app/features/media/Playlists.kt | 140 ++++++---
+ .../app/features/media/SongVideoScreen.kt     |   8 +-
+ 11 files changed, 561 insertions(+), 181 deletions(-)
+
+diff --git a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+index 2b07c3f..4ba2726 100644
+--- a/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
++++ b/composeApp/src/androidHostTest/kotlin/com/nuvio/app/foldable/screens/FoldMediaMatrixTest.kt
+@@ -294,8 +294,9 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+     @Test
+     fun cloud() = onDevice {
+         showApp(tab = Media)
++        tapChip("My music")
++        capture("media-my-music")
+         tapChip("My cloud")
+-        advance(1_500)
+         assertTrue(hasText("Connect account"))
+         capture("media-cloud")
+     }
+@@ -311,8 +312,7 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         ) {
+             onDevice {
+                 showApp(tab = Media)
+-                tapChip("My cloud")
+-                advance(1_500)
++                tapChip("My music")
+                 assertTrue(hasText("Paper Lanterns (2019)"))
+                 capture("media-own-cloud")
+                 scrollTo("Free audiobooks and concerts through my cloud")
+@@ -350,10 +350,9 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+     private fun FoldWindow.tapChip(label: String) {
+         compose.mainClock.autoAdvance = true
+         val chips = compose.onAllNodes(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
+-        // The one that starts with the filter for what is popular.
+-        val rows = chips.fetchSemanticsNodes().indices
+-        val row = rows.first { index -> runCatching { chips[index].performScrollToNode(hasTextMatcher("Popular")) }.isSuccess }
+-        chips[row].performScrollToNode(hasTextMatcher(label))
++        // The switch of the tab is above them, and can have the same word.
++        val rows = chips.fetchSemanticsNodes().withIndex().sortedByDescending { it.value.boundsInWindow.top }.map { it.index }
++        rows.first { index -> runCatching { chips[index].performScrollToNode(hasTextMatcher(label)) }.isSuccess }
+         compose.mainClock.autoAdvance = false
+         // The switch above can have a button of the same name.
+         val named = compose.onAllNodes(hasTextMatcher(label))
+@@ -420,6 +419,41 @@ class FoldMediaMatrixTest(private val device: FoldDevice) {
+         advance(1_500)
+         assertTrue(compose.onAllNodes(hasContentDescription("Repeat all")).fetchSemanticsNodes().isNotEmpty())
+         capture("media-music-player")
++        assertTrue(compose.onAllNodes(hasContentDescription("Save Paper Lanterns")).fetchSemanticsNodes().isNotEmpty())
++        // Next to the cover on a wide window, else in its place.
++        if (!hasText("Copper Sky")) {
++            tapText("Queue")
++            advance(1_000)
++        }
++        assertTrue(hasText("Copper Sky"))
++        capture("media-music-queue")
++        compose.onAllNodes(hasContentDescription("Remove Slow Tide from the queue"))[0].performClick()
++        advance(500)
++        assertEquals(listOf("Paper Lanterns", "Copper Sky"), AudioPlayer.state.value?.queue?.tracks?.map { it.title })
++        tapText("Sleep timer")
++        tapText("End of song")
++        assertEquals(SleepTimer.EndOfTrack, AudioPlayer.state.value?.sleep)
++    }
++
++    /** All that can be done with a song is behind one button, and a playlist is made from there. */
++    @Test
++    fun songMenu() = onDevice {
++        showApp(tab = Media)
++        scrollTo("Slow Tide")
++        compose.onAllNodes(hasContentDescription("More for Slow Tide"))[0].performClick()
++        advance(1_500)
++        assertTrue(hasText("More by The Quiet Pier"))
++        capture("media-song-menu")
++        tapText("Save")
++        advance(1_000)
++        assertEquals("Slow Tide", MediaRepository.library.value.songs.single().title)
++        compose.onAllNodes(hasContentDescription("More for Slow Tide"))[0].performClick()
++        advance(1_500)
++        assertTrue(hasText("Remove from saved"))
++        tapText("Add to a playlist")
++        compose.onNode(hasSetTextAction() and hasTextMatcher("Name of a new playlist")).performTextInput("Harbour")
++        advance(500)
++        capture("media-song-playlists")
+     }
+ 
+     private fun cloudItem(id: String, name: String, vararg files: String) = CloudLibraryItem(
+diff --git a/composeApp/src/commonMain/composeResources/values/strings_media.xml b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+index ba759e9..220d558 100644
+--- a/composeApp/src/commonMain/composeResources/values/strings_media.xml
++++ b/composeApp/src/commonMain/composeResources/values/strings_media.xml
+@@ -16,7 +16,30 @@
+     <string name="media_repeat_one">Repeat this song</string>
+     <string name="media_playlist_name">Name of a new playlist</string>
+     <string name="media_playlist_create">Create “%1$s”</string>
+-    <string name="media_playlist_remove">Remove %1$s from the playlist</string>
++    <string name="media_queue_remove">Remove %1$s from the queue</string>
++    <string name="media_playlist_remove_song">Remove from this playlist</string>
++    <string name="media_more_of">More for %1$s</string>
++    <string name="media_more_by">More by %1$s</string>
++    <string name="media_more_by_none">No page found for %1$s</string>
++    <string name="media_save_song">Save</string>
++    <string name="media_unsave_song">Remove from saved</string>
++    <string name="media_queue">Queue</string>
++    <string name="media_genres_all">All</string>
++    <string name="media_my_music">My music</string>
++    <string name="media_my_books">My books</string>
++    <string name="media_free">Free</string>
++    <plurals name="media_count_songs">
++        <item quantity="one">%1$d song</item>
++        <item quantity="other">%1$d songs</item>
++    </plurals>
++    <plurals name="media_count_chapters">
++        <item quantity="one">%1$d chapter</item>
++        <item quantity="other">%1$d chapters</item>
++    </plurals>
++    <plurals name="media_count_episodes">
++        <item quantity="one">%1$d episode</item>
++        <item quantity="other">%1$d episodes</item>
++    </plurals>
+     <string name="media_playlist_delete">Delete the playlist %1$s</string>
+     <string name="media_playlist_delete_message">The songs themselves stay where they are.</string>
+     <string name="media_empty_playlists">No playlists yet. Hold a song to add it to one.</string>
+@@ -38,7 +61,7 @@
+     <string name="media_books_source">Free audiobooks from LibriVox, read by volunteers</string>
+     <string name="media_continue_listening">Continue listening</string>
+     <string name="media_empty_search">Nothing found. Try fewer words.</string>
+-    <string name="media_empty_saved">Nothing saved yet. Tap the star on what you like.</string>
++    <string name="media_empty_saved">Nothing saved yet. Save a song from its menu, or tap the star of an album or book.</string>
+     <string name="media_empty_phone_music">There is no music on this phone.</string>
+     <string name="media_empty_phone_books">There are no audiobooks on this phone. Put their files in the Audiobooks folder.</string>
+     <string name="media_empty_tracks">This has nothing that can be played.</string>
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+index a5989c3..8f1875f 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioCollectionScreen.kt
+@@ -1,6 +1,9 @@
+ package com.nuvio.app.features.media
+ 
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+@@ -26,6 +29,8 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import com.nuvio.app.core.ui.NuvioPrimaryButton
+@@ -41,6 +46,9 @@ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.action_cancel
+ import nuvio.composeapp.generated.resources.action_delete
+ import nuvio.composeapp.generated.resources.media_albums
++import nuvio.composeapp.generated.resources.media_count_chapters
++import nuvio.composeapp.generated.resources.media_count_episodes
++import nuvio.composeapp.generated.resources.media_count_songs
+ import nuvio.composeapp.generated.resources.media_book_missing
+ import nuvio.composeapp.generated.resources.media_download_all
+ import nuvio.composeapp.generated.resources.media_download_remove
+@@ -53,6 +61,8 @@ import nuvio.composeapp.generated.resources.media_resume
+ import nuvio.composeapp.generated.resources.media_save
+ import nuvio.composeapp.generated.resources.media_shuffle
+ import nuvio.composeapp.generated.resources.media_unsave
++import org.jetbrains.compose.resources.PluralStringResource
++import org.jetbrains.compose.resources.pluralStringResource
+ import org.jetbrains.compose.resources.stringResource
+ 
+ /** The songs of an album, artist or concert, or the chapters of a book or episodes of a podcast with the place it was left. */
+@@ -79,7 +89,9 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onVideoSite: (ur
+         },
+         onDismiss = { deleting = false },
+     )
+-    adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
++    adding?.let { song ->
++        SongSheet(song, onDismiss = { adding = null }, onOpen = onOpen.takeUnless { collection.id.startsWith(AppleCatalog.ArtistPrefix) }, onRemove = playlist?.let { { MediaRepository.removeFromPlaylist(it.id, song.id) } })
++    }
+     val isP2p = collection.id.startsWith(P2pAudio.IdPrefix)
+     val p2p by P2pSettingsRepository.uiState.collectAsStateWithLifecycle()
+     val answer = if (collection.id.startsWith(Playlist.IdPrefix)) Load.Ready(playlist?.tracks.orEmpty()) else if (isP2p && !p2p.p2pEnabled) null else rememberLoad(collection.id to phone.takeIf { onPhone }) {
+@@ -123,7 +135,10 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onVideoSite: (ur
+                         if (collection.creator.isNotEmpty()) {
+                             Text(collection.creator, color = tokens.colors.textPrimary, style = MaterialTheme.typography.titleMedium)
+                         }
+-                        if (collection.durationMs > 0) SourceNote(mediaTime(collection.durationMs))
++                        val known = (tracks as? Load.Ready)?.items.orEmpty()
++                        val length = collection.durationMs.takeIf { it > 0 } ?: known.takeIf { all -> all.isNotEmpty() && all.all { it.durationMs > 0 } }?.sumOf { it.durationMs }
++                        val count = known.size.takeIf { it > 1 }?.let { pluralStringResource(collection.kind.words, it, it) }
++                        listOfNotNull(count, length?.let(::mediaTime)).takeIf { it.isNotEmpty() }?.let { SourceNote(it.joinToString(" · ")) }
+                         if (progress != null) {
+                             SourceNote(progress.place())
+                         }
+@@ -147,32 +162,33 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onVideoSite: (ur
+                         return@NuvioScreen
+                     }
+                     item(key = "play") {
+-                        NuvioPrimaryButton(
+-                            text = stringResource(if (progress == null) Res.string.media_play else Res.string.media_resume),
+-                            onClick = {
++                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
++                            NuvioPrimaryButton(
++                                text = stringResource(if (progress == null) Res.string.media_play else Res.string.media_resume),
++                                modifier = Modifier.weight(1f),
++                                onClick = {
++                                    CloudCopies.onPlay(collection)
++                                    if (collection.kind.isSpoken) AudioPlayer.resume(collection, items) else playSongs(AudioQueue(items, collection), 0, onVideoSite, shuffle = false)
++                                },
++                            )
++                            if (!collection.kind.isSpoken && items.size > 1) SquareButton(Icons.Rounded.Shuffle, stringResource(Res.string.media_shuffle)) {
+                                 CloudCopies.onPlay(collection)
+-                                if (collection.kind.isSpoken) AudioPlayer.resume(collection, items) else playSongs(AudioQueue(items, collection), 0, onVideoSite, shuffle = false)
+-                            },
+-                        )
+-                    }
+-                    if (!collection.kind.isSpoken && items.size > 1) item(key = "shuffle") {
+-                        MediaActionRow(Icons.Rounded.Shuffle, stringResource(Res.string.media_shuffle)) {
+-                            CloudCopies.onPlay(collection)
+-                            playSongs(AudioQueue(items, collection), items.indices.random(), onVideoSite, shuffle = true)
++                                playSongs(AudioQueue(items, collection), items.indices.random(), onVideoSite, shuffle = true)
++                            }
++                            // Hundreds of episodes are nobody's wish.
++                            if (collection.kind != AudioKind.Podcast) DownloadAllButton(items, collection, library)
+                         }
+                     }
+-                    // Hundreds of episodes are nobody's wish.
+-                    if (collection.kind != AudioKind.Podcast) item(key = "download") { DownloadAllRow(items, collection, library) }
+                     if (collection.isFromArchive) item(key = "cloud") { CloudCopyRow(collection) }
+-                    items((items.size + perRow - 1) / perRow, key = { items[it * perRow].id }) { row ->
++                    items((items.size + perRow - 1) / perRow, key = { items[it * perRow].id }, contentType = { "track" }) { row ->
+                         val cells = @Composable {
+                             for (index in row * perRow until minOf((row + 1) * perRow, items.size)) {
+                                 TrackRow(
+                                     track = items[index],
+                                     playing = items[index].id == playing,
+                                     number = if (collection.kind == AudioKind.Podcast) null else index + 1,
+-                                    onRemove = playlist?.let { { MediaRepository.removeFromPlaylist(it.id, items[index].id) } },
+-                                    onAddToPlaylist = if (collection.kind.isSpoken) null else ({ adding = items[index] }),
++                                    saved = library.hasSong(items[index].id),
++                                    onMore = if (collection.kind.isSpoken) null else ({ adding = items[index] }),
+                                     onDownload = if (collection.kind != AudioKind.Podcast) null else ({
+                                         val episode = items[index]
+                                         val state = library.downloadState(episode.id, AudioDownloads.progress.value)
+@@ -200,13 +216,27 @@ internal fun AudioCollectionScreen(collection: AudioCollection, onVideoSite: (ur
+ 
+ /** Keeps on the phone what may be kept of a book or an album. Not shown when that is nothing. */
+ @Composable
+-private fun DownloadAllRow(tracks: List<AudioTrack>, source: AudioCollection, library: MediaLibrary) {
++private fun DownloadAllButton(tracks: List<AudioTrack>, source: AudioCollection, library: MediaLibrary) {
+     val cloud by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
+     val able = remember(tracks, cloud) { tracks.filter(AudioDownloads::canKeep) }
+     val kept = tracks.filter { library.download(it.id) != null }
+     when {
+         able.isEmpty() && kept.isEmpty() -> Unit
+-        kept.isNotEmpty() && kept.size >= able.size -> MediaActionRow(Icons.Rounded.Delete, stringResource(Res.string.media_download_remove)) { AudioDownloads.remove(kept) }
+-        else -> MediaActionRow(Icons.Rounded.Download, stringResource(Res.string.media_download_all)) { AudioDownloads.add(able, source) }
++        kept.isNotEmpty() && kept.size >= able.size -> SquareButton(Icons.Rounded.Delete, stringResource(Res.string.media_download_remove)) { AudioDownloads.remove(kept) }
++        else -> SquareButton(Icons.Rounded.Download, stringResource(Res.string.media_download_all)) { AudioDownloads.add(able, source) }
+     }
+ }
++
++/** As high as the button next to it. */
++@Composable
++private fun SquareButton(icon: ImageVector, label: String, onClick: () -> Unit) {
++    val colors = MaterialTheme.nuvio.colors
++    Box(Modifier.size(52.dp).clip(RowShape).background(colors.surfaceCard).clickable(role = Role.Button, onClick = onClick), Alignment.Center) { Icon(icon, label, tint = colors.textPrimary) }
++}
++
++private val AudioKind.words: PluralStringResource
++    get() = when (this) {
++        AudioKind.Music -> Res.plurals.media_count_songs
++        AudioKind.Book -> Res.plurals.media_count_chapters
++        AudioKind.Podcast -> Res.plurals.media_count_episodes
++    }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+index 0090c85..0ddea09 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/AudioPlayer.kt
+@@ -178,6 +178,12 @@ internal object AudioPlayer : AudioEngineListener {
+         if (state.index == 0 || positionMs > RestartAfterMs) seekTo(0) else open(state.index - 1)
+     }
+ 
++    /** The track before this one, however far this one is. */
++    fun previousTrack() {
++        val state = mutableState.value ?: return
++        if (state.index > 0) open(state.index - 1)
++    }
++
+     fun setSpeed(speed: Float) {
+         val state = mutableState.value ?: return
+         AudioEngine.setSpeed(speed)
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+index c4d2ec8..4b4f2d5 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaCatalog.kt
+@@ -59,6 +59,16 @@ internal object MediaCatalog {
+ 
+     suspend fun shelf(addon: MusicAddon, shelf: AddonShelf): List<AddonResults> = remembered("shelf|$addon|${shelf.id}") { listOf(addons.shelf(addon, shelf)) }
+ 
++    /** The page of the artist called [name]; null when there is none, or no connection. */
++    suspend fun artist(name: String): AudioCollection? = try {
++        val wanted = words(name)
++        catalog(name).first().artists.firstOrNull { words(it.title) == wanted }
++    } catch (cancelled: CancellationException) {
++        throw cancelled
++    } catch (_: Exception) {
++        null
++    }
++
+     suspend fun tracks(collection: AudioCollection): List<AudioTrack> = if (collection.id.startsWith(CloudAudio.IdPrefix)) {
+         CloudAudio.tracks(collection.id)
+     } else if (collection.id.startsWith(AppleCatalog.BookPrefix)) {
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+index 64b5f97..2e63786 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaModels.kt
+@@ -112,7 +112,6 @@ internal data class MediaLibrary(
+ 
+     fun downloaded(trackId: String): MediaLibrary = copy(downloads = downloads.map { if (it.track.id == trackId) it.copy(done = true) else it })
+ 
+-
+     val archiveItems: List<AudioCollection> get() = (cloudCopies + collections + books.map { it.book }).filter { it.isFromArchive }.distinctBy { it.id }
+ 
+     fun withCloudCopy(collection: AudioCollection): MediaLibrary =
+@@ -133,9 +132,13 @@ internal data class MediaLibrary(
+         },
+     )
+ 
+-    fun hasSong(id: String): Boolean = songs.any { it.id == id }
++    // Asked for every row of a list.
++    private val songIds by lazy { songs.mapTo(HashSet()) { it.id } }
++    private val collectionIds by lazy { collections.mapTo(HashSet()) { it.id } }
++
++    fun hasSong(id: String): Boolean = id in songIds
+ 
+-    fun hasCollection(id: String): Boolean = collections.any { it.id == id }
++    fun hasCollection(id: String): Boolean = id in collectionIds
+ 
+     fun progressOf(bookId: String): BookProgress? = books.firstOrNull { it.book.id == bookId }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaParts.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaParts.kt
+index 3043250..38954f3 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaParts.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaParts.kt
+@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Download
+ import androidx.compose.material.icons.rounded.DownloadDone
+ import androidx.compose.material.icons.rounded.ErrorOutline
+ import androidx.compose.material.icons.rounded.LiveTv
++import androidx.compose.material.icons.rounded.MoreVert
+ import androidx.compose.material.icons.rounded.MusicNote
+ import androidx.compose.material.icons.rounded.Podcasts
+ import androidx.compose.material.icons.rounded.SmartDisplay
+@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -50,13 +52,15 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import coil3.compose.AsyncImage
+ import com.nuvio.app.features.player.PageLoading
+ import com.nuvio.app.core.ui.NuvioPrimaryButton
+ import com.nuvio.app.core.ui.nuvio
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.flow.combine
+-import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.launch
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.media_chapter_of
+ import nuvio.composeapp.generated.resources.media_download_coming
+@@ -67,7 +71,8 @@ import nuvio.composeapp.generated.resources.media_failed
+ import nuvio.composeapp.generated.resources.media_phone_allow
+ import nuvio.composeapp.generated.resources.media_phone_question
+ import nuvio.composeapp.generated.resources.media_song_more
+-import nuvio.composeapp.generated.resources.media_playlist_remove
++import nuvio.composeapp.generated.resources.media_more_of
++import nuvio.composeapp.generated.resources.media_queue_remove
+ import nuvio.composeapp.generated.resources.media_save
+ import nuvio.composeapp.generated.resources.media_saved
+ import nuvio.composeapp.generated.resources.media_try_again
+@@ -139,9 +144,9 @@ internal fun MediaActionRow(icon: ImageVector, text: String, onClick: () -> Unit
+ 
+ /** The picture of a song or book, over a sign that shows until it has loaded, or for good when there is none. */
+ @Composable
+-internal fun Artwork(url: String?, kind: AudioKind, modifier: Modifier = Modifier) =
++internal fun Artwork(url: String?, kind: AudioKind, modifier: Modifier = Modifier, large: Boolean = false) =
+     Artwork(
+-        url,
++        if (large) url else url?.let(::smallPicture),
+         when (kind) {
+             AudioKind.Music -> Icons.Rounded.MusicNote
+             AudioKind.Book -> Icons.AutoMirrored.Rounded.MenuBook
+@@ -150,6 +155,9 @@ internal fun Artwork(url: String?, kind: AudioKind, modifier: Modifier = Modifie
+         modifier,
+     )
+ 
++/** Apple makes a picture in any size its address asks for, and a list has no use for the pixels of the player. */
++internal fun smallPicture(url: String): String = if ("mzstatic.com/" in url) url.replace("/600x600bb.", "/300x300bb.") else url
++
+ /** The word for what a list of this kind holds. */
+ internal fun AudioKind.word(music: StringResource, book: StringResource, podcast: StringResource): StringResource = when (this) {
+     AudioKind.Music -> music
+@@ -176,7 +184,7 @@ private fun Artwork(url: String?, sign: ImageVector, modifier: Modifier) {
+ }
+ 
+ @Composable
+-private fun SaveButton(name: String, saved: Boolean, onClick: () -> Unit) {
++internal fun SaveButton(name: String, saved: Boolean, onClick: () -> Unit) {
+     val tokens = MaterialTheme.nuvio
+     IconButton(onClick) {
+         Icon(
+@@ -187,7 +195,7 @@ private fun SaveButton(name: String, saved: Boolean, onClick: () -> Unit) {
+     }
+ }
+ 
+-/** A song, or with a [number] a part of the concert or book that is open. */
++/** A song, or with a [number] a part of the concert or book that is open. With [onMore], all else there is to do is in its menu. */
+ @Composable
+ internal fun TrackRow(
+     track: AudioTrack,
+@@ -197,7 +205,7 @@ internal fun TrackRow(
+     saved: Boolean = false,
+     onSave: (() -> Unit)? = null,
+     onRemove: (() -> Unit)? = null,
+-    onAddToPlaylist: (() -> Unit)? = null,
++    onMore: (() -> Unit)? = null,
+     onDownload: (() -> Unit)? = null,
+ ) {
+     val tokens = MaterialTheme.nuvio
+@@ -209,12 +217,12 @@ internal fun TrackRow(
+             .background(tokens.colors.surfaceCard)
+             .then(if (playing) Modifier.border(2.dp, tokens.colors.accent, RowShape) else Modifier)
+             .combinedClickable(
+-                onLongClickLabel = onAddToPlaylist?.let { stringResource(Res.string.media_song_more) },
+-                onLongClick = onAddToPlaylist,
++                onLongClickLabel = onMore?.let { stringResource(Res.string.media_song_more) },
++                onLongClick = onMore,
+                 onClick = onClick,
+             )
+             .semantics { selected = playing }
+-            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = if (onSave == null && onRemove == null && onDownload == null) 16.dp else 4.dp),
++            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = if (onSave == null && onRemove == null && onDownload == null && onMore == null) 16.dp else 4.dp),
+         horizontalArrangement = Arrangement.spacedBy(12.dp),
+         verticalAlignment = Alignment.CenterVertically,
+     ) {
+@@ -235,6 +243,7 @@ internal fun TrackRow(
+             )
+             if (number == null && track.artist.isNotEmpty()) SecondLine(track.artist)
+         }
++        if (onMore != null && saved) Icon(Icons.Rounded.Star, stringResource(Res.string.media_saved), Modifier.size(18.dp), tint = tokens.colors.accent)
+         if (onDownload == null && download != null) DownloadSign(download)
+         if (track.durationMs > 0) {
+             Text(mediaTime(track.durationMs), color = tokens.colors.textMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+@@ -244,9 +253,12 @@ internal fun TrackRow(
+                 if (download == null) Icon(Icons.Rounded.Download, stringResource(Res.string.media_download_one, track.title), tint = tokens.colors.textSecondary) else DownloadSign(download)
+             }
+         }
+-        onSave?.let { SaveButton(track.title, saved, it) }
++        if (onMore == null) onSave?.let { SaveButton(track.title, saved, it) }
+         onRemove?.let {
+-            IconButton(it) { Icon(Icons.Rounded.Close, stringResource(Res.string.media_playlist_remove, track.title), tint = tokens.colors.textSecondary) }
++            IconButton(it) { Icon(Icons.Rounded.Close, stringResource(Res.string.media_queue_remove, track.title), tint = tokens.colors.textSecondary) }
++        }
++        onMore?.let {
++            IconButton(it) { Icon(Icons.Rounded.MoreVert, stringResource(Res.string.media_more_of, track.title), tint = tokens.colors.textSecondary) }
+         }
+     }
+ }
+@@ -270,17 +282,29 @@ internal sealed interface DownloadState {
+ /** Null when it is not to be on the phone. A row only draws anew when something changes for its own track. */
+ @Composable
+ internal fun rememberDownload(trackId: String): DownloadState? {
+-    val changes = remember(trackId) {
+-        combine(MediaRepository.library, AudioDownloads.progress) { library, progress -> library.downloadState(trackId, progress) }.distinctUntilChanged()
+-    }
+-    val state by changes.collectAsStateWithLifecycle(MediaRepository.library.value.downloadState(trackId, AudioDownloads.progress.value))
++    val state by remember(trackId) { derivedStateOf { DownloadStates.all.value[trackId] } }
+     return state
+ }
+ 
++/** The downloads of all tracks, worked out once for every row that shows. */
++private object DownloadStates {
++    val all = mutableStateOf(now(MediaRepository.library.value, AudioDownloads.progress.value))
++
++    init {
++        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { combine(MediaRepository.library, AudioDownloads.progress, ::now).collect { all.value = it } }
++    }
++
++    private fun now(library: MediaLibrary, progress: Map<String, DownloadProgress>): Map<String, DownloadState> =
++        library.downloads.associate { it.track.id to it.state(progress) }
++}
++
+ internal fun MediaLibrary.downloadState(trackId: String, progress: Map<String, DownloadProgress>): DownloadState? {
+-    val download = download(trackId) ?: return null
+-    val now = progress[trackId]
+-    return if (download.done) DownloadState.Done else if (now?.failed == true) DownloadState.Failed else DownloadState.Coming(now?.part)
++    return download(trackId)?.state(progress)
++}
++
++private fun AudioDownload.state(progress: Map<String, DownloadProgress>): DownloadState {
++    val now = progress[track.id]
++    return if (done) DownloadState.Done else if (now?.failed == true) DownloadState.Failed else DownloadState.Coming(now?.part)
+ }
+ 
+ @Composable
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+index acb6884..6b5f540 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/MediaScreen.kt
+@@ -1,5 +1,17 @@
+ package com.nuvio.app.features.media
+ 
++import com.nuvio.app.core.ui.nuvio
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.background
++import nuvio.composeapp.generated.resources.media_free
++import nuvio.composeapp.generated.resources.media_my_books
++import nuvio.composeapp.generated.resources.media_my_music
++import nuvio.composeapp.generated.resources.media_genres_all
++import androidx.compose.runtime.key
++import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+@@ -157,12 +169,13 @@ private fun startFilter(connected: Boolean, shelf: CloudShelf, words: String): S
+     else -> Cloud
+ }
+ 
+-private fun List<MediaFilter>.cloudFirst(connected: Boolean): List<MediaFilter> = if (connected) sortedBy { it.key != Cloud } else this
+-
+ /** Null when nothing matches. */
+ private fun CloudShelf.Ready.matching(words: String): CloudShelf.Ready? =
+     CloudShelf.Ready(collections.filter { it.matches(words) }, songs.filter { it.matches(words) }).takeIf { it.collections.isNotEmpty() || it.songs.isNotEmpty() }
+ 
++/** A choice above the list, with what it holds in a row below it when that is more than one thing. */
++private class FilterGroup(val label: StringResource, val filters: List<MediaFilter>)
++
+ private val MusicFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
+     MediaFilter(Cloud, Res.string.media_cloud),
+@@ -190,6 +203,17 @@ private val MusicFilters = listOf(
+ 
+ private val Genres = MusicFilters.filter { it.term != null }
+ 
++private fun List<MediaFilter>.named(vararg keys: String) = keys.map { key -> first { it.key == key } }
++
++private val MusicGroups = listOf(
++    FilterGroup(Res.string.media_popular, listOf(MediaFilter(Popular, Res.string.media_genres_all)) + Genres),
++    FilterGroup(Res.string.media_my_music, MusicFilters.named(Cloud, Saved, Playlists, Downloads, Phone)),
++    FilterGroup(Res.string.media_radio, MusicFilters.named(Radio)),
++    FilterGroup(Res.string.media_youtube, MusicFilters.named(OnYouTube)),
++    FilterGroup(Res.string.media_free, MusicFilters.named(Free, FreeAlbums, Concerts)),
++    FilterGroup(Res.string.media_addons, MusicFilters.named(Addons)),
++)
++
+ private val BookFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
+     MediaFilter(Bestsellers, Res.string.media_bestsellers),
+@@ -209,6 +233,13 @@ private val BookFilters = listOf(
+     MediaFilter("poetry", Res.string.media_subject_poetry, "poetry"),
+ )
+ 
++private val BookGroups = listOf(
++    FilterGroup(Res.string.media_popular, listOf(MediaFilter(Popular, Res.string.media_genres_all)) + BookFilters.filter { it.term != null }),
++    FilterGroup(Res.string.media_bestsellers, BookFilters.named(Bestsellers)),
++    FilterGroup(Res.string.media_my_books, BookFilters.named(Cloud, Saved, Downloads, Phone)),
++    FilterGroup(Res.string.media_addons, BookFilters.named(Addons)),
++)
++
+ private val PodcastFilters = listOf(
+     MediaFilter(Popular, Res.string.media_popular),
+     MediaFilter(Saved, Res.string.media_saved),
+@@ -230,7 +261,7 @@ internal fun MediaScreen(
+         if (active) scrollToTopRequests.collect { listState.animateScrollToItem(0) }
+     }
+     BoxWithConstraints(modifier) {
+-        val layout = MediaLayout(maxWidth, rememberFoldGridState(maxWidth, foldGridColumns(maxWidth, minColumns = 2)))
++        val layout = MediaLayout(maxWidth, rememberFoldGridState(maxWidth, foldGridColumns(maxWidth, minColumns = 2)), isShort = maxHeight < 480.dp)
+         val content = when (library.section) {
+             MediaSection.Music -> musicSection(library, layout, onOpen, onVideoSite, onConnectCloud)
+             MediaSection.Podcasts -> podcastSection(library, layout, onOpen)
+@@ -264,7 +295,7 @@ private val MediaSection.label: StringResource
+     }
+ 
+ /** Where the rows of a list break: two songs side by side on a wide window, and covers clear of the hinge. */
+-internal class MediaLayout(val width: Dp, val grid: FoldGridState) {
++internal class MediaLayout(val width: Dp, val grid: FoldGridState, val isShort: Boolean = false) {
+     val twoColumns: Boolean get() = width >= 600.dp
+ 
+     /** Whether the switch has room next to the title. */
+@@ -280,7 +311,7 @@ private fun musicSection(
+     onConnectCloud: () -> Unit,
+ ): LazyListScope.() -> Unit {
+     var adding by remember { mutableStateOf<AudioTrack?>(null) }
+-    adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
++    adding?.let { SongSheet(it, onDismiss = { adding = null }, onOpen) }
+     var query by rememberSaveable { mutableStateOf("") }
+     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+     val phone = rememberPhoneAudio()
+@@ -337,7 +368,7 @@ private fun musicSection(
+                 ),
+             )
+         }
+-        item(key = "music-filters") { Filters(MusicFilters, filterKey, onSelect = { chosen = it }) }
++        item(key = "music-filters") { GroupedFilters(MusicGroups, filterKey, searching = words.isNotEmpty(), connected, layout.isShort, onSelect = { chosen = it }) }
+         val finds = { addonFinds(found, words, songs = { key, list -> songs(list, layout, library, playing, key, onVideoSite) { adding = it } }, covers = { key, list -> covers(list, layout, library, onOpen, key) }) }
+         when {
+             filterKey == Addons -> {
+@@ -462,7 +493,7 @@ private fun bookSection(
+     val playing = playingId()
+     return {
+         item(key = "books-search") { SearchField(query, { query = it }, stringResource(Res.string.media_search_books)) }
+-        item(key = "books-filters") { Filters(BookFilters.cloudFirst(connected), filterKey, onSelect = { chosen = it }) }
++        item(key = "books-filters") { GroupedFilters(BookGroups, filterKey, searching = words.isNotEmpty(), connected, layout.isShort, onSelect = { chosen = it }) }
+         if (words.isEmpty() && filterKey == Popular) goOn(library, AudioKind.Book, onOpen)
+         own?.let { mine ->
+             item(key = "own-title") { SectionTitle(stringResource(Res.string.media_cloud)) }
+@@ -622,8 +653,10 @@ private fun String.hasAll(words: String) = words.split(' ').all { contains(it, i
+ @Composable
+ internal fun playingId(): String? {
+     val looking by SongStart.looking.collectAsStateWithLifecycle()
+-    val open by AudioPlayer.state.collectAsStateWithLifecycle()
+-    return looking ?: open?.track?.id
++    val open = AudioPlayer.state.collectAsStateWithLifecycle()
++    // Pausing or loading is nothing to a list.
++    val playing by remember { derivedStateOf { open.value?.track?.id } }
++    return looking ?: playing
+ }
+ 
+ /** [items], or what stands in for them while there are none. */
+@@ -679,7 +712,7 @@ private fun LazyListScope.songs(
+     onAdd: ((AudioTrack) -> Unit)?,
+ ) {
+     val perRow = if (layout.twoColumns) 2 else 1
+-    items((songs.size + perRow - 1) / perRow, key = { "song|$group|${songs[it * perRow].id}" }) { row ->
++    items((songs.size + perRow - 1) / perRow, key = { "song|$group|${songs[it * perRow].id}" }, contentType = { "songs" }) { row ->
+         val cells = @Composable {
+             for (index in row * perRow until minOf((row + 1) * perRow, songs.size)) {
+                 val song = songs[index]
+@@ -688,7 +721,7 @@ private fun LazyListScope.songs(
+                     playing = song.id == playing,
+                     saved = library.hasSong(song.id),
+                     onSave = { MediaRepository.toggle(song) },
+-                    onAddToPlaylist = onAdd?.let { { it(song) } },
++                    onMore = onAdd?.let { { it(song) } },
+                     onClick = { playSongs(AudioQueue(songs), index, onVideo) },
+                 )
+             }
+@@ -699,7 +732,7 @@ private fun LazyListScope.songs(
+ 
+ private fun LazyListScope.covers(items: List<AudioCollection>, layout: MediaLayout, library: MediaLibrary, onOpen: (AudioCollection) -> Unit, group: String = "") {
+     val columns = layout.grid.columns
+-    items((items.size + columns - 1) / columns, key = { "cover|$group|${items[it * columns].id}" }) { row ->
++    items((items.size + columns - 1) / columns, key = { "cover|$group|${items[it * columns].id}" }, contentType = { "covers" }) { row ->
+         FoldGridRow(columns, spacing = 14.dp, state = layout.grid, modifier = Modifier.fillMaxWidth()) { cell ->
+             repeat(columns) { column ->
+                 val item = items.getOrNull(row * columns + column)
+@@ -717,6 +750,26 @@ private fun Filters(filters: List<MediaFilter>, selected: String, onSelect: (Str
+     }
+ }
+ 
++/** The groups, and below them, or behind them where height is scarce, what the chosen one holds. It opens with what was last chosen in it. */
++@Composable
++private fun GroupedFilters(groups: List<FilterGroup>, selected: String, searching: Boolean, connected: Boolean, oneRow: Boolean, onSelect: (String) -> Unit) {
++    val last = remember { mutableMapOf<FilterGroup, String>() }
++    val group = groups.first { all -> all.filters.any { it.key == selected } }
++    last[group] = selected
++    // A search of the web goes over every genre.
++    val more = group.filters.size > 1 && !(searching && group.filters.first { it.key == selected }.isWeb)
++    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        ChipRow(state = rememberLazyListState(initialFirstVisibleItemIndex = groups.indexOf(group))) {
++            items(groups) { Chip(stringResource(it.label), it === group, onClick = { if (it !== group) onSelect(last[it] ?: it.filters.first { filter -> connected || filter.key != Cloud }.key) }) }
++            if (more && oneRow) {
++                item(key = "line") { Box(Modifier.padding(horizontal = 4.dp, vertical = 12.dp).size(1.dp, 24.dp).background(MaterialTheme.nuvio.colors.textMuted)) }
++                items(group.filters, key = { it.key }) { Chip(stringResource(it.label), it.key == selected, onClick = { onSelect(it.key) }) }
++            }
++        }
++        if (more && !oneRow) key(group) { Filters(group.filters, selected, onSelect) }
++    }
++}
++
+ @Composable
+ internal fun ChipRow(
+     spacing: Dp = 8.dp,
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
+index a3e2c32..fc037cc 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/NowPlaying.kt
+@@ -2,6 +2,25 @@ package com.nuvio.app.features.media
+ 
+ import androidx.compose.animation.core.animateDpAsState
+ import androidx.compose.animation.core.tween
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material.icons.automirrored.rounded.QueueMusic
++import androidx.compose.material.icons.rounded.Bedtime
++import androidx.compose.material.icons.rounded.MoreVert
++import androidx.compose.material.icons.rounded.Speed
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.platform.LocalLayoutDirection
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.LayoutDirection
++import nuvio.composeapp.generated.resources.media_more_of
++import nuvio.composeapp.generated.resources.media_queue
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+@@ -25,7 +44,6 @@ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.rounded.Close
+ import androidx.compose.material.icons.rounded.FastForward
+ import androidx.compose.material.icons.rounded.FastRewind
+-import androidx.compose.material.icons.rounded.MoreHoriz
+ import androidx.compose.material.icons.rounded.Pause
+ import androidx.compose.material.icons.rounded.PlayArrow
+ import androidx.compose.material.icons.rounded.Repeat
+@@ -102,13 +120,11 @@ import nuvio.composeapp.generated.resources.media_sleep
+ import nuvio.composeapp.generated.resources.media_sleep_end_chapter
+ import nuvio.composeapp.generated.resources.media_sleep_end_episode
+ import nuvio.composeapp.generated.resources.media_sleep_end_song
+-import nuvio.composeapp.generated.resources.media_song_more
+ import nuvio.composeapp.generated.resources.media_sleep_minutes
+ import nuvio.composeapp.generated.resources.media_sleep_off
+ import nuvio.composeapp.generated.resources.media_speed
+ import nuvio.composeapp.generated.resources.media_speed_value
+ import nuvio.composeapp.generated.resources.media_track_failed
+-import nuvio.composeapp.generated.resources.media_up_next
+ import org.jetbrains.compose.resources.stringResource
+ 
+ /** What the bar takes from the bottom of a page while it shows. Only [NowPlayingHost] writes it. */
+@@ -176,10 +192,12 @@ internal fun NowPlayingBar(state: AudioState, onOpen: () -> Unit, modifier: Modi
+                 }
+             }
+             PlayButton(state, Color.White, 48.dp)
+-            IconButton(AudioPlayer::stop, Modifier.size(48.dp)) {
++            // While it plays the next song is what is wanted; at rest, to have it gone.
++            val skips = state.playing && state.hasNext
++            IconButton(if (skips) AudioPlayer::next else AudioPlayer::stop, Modifier.size(48.dp)) {
+                 Icon(
+-                    Icons.Rounded.Close,
+-                    stringResource(Res.string.media_close_player),
++                    if (skips) Icons.Rounded.SkipNext else Icons.Rounded.Close,
++                    stringResource(if (skips) Res.string.media_next else Res.string.media_close_player),
+                     tint = Color.White.copy(alpha = FoldGlassTokens.SecondaryContentAlpha),
+                 )
+             }
+@@ -208,97 +226,204 @@ private fun NowPlayingSheet(state: AudioState, onDismiss: () -> Unit) {
+     }
+ }
+ 
+-/** The whole player: the picture, the place, the buttons, speed and sleep timer, and the list it plays from. */
++/** What the lower part of the player has opened. */
++private enum class PlayerTool { Speed, Sleep }
++
++/**
++ * The whole player. The cover takes what room the buttons leave, and gives it to the list when that is asked for. A wide
++ * window has both, side by side, so that a fold runs between them.
++ */
+ @Composable
+ internal fun NowPlayingPanel(state: AudioState, modifier: Modifier = Modifier) {
+-    val tokens = MaterialTheme.nuvio
+-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = 0)
+-    var adding by remember { mutableStateOf<AudioTrack?>(null) }
+-    adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
+-    LazyColumn(
+-        modifier = modifier.fillMaxWidth(),
+-        state = listState,
+-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+-        verticalArrangement = Arrangement.spacedBy(12.dp),
+-        horizontalAlignment = Alignment.CenterHorizontally,
+-    ) {
+-        item(key = "about") {
+-            Row(Modifier.fillMaxWidth().heightIn(min = 96.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+-                Artwork(state.track.artworkUrl, state.queue.kind, Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)))
+-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+-                    Text(
+-                        text = state.track.title,
+-                        color = tokens.colors.textPrimary,
+-                        style = MaterialTheme.typography.titleLarge,
+-                        maxLines = 2,
+-                        overflow = TextOverflow.Ellipsis,
+-                    )
+-                    val second = listOfNotNull(state.queue.source?.title, state.track.artist.ifEmpty { null }).joinToString(" · ")
+-                    if (second.isNotEmpty()) {
+-                        Text(second, color = tokens.colors.textSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+-                    }
+-                    if (state.isBook) SourceNote(stringResource(Res.string.media_chapter_of, state.index + 1, state.queue.tracks.size))
+-                }
++    var listed by rememberSaveable { mutableStateOf(false) }
++    val hasList = state.queue.tracks.size > 1
++    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 20.dp), Alignment.Center) {
++        // As high whether it shows the cover or the list, so that nothing jumps from under the finger.
++        val height = minOf(maxHeight, maxWidth + ControlsHeight)
++        if (maxWidth >= SideBySideWidth && hasList) {
++            Row(Modifier.height(minOf(maxHeight, SideBySideHeight)), Arrangement.spacedBy(28.dp)) {
++                PlayerColumn(state, Modifier.weight(1f)) { Cover(state) }
++                QueueList(state, Modifier.weight(1f).fillMaxHeight())
+             }
++        } else {
++            PlayerColumn(
++                state,
++                Modifier.widthIn(max = CoverPaneMaxWidth).height(height),
++                listed = listed && hasList,
++                onList = if (hasList) ({ listed = !listed }) else null,
++            ) { if (listed && hasList) QueueList(state, Modifier.fillMaxSize()) else Cover(state) }
+         }
+-        item(key = "place") {
++    }
++}
++
++@Composable
++private fun PlayerColumn(state: AudioState, modifier: Modifier, listed: Boolean = false, onList: (() -> Unit)? = null, picture: @Composable () -> Unit) {
++    var tool by remember { mutableStateOf<PlayerTool?>(null) }
++    var more by remember { mutableStateOf<AudioTrack?>(null) }
++    more?.let { SongSheet(it, onDismiss = { more = null }) }
++    Column(modifier.padding(bottom = 12.dp)) {
++        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp, bottom = 12.dp), Alignment.Center) { picture() }
++        // Very large letters on a small screen need more room than there is.
++        Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
++            PlayerTitle(state, onMore = { more = state.track })
+             if (state.failed) {
+-                Text(stringResource(Res.string.media_track_failed), color = tokens.colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
+-            } else {
+-                PlaceSlider(state)
++                Text(
++                    stringResource(Res.string.media_track_failed),
++                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
++                    color = MaterialTheme.nuvio.colors.textSecondary,
++                    style = MaterialTheme.typography.bodyMedium,
++                )
++            } else PlaceSlider(state)
++            PlayerButtons(state)
++            when (tool) {
++                PlayerTool.Speed -> Choices(Speeds, state.speed, { AudioPlayer.setSpeed(it) }) { speedLabel(it) }
++                PlayerTool.Sleep -> Choices(SleepTimers, state.sleep, AudioPlayer::setSleep) { sleepLabel(it, state.queue.kind) }
++                null -> Unit
+             }
+-        }
+-        item(key = "buttons") {
+-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+-                if (!state.isSpoken) ModeButton(Icons.Rounded.Shuffle, stringResource(Res.string.media_shuffle), state.shuffled) { AudioPlayer.setShuffled(!state.shuffled) }
+-                RoundButton(Icons.Rounded.SkipPrevious, stringResource(Res.string.media_previous), AudioPlayer::previous)
+-                // Within a song the slider will do.
+-                if (state.isSpoken) RoundButton(Icons.Rounded.FastRewind, stringResource(Res.string.media_back_seconds), { AudioPlayer.seekBy(-StepMs) })
+-                PlayButton(state, tokens.colors.accent, 72.dp)
+-                if (state.isSpoken) RoundButton(Icons.Rounded.FastForward, stringResource(Res.string.media_forward_seconds), { AudioPlayer.seekBy(StepMs) })
+-                RoundButton(Icons.Rounded.SkipNext, stringResource(Res.string.media_next), AudioPlayer::next, enabled = state.hasNext)
+-                if (!state.isSpoken) RepeatButton(state.repeat, AudioPlayer::setRepeat)
++            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
++                val toggle = { wanted: PlayerTool -> tool = wanted.takeIf { it != tool } }
++                if (state.isSpoken) ToolButton(Icons.Rounded.Speed, stringResource(Res.string.media_speed), speedLabel(state.speed), tool == PlayerTool.Speed || state.speed != 1f) { toggle(PlayerTool.Speed) }
++                ToolButton(
++                    Icons.Rounded.Bedtime,
++                    stringResource(Res.string.media_sleep),
++                    state.sleep?.let { sleepLabel(it, state.queue.kind) } ?: stringResource(Res.string.media_sleep),
++                    tool == PlayerTool.Sleep || state.sleep != null,
++                    Modifier.weight(1f, fill = false),
++                ) { toggle(PlayerTool.Sleep) }
++                onList?.let {
++                    val name = stringResource(state.queue.kind.word(Res.string.media_queue, Res.string.media_chapters, Res.string.media_episodes))
++                    ToolButton(Icons.AutoMirrored.Rounded.QueueMusic, name, name, listed, onClick = it)
++                }
+             }
+         }
+-        if (!state.isSpoken) item(key = "playlist") {
+-            MediaActionRow(Icons.Rounded.MoreHoriz, stringResource(Res.string.media_song_more)) { adding = state.track }
+-        }
+-        if (state.isSpoken) item(key = "speed") {
+-            Choices(stringResource(Res.string.media_speed), Speeds, state.speed, AudioPlayer::setSpeed) { speed ->
+-                stringResource(Res.string.media_speed_value, speed.toString().removeSuffix(".0"))
+-            }
++    }
++}
++
++/** The picture, as large as fits. A swipe goes to the song before or after. */
++@Composable
++private fun Cover(state: AudioState) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
++    val size = minOf(maxWidth, maxHeight)
++    if (size < SmallestCover) return@BoxWithConstraints
++    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1 else -1
++    Artwork(
++        state.track.artworkUrl,
++        state.queue.kind,
++        Modifier.size(size).clip(RoundedCornerShape(24.dp)).pointerInput(forward) {
++            var moved = 0f
++            detectHorizontalDragGestures(
++                onDragStart = { moved = 0f },
++                onDragEnd = {
++                    val far = moved * forward
++                    if (far > SwipeDistance.toPx()) AudioPlayer.next() else if (far < -SwipeDistance.toPx()) AudioPlayer.previousTrack()
++                },
++            ) { _, by -> moved += by }
++        },
++        large = true,
++    )
++}
++
++@Composable
++private fun PlayerTitle(state: AudioState, onMore: () -> Unit) {
++    val tokens = MaterialTheme.nuvio
++    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++            Text(
++                state.track.title,
++                Modifier.semantics { heading() },
++                color = tokens.colors.textPrimary,
++                style = MaterialTheme.typography.titleLarge,
++                fontWeight = FontWeight.SemiBold,
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++            )
++            val second = listOfNotNull(state.track.artist.ifEmpty { null }, state.queue.source?.title.takeIf { it != state.track.artist }).joinToString(" · ")
++            if (second.isNotEmpty()) Text(second, color = tokens.colors.textSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++            if (state.isBook) SourceNote(stringResource(Res.string.media_chapter_of, state.index + 1, state.queue.tracks.size))
+         }
+-        item(key = "sleep") {
+-            Choices(stringResource(Res.string.media_sleep), SleepTimers, state.sleep, AudioPlayer::setSleep) { sleep ->
+-                when (sleep) {
+-                    null -> stringResource(Res.string.media_sleep_off)
+-                    is SleepTimer.After -> stringResource(Res.string.media_sleep_minutes, sleep.minutes)
+-                    SleepTimer.EndOfTrack -> stringResource(state.queue.kind.word(Res.string.media_sleep_end_song, Res.string.media_sleep_end_chapter, Res.string.media_sleep_end_episode))
+-                }
+-            }
++        if (!state.isSpoken) {
++            val library by MediaRepository.library.collectAsStateWithLifecycle()
++            SaveButton(state.track.title, library.hasSong(state.track.id)) { MediaRepository.toggle(state.track) }
++            IconButton(onMore) { Icon(Icons.Rounded.MoreVert, stringResource(Res.string.media_more_of, state.track.title), tint = tokens.colors.textSecondary) }
+         }
+-        if (state.queue.tracks.size > 1) {
+-            item(key = "list") {
+-                SectionTitle(stringResource(state.queue.kind.word(Res.string.media_up_next, Res.string.media_chapters, Res.string.media_episodes)), Modifier.fillMaxWidth())
+-            }
+-            itemsIndexed(state.queue.tracks, key = { _, track -> track.id }) { index, track ->
+-                TrackRow(track, playing = index == state.index, number = index + 1, onRemove = if (state.isSpoken || index == state.index) null else ({ AudioPlayer.removeFromQueue(track.id) }), onClick = { AudioPlayer.open(index) })
+-            }
++    }
++}
++
++@Composable
++private fun PlayerButtons(state: AudioState) {
++    val colors = MaterialTheme.nuvio.colors
++    Row(Modifier.fillMaxWidth().widthIn(max = 420.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
++        if (state.isSpoken) RoundButton(Icons.Rounded.SkipPrevious, stringResource(Res.string.media_previous), AudioPlayer::previous)
++        else ModeButton(Icons.Rounded.Shuffle, stringResource(Res.string.media_shuffle), state.shuffled) { AudioPlayer.setShuffled(!state.shuffled) }
++        // Within a song the slider will do.
++        if (state.isSpoken) RoundButton(Icons.Rounded.FastRewind, stringResource(Res.string.media_back_seconds), { AudioPlayer.seekBy(-StepMs) })
++        else RoundButton(Icons.Rounded.SkipPrevious, stringResource(Res.string.media_previous), AudioPlayer::previous)
++        Box(Modifier.size(68.dp).clip(CircleShape).background(colors.accent), Alignment.Center) { PlayButton(state, colors.onAccent, 68.dp) }
++        if (state.isSpoken) RoundButton(Icons.Rounded.FastForward, stringResource(Res.string.media_forward_seconds), { AudioPlayer.seekBy(StepMs) })
++        else RoundButton(Icons.Rounded.SkipNext, stringResource(Res.string.media_next), AudioPlayer::next, enabled = state.hasNext)
++        if (state.isSpoken) RoundButton(Icons.Rounded.SkipNext, stringResource(Res.string.media_next), AudioPlayer::next, enabled = state.hasNext)
++        else RepeatButton(state.repeat, AudioPlayer::setRepeat)
++    }
++}
++
++/** A small button with its word or value next to it. */
++@Composable
++private fun ToolButton(icon: ImageVector, name: String, value: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
++    val colors = MaterialTheme.nuvio.colors
++    val tint = if (on) colors.accent else colors.textSecondary
++    Row(
++        modifier.clip(CircleShape).clickable(onClickLabel = name, role = Role.Button, onClick = onClick).semantics { selected = on }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
++        Arrangement.spacedBy(6.dp),
++        Alignment.CenterVertically,
++    ) {
++        Icon(icon, contentDescription = name.takeIf { it != value }, Modifier.size(22.dp), tint = tint)
++        Text(value, color = tint, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
++    }
++}
++
++/** What plays now and what comes after, opened at what plays now. */
++@Composable
++private fun QueueList(state: AudioState, modifier: Modifier) {
++    val place = rememberLazyListState(initialFirstVisibleItemIndex = (state.index - 1).coerceAtLeast(0))
++    LaunchedEffect(state.index) {
++        if (place.layoutInfo.visibleItemsInfo.isNotEmpty() && place.layoutInfo.visibleItemsInfo.none { it.index == state.index }) place.animateScrollToItem((state.index - 1).coerceAtLeast(0))
++    }
++    LazyColumn(modifier.clip(RowShape), place, contentPadding = PaddingValues(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
++        itemsIndexed(state.queue.tracks, key = { _, track -> track.id }, contentType = { _, _ -> "track" }) { index, track ->
++            TrackRow(
++                track,
++                playing = index == state.index,
++                number = if (state.isBook) index + 1 else null,
++                onRemove = if (state.isSpoken || index == state.index) null else ({ AudioPlayer.removeFromQueue(track.id) }),
++                onClick = { AudioPlayer.open(index) },
++            )
+         }
+     }
+ }
+ 
++@Composable
++private fun speedLabel(speed: Float) = stringResource(Res.string.media_speed_value, speed.toString().removeSuffix(".0"))
++
++@Composable
++private fun sleepLabel(sleep: SleepTimer?, kind: AudioKind) = when (sleep) {
++    null -> stringResource(Res.string.media_sleep_off)
++    is SleepTimer.After -> stringResource(Res.string.media_sleep_minutes, sleep.minutes)
++    SleepTimer.EndOfTrack -> stringResource(kind.word(Res.string.media_sleep_end_song, Res.string.media_sleep_end_chapter, Res.string.media_sleep_end_episode))
++}
++
++/** What the title, slider and buttons take below the cover. */
++private val ControlsHeight = 300.dp
++private val CoverPaneMaxWidth = 480.dp
++private val SideBySideWidth = 540.dp
++private val SideBySideHeight = 600.dp
++private val SmallestCover = 72.dp
++private val SwipeDistance = 56.dp
+ private val Speeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+ private val SleepTimers = listOf(null, SleepTimer.EndOfTrack) + listOf(15, 30, 45, 60).map(SleepTimer::After)
+ private const val StepMs = 15_000L
+ 
+ @Composable
+-private fun <T> Choices(title: String, choices: List<T>, selected: T, onChoose: (T) -> Unit, label: @Composable (T) -> String) {
+-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-        SectionTitle(title)
+-        ChipRow { items(choices) { Chip(label(it), it == selected, onClick = { onChoose(it) }) } }
+-    }
+-}
++private fun <T> Choices(choices: List<T>, selected: T, onChoose: (T) -> Unit, label: @Composable (T) -> String) =
++    Box(Modifier.padding(vertical = 8.dp)) { ChipRow { items(choices) { Chip(label(it), it == selected, onClick = { onChoose(it) }) } } }
+ 
+ @Composable
+ private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Playlists.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Playlists.kt
+index 7a7ef6b..029d4e6 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Playlists.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/Playlists.kt
+@@ -1,92 +1,164 @@
+ package com.nuvio.app.features.media
+ 
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
++import androidx.compose.material.icons.rounded.Close
+ import androidx.compose.material.icons.rounded.Delete
+ import androidx.compose.material.icons.rounded.Download
++import androidx.compose.material.icons.rounded.Person
++import androidx.compose.material.icons.rounded.Star
++import androidx.compose.material.icons.rounded.StarBorder
+ import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.rememberModalBottomSheetState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
+ import com.nuvio.app.core.ui.NuvioInputField
+ import com.nuvio.app.core.ui.NuvioModalBottomSheet
++import com.nuvio.app.core.ui.NuvioToastController
++import com.nuvio.app.core.ui.nuvio
++import kotlinx.coroutines.launch
+ import nuvio.composeapp.generated.resources.Res
++import nuvio.composeapp.generated.resources.action_back
+ import nuvio.composeapp.generated.resources.media_download
+ import nuvio.composeapp.generated.resources.media_download_remove
++import nuvio.composeapp.generated.resources.media_more_by
++import nuvio.composeapp.generated.resources.media_more_by_none
+ import nuvio.composeapp.generated.resources.media_play_next
+ import nuvio.composeapp.generated.resources.media_playlist_add
+ import nuvio.composeapp.generated.resources.media_playlist_create
+ import nuvio.composeapp.generated.resources.media_playlist_name
++import nuvio.composeapp.generated.resources.media_playlist_remove_song
+ import nuvio.composeapp.generated.resources.media_queue_add
++import nuvio.composeapp.generated.resources.media_save_song
++import nuvio.composeapp.generated.resources.media_unsave_song
++import org.jetbrains.compose.resources.getString
+ import org.jetbrains.compose.resources.stringResource
+ 
+-/** All that can be done with [song]: in the queue, on the phone, and in a playlist or a new one. */
++/** All that can be done with [song]. With [onOpen] its artist's page is one of them, and with [onRemove] it can leave the playlist it is shown in. */
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+-internal fun AddToPlaylistSheet(song: AudioTrack, onDismiss: () -> Unit) {
++internal fun SongSheet(song: AudioTrack, onDismiss: () -> Unit, onOpen: ((AudioCollection) -> Unit)? = null, onRemove: (() -> Unit)? = null) {
+     val library by MediaRepository.library.collectAsStateWithLifecycle()
++    var listing by rememberSaveable { mutableStateOf(false) }
+     NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+-        SongChoices(library, song, onDismiss)
++        if (listing) PlaylistChoices(library, song, onBack = { listing = false }, onDone = onDismiss)
++        else SongActions(library, song, onPlaylists = { listing = true }, onDismiss, onOpen, onRemove)
+     }
+ }
+ 
+ @Composable
+-private fun SongChoices(library: MediaLibrary, song: AudioTrack, onDone: () -> Unit) {
+-    var name by rememberSaveable { mutableStateOf("") }
+-    val create = {
+-        if (name.isNotBlank()) {
+-            MediaRepository.createPlaylist(name, song)
++private fun SongActions(
++    library: MediaLibrary,
++    song: AudioTrack,
++    onPlaylists: () -> Unit,
++    onDone: () -> Unit,
++    onOpen: ((AudioCollection) -> Unit)?,
++    onRemove: (() -> Unit)?,
++) {
++    val player by AudioPlayer.state.collectAsStateWithLifecycle()
++    val scope = rememberCoroutineScope()
++    var looking by remember { mutableStateOf(false) }
++    val action = @Composable { icon: ImageVector, text: String, act: () -> Unit ->
++        NuvioBottomSheetActionRow(text, onClick = {
++            act()
+             onDone()
+-        }
++        }, icon = icon)
+     }
+-    val player by AudioPlayer.state.collectAsStateWithLifecycle()
+-    val kept = library.download(song.id) != null
+-    LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
++    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+         item(key = "song") {
+-            SectionTitle(song.title)
+-            if (song.artist.isNotEmpty()) SourceNote(song.artist)
+-        }
+-        if (player?.isSpoken == false && player?.track?.id != song.id && song.isSound) {
+-            item(key = "next") {
+-                MediaActionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(Res.string.media_play_next)) {
+-                    AudioPlayer.enqueue(song, last = false)
+-                    onDone()
+-                }
+-            }
+-            item(key = "last") {
+-                MediaActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(Res.string.media_queue_add)) {
+-                    AudioPlayer.enqueue(song, last = true)
+-                    onDone()
++            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
++                Artwork(song.artworkUrl, AudioKind.Music, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
++                Column {
++                    SectionTitle(song.title)
++                    if (song.artist.isNotEmpty()) SourceNote(song.artist)
+                 }
+             }
+         }
++        if (player?.isSpoken == false && player?.track?.id != song.id && song.isSound) {
++            item(key = "next") { action(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(Res.string.media_play_next)) { AudioPlayer.enqueue(song, last = false) } }
++            item(key = "last") { action(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(Res.string.media_queue_add)) { AudioPlayer.enqueue(song, last = true) } }
++        }
++        item(key = "save") {
++            val saved = library.hasSong(song.id)
++            action(if (saved) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(if (saved) Res.string.media_unsave_song else Res.string.media_save_song)) { MediaRepository.toggle(song) }
++        }
++        item(key = "playlist") { NuvioBottomSheetActionRow(stringResource(Res.string.media_playlist_add), onPlaylists, icon = Icons.AutoMirrored.Rounded.PlaylistAdd) }
++        val kept = library.download(song.id) != null
+         if (kept || AudioDownloads.canKeep(song)) item(key = "download") {
+-            MediaActionRow(if (kept) Icons.Rounded.Delete else Icons.Rounded.Download, stringResource(if (kept) Res.string.media_download_remove else Res.string.media_download)) {
++            action(if (kept) Icons.Rounded.Delete else Icons.Rounded.Download, stringResource(if (kept) Res.string.media_download_remove else Res.string.media_download)) {
+                 if (kept) AudioDownloads.remove(listOf(song)) else AudioDownloads.add(listOf(song))
+-                onDone()
+             }
+         }
+-        item(key = "title") { SectionTitle(stringResource(Res.string.media_playlist_add)) }
+-        item(key = "name") { NuvioInputField(name, { name = it }, stringResource(Res.string.media_playlist_name), onSearch = create) }
+-        if (name.isNotBlank()) item(key = "create") {
+-            MediaActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(Res.string.media_playlist_create, name.trim()), create)
++        if (onOpen != null && song.artist.isNotEmpty()) item(key = "artist") {
++            NuvioBottomSheetActionRow(stringResource(Res.string.media_more_by, song.artist), icon = Icons.Rounded.Person, onClick = {
++                if (!looking) scope.launch {
++                    looking = true
++                    val artist = MediaCatalog.artist(song.artist)
++                    looking = false
++                    if (artist == null) return@launch NuvioToastController.show(getString(Res.string.media_more_by_none, song.artist))
++                    onDone()
++                    onOpen(artist)
++                }
++            })
++        }
++        onRemove?.let { item(key = "remove") { action(Icons.Rounded.Close, stringResource(Res.string.media_playlist_remove_song), it) } }
++    }
++}
++
++/** The playlists [song] can go to, or a new one for it. */
++@Composable
++private fun PlaylistChoices(library: MediaLibrary, song: AudioTrack, onBack: () -> Unit, onDone: () -> Unit) {
++    var name by rememberSaveable { mutableStateOf("") }
++    val create = {
++        if (name.isNotBlank()) {
++            MediaRepository.createPlaylist(name, song)
++            onDone()
++        }
++    }
++    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
++        item(key = "title") {
++            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
++                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.action_back), tint = MaterialTheme.nuvio.colors.textPrimary) }
++                SectionTitle(stringResource(Res.string.media_playlist_add))
++            }
+         }
+         items(library.playlists, key = { it.id }) { playlist ->
+-            MediaActionRow(Icons.AutoMirrored.Rounded.QueueMusic, playlist.name) {
++            NuvioBottomSheetActionRow(playlist.name, icon = Icons.AutoMirrored.Rounded.QueueMusic, onClick = {
+                 MediaRepository.addToPlaylist(playlist.id, song)
+                 onDone()
+-            }
++            })
++        }
++        item(key = "name") {
++            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { NuvioInputField(name, { name = it }, stringResource(Res.string.media_playlist_name), onSearch = create) }
+         }
++        if (name.isNotBlank()) item(key = "create") { NuvioBottomSheetActionRow(stringResource(Res.string.media_playlist_create, name.trim()), create, icon = Icons.AutoMirrored.Rounded.PlaylistAdd) }
+     }
+ }
+diff --git a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
+index d9f3ccb..ff2a0bd 100644
+--- a/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
++++ b/composeApp/src/commonMain/kotlin/com/nuvio/app/features/media/SongVideoScreen.kt
+@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.itemsIndexed
+ import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+ import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material.icons.rounded.MoreVert
+ import androidx.compose.material.icons.rounded.Shuffle
+ import androidx.compose.material.icons.rounded.SkipNext
+ import androidx.compose.material.icons.rounded.SkipPrevious
+@@ -48,7 +48,7 @@ import com.nuvio.app.core.ui.nuvio
+ import com.nuvio.app.features.settings.SettingsSwitchRow
+ import nuvio.composeapp.generated.resources.Res
+ import nuvio.composeapp.generated.resources.media_next
+-import nuvio.composeapp.generated.resources.media_playlist_add
++import nuvio.composeapp.generated.resources.media_more_of
+ import nuvio.composeapp.generated.resources.media_previous
+ import nuvio.composeapp.generated.resources.media_save
+ import nuvio.composeapp.generated.resources.media_shuffle
+@@ -84,7 +84,7 @@ internal fun SongVideoScreen(startUrl: String, onClose: () -> Unit) {
+     var onSite by rememberSaveable(song.id) { mutableStateOf(false) }
+     if (onSite) return SitePage("${YouTube.Home}watch?v=${state.lastVideo}", onClose = { onSite = false })
+     var adding by remember { mutableStateOf<AudioTrack?>(null) }
+-    adding?.let { AddToPlaylistSheet(it, onDismiss = { adding = null }) }
++    adding?.let { SongSheet(it, onDismiss = { adding = null }) }
+     val tokens = MaterialTheme.nuvio
+     val video = @Composable { modifier: Modifier ->
+         Box(modifier.background(Color.Black)) {
+@@ -116,7 +116,7 @@ internal fun SongVideoScreen(startUrl: String, onClose: () -> Unit) {
+                     SongButton(if (saved) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(if (saved) Res.string.media_unsave else Res.string.media_save, song.title)) {
+                         MediaRepository.toggle(song)
+                     }
+-                    SongButton(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(Res.string.media_playlist_add)) { adding = song }
++                    SongButton(Icons.Rounded.MoreVert, stringResource(Res.string.media_more_of, song.title)) { adding = song }
+                     SongButton(Icons.Rounded.SkipNext, stringResource(Res.string.media_next), state.hasNext, onClick = state::next)
+                     RepeatButton(state.repeat) { state.repeat = it }
+                 }
+-- 
+2.43.0
+
