@@ -33,8 +33,18 @@ struct Pane {
     turn: i32,
 }
 
+/// A poster or cover, which light meets on its way. In logical pixels, like the panes.
+#[derive(Clone, Copy)]
+struct Solid {
+    id: i32,
+    place: [f32; 4],
+    radius: f32,
+    turn: i32,
+}
+
 #[derive(Default)]
 struct Shared {
+    solids: Vec<Solid>,
     panes: Vec<Pane>,
     next: i32,
     turn: i32,
@@ -73,6 +83,15 @@ pub fn connect(window: &MainWindow) {
             match shared.panes.iter_mut().find(|known| known.id == id) {
                 Some(known) => *known = pane,
                 None => shared.panes.push(pane),
+            }
+        });
+    });
+    ui.on_solid(|id, x, y, w, h, radius| {
+        SHARED.with_borrow_mut(|shared| {
+            let solid = Solid { id, place: [x, y, w, h], radius, turn: shared.turn };
+            match shared.solids.iter_mut().find(|known| known.id == id) {
+                Some(known) => *known = solid,
+                None => shared.solids.push(solid),
             }
         });
     });
@@ -168,12 +187,15 @@ struct Canvas {
     gather: [Texture; 2],
     glow: Texture,
     glass: Texture,
+    /// Where the posters are.
+    cards: Texture,
 }
 
 struct Tracer {
     gl: Gl,
     arrays: Option<Arrays>,
     blit: Option<Blit>,
+    cards: Program,
     emit: Program,
     gather: Program,
     glow: Program,
@@ -222,7 +244,7 @@ impl Tracer {
             CStr::from_ptr(version).to_string_lossy().into_owned()
         };
         let program = |pass: u32| Program::new(&gl, &version, pass, if tv { 6 } else { 10 });
-        let (emit, gather, glow, glass) = (program(1)?, program(2)?, program(3)?, program(4)?);
+        let (cards, emit, gather, glow, glass) = (program(0)?, program(1)?, program(2)?, program(3)?, program(4)?);
         let (mut buffer, mut array, mut framebuffer) = (0, 0, 0);
         let corners: [f32; 8] = [-1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0];
         // SAFETY: the context is current, and every pointer outlives its call.
@@ -240,6 +262,7 @@ impl Tracer {
             gl,
             arrays,
             blit,
+            cards,
             emit,
             gather,
             glow,
@@ -308,7 +331,7 @@ impl Tracer {
             return true;
         }
         let old = std::mem::take(&mut self.canvas);
-        for texture in [old.last, old.emit, old.gather[0], old.gather[1], old.glow, old.glass] {
+        for texture in [old.last, old.emit, old.gather[0], old.gather[1], old.glow, old.glass, old.cards] {
             self.drop_texture(texture);
         }
         let part = |by: i32| ((window.0 / by).max(8), (window.1 / by).max(8));
@@ -322,12 +345,13 @@ impl Tracer {
             gather: [self.texture(part(few), deep, false, None), self.texture(part(few), deep, false, None)],
             glow: self.texture(part(if tv { 3 } else { 2 }), bytes, false, None),
             glass: self.texture(window, bytes, false, None),
+            cards: self.texture(part(if tv { 3 } else { 2 }), bytes, true, None),
         };
         self.settle = SETTLE;
         let canvas = &self.canvas;
-        let ready = [canvas.last, canvas.emit, canvas.gather[0], canvas.gather[1], canvas.glow, canvas.glass]
-            .into_iter()
-            .all(|texture| {
+        let [first, second] = canvas.gather;
+        let ready = [canvas.last, canvas.emit, first, second, canvas.glow, canvas.glass, canvas.cards].into_iter().all(
+            |texture| {
                 self.draw_to(texture);
                 // SAFETY: the context is current.
                 unsafe {
@@ -335,7 +359,8 @@ impl Tracer {
                     (self.gl.clear)(0x4000);
                     (self.gl.check_framebuffer)(FRAMEBUFFER) == 0x8CD5
                 }
-            });
+            },
+        );
         self.rest();
         ready
     }
@@ -354,7 +379,7 @@ impl Tracer {
         let gl = &self.gl;
         // SAFETY: the context is current.
         unsafe {
-            for unit in (0..8).rev() {
+            for unit in (0..10).rev() {
                 (gl.active_texture)(0x84C0 + unit);
                 (gl.bind_texture)(TEXTURE, 0);
             }
@@ -484,6 +509,8 @@ impl Tracer {
                 (c"uSoftB", newer[1]),
                 (c"uLast", canvas.last),
                 (c"uEmit", canvas.emit),
+                (c"uGlow", canvas.glow),
+                (c"uCards", canvas.cards),
                 (c"uWall", Texture { id: wallpaper.unwrap_or_default(), size: canvas.window }),
                 // What this pass draws into can't be read at the same time.
                 (
@@ -509,6 +536,7 @@ impl Tracer {
                 };
                 (gl.uniform2)(program.place(c"uWindow"), canvas.window.0 as f32, canvas.window.1 as f32);
                 (gl.uniform2)(program.place(c"uOut"), out.size.0 as f32, out.size.1 as f32);
+                (gl.uniform2)(program.place(c"uLean"), ui.get_lean_x(), ui.get_lean_y());
                 one(c"uUnit", unit);
                 one(c"uFrame", (self.frame % 4096) as f32);
                 one(c"uShown", shown);
@@ -521,6 +549,8 @@ impl Tracer {
                 one(c"uWallShare", if wallpaper.is_some() { ui.get_wallpaper_share() } else { 0.0 });
                 one(c"uDrift", ui.get_drift());
                 one(c"uBounce", f32::from(u8::from(bounce)));
+                // The first thing a slow graphics card goes without. They would also lag behind the posters there.
+                one(c"uPolish", f32::from(u8::from(rays && self.pace < 3)));
                 // The light of the page before has to go at once.
                 one(
                     c"uKeep",
@@ -548,6 +578,37 @@ impl Tracer {
         };
         // SAFETY: the context is current.
         let fill = || unsafe { (gl.draw)(5, 0, 4) };
+        if due {
+            start(&self.cards, canvas.cards);
+            // SAFETY: the context is current.
+            unsafe {
+                (gl.clear_color)(0.0, 0.0, 0.0, 0.0);
+                (gl.clear)(0x4000);
+                (gl.enable)(SCISSOR);
+            }
+            let share = canvas.cards.size.0 as f32 / canvas.window.0 as f32;
+            for (place, radius) in SHARED.with_borrow(|shared| solids(shared, scale, canvas.window)) {
+                let [x, y, w, h] = place.map(|at| at * share);
+                // SAFETY: the context is current, and every pointer outlives its call.
+                unsafe {
+                    (gl.scissor)(
+                        x.floor() as c_int - 1,
+                        y.floor() as c_int - 1,
+                        w.ceil() as c_int + 3,
+                        h.ceil() as c_int + 3,
+                    );
+                    (gl.uniform4)(self.cards.place(c"uRect"), 1, place.as_ptr());
+                    (gl.uniform4)(self.cards.place(c"uMore"), 1, [radius, 0.0, 0.0, 0.0].as_ptr());
+                }
+                fill();
+            }
+            // SAFETY: the context is current.
+            unsafe {
+                (gl.disable)(SCISSOR);
+                (gl.bind_texture)(TEXTURE, canvas.cards.id);
+                (gl.generate_mipmap)(TEXTURE);
+            }
+        }
         if due && (rays || bounce) {
             start(&self.emit, canvas.emit);
             fill();
@@ -622,6 +683,7 @@ impl Tracer {
             let turn = SHARED.with_borrow_mut(|shared| {
                 let now = shared.turn;
                 shared.panes.retain(|pane| pane.turn == now);
+                shared.solids.retain(|solid| solid.turn == now);
                 shared.turn += 1;
                 shared.turn
             });
@@ -637,6 +699,7 @@ impl Tracer {
             self.canvas.gather[1],
             self.canvas.glow,
             self.canvas.glass,
+            self.canvas.cards,
         ]
         .into_iter()
         .chain(self.scenes.iter().flatten().copied())
@@ -647,7 +710,7 @@ impl Tracer {
         self.canvas = Canvas::default();
         // SAFETY: the context is current, and nothing uses these any more.
         unsafe {
-            for program in [&self.emit, &self.gather, &self.glow, &self.glass] {
+            for program in [&self.cards, &self.emit, &self.gather, &self.glow, &self.glass] {
                 (self.gl.delete_program)(program.id);
             }
             (self.gl.delete_buffers)(1, &self.buffer);
@@ -724,6 +787,10 @@ impl Program {
                 c"uLast",
                 c"uEmit",
                 c"uGather",
+                c"uGlow",
+                c"uCards",
+                c"uLean",
+                c"uPolish",
                 c"uKeep",
                 c"uCalm",
                 c"uBounce",
@@ -743,6 +810,16 @@ impl Program {
     fn place(&self, name: &'static CStr) -> c_int {
         self.places.get(name).copied().unwrap_or(-1)
     }
+}
+
+/// The posters that show in the window, in its real pixels, with the radius of their corners.
+fn solids(shared: &Shared, scale: f32, window: (i32, i32)) -> Vec<([f32; 4], f32)> {
+    let shows = |[x, y, w, h]: [f32; 4]| x + w > 0.0 && y + h > 0.0 && x < window.0 as f32 && y < window.1 as f32;
+    let real = |solid: &Solid| {
+        let place = solid.place.map(|at| at * scale);
+        (place, (solid.radius * scale).min(place[2].min(place[3]) / 2.0))
+    };
+    shared.solids.iter().map(real).filter(|(place, _)| shows(*place)).collect()
 }
 
 #[derive(Default)]
@@ -815,5 +892,20 @@ impl Light {
         }
         self.shown = None;
         window.global::<Ui>().set_traced(false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_posters_in_the_window_meet_the_light() {
+        let solid = |id, x, y| Solid { id, place: [x, y, 100.0, 150.0], radius: 400.0, turn: 0 };
+        let placed = vec![solid(1, 10.0, 20.0), solid(2, 10.0, 500.0), solid(3, -200.0, 20.0), solid(4, -50.0, 20.0)];
+        let shared = Shared { solids: placed, ..Shared::default() };
+        let seen = solids(&shared, 2.0, (800, 600));
+        // In the window's real pixels, and no rounder than a circle.
+        assert_eq!(seen, [([20.0, 40.0, 200.0, 300.0], 100.0), ([-100.0, 40.0, 200.0, 300.0], 100.0)]);
     }
 }

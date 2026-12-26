@@ -444,11 +444,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Clock => toggle("Clock", "Shows the time beside the navigation", settings.clock),
         Setting::Rays => toggle(
             "Ray tracing",
-            "Glass bends and reflects what is behind it, with real light on its edges",
+            "Glass bends and mirrors what is around it, and posters cast shadows and show in the page",
             settings.rays,
         ),
         Setting::Bounce => {
-            toggle("Global illumination", "Posters and lights colour everything around them", settings.bounce)
+            toggle("Global illumination", "Posters light the page and each other", settings.bounce)
         }
         Setting::Loading => value("Loading animation", "What moves while a video loads", settings.loading.name()),
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),

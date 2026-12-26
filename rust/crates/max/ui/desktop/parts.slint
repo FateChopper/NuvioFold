@@ -3,6 +3,7 @@ import { Ui, Card, Look, Nav } from "../state.slint";
 import { Tunes } from "../music-state.slint";
 import { Ink, Label, Glass, Spot } from "../widgets.slint";
 import { Spring } from "../motion.slint";
+import { Solid } from "../solid.slint";
 
 export global Desk {
     out property <bool> side: Look.nav == Nav.dock || Look.nav == Nav.rail;
@@ -197,6 +198,7 @@ export component DeskCard inherits Rectangle {
     init => { Ui.seen(root.zone, root.at-row, root.at-col); }
     changed over => { if (root.over) { Ui.hover(root.zone, root.at-row, root.at-col); } }
     Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
+    Solid { there: root.card.has-art || root.card.tile; radius: root.corner; width: 100%; height: root.art-h; y: 0; }
     accessible-role: button;
     accessible-label: root.card.title;
     accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }

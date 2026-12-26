@@ -323,6 +323,8 @@ export global Ui {
     callback topped(bool);
     callback new-pane() -> int;
     callback pane(int, length, length, length, length, length, float);
+    // A poster or cover, by its id: left, top, width, height and the radius of its corners.
+    callback solid(int, length, length, length, length, length);
     // The slow lights behind everything. `drift` moves on by itself while they are on.
     in property <bool> alive;
     in property <float> drift;

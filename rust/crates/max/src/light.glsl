@@ -30,10 +30,18 @@ uniform float uWallShare;
 uniform sampler2D uLast;
 uniform sampler2D uEmit;
 uniform sampler2D uGather;
+// What this drew behind the content last time.
+uniform sampler2D uGlow;
+// The posters and covers on the page, as they lie: 1 where one is.
+uniform sampler2D uCards;
+// How far the art behind everything leans, as in main.slint.
+uniform vec2 uLean;
 uniform float uKeep;
 // Higher while the scene changes, when its own difference would look like light.
 uniform float uCalm;
 uniform float uBounce;
+// Reflections and shadows on the page, 0 where the graphics card is too slow for them.
+uniform float uPolish;
 uniform float uPanes;
 uniform vec4 uPane[MOST];
 uniform vec4 uPaneMore[MOST];
@@ -52,6 +60,8 @@ vec2 cover(vec2 at) {
     // The scenes are 16 to 9 and fill the window from its middle.
     vec2 scale = uWindow / vec2(16.0, 9.0);
     vec2 size = vec2(16.0, 9.0) * max(scale.x, scale.y);
+    // main.slint draws them a little larger than the window, and moves them.
+    at = (at + uWindow * 0.012 * vec2(1.0 + uLean.x, 1.0 - uLean.y)) / 1.024;
     return (at - (uWindow - size) * 0.5) / size;
 }
 
@@ -101,21 +111,37 @@ vec3 light_at(vec2 at) {
     return stored * stored;
 }
 
-/// The light on the background as a colour and how much of it covers what is there.
-vec4 glow_at(vec2 at) {
-    vec3 light = light_at(at) * 1.35 * uBounce;
-    float strong = max(light.r, max(light.g, light.b));
-    return vec4(light / max(strong, 0.001), clamp(strong / (strong + 0.55), 0.0, 0.62));
+/// As it is, or darker where white words on it would be hard to read.
+vec3 readable(vec3 tint, float most) {
+    float bright = dot(tint * tint, vec3(0.2126, 0.7152, 0.0722));
+    return uLight > 0.5 ? tint : tint * min(1.0, sqrt(most / max(bright, 0.001)));
 }
 
-#if PASS == 1
+/// The light on the background as a colour and how much of it covers what is there.
+vec4 glow_at(vec2 at) {
+    vec3 light = light_at(at) * mix(2.3, 1.2, uLight) * uBounce;
+    float strong = max(light.r, max(light.g, light.b));
+    return vec4(readable(light / max(strong, 0.001), 0.30), clamp(strong / (strong + 0.55), 0.0, mix(0.72, 0.5, uLight)));
+}
+
+#if PASS == 0
+// One poster in the picture of what is solid.
+uniform vec4 uRect;
+uniform vec4 uMore;
+void main() {
+    vec2 at = gl_FragCoord.xy / uOut * uWindow;
+    float there = clamp(0.5 - box(at, uRect, uMore.x) * uOut.x / uWindow.x, 0.0, 1.0);
+    if (there <= 0.0) discard;
+    color = vec4(there);
+}
+#elif PASS == 1
 // What shines: posters, covers and lit buttons are whatever is brighter than the empty background.
 void main() {
     vec2 at = gl_FragCoord.xy / uOut * uWindow;
     vec2 step_ = uWindow / uOut * 0.25;
     vec3 c = (last(at - step_, 1.0) + last(at + step_, 1.0) + last(at + vec2(step_.x, -step_.y), 1.0) + last(at + vec2(-step_.x, step_.y), 1.0)) * 0.25;
     // Without what was added here before, or the light would light itself.
-    vec4 glow = glow_at(at);
+    vec4 glow = LOD(uGlow, at / uWindow, 0.0);
     vec3 base = mix(behind(at, 0.6), glow.rgb, glow.a);
     vec3 more = c - base;
     float top = max(c.r, max(c.g, c.b));
@@ -127,9 +153,14 @@ void main() {
     float there = smoothstep(0.05 + sure, 0.20 + sure, other);
     // On white, only what has a colour shines.
     if (uLight > 0.5) there *= smoothstep(0.12, 0.34, vivid);
+    // A poster is solid, also where it is dark.
+    float poster = LOD(uCards, at / uWindow, 1.0).r;
+    there = max(there, poster);
     there *= 1.0 - inside_any(at);
     // White letters would wash everything out. Colour is what should travel.
-    vec3 shine = c * c * (0.30 + 0.95 * vivid);
+    vec3 shine = c * c * (0.30 + 0.95 * vivid) * (0.45 + 0.55 * poster);
+    // What it catches from the others goes on from here, so light bounces again with every frame.
+    shine += c * light_at(at) * 0.55 * uBounce;
     color = vec4(shine * there, there);
 }
 #elif PASS == 2
@@ -159,20 +190,74 @@ void main() {
     color = vec4(light, 1.0);
 }
 #elif PASS == 3
-// The light on the background, and the shadows under the panes. Drawn over the scene, below everything else.
+// The light on the background, the shadows on it and what it mirrors. Drawn over the scene, below everything else.
+
+/// How much of a poster lies here.
+float solid(vec2 at, float lod) {
+    vec2 uv = at / uWindow;
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+    return LOD(uCards, uv, lod).r;
+}
+
+/// The share of the lamp that posters hide from here. The ray widens on its way, so shadows are softer farther out.
+float shadow(vec2 at) {
+    vec2 way = normalize(vec2(-0.42 + 0.16 * sin(radians(uDrift) * 1.3), -1.0));
+    float far = (3.0 + 2.0 * noise(gl_FragCoord.xy)) * uUnit;
+    float hidden = 0.0;
+    for (int i = 0; i < 4; i++) {
+        hidden = max(hidden, solid(at + way * far, float(i) * 0.9) * (1.0 - far / (58.0 * uUnit)));
+        far *= 2.0;
+    }
+    return hidden;
+}
+
+/// The page is polished: a ray goes up from here until it meets a poster, and brings back what it sees there.
+vec4 polished(vec2 at) {
+    float far = 0.0;
+    float step_ = 12.0 * uUnit;
+    for (int i = 0; i < 6; i++) {
+        far += step_;
+        float met = solid(at - vec2(0.0, far), 0.0);
+        if (met > 0.5) {
+            // Half the way, again and again, to find its edge.
+            float less = far - step_;
+            for (int k = 0; k < 3; k++) {
+                float middle = (less + far) * 0.5;
+                if (solid(at - vec2(0.0, middle), 0.0) > 0.5) far = middle; else less = middle;
+            }
+            // The farther from the poster, the rougher the page.
+            float d = max(far, 0.0) / uUnit;
+            float wave = sin(at.y / uUnit * 0.21 + radians(uDrift) * 9.0) * d * 0.05;
+            vec2 there = vec2(at.x + wave * uUnit, at.y - far * 2.5 - 3.0 * uUnit);
+            if (there.y < 0.0) return vec4(0.0);
+            return vec4(last(there, 1.0 + d * 0.045), (0.70 - 0.42 * uLight) * exp(-d / 34.0) * clamp(1.0 - d / 70.0, 0.0, 1.0));
+        }
+    }
+    return vec4(0.0);
+}
+
 void main() {
     vec2 at = gl_FragCoord.xy / uOut * uWindow;
+    // Nobody sees what lies under a poster.
+    if (solid(at, 0.0) > 0.995) { color = vec4(0.0); return; }
     vec4 glow = glow_at(at);
-    float share = glow.a;
-    float dark = 0.0;
+    // Most of the page has no poster above it within reach, which these few places tell.
+    bool near = uPolish > 0.0 && solid(at - vec2(0.0, 12.0) * uUnit, 3.0) + solid(at - vec2(0.0, 34.0) * uUnit, 4.0) + solid(at - vec2(0.0, 62.0) * uUnit, 4.0) > 0.01;
+    float dark = near ? 0.46 * shadow(at) : 0.0;
     for (int i = 0; i < MOST; i++) {
         if (float(i) >= uPanes) break;
         float far = box(at - vec2(4.0, 9.0) * uUnit, uPane[i], uPaneMore[i].x);
         dark = max(dark, 0.34 * exp(-max(far, 0.0) / (13.0 * uUnit)) * uPaneMore[i].z);
     }
     dark *= 1.0 - 0.75 * uLight;
-    float all = share + dark * (1.0 - share);
-    color = vec4(glow.rgb * share / max(all, 0.001), all + (noise(gl_FragCoord.xy) - 0.5) / 255.0);
+    float all = glow.a + dark * (1.0 - glow.a);
+    vec3 sum = glow.rgb * glow.a;
+    if (near) {
+        vec4 seen = polished(at);
+        sum = mix(sum, readable(seen.rgb, 0.22), seen.a);
+        all += (1.0 - all) * seen.a;
+    }
+    color = vec4(sum / max(all, 0.001), all + (noise(gl_FragCoord.xy) - 0.5) / 255.0);
 }
 #else
 // One pane. A ray goes down into its curved surface, bends, crosses the glass, bends again and lands on what is behind.

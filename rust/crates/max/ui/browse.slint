@@ -1,6 +1,7 @@
 import { Ui, Look, Chip, Screen } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Glass, Poster, KeyGrid, Pill, Heading2, Empty, IdeaRow } from "widgets.slint";
+import { Solid } from "solid.slint";
 
 export component Grid inherits Rectangle {
     in property <int> zone;
@@ -170,6 +171,7 @@ export component PickArt inherits Rectangle {
     border-radius: Look.card-corner * Ui.u;
     clip: true;
     background: Ink.veil(0.08);
+    Solid { there: Ui.picked.has-art; radius: root.border-radius; width: 100%; height: 100%; }
     if Ui.picked.has-art: Image {
         private property <float> shown: 0;
         init => { self.shown = 1; }

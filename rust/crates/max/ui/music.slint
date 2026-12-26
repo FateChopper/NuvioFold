@@ -2,6 +2,7 @@ import { Ui, Look } from "state.slint";
 import { Tunes, SongRow } from "music-state.slint";
 import { Ink, Label, Glass, Pill, Tap, KeyGrid, Heading2, CardRow } from "widgets.slint";
 import { Spring } from "motion.slint";
+import { Solid } from "solid.slint";
 
 // Three bars that move while a song plays.
 export component Beat inherits Rectangle {
@@ -27,6 +28,7 @@ export component Cover inherits Rectangle {
     border-radius: root.round ? self.width / 2 : min(Look.card-corner * Ui.u, self.width * 0.12);
     clip: true;
     background: Ink.veil(0.10);
+    Solid { there: root.has-art; radius: root.border-radius; width: 100%; height: 100%; }
     if !root.has-art: Image { width: parent.width * 0.34; height: self.width; source: @image-url("icons/music.svg"); colorize: Ink.soft; }
     if root.has-art: Image {
         private property <float> shown: 0;

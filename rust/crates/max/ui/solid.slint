@@ -1,0 +1,20 @@
+import { Ui } from "state.slint";
+
+// Tells the ray tracer where a poster or cover lies, so that it throws a shadow and shows in the page.
+export component Solid inherits Rectangle {
+    in property <length> radius;
+    in property <bool> there: true;
+    private property <bool> tells: Ui.traced && root.there;
+    private property <length> left: root.absolute-position.x;
+    private property <length> top: root.absolute-position.y;
+    private property <int> id;
+    private property <int> turn: Ui.pane-turn;
+    function tell() { if (root.tells && root.width > 4px && root.top < Ui.win-h && root.top + root.height > 0) { Ui.solid(root.id, root.left, root.top, root.width, root.height, root.radius); } }
+    init => { root.id = Ui.new-pane(); root.tell(); }
+    changed turn => { root.tell(); }
+    changed tells => { root.tell(); }
+    changed left => { root.tell(); }
+    changed top => { root.tell(); }
+    changed width => { root.tell(); }
+    changed height => { root.tell(); }
+}

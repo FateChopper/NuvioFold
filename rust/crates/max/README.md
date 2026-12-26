@@ -20,7 +20,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | "Where was I?" after a long break | `src/recap.rs` picks the last episodes that were seen and says where the next one was left |
 | Picking something to watch | `src/picker.rs` holds what can be offered, the wishes and the chance. Its page is the last one of the library |
 | Colours that suit the screen | `src/screen.rs` finds out what the screen can show and who converts to it, `src/tint.rs` and `src/tint.glsl` convert the app's own picture, mpv the film's |
-| Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
+| Ray tracing and global illumination | `src/light.rs`, `src/light.glsl`, `ui/solid.slint` |
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |

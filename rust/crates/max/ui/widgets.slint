@@ -1,5 +1,6 @@
 import { Ui, Card, Look, Screen } from "state.slint";
 import { Spring } from "motion.slint";
+import { Solid } from "solid.slint";
 
 export global Ink {
     // The player's controls lie over the video, so they are light on dark in every theme.
@@ -214,6 +215,7 @@ export component Poster inherits Rectangle {
     private property <bool> round: root.card.person || Look.poster-corner > 60;
     private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
     Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
+    Solid { there: root.card.has-art || root.card.tile; radius: root.corner; width: 100%; height: root.art-h; y: 0; }
     height: root.art-h + (root.captioned ? 46 * Ui.u : 0px);
 
     art := Rectangle {

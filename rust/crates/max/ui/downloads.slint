@@ -1,6 +1,7 @@
 import { Ui, Look, DownloadRow } from "state.slint";
 import { Spring } from "motion.slint";
 import { Ink, Label, Pill, Empty, IdeaRow } from "widgets.slint";
+import { Solid } from "solid.slint";
 
 // How far a download is. The last stretch glides, so it never jumps.
 export component Meter inherits Rectangle {
@@ -25,6 +26,7 @@ export component Still inherits Rectangle {
     border-radius: min(16, Look.card-corner) * Ui.u;
     background: Ink.veil(0.14);
     clip: true;
+    Solid { there: root.entry.has-art; radius: root.border-radius; width: 100%; height: 100%; }
     if root.entry.has-art: Image { width: 100%; height: 100%; source: root.entry.art; image-fit: cover; }
     if !root.entry.has-art: Image { width: 30 * Ui.u; height: 30 * Ui.u; source: @image-url("icons/film.svg"); colorize: Ink.soft; }
 }
