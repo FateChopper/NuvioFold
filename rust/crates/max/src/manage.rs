@@ -140,6 +140,7 @@ impl App {
             }
             Setting::Zoom => self.apply_zoom(),
             Setting::RatedPosters => crate::posters::want(self.store.data.settings.rated_posters),
+            Setting::Immersive => self.apply_immersion(),
             Setting::Fullscreen => self.set_fullscreen(self.store.data.settings.fullscreen),
             _ => {}
         }

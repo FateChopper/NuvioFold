@@ -88,6 +88,8 @@ pub struct Settings {
     pub upscaling: Mode,
     pub reduce_motion: bool,
     pub fullscreen: bool,
+    /// No frame around the window, and menus that fade away.
+    pub immersive: bool,
     /// The look and its colours, such as "mixtape/Dark".
     pub theme: String,
     pub own_theme: crate::own_theme::Own,
@@ -176,6 +178,7 @@ impl Default for Settings {
             upscaling: Mode::Off,
             reduce_motion: false,
             fullscreen: false,
+            immersive: true,
             theme: String::new(),
             moving: None,
             clock: true,

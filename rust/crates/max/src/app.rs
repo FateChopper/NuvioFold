@@ -125,6 +125,7 @@ pub struct App {
     pub library_tab: usize,
     pub picker: crate::picker::Picker,
     pub ideas: crate::ideas::Ideas,
+    pub calm: crate::immersion::Calm,
     pub cloud: crate::cloud::Cloud,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
@@ -330,6 +331,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         cloud: Default::default(),
         picker: Default::default(),
         ideas: Default::default(),
+        calm: Default::default(),
         recap_open: false,
         folder: None,
         folder_turn: 0,
@@ -398,6 +400,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     crate::input::connect(window);
     crate::desktop::connect(window);
+    #[cfg(not(target_os = "android"))]
+    crate::immersion::frame::connect(window);
     crate::music::connect(window);
     crate::light::connect(window);
     crate::frames::connect(window, &platform.data, platform.tv);
@@ -416,6 +420,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.watch_reminders();
         app.watch_friends();
         app.watch_for_rest();
+        app.apply_immersion();
+        app.watch_for_calm();
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {

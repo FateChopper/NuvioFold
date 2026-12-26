@@ -43,12 +43,18 @@ for name in libxkbcommon-x11.so.0 libX11-xcb.so.1 libXcursor.so.1 libXi.so.6 lib
   opened+=("$(system "$name")")
 done
 # The C library and the graphics driver have to be the system's own.
+system_own='^(ld-linux.*|lib(c|m|dl|rt|pthread|resolv|util|gcc_s|stdc\+\+|GL|EGL|GLX|GLdispatch|OpenGL))\.so'
 ldd "$app/usr/bin/nuvio-max" "$app/usr/lib/libmpv.so.2" "${opened[@]}" | awk '$2 == "=>" && $3 ~ /^\// {print $1, $3}' | sort -u |
-  grep -vE '^(ld-linux|lib(c|m|dl|rt|pthread|resolv|util|gcc_s|stdc\+\+|GL|EGL|GLX|GLdispatch|OpenGL)\.so)' |
+  grep -vE "$system_own" |
   while read -r name path; do [ -e "$app/usr/lib/$name" ] || [ -e "$app/usr/lib/spare/$name" ] || spare "$name" "$path"; done
 for path in "${opened[@]}"; do
   name=${path##*/}
   [ -e "$app/usr/lib/$name" ] || [ -e "$app/usr/lib/spare/$name" ] || spare "$name" "$path"
+done
+# Nothing else may be needed from the system.
+find "$app/usr" -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec objdump -p {} + | awk '/NEEDED/ {print $2}' | sort -u |
+  grep -vE "$system_own" | while read -r name; do
+  [ -n "$(find "$app/usr/lib" -name "$name" -print -quit)" ] || { echo "$name is needed, but not in the app"; exit 1; }
 done
 rm -f "$app/AppRun"
 install -m755 "$here/pack/AppRun" "$app/AppRun"

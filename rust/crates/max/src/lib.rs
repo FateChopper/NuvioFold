@@ -27,6 +27,7 @@ mod hearing;
 mod history;
 mod home;
 mod ideas;
+mod immersion;
 mod input;
 mod intros;
 mod light;
@@ -101,6 +102,8 @@ pub struct Platform {
 }
 
 pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
+    #[cfg(target_os = "macos")]
+    immersion::frame::prepare()?;
     let window = MainWindow::new()?;
     #[cfg(not(target_os = "android"))]
     let placement = (!platform.tv).then(|| placement::Placement::restore(&window, &platform.data));

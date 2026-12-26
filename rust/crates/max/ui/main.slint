@@ -24,6 +24,7 @@ import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Party } from "party.slint";
 import { Friends } from "friends.slint";
 import { Player, Loading } from "player.slint";
+import { DragArea, WindowButtons } from "desktop/frame.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
 import { DeskShell, DeskSettings, DeskAddons, DeskThemes } from "desktop/shell.slint";
 import { DeskLive } from "desktop/live.slint";
@@ -79,12 +80,16 @@ export component MainWindow inherits Window {
     default-font-family: "JetBrains Sans";
     background: Ui.screen == Screen.player ? transparent : Look.background;
     in-out property <bool> full <=> root.full-screen;
+    changed full => { Ui.full = root.full; }
+    no-frame: Ui.frameless && !Ui.mac;
+    resize-border-width: Ui.frameless && !Ui.mac && !root.full ? 6px : 0px;
 
     changed width => { root.fit(); }
     changed height => { root.fit(); }
+    private property <bool> shell: Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details;
     private property <float> scale: Ui.tv ? 0 : Ui.zoom;
     changed scale => { root.fit(); }
-    init => { root.fit(); keys.focus(); }
+    init => { root.fit(); Ui.full = root.full; keys.focus(); }
     private property <float> room: min(root.width / 1440px, root.height / 810px);
     private property <float> growth: Ui.mini ? 1 : root.room > 1 ? 1 + (root.room - 1) * 0.7 : max(0.86, 1 - (1 - root.room) * 0.4);
     function fit() {
@@ -148,7 +153,9 @@ export component MainWindow inherits Window {
         if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
         if !Ui.tv && Ui.screen == Screen.downloads: DeskDownloads { }
         if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
-        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        // On the other screens it lies on top, and is lower.
+        if !Ui.tv && root.shell: DragArea { x: 0; y: 0; height: 64 * Ui.u; }
+        if !Ui.tv && root.shell: DeskShell { }
         if Desk.foot > 0 && !Ui.tv && Ui.screen != Screen.song && Ui.screen != Screen.player && Ui.screen != Screen.splash: Rectangle {
             property <length> edge: 12 * Ui.u;
             if Tunes.listing: QueuePanel {
@@ -174,6 +181,14 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.song && !Ui.tv: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
+        if !Ui.tv && !root.shell && Ui.screen != Screen.splash: DragArea { x: 0; y: 0; height: 38 * Ui.u; }
+        if Ui.frameless && !Ui.mac && !Ui.mini && !Ui.sheet-open && Ui.screen != Screen.splash: WindowButtons {
+            property <bool> gone: Ui.calm || (Ui.screen == Screen.player && !Ui.player-controls);
+            x: root.width - self.width - 14 * Ui.u;
+            y: 12 * Ui.u;
+            opacity: self.gone ? 0 : 1;
+            animate opacity { duration: Ui.fade / 2; }
+        }
         if !Ui.tv && Ui.menu.length > 0: Menu { }
         if Ui.tv && Ui.menu.length > 0: RemoteMenu { }
         if Ui.screen == Screen.splash: Rectangle {

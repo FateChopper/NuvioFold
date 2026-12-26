@@ -110,6 +110,7 @@ pub enum Setting {
     Loading,
     Zoom,
     Fullscreen,
+    Immersive,
     Ratings,
     RatedPosters,
     PersonalRows,
@@ -204,7 +205,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             vec![Account, Profile, SyncNow, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone, SignOut]
         }
         "Account" => vec![Account, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone],
-        "Look" => vec![Theme, Rays, Bounce, Moving, Resting, ReduceMotion, Loading, Clock, Zoom, Fullscreen],
+        "Look" => vec![Theme, Rays, Bounce, Moving, Resting, ReduceMotion, Loading, Clock, Zoom, Immersive, Fullscreen],
         "Your own theme" => vec![
             OwnBackground,
             OwnBackgroundEnd,
@@ -399,6 +400,12 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Loading => value("Loading animation", "What moves while a video loads", settings.loading.name()),
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
+        Setting::Immersive if around.tv => {
+            toggle("Immersive", "The menu fades away while you only look", settings.immersive)
+        }
+        Setting::Immersive => {
+            toggle("Immersive", "No window frame, and menus fade away while you only look", settings.immersive)
+        }
         Setting::Ratings => toggle("Ratings on posters", "The IMDb score in the corner", settings.ratings),
         Setting::PersonalRows => toggle(
             "Rows made for you",
@@ -651,6 +658,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Resting => flip(&mut settings.resting),
         Setting::ReduceMotion => flip(&mut settings.reduce_motion),
         Setting::Fullscreen => flip(&mut settings.fullscreen),
+        Setting::Immersive => flip(&mut settings.immersive),
         Setting::Clock => flip(&mut settings.clock),
         Setting::Rays => flip(&mut settings.rays),
         Setting::Bounce => flip(&mut settings.bounce),

@@ -119,6 +119,7 @@ pub fn follow(scroll: usize, focus: usize, shown: usize) -> usize {
 impl App {
     fn key(&mut self, text: &SharedString, repeat: bool, control: bool, alt: bool) -> bool {
         let is = |key: Key| *text == SharedString::from(key);
+        self.wake_up();
         if self.stir() {
             return true;
         }

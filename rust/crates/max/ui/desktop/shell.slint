@@ -46,6 +46,8 @@ component SearchField inherits Rectangle {
 }
 
 export component DeskShell inherits Rectangle {
+    opacity: Ui.calm ? 0 : 1;
+    animate opacity { duration: Ui.fade; easing: ease-in-out; }
     private property <[string]> names: Icons.screens;
     // The places stand closer together in a low window, so that the profile still fits below them.
     private property <float> step: min(48, (Ui.win-h / Ui.u - 176) / root.names.length);
@@ -110,7 +112,8 @@ export component DeskShell inherits Rectangle {
         }
     }
     if !Desk.side: HorizontalLayout {
-        x: Desk.left;
+        // A Mac's buttons stand there.
+        x: Desk.left + (Ui.mac && Ui.frameless && !Ui.full ? 60px : 0px);
         y: 18 * Ui.u;
         height: 40 * Ui.u;
         spacing: 4 * Ui.u;
@@ -130,12 +133,12 @@ export component DeskShell inherits Rectangle {
         }
     }
     SearchField {
-        x: Desk.side ? Desk.left + (Ui.can-go-back ? 50 * Ui.u : 0px) : root.width - self.width - Desk.right - 50 * Ui.u;
+        x: Desk.side ? Desk.left + (Ui.can-go-back ? 50 * Ui.u : 0px) : root.width - self.width - Desk.right - Desk.buttons - 50 * Ui.u;
         y: 18 * Ui.u;
-        width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - 50 * Ui.u) : max(170 * Ui.u, min(320 * Ui.u, root.width - 640 * Ui.u));
+        width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - Desk.buttons - 50 * Ui.u) : max(170 * Ui.u, min(320 * Ui.u, root.width - 780 * Ui.u));
         animate x { duration: Ui.move / 2; easing: ease-out; }
     }
-    if !Desk.side: Button { x: root.width - self.width - Desk.right; y: 18 * Ui.u; icon: @image-url("../icons/user.svg"); zone: 7; }
+    if !Desk.side: Button { x: root.width - self.width - Desk.right - Desk.buttons; y: 18 * Ui.u; icon: @image-url("../icons/user.svg"); zone: 7; }
     if Ui.can-go-back: Button { x: Desk.side ? Desk.left : 12 * Ui.u; y: (Desk.side ? 18 : 62) * Ui.u; icon: @image-url("../icons/back.svg"); zone: 8; }
 }
 

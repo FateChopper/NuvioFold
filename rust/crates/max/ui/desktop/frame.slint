@@ -1,0 +1,48 @@
+import { Ui, Look } from "../state.slint";
+import { Ink } from "../widgets.slint";
+
+component FrameButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> name;
+    in property <bool> closes;
+    callback clicked();
+    width: 36 * Ui.u;
+    border-radius: self.height / 2;
+    background: area.has-hover ? (root.closes ? #e5484d : Ink.veil(0.2)) : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+    Image { width: 14 * Ui.u; height: 14 * Ui.u; source: root.icon; colorize: root.closes && area.has-hover ? #ffffff : Ink.text; }
+    area := TouchArea { clicked => { root.clicked(); } changed has-hover => { Ui.pointer(); } }
+}
+
+// The window's buttons, on the picture.
+export component WindowButtons inherits Rectangle {
+    width: row.preferred-width + 6 * Ui.u;
+    height: 32 * Ui.u;
+    border-radius: self.height / 2;
+    background: Look.light && !Ink.video ? #ffffff70 : #0000003d;
+    row := HorizontalLayout {
+        padding: 3 * Ui.u;
+        spacing: 1 * Ui.u;
+        FrameButton { name: "Minimize"; icon: @image-url("../icons/window-min.svg"); clicked => { Ui.window-shrink(); } }
+        if !Ui.full: FrameButton { name: "Maximize"; icon: @image-url("../icons/window-max.svg"); clicked => { Ui.window-grow(); } }
+        FrameButton { name: "Full screen"; icon: @image-url("../icons/window-full.svg"); clicked => { Ui.window-full(); } }
+        FrameButton { name: "Close"; closes: true; icon: @image-url("../icons/close.svg"); clicked => { Ui.window-close(); } }
+    }
+}
+
+// Where the window can be taken with the mouse. Two clicks make it as large as the screen.
+export component DragArea inherits TouchArea {
+    private property <bool> taken;
+    enabled: Ui.frameless && !Ui.full;
+    moved => {
+        if (!root.taken && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) {
+            root.taken = true;
+            Ui.window-drag();
+        }
+    }
+    pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.taken = false; } }
+    double-clicked => { Ui.window-grow(); }
+}

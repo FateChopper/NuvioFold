@@ -22,6 +22,12 @@ export component NavTap inherits TouchArea {
 
 // The navigation, in the shape the theme wants: a floating dock, a rail, tabs on top or a capsule.
 export component Navigation inherits Rectangle {
+    // It steps aside while the viewer only looks.
+    private property <float> gone: Ui.calm ? 1 : 0;
+    animate gone { duration: Ui.fade; easing: ease-in-out; }
+    opacity: 1 - root.gone;
+    x: Look.nav == Nav.dock || Look.nav == Nav.rail ? -60 * Ui.u * root.gone : 0px;
+    y: Look.nav == Nav.dock || Look.nav == Nav.rail ? 0px : -40 * Ui.u * root.gone;
     private property <[string]> names: Icons.screens;
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     private property <length> slot: 64 * Ui.u;

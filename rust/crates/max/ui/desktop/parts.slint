@@ -11,6 +11,8 @@ export global Desk {
     out property <length> bar: root.side ? (root.slim ? 84 : 228) * Ui.u : 0px;
     out property <length> left: root.side ? root.bar + 30 * Ui.u : max(32 * Ui.u, min(64 * Ui.u, Ui.win-w * 0.045));
     out property <length> right: root.side ? 32 * Ui.u : root.left;
+    // What the window's own buttons take at the right end of the top bar.
+    out property <length> buttons: Ui.frameless && !Ui.mac ? max(0px, 172 * Ui.u - root.right) : 0px;
     out property <length> top: 76 * Ui.u;
     // What the music that plays takes at the bottom.
     out property <length> foot: Tunes.on ? 92 * Ui.u : 0px;
