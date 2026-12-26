@@ -144,8 +144,12 @@ pub struct Settings {
     /// Films and channels at about the same loudness.
     pub even_volume: bool,
     pub night_mode: bool,
-    /// Films keep an even pace on screens whose own pace doesn't fit theirs.
+    /// Films keep an even pace on screens whose own pace doesn't fit theirs, or get pictures filled in.
     pub smooth_motion: bool,
+    /// How many pictures a second to fill a film up to. 0 leaves its frames as they are.
+    pub motion_rate: u32,
+    /// The viewer's own number for that, kept while another is chosen.
+    pub own_rate: u32,
     /// The finest scaling and smooth colour gradients the graphics card can manage. Computers only.
     pub fine_picture: bool,
     /// Suits films and the app to what the screen can show.
@@ -220,6 +224,8 @@ impl Default for Settings {
             even_volume: false,
             night_mode: false,
             smooth_motion: false,
+            motion_rate: 0,
+            own_rate: crate::motion::FIRST_OWN,
             fine_picture: true,
             screen_colours: true,
             resting: true,

@@ -27,20 +27,7 @@ internal class UpscaleRenderer(private val plan: UpscaleSteps) {
         }
     }
 
-    private fun requireSupport() {
-        val version = IntArray(2)
-        GLES20.glGetIntegerv(GLES30.GL_MAJOR_VERSION, version, 0)
-        GLES20.glGetIntegerv(GLES30.GL_MINOR_VERSION, version, 1)
-        // GLES 2 contexts reject both queries, which leaves the version at zero.
-        while (GLES20.glGetError() != GLES20.GL_NO_ERROR) Unit
-        val level = version[0] * 10 + version[1]
-        if (level < 30) throw UpscaleGlException("OpenGL ES 3 is missing")
-        if (plan.slotSizes.isEmpty()) return
-        val extensions = GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty()
-        val halfFloatTargets = level >= 32 ||
-            "GL_EXT_color_buffer_half_float" in extensions || "GL_EXT_color_buffer_float" in extensions
-        if (!halfFloatTargets) throw UpscaleGlException("No half-float render targets")
-    }
+    private fun requireSupport() = requireHalfFloatTargets(needed = plan.slotSizes.isNotEmpty())
 
     private fun createTextures() {
         GLES20.glGenTextures(textures.size, textures, 0)
@@ -97,10 +84,29 @@ internal class UpscaleRenderer(private val plan: UpscaleSteps) {
     }
 }
 
-private fun linkProgram(step: UpscaleStep): Int {
+/** Throws where the GPU can't draw into the textures a network or a motion search keeps its numbers in. */
+internal fun requireHalfFloatTargets(needed: Boolean) {
+    val version = IntArray(2)
+    GLES20.glGetIntegerv(GLES30.GL_MAJOR_VERSION, version, 0)
+    GLES20.glGetIntegerv(GLES30.GL_MINOR_VERSION, version, 1)
+    // GLES 2 contexts reject both queries, which leaves the version at zero.
+    while (GLES20.glGetError() != GLES20.GL_NO_ERROR) Unit
+    val level = version[0] * 10 + version[1]
+    if (level < 30) throw UpscaleGlException("OpenGL ES 3 is missing")
+    if (!needed) return
+    val extensions = GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty()
+    val halfFloatTargets = level >= 32 ||
+        "GL_EXT_color_buffer_half_float" in extensions || "GL_EXT_color_buffer_float" in extensions
+    if (!halfFloatTargets) throw UpscaleGlException("No half-float render targets")
+}
+
+private fun linkProgram(step: UpscaleStep): Int = linkFullFrameProgram(step.source)
+
+/** A program that draws [fragment] over the whole target. */
+internal fun linkFullFrameProgram(fragment: String): Int {
     val shaders = listOf(
         compileShader(GLES20.GL_VERTEX_SHADER, UPSCALE_VERTEX_SOURCE),
-        compileShader(GLES20.GL_FRAGMENT_SHADER, step.source),
+        compileShader(GLES20.GL_FRAGMENT_SHADER, fragment),
     )
     val program = GLES20.glCreateProgram()
     shaders.forEach { GLES20.glAttachShader(program, it) }
@@ -126,7 +132,7 @@ private fun compileShader(type: Int, source: String): Int {
     throw UpscaleGlException("Compile failed: $log")
 }
 
-private fun checkGl(stage: String) {
+internal fun checkGl(stage: String) {
     val error = GLES20.glGetError()
     if (error != GLES20.GL_NO_ERROR) throw UpscaleGlException("GL error 0x${error.toString(16)} in $stage")
 }

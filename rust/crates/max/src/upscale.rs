@@ -121,6 +121,9 @@ mod desktop {
     const FSR_UPSCALE: &str = include_str!("picture/fsr-upscale.glsl");
     const FSR_SHARPEN: &str = include_str!("picture/fsr-sharpen.glsl");
 
+    /// The most of one shown picture's time that a frame may take while others are filled in.
+    const FILLED_SHARE: f64 = 0.5;
+
     /// The playing video, as mpv sees it.
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub struct Picture {
@@ -128,6 +131,8 @@ mod desktop {
         pub height: f64,
         /// Zero when unknown.
         pub frame_rate: f64,
+        /// Pictures a second while some are filled in between the frames. Zero when none are.
+        pub pictures: f64,
         pub hdr: bool,
         pub view_width: f64,
         pub view_height: f64,
@@ -252,7 +257,10 @@ mod desktop {
                 return None;
             }
             let rate = if picture.frame_rate > 0.0 { picture.frame_rate } else { 30.0 };
-            let budget = 1000.0 / rate * mode.frame_share() / million_pixels;
+            let usual = 1000.0 / rate * mode.frame_share();
+            // Each frame is upscaled once. If that took longer than half a picture, the filled in ones would come late.
+            let most = if picture.pictures > 0.0 { 1000.0 / picture.pictures * FILLED_SHARE } else { usual };
+            let budget = usual.min(most) / million_pixels;
             let plans = self.plans(mode, anime, picture);
             let lightest = plans.last();
             // Without any time yet, only the lightest is safe to try.
@@ -317,6 +325,7 @@ mod desktop {
             width: 1280.0,
             height: 720.0,
             frame_rate: 24.0,
+            pictures: 0.0,
             hdr: false,
             view_width: 2560.0,
             view_height: 1440.0,
@@ -409,6 +418,16 @@ mod desktop {
             assert_eq!(film(0.1), "");
             let anime = settle(&mut Upscaler::default(), Mode::Balanced, true, 0.0001);
             assert_eq!(anime.as_deref(), Some("ArtCNN_C4F16.glsl"));
+        }
+
+        #[test]
+        fn leaves_time_for_the_pictures_in_between() {
+            let mut upscaler = Upscaler::default();
+            settle(&mut upscaler, Mode::Best, false, 0.005);
+            let alone = upscaler.current.as_ref().map(|plan| upscaler.work(plan));
+            upscaler.choose(Mode::Best, false, Picture { pictures: 240.0, ..HD }, None);
+            let shared = upscaler.current.as_ref().map(|plan| upscaler.work(plan));
+            assert!(shared < alone, "{shared:?} {alone:?}");
         }
 
         #[test]

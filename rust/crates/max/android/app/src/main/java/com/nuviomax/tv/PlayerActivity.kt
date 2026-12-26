@@ -32,6 +32,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.ui.PlayerView
+import com.nuviomax.tv.motion.Motion
 import com.nuviomax.tv.upscale.UpscaleMode
 import com.nuviomax.tv.upscale.UpscaleSpeedTest
 import com.nuviomax.tv.upscale.Upscaler
@@ -74,6 +75,8 @@ class PlayerActivity : Activity(), Stage {
     /** What the viewer chose, kept when the player is built again. */
     private var tracks: TrackSelectionParameters? = null
     private var upscaler: Upscaler? = null
+    private var motion: Motion? = null
+    private val changeMotion = Runnable(::motionChanged)
     private val meter by lazy { DefaultBandwidthMeter.Builder(this).build() }
 
     /** What Media3 supposes for this country before it has measured anything. */
@@ -86,7 +89,11 @@ class PlayerActivity : Activity(), Stage {
             if (loading.covers && request.optBoolean("others") && ++waited > SLOWEST) return leave(FAILED, "It took too long.")
             watch()
             if (player?.isPlaying == true) repairs.onSecond()
-            if (upscaler?.onTick() == true) rebuild()
+            motion?.let {
+                it.screen = view.display?.refreshRate ?: it.screen
+                it.speed = pace
+            }
+            if (motion?.onTick() == true || upscaler?.onTick() == true) rebuild()
         }
     }
 
@@ -115,7 +122,14 @@ class PlayerActivity : Activity(), Stage {
         delays.setEnableDecoderFallback(true)
         repairs = Repairs(getSharedPreferences("repairs", MODE_PRIVATE))
         words = Words(view, delays, controls::say)
-        choices = Choices(view, delays, words) { name, value -> change(name, value.toString()) }
+        choices = Choices(view, delays, words) { name, value ->
+            change(name, value.toString())
+            // Whoever steps through the choices shouldn't wait for each of them.
+            if (name == "motion_rate") {
+                clock.removeCallbacks(changeMotion)
+                clock.postDelayed(changeMotion, 1500)
+            }
+        }
         controls.onShown = choices::style
         controls.onScene = choices::fade
         loading = Loading(findViewById(android.R.id.content))
@@ -348,11 +362,30 @@ class PlayerActivity : Activity(), Stage {
         prepareUpscaler()
     }
 
+    /** The number of pictures the viewer wants filled in, if any. */
+    private fun prepareMotion() {
+        val wanted = choices.number("motion_rate", 0)
+        motion = if (live || !choices.flag("smooth_motion") || wanted <= 0) null else Motion(wanted, applicationContext::needsRestFromUpscaling)
+        choices.motion = motion
+    }
+
+    private fun motionChanged() {
+        val before = motion?.on == true
+        prepareMotion()
+        val tracks = player?.currentTracks ?: return
+        val moves = view.display?.let { motion?.onTracks(tracks, it) } == true
+        if (!moves) window.attributes = window.attributes.apply { preferredDisplayModeId = 0 }
+        keepPace(tracks)
+        if (moves || before) rebuild()
+    }
+
     private fun prepareUpscaler() {
         upscaler = null
+        prepareMotion()
         val mode = UpscaleMode.named(request.optString("upscaling"))
         if (mode == UpscaleMode.Off) return
         val next = Upscaler(mode, sharpness(request.optString("sharpness")), request.optBoolean("anime"), applicationContext::needsRestFromUpscaling)
+        next.filled = { film -> motion?.filled(film) ?: film }
         upscaler = next
         val newerModels = request.opt("models") as? String
         thread(name = "UpscaleSpeedTest") {
@@ -366,12 +399,19 @@ class PlayerActivity : Activity(), Stage {
 
     /** The TV's real size. Android often draws apps at 1080p on a 4K TV and stretches them. */
     private fun upscaleIfUseful(tracks: Tracks) {
-        val screen = view.display?.mode ?: return
-        if (upscaler?.onTracks(tracks, screen.physicalWidth, screen.physicalHeight) == true) rebuild()
+        val display = view.display ?: return
+        val screen = display.mode
+        val moves = motion?.onTracks(tracks, display) == true
+        if (upscaler?.onTracks(tracks, screen.physicalWidth, screen.physicalHeight) == true || moves) rebuild()
     }
 
     /** Lets the TV show as many pictures each second as the film has, or a whole number of times that. */
     private fun keepPace(tracks: Tracks) {
+        motion?.takeIf(Motion::on)?.let { motion ->
+            val best = motion.mode(view.display ?: return)
+            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+            return
+        }
         val film = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
             .maxOfOrNull { group -> (0 until group.length).filter(group::isTrackSelected).maxOf { group.getTrackFormat(it).frameRate } }
             ?: return
@@ -450,8 +490,8 @@ class PlayerActivity : Activity(), Stage {
                 if (player !== exo) return
                 if (Repairs.lacks(tracks, C.TRACK_TYPE_VIDEO)) return leave(FAILED, "This TV can't show its kind of picture.")
                 if (repairs.onTracks(tracks)) return rebuild()
-                keepPace(tracks)
                 upscaleIfUseful(tracks)
+                keepPace(tracks)
             }
 
             override fun onVideoSizeChanged(size: VideoSize) = sizeSurface(size.width, size.height)
@@ -468,6 +508,10 @@ class PlayerActivity : Activity(), Stage {
                     asHls = true
                     rebuild()
                 }
+                motion?.giveUp() == true -> {
+                    Log.w("SmoothMotion", "Playing without it", error)
+                    rebuild()
+                }
                 upscaler?.giveUp() == true -> {
                     Log.w("VideoUpscaler", "Playing without upscaling", error)
                     rebuild()
@@ -482,10 +526,16 @@ class PlayerActivity : Activity(), Stage {
         exo.addAnalyticsListener(object : AnalyticsListener {
             override fun onDroppedVideoFrames(time: AnalyticsListener.EventTime, dropped: Int, elapsedMs: Long) {
                 choices.frames += dropped
-                if (upscaler?.onDroppedFrames(dropped) == true) rebuild()
+                // The pictures in between go first.
+                if (motion?.on == true) {
+                    if (motion?.onDroppedFrames(dropped) == true) rebuild()
+                } else if (upscaler?.onDroppedFrames(dropped) == true) rebuild()
             }
         })
-        upscaler?.effect()?.let { exo.setVideoEffects(listOf(it)) }
+        val effects = listOfNotNull(motion?.effect(), upscaler?.effect())
+        if (effects.isNotEmpty()) exo.setVideoEffects(effects)
+        // Otherwise the TV would slow down to the pace of the film itself.
+        if (motion?.on == true) exo.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         if (live) exo.setMediaItem(item()) else exo.setMediaItem(item(), saved)
         exo.setPlaybackSpeed(choices.speed)
         exo.audioSessionId = sound

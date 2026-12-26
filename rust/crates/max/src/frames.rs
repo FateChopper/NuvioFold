@@ -97,7 +97,11 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
             match (&state, api) {
                 (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) if playing => {
                     match player.attach(*get_proc_address) {
-                        Ok(()) => player.draw(size.width, size.height),
+                        // The app's own pace doesn't slow this down.
+                        Ok(()) if player.draw(size.width, size.height, *get_proc_address) => {
+                            window.window().request_redraw();
+                        }
+                        Ok(()) => {}
                         Err(error) => eprintln!("{error}"),
                     }
                 }

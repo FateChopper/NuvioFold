@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use crate::TrackRow;
 use crate::app::App;
 use crate::input::follow;
+use crate::motion::Smooth;
 use crate::playback::clock;
 use crate::player::Player;
 use crate::settings::SUBTITLE_COLOURS;
@@ -37,6 +38,7 @@ pub enum Panel {
 pub enum More {
     Sleep,
     Picture,
+    SmoothMotion,
     #[cfg(not(target_os = "android"))]
     SubtitleTop,
     SubtitleDelay,
@@ -56,6 +58,7 @@ pub enum More {
 const MORE: &[More] = &[
     More::Sleep,
     More::Picture,
+    More::SmoothMotion,
     #[cfg(not(target_os = "android"))]
     More::SubtitleTop,
     More::SubtitleSize,
@@ -266,6 +269,7 @@ impl App {
                 let rows = self.more_rows().into_iter().map(|more| match more {
                     More::Sleep => row("Sleep timer", &self.sleep_name(), false),
                     More::Picture => row("Picture", tuning.picture.name(), false),
+                    More::SmoothMotion => row("Smooth motion", &Smooth::of(settings).name(), false),
                     #[cfg(not(target_os = "android"))]
                     More::SubtitleTop => row("Subtitles at the top", &self.top_name(), false),
                     More::SubtitleSize => row("Subtitle size", &format!("{}%", settings.subtitle_size), false),
@@ -370,6 +374,7 @@ impl App {
         use crate::settings::{Setting, step};
         let sign = if forward { 1.0 } else { -1.0 };
         let setting = match more {
+            More::SmoothMotion => Some(Setting::SmoothMotion),
             More::SubtitleSize => Some(Setting::SubtitleSize),
             More::SubtitleColour => Some(Setting::SubtitleColour),
             More::SubtitleBox => Some(Setting::SubtitleBox),
@@ -412,7 +417,7 @@ impl App {
             let colour = SUBTITLE_COLOURS.iter().find(|(name, _)| *name == settings.subtitle_colour);
             player.tune(&playing.tuning, settings, colour.map_or("#FFFFFF", |(_, colour)| colour));
             #[cfg(not(target_os = "android"))]
-            player.smooth(self.screen_rate().filter(|_| settings.smooth_motion));
+            player.smooth(Smooth::of(settings), self.screen_rate());
         }
     }
 
@@ -553,8 +558,16 @@ impl App {
     }
 
     pub fn take_changes(&mut self) {
-        const SETTINGS: &[&str] =
-            &["subtitle_size", "subtitle_colour", "subtitle_box", "subtitle_lift", "even_volume", "night_mode"];
+        const SETTINGS: &[&str] = &[
+            "subtitle_size",
+            "subtitle_colour",
+            "subtitle_box",
+            "subtitle_lift",
+            "even_volume",
+            "night_mode",
+            "smooth_motion",
+            "motion_rate",
+        ];
         for (name, value) in self.player.as_ref().map(Player::take_changes).unwrap_or_default() {
             match name.as_str() {
                 "touched" => self.unattended = 0,

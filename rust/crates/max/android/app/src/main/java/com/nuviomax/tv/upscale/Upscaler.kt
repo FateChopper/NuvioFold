@@ -24,6 +24,9 @@ internal class Upscaler(
     var device: UpscaleDevice? = null
     private var request: UpscaleRequest? = null
 
+    /** How many pictures a second there are of a film with so many, when smooth motion fills some in. */
+    var filled: (Float) -> Float = { it }
+
     /** Also written from the player's GL thread. */
     @Volatile
     private var choice: UpscaleChoice? = null
@@ -42,7 +45,7 @@ internal class Upscaler(
         val videos = tracks.selectedVideos()
         if (on || gaveUp || videos.isEmpty() || mode == UpscaleMode.Off || needsRest()) return false
         val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device, sharpen = sharpen)
-        if (videos.none { candidate.choose(it) is UpscaleChoice.Use }) return false
+        if (videos.none { candidate.choose(it.copy(frameRate = filled(it.frameRate))) is UpscaleChoice.Use }) return false
         frameRate = videos.maxOf { it.frameRate }
         request = candidate
         return true
@@ -51,7 +54,7 @@ internal class Upscaler(
     fun effect(): UpscaleVideoEffect? {
         val request = request ?: return null
         return UpscaleVideoEffect { width, height ->
-            val video = UpscaleVideo(width, height, frameRate, hdr = false)
+            val video = UpscaleVideo(width, height, filled(frameRate), hdr = false)
             val choice = request.choose(video)
             this.video = video
             this.choice = choice
@@ -83,7 +86,7 @@ internal class Upscaler(
     }
 }
 
-private fun Tracks.selectedVideos(): List<UpscaleVideo> =
+internal fun Tracks.selectedVideos(): List<UpscaleVideo> =
     groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
         (0 until group.length).filter(group::isTrackSelected).map { index ->
             val format = group.getTrackFormat(index)
