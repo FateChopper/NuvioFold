@@ -429,7 +429,7 @@ impl Tracer {
         let took = self.drawn.elapsed().as_secs_f32() * 1000.0;
         self.drawn = Instant::now();
         // Longer pauses are rests, not slow frames.
-        if took < 120.0 {
+        if took < 120.0 && crate::pace::now() == crate::pace::Pace::Full {
             self.usual += (took - self.usual) * 0.05;
             if self.usual > 21.0 && self.pace < 4 && self.frame.is_multiple_of(32) {
                 self.pace += 1;

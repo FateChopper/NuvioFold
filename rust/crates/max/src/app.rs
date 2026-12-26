@@ -587,6 +587,9 @@ impl App {
         let alive = crate::settings::moving(settings) && self.screen != Screen::Player && !resting;
         let clock = settings.clock && self.screen != Screen::Player;
         let tell = move |app: &App| {
+            if crate::pace::now() == crate::pace::Pace::Still {
+                return;
+            }
             let time = if clock { crate::clock::now() } else { String::new() };
             let drift = app.born.elapsed().as_secs_f32();
             app.ui(|ui| {

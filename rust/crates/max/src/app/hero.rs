@@ -183,7 +183,7 @@ impl App {
             post(move |app| {
                 let (picture, glass) = (Image::from_rgb8(picture), Image::from_rgb8(glass));
                 app.scenes.push_back((key.clone(), picture.clone(), glass.clone(), lights));
-                while app.scenes.len() > 6 {
+                while app.scenes.len() > 4 {
                     app.scenes.pop_front();
                 }
                 if app.scene_shown == key {

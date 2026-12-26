@@ -45,6 +45,7 @@ mod music;
 mod nuvio;
 mod own_theme;
 mod page;
+mod pace;
 mod panels;
 mod party;
 mod people;
@@ -104,6 +105,9 @@ pub struct Platform {
     #[cfg(not(target_os = "android"))]
     pub link: Option<String>,
 }
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub use pace::memory::share as share_memory;
 
 pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
     #[cfg(target_os = "macos")]

@@ -102,7 +102,7 @@ impl Pictures {
 pub fn how_many(tv: bool) -> usize {
     const SMALL: u64 = 1_700_000;
     match tv {
-        false => 500,
+        false => 360,
         true if memory().is_some_and(|kilobytes| kilobytes < SMALL) => 90,
         true => 160,
     }

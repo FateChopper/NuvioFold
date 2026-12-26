@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use parts::Page;
 use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle};
 
+use crate::pace::Pace;
 use crate::boot::{Arrays, first_lines, gl};
 use crate::{Look, MainWindow, Screen, Ui};
 
@@ -495,7 +496,7 @@ impl Wallpaper {
         }
         let took = self.governor.drawn.elapsed().as_secs_f32() * 1000.0;
         self.governor.drawn = Instant::now();
-        if self.governor.took(took) {
+        if crate::pace::now() == Pace::Full && self.governor.took(took) {
             self.memory.write(self.governor.effort);
         }
         let coarse = self.governor.effort.coarse;
@@ -537,7 +538,8 @@ impl Wallpaper {
 
     /// Asks for the next frame, which comes when the screen shows it.
     pub fn after(&self, window: &MainWindow) {
-        if self.governor.effort.every && self.wanted(window) && window.global::<Ui>().get_wallpapered() {
+        let every = self.governor.effort.every && crate::pace::now() == Pace::Full;
+        if every && self.wanted(window) && window.global::<Ui>().get_wallpapered() {
             window.window().request_redraw();
         }
     }

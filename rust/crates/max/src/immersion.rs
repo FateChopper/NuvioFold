@@ -2,7 +2,7 @@
 //! them.
 
 use crate::app::{App, with};
-use crate::{Screen, Ui};
+use crate::{Screen, Ui, pace};
 use slint::{Timer, TimerMode};
 use std::time::{Duration, Instant};
 
@@ -33,6 +33,10 @@ impl App {
     }
 
     fn calm_beat(&mut self) {
+        if pace::rest_began() {
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            self.runtime.spawn_blocking(pace::memory::give_back);
+        }
         let busy = !self.store.data.settings.immersive
             || !worth_a_look(self.screen)
             || self.dock_focused
@@ -86,12 +90,20 @@ impl App {
 #[cfg(not(target_os = "android"))]
 pub mod frame {
     use crate::app::{App, with};
-    use crate::{MainWindow, Ui};
+    use crate::{MainWindow, Ui, pace};
     use slint::winit_030::{WinitWindowAccessor, winit::event::WindowEvent};
     use slint::{ComponentHandle, Weak};
 
     /// Called for everything that happens to the window, before the screens hear of it.
     pub fn happened(event: &WindowEvent) {
+        match event {
+            WindowEvent::Touch(_) => pace::touched(),
+            WindowEvent::Focused(yes) => pace::in_use(*yes),
+            WindowEvent::Occluded(yes) => pace::hidden(*yes),
+            // What Windows tells of a window that was put away.
+            WindowEvent::Resized(size) => pace::hidden(size.width == 0 || size.height == 0),
+            _ => {}
+        }
         if matches!(
             event,
             WindowEvent::CursorMoved { .. }
@@ -99,6 +111,7 @@ pub mod frame {
                 | WindowEvent::MouseWheel { .. }
                 | WindowEvent::KeyboardInput { .. }
         ) {
+            pace::touched();
             with(App::wake_up);
         }
     }

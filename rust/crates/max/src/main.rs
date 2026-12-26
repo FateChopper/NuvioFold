@@ -5,6 +5,8 @@ fn main() -> Result<(), slint::PlatformError> {
     use std::env::{args, var_os};
     use std::path::PathBuf;
 
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    nuvio_max::share_memory();
     let folder = |name: &str| var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
     let home = folder(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_else(std::env::temp_dir);
     let (data, cache) = if let Some(own) = folder("NUVIO_MAX_HOME") {

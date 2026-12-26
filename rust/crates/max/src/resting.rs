@@ -188,6 +188,7 @@ impl App {
         self.resting.stirred = Instant::now();
         self.resting.touched = Instant::now();
         crate::wallpaper::hands_on();
+        crate::pace::touched();
         if self.resting.since.take().is_none() {
             return false;
         }
