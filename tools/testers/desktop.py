@@ -32,6 +32,8 @@ def run(*command, **more):
 
 class Linux:
     device = "linux"
+    # wtype plugs a keyboard in and out again each time. Programs need a moment to notice it.
+    wait = ["-s", "400"]
 
     def install(self, tester, file, folder):
         with tester.step("Make the AppImage runnable", needed=True):
@@ -76,13 +78,14 @@ class Linux:
     def key(self, name, control=False):
         if self.wayland:
             names = {"Enter": "Return"}
-            hold = ["-M", "ctrl"] if control else []
-            return run("wtype", *hold, *(["-k", names.get(name, name)] if len(name) > 1 else [name]))
+            # A real keyboard tells of the Control key itself too, and the app listens for that.
+            hold, drop = (["-M", "ctrl", "-P", "Control_L"], ["-p", "Control_L", "-m", "ctrl"]) if control else ([], [])
+            return run("wtype", *self.wait, *hold, "-k", names.get(name, name), *drop)
         name = {"Enter": "Return"}.get(name, name)
         run("xdotool", "key", f"ctrl+{name}" if control else name)
 
     def write(self, text):
-        run(*(["wtype", "-d", "40", text] if self.wayland else ["xdotool", "type", "--delay", "40", text]))
+        run(*(["wtype", *self.wait, "-d", "40", text] if self.wayland else ["xdotool", "type", "--delay", "40", text]))
 
     def screen(self):
         from PIL import Image
@@ -104,7 +107,12 @@ class Linux:
 
 class Mac:
     device = "macos"
-    codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126}
+    # Where the keys are on a US keyboard.
+    codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126} | {
+        letter: code
+        for code, letter in enumerate("asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.")
+        if letter != "\0"
+    }
 
     def install(self, tester, file, folder):
         with tester.step("Copy the app from the disk image", needed=True) as note:
@@ -134,27 +142,44 @@ class Mac:
         found = subprocess.run(["pgrep", "-f", str(self.program)], capture_output=True, text=True).stdout.split()
         return int(found[0]) if found else 0
 
-    def script(self, *lines):
-        run("osascript", *(part for line in lines for part in ("-e", line)))
+    def bounds(self):
+        """The place and size of the app's largest window, in points."""
+        import Quartz
+
+        windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID)
+        own = [window["kCGWindowBounds"] for window in windows if window["kCGWindowOwnerPID"] == self.pid() and window["kCGWindowLayer"] == 0]
+        return max(own, key=lambda place: place["Width"] * place["Height"], default=None)
 
     def window(self, process):
-        count = f'tell application "System Events" to count windows of (first process whose unix id is {self.pid()})'
-        found = subprocess.run(["osascript", "-e", count], capture_output=True, text=True)
-        return found.returncode == 0 and found.stdout.strip() != "0"
+        return self.bounds()
 
     def size(self, process):
-        ask = f'tell application "System Events" to get size of window 1 of (first process whose unix id is {self.pid()})'
-        # The system answers in points. A picture of a sharp screen has two pixels for each.
-        points = run("osascript", "-e", 'tell application "Finder" to get bounds of window of desktop').split(",")
-        sharp = self.screen().size[0] / int(points[2])
-        return tuple(round(int(part) * sharp) for part in run("osascript", "-e", ask).split(","))
+        import Quartz
+
+        # A picture of a sharp screen has two pixels for each point.
+        sharp = self.screen().size[0] / Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.width
+        return round(self.bounds()["Width"] * sharp), round(self.bounds()["Height"] * sharp)
 
     def front(self, process):
-        self.script(f'tell application "System Events" to set frontmost of (first process whose unix id is {self.pid()}) to true')
+        """Clicks the title, which gives the window the keyboard."""
+        import Quartz
+
+        place = self.bounds()
+        point = (place["X"] + place["Width"] / 2, place["Y"] + 12)
+        for kind in (Quartz.kCGEventMouseMoved, Quartz.kCGEventLeftMouseDown, Quartz.kCGEventLeftMouseUp):
+            Quartz.CGEventPost(Quartz.kCGHIDEventTap, Quartz.CGEventCreateMouseEvent(None, kind, point, Quartz.kCGMouseButtonLeft))
+            time.sleep(0.1)
 
     def key(self, name, control=False):
-        press = f"key code {self.codes[name]}" if name in self.codes else f'keystroke "{name}"'
-        self.script(f'tell application "System Events" to {press}{" using command down" if control else ""}')
+        import Quartz
+
+        shifted = {":": ";"}
+        for down in (True, False):
+            event = Quartz.CGEventCreateKeyboardEvent(None, self.codes[shifted.get(name, name)], down)
+            flags = Quartz.kCGEventFlagMaskCommand if control else Quartz.kCGEventFlagMaskShift if name in shifted else 0
+            Quartz.CGEventSetFlags(event, flags)
+            Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
+            time.sleep(0.04)
 
     def write(self, text):
         for letter in text:
@@ -207,23 +232,17 @@ class Windows:
             signed = run("powershell", "-NoProfile", "-Command", f"(Get-AuthenticodeSignature '{file}').Status").strip()
             note["text"] = "Signed" if signed == "Valid" else "Not signed, so Windows shows people a warning first"
         with tester.step("The player's library loads"):
-            import ctypes
-
-            os.add_dll_directory(str(self.home))
-            try:
-                ctypes.WinDLL(str(self.home / "libmpv-2.dll"))
-            except OSError:
+            # In a process of its own, because a loaded library can't be uninstalled.
+            load = "import ctypes, os, sys; os.add_dll_directory(sys.argv[1]); ctypes.WinDLL(sys.argv[2])"
+            loads = lambda name: subprocess.run([sys.executable, "-c", load, str(self.home), str(name)], capture_output=True).returncode == 0
+            library = self.home / "libmpv-2.dll"
+            if not loads(library):
                 import pefile
 
-                wanted = pefile.PE(str(self.home / "libmpv-2.dll"), fast_load=True)
-                wanted.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
-                missing = []
-                for entry in wanted.DIRECTORY_ENTRY_IMPORT:
-                    try:
-                        ctypes.WinDLL(entry.dll.decode())
-                    except OSError:
-                        missing.append(entry.dll.decode())
-                raise Problem(f"libmpv-2.dll can't be opened. This system has no {', '.join(missing) or 'function it needs'}") from None
+                with pefile.PE(str(library), fast_load=True) as wanted:
+                    wanted.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+                    missing = [name for entry in wanted.DIRECTORY_ENTRY_IMPORT if not loads(name := entry.dll.decode())]
+                raise Problem(f"libmpv-2.dll can't be opened. This system has no {', '.join(missing) or 'function it needs'}")
         # Test machines have no graphics card, and the app needs one. These files stand in for its driver.
         for driver in pathlib.Path(os.environ["TEST_DRIVER"]).glob("*.dll") if os.environ.get("TEST_DRIVER") else []:
             shutil.copy(driver, self.home)
@@ -332,7 +351,7 @@ class App:
             until(lambda: self.system.window(self.process), seconds, "No window came", self.alive)
         except Problem as problem:
             code = self.process.poll()
-            ended = f" Its code is {code & 0xFFFFFFFF:#x}." if code else ""
+            ended = f" Its code is {code & 0xFFFFFFFF:#x}." if code is not None else ""
             raise Problem(f"{problem}.{ended} {self.last_words()}") from None
         self.system.front(self.process)
         return until(lambda: (lambda image: None if blank(image) else image)(self.system.screen()), 30, "The window stayed empty", self.alive)

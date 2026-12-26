@@ -35,7 +35,7 @@ def shell(command):
 
 class Device:
     def __init__(self, kind, tester):
-        self.app, self.tester = APPS[kind], tester
+        self.app, self.tester, self.reader = APPS[kind], tester, None
 
     def alive(self):
         return subprocess.run(["adb", "shell", "pidof", self.app], capture_output=True).returncode == 0
@@ -66,19 +66,40 @@ class Device:
             time.sleep(0.6)
 
     def write(self, text):
-        shell(f"input text '{text}'")
+        """Types in small pieces, because a slow emulator loses letters otherwise."""
+        for start in range(0, len(text), 4):
+            shell(f"input text '{text[start:start + 4]}'")
+            time.sleep(0.5)
+
+    def fill(self, text):
+        """Types into the field on the screen, and once more if letters got lost."""
+        for _ in range(3):
+            self.tap("<field>")
+            # The keyboard slides in.
+            time.sleep(2)
+            shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
+            self.write(text)
+            time.sleep(1)
+            if self.find(re.escape(text)):
+                return
+        self.look("field", 0)
+        raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
+
+    def words(self):
+        return ", ".join(text for text, _ in self.parts())[:300]
 
     def start(self):
         shell(f"monkey -p {self.app} -c android.intent.category.{'LEANBACK_LAUNCHER' if self.app.endswith('tv') else 'LAUNCHER'} 1")
 
     def parts(self):
         """What is on the screen, as pairs of words and places."""
-        try:
-            shell("uiautomator dump /sdcard/screen.xml")
-            tree = ElementTree.fromstring(shell("cat /sdcard/screen.xml"))
-        except (Problem, ElementTree.ParseError):
-            # It gives up while something on the screen moves.
-            return []
+        import uiautomator2
+
+        if not self.reader:
+            self.reader = uiautomator2.connect()
+            # The wallpaper always moves, so waiting for a still screen would never end.
+            self.reader.jsonrpc.setConfigurator({"waitForIdleTimeout": 0})
+        tree = ElementTree.fromstring(self.reader.dump_hierarchy())
         found = []
         for node in tree.iter("node"):
             left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
@@ -99,15 +120,23 @@ class Device:
     def find(self, words):
         return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
 
-    def tap(self, words, seconds=20):
+    def reach(self, words):
+        """Finds `words`, further down too."""
+        if place := self.find(words):
+            return place
+        wide, high = self.screen().size
+        shell(f"input swipe {wide // 2} {high * 2 // 3} {wide // 2} {high // 3} 400")
+        time.sleep(1)
+        return self.find(words)
+
+    def tap(self, words, seconds=20, below=False):
         try:
-            x, y = until(lambda: self.find(words), seconds, "", self.alive)
+            x, y = until(lambda: (self.reach if below else self.find)(words), seconds, "", self.alive)
         except Problem as problem:
             if str(problem):
                 raise Problem(f"{problem}. {self.crash()}") from None
-            seen = ", ".join(text for text, _ in self.parts())[:300]
             self.look("lost", 0)
-            raise Problem(f"Nothing on the screen says {words!r}. It says: {seen}") from None
+            raise Problem(f"Nothing on the screen says {words!r}. It says: {self.words()}") from None
         shell(f"input tap {x} {y}")
         time.sleep(1.5)
 
@@ -217,15 +246,18 @@ def use_phone(device, folds):
 
     with tester.step("Go in without an account", needed=True):
         device.tap("Continue without account", 60)
-        until(lambda: device.find("Open Addons|Add Profile"), 40, "Neither Home nor the profiles came", device.alive)
+        try:
+            until(lambda: device.find("Open Addons|Add Profile"), 40, "Neither Home nor the profiles came", device.alive)
+        except Problem as problem:
+            device.look("lost", 0)
+            raise Problem(f"{problem}. The screen says: {device.words()}") from None
         if device.find("Add Profile"):
             device.look("profiles", 0)
             device.tap("Add Profile")
             device.look("new-profile")
-            device.tap("<field>")
-            device.write("Tester")
+            device.fill("Tester")
             device.key("BACK")
-            device.tap("Create|Save|Done|Create Profile|Save Profile|Add Profile")
+            device.tap("Create|Save|Done|Create Profile|Save Profile", below=True)
             device.look("profile")
             device.tap("Tester")
         device.look("home", 6)
@@ -233,8 +265,7 @@ def use_phone(device, folds):
     with tester.step("Add an add-on by typing its link", needed=True):
         device.tap("Open Addons")
         device.look("add-ons")
-        device.tap("<field>")
-        device.write(ADDON)
+        device.fill(ADDON)
         device.key("BACK")
         device.look("link")
         device.tap("Install Addon")
@@ -263,8 +294,7 @@ def use_phone(device, folds):
 
     with tester.step("Search"):
         device.tap("Search")
-        device.tap("<field>")
-        device.write("halfway")
+        device.fill("halfway")
         until(lambda: asked("search=halfway"), 20, "The search never reached the add-on", device.alive)
         device.key("BACK")
         device.look("found", 3)
