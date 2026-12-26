@@ -29,16 +29,28 @@ process = mac.launch(home, log, words)
 check.until(lambda: mac.bounds(), 60, "no window"); time.sleep(18)
 print("bounds", mac.bounds(), flush=True)
 see("00"); see("01-still")
-RIGHT = 124
-post(RIGHT, lambda e: Quartz.CGEventPost(Quartz.kCGHIDEventTap, e)); see("02-hid")
-post(RIGHT, lambda e: Quartz.CGEventPost(Quartz.kCGSessionEventTap, e)); see("03-session")
-post(RIGHT, lambda e: Quartz.CGEventPostToPid(mac.pid(), e)); see("04-pid")
-sh("osascript -e 'tell application \"System Events\" to key code 124'"); see("05-osascript")
-sh("osascript -e 'tell application \"System Events\" to get {name, frontmost, focused of window 1} of (first process whose frontmost is true)'")
-mac.front(None); see("06-title-click"); post(RIGHT, lambda e: Quartz.CGEventPost(Quartz.kCGHIDEventTap, e)); see("07-hid-again")
-place = mac.bounds(); click(place["X"] + place["Width"] * .5, place["Y"] + place["Height"] * .25); see("08-body-click")
-post(RIGHT, lambda e: Quartz.CGEventPost(Quartz.kCGHIDEventTap, e)); see("09-hid-after-body")
-post(RIGHT, lambda e: Quartz.CGEventPostToPid(mac.pid(), e)); see("10-pid-after-body")
-click(place["X"] + place["Width"] * .82, place["Y"] + place["Height"] * .55); see("11-card-click")
+RIGHT, LEFT = 124, 123
+hid = lambda e: Quartz.CGEventPost(Quartz.kCGHIDEventTap, e)
+def flagged(flags):
+    def where(e):
+        Quartz.CGEventSetFlags(e, flags); hid(e)
+    return where
+COMMAND = Quartz.kCGEventFlagMaskCommand
+post(RIGHT, hid); see("02-right")
+post(LEFT, flagged(0)); see("03-left-flags-0")
+mac.key("2", control=True); see("04-command-2-tester")
+post(20, flagged(COMMAND)); see("05-command-3-flag-only")
+def hold(code, flags):
+    for c, down, f in ((55, True, flags), (code, True, flags), (code, False, flags), (55, False, 0)):
+        e = Quartz.CGEventCreateKeyboardEvent(None, c, down); 
+        if f is not None: Quartz.CGEventSetFlags(e, f)
+        hid(e); time.sleep(.15)
+hold(21, COMMAND); see("06-command-4-slow")
+hold(23, COMMAND | 0x8); see("07-command-5-left-bit")
+hold(22, None); see("08-command-6-no-flags")
+sh("osascript -e 'tell application \"System Events\" to keystroke \"7\" using command down'"); see("09-osascript-command-7")
+mac.front(None); see("10-title-click")
+post(RIGHT, hid); see("11-right"); post(LEFT, hid); see("12-left")
+hold(18, COMMAND | 0x8); see("13-command-1")
 mac.kill()
 print(words.read_text()[-600:])
