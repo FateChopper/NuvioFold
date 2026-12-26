@@ -25,7 +25,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
-| Music, podcasts and radio | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
+| Music, podcasts, radio, and lyrics from the file or lrclib.net | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
 | Trakt and Simkl | `src/trackers.rs` and `src/trackers/`. `dev/trackers.py` pretends to be them |
 | Rows of the home screen that are made for the viewer | `src/personal.rs`, with [TMDB](https://www.themoviedb.org) when the viewer adds a key. `dev/tmdb.py` pretends to be it |
 | Pictures on the collections, a still and a logo from TMDB for each | `src/covers.rs` |
