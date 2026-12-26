@@ -291,6 +291,15 @@ export global Ui {
     in property <int> col;
 
     in property <image> scene-a;
+    // A silent piece of the trailer, over the art. Black bars in it are zoomed away.
+    in property <bool> preview-on;
+    in property <image> preview;
+    in property <float> preview-zoom: 1;
+    // How far the background leans after the mouse or the focus, from -1 to 1. Up and right are more than 0.
+    in property <float> lean-x;
+    in property <float> lean-y;
+    // Where the middle of the focused card is in the window, and whether the focus just came to it.
+    callback spot(length, length, bool);
     in property <image> scene-b;
     in property <bool> scene-front;
     in property <image> glass;
@@ -303,6 +312,8 @@ export global Ui {
     in property <int> pane-turn;
     // How far a page has covered the scene with the plain background.
     in-out property <float> veil;
+    // The desktop's Home was scrolled away from the picture at its top, or back to it.
+    callback topped(bool);
     callback new-pane() -> int;
     callback pane(int, length, length, length, length, length, float);
     // The slow lights behind everything. `drift` moves on by itself while they are on.

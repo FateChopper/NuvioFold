@@ -50,6 +50,8 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
         }
         match (&state, api) {
             (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
+                #[cfg(not(target_os = "android"))]
+                with(|app| app.draw_preview(&window, *get_proc_address));
                 wallpaper.before(&window, *get_proc_address);
                 light.before(&window, *get_proc_address, wallpaper.texture(&window));
             }
@@ -63,6 +65,8 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
                 loading.draw(&window, None);
             }
             (RenderingState::RenderingTeardown, _) => {
+                #[cfg(not(target_os = "android"))]
+                with(App::free_preview);
                 light.end(&window);
                 wallpaper.end(&window);
                 loading.end();

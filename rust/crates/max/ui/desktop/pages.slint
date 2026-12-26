@@ -1,5 +1,5 @@
 import { Ui, Look, Top, Screen } from "../state.slint";
-import { Ink, Label, Glass, Empty } from "../widgets.slint";
+import { Ink, Label, Glass, Empty, Trailer } from "../widgets.slint";
 import { Icons } from "../icons.slint";
 import { Months, TotalText, PickArt } from "../browse.slint";
 import { HeroText } from "../home.slint";
@@ -11,8 +11,13 @@ export component DeskHome inherits Rectangle {
     private property <length> stage: max((root.compact ? 280 : 340) * Ui.u, min((root.compact ? 330 : 600) * Ui.u, Ui.win-h * (root.compact ? 0.42 : 0.62)));
     private property <length> shelves: Ui.shelves.length > 0 ? (Ui.shelves[Ui.shelves.length - 1].y + Ui.shelves[Ui.shelves.length - 1].art-h + 120) * Ui.u : 300 * Ui.u;
     // The picture belongs to the top. Further down it only tints the rows.
-    private property <float> veil: root.framed ? 0 : min(0.84, page.offset / (460 * Ui.u));
-    init => { Ui.veil = 0; }
+    // There the background follows the card under the mouse, made dark enough for the names by itself.
+    private property <bool> past: !root.framed && page.offset > 300 * Ui.u;
+    private property <float> thin: root.past ? 0.25 : 1;
+    animate thin { duration: Ui.fade; easing: ease-in-out; }
+    changed past => { Ui.topped(root.past); }
+    private property <float> veil: root.framed ? 0 : min(0.84, page.offset / (460 * Ui.u)) * root.thin;
+    init => { Ui.veil = 0; Ui.topped(root.past); }
     changed veil => { Ui.veil = root.veil; }
     if !root.framed: Rectangle { background: Look.background; opacity: root.veil; Image { width: 100%; height: 100%; source: Ui.traced && (Ui.rays || Ui.bounce) ? Ui.glow : @image-url(""); image-fit: fill; } }
     page := Page {
@@ -44,6 +49,7 @@ export component DeskHome inherits Rectangle {
                 opacity: Ui.scene-front ? 1 : 0;
                 animate opacity { duration: Ui.fade; easing: ease-in-out; }
             }
+            Trailer { width: 100%; height: 100%; }
         }
         if Ui.featured-count > 0: Rectangle {
             property <length> left: Desk.left + (root.framed ? 34 * Ui.u : 0px);

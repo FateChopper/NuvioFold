@@ -367,6 +367,24 @@ impl Player {
         Self::open(redraw, &options, false)
     }
 
+    /// One for the silent previews behind a title.
+    pub fn for_preview(redraw: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+        let options = [
+            ("vo", "libmpv"),
+            ("hwdec", "auto-safe"),
+            // Without the sound the trailer's sound isn't even loaded.
+            ("aid", "no"),
+            ("sid", "no"),
+            // Fills the picture, whatever the shape of the trailer.
+            ("panscan", "1"),
+            ("hls-bitrate", "9000000"),
+            ("demuxer-max-bytes", "32MiB"),
+            ("demuxer-max-back-bytes", "4MiB"),
+            ("audio-client-name", "NUVIO MAX"),
+        ];
+        Self::open(redraw, &options, false)
+    }
+
     /// One for music, which never opens a picture and needs no window.
     pub fn for_sound() -> Result<Self> {
         let options = [
@@ -500,6 +518,33 @@ impl Player {
             unsafe { (self.api.mpv_render_context_free)(self.render) };
             self.render = null_mut();
         }
+    }
+
+    /// Draws a new frame into a picture whose first row is its top. False when there was none, and the last one stays.
+    pub fn draw_into(&self, framebuffer: i32, width: i32, height: i32) -> bool {
+        if self.render.is_null() {
+            return false;
+        }
+        FRAME_DUE.store(false, Ordering::Release);
+        // SAFETY: the render context is valid.
+        if unsafe { (self.api.mpv_render_context_update)(self.render) } & UPDATE_FRAME == 0 {
+            return false;
+        }
+        if let Some(gl) = &self.gl {
+            gl.reset();
+        }
+        const RGBA8: c_int = 0x8058;
+        let mut fbo = Fbo { fbo: framebuffer, width, height, format: RGBA8 };
+        let (mut flip, mut block): (c_int, c_int) = (0, 0);
+        let mut params = [
+            Param { kind: PARAM_FBO, data: (&raw mut fbo).cast() },
+            Param { kind: PARAM_FLIP, data: (&raw mut flip).cast() },
+            Param { kind: PARAM_BLOCK, data: (&raw mut block).cast() },
+            Param { kind: 0, data: null_mut() },
+        ];
+        // SAFETY: the render context is valid and the parameters outlive the call.
+        unsafe { (self.api.mpv_render_context_render)(self.render, params.as_mut_ptr()) };
+        true
     }
 
     /// Draws the current frame into the window. Its OpenGL context must be current.

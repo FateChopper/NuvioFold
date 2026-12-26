@@ -235,9 +235,10 @@ impl Theme {
         if matches!(self.nav, Nav::Dock | Nav::Rail) { 128.0 } else { 72.0 }
     }
 
-    /// Whether the background has the theme's colours instead of the art's.
-    pub fn has_colours(&self) -> bool {
-        self.palette.is_some()
+    /// The theme's own colours for the lights behind the screens. Without them they are the art's.
+    pub fn lights(&self) -> Option<[[u8; 3]; 2]> {
+        let palette = self.palette.as_ref()?;
+        Some([&palette.accent, &palette.accent_alt].map(|text| channels(colour(text))))
     }
 
     /// Rows of Home lie on panes of glass in one look, only on a TV.

@@ -133,6 +133,40 @@ fn total(info: &str) -> Option<u64> {
     info.lines().find_map(|line| line.strip_prefix("MemTotal:"))?.split_whitespace().next()?.parse().ok()
 }
 
+/// How wide the art behind the screens is made, for a window this many pixels wide. Never more than the window can
+/// show, or than a TV with little memory can bear.
+pub fn scene_width(tv: bool, window: u32) -> u32 {
+    let most = match memory() {
+        _ if !tv => 3840,
+        Some(kilobytes) if kilobytes < 3_000_000 => 1280,
+        _ => 3840,
+    };
+    let least = if tv { 1280 } else { 1920 };
+    [1280, 1920, 2560, 3840].into_iter().find(|width| *width >= window).unwrap_or(3840).clamp(least, most)
+}
+
+/// Where the same art is kept in its full size, on the services that say.
+pub fn largest(url: &str) -> Option<String> {
+    if let Some((before, after)) = url.split_once("://image.tmdb.org/t/p/w") {
+        let (_, name) = after.split_once('/')?;
+        return Some(format!("{before}://image.tmdb.org/t/p/original/{name}"));
+    }
+    let (before, after) = url.split_once("://images.metahub.space/background/")?;
+    let (size, name) = after.split_once('/')?;
+    (size != "big").then(|| format!("{before}://images.metahub.space/background/big/{name}"))
+}
+
+/// The art for behind a screen: the largest there is for a window that can show it.
+pub async fn wide_art(client: &Client, folder: &Path, url: &str, width: u32) -> Result<Vec<u8>> {
+    if width > 1280
+        && let Some(large) = largest(url)
+        && let Ok(bytes) = download(client, folder, &large).await
+    {
+        return Ok(bytes);
+    }
+    download(client, folder, url).await
+}
+
 pub async fn load(client: &Client, gates: &Gates, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
     let gate = gates.of(&key.0);
     let _turn = gate.acquire().await?;

@@ -59,6 +59,8 @@ mod playback;
 mod player;
 mod portal;
 mod posters;
+#[cfg(not(target_os = "android"))]
+mod preview;
 mod ranking;
 mod recap;
 mod remote;
@@ -85,6 +87,8 @@ mod torrents;
 #[cfg(not(target_os = "android"))]
 mod touch;
 mod trackers;
+#[cfg(not(target_os = "android"))]
+mod trailers;
 mod translation;
 mod updates;
 mod upscale;
@@ -118,6 +122,10 @@ pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
     let window = MainWindow::new()?;
     #[cfg(not(target_os = "android"))]
     let placement = (!platform.tv).then(|| placement::Placement::restore(&window, &platform.data));
+    #[cfg(not(target_os = "android"))]
+    if placement.is_none() {
+        input::listen(&window);
+    }
     app::start(&window, platform);
     window.run()?;
     #[cfg(not(target_os = "android"))]

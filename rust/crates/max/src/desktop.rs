@@ -18,6 +18,8 @@ use crate::{Hero, MainWindow, Screen, TrackRow, Ui};
 const PICKS: usize = 6;
 /// The picture of who is watching, on every screen.
 const PROFILE: usize = 30;
+/// How long the mouse rests on a card before the background follows it.
+const OVER: Duration = Duration::from_millis(190);
 const NEXT_PICK: Duration = Duration::from_secs(11);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -63,6 +65,9 @@ pub fn connect(window: &MainWindow) {
                 app.play_now(title);
             }
         });
+    });
+    ui.on_topped(|past| {
+        slint::Timer::single_shot(Duration::ZERO, move || with(|app| app.topped(past)));
     });
     ui.on_near_end(|| {
         // A page tells this while it is being laid out, when the app may be in use.
@@ -112,6 +117,56 @@ impl App {
             }
             (Screen::Details, 4) => self.details.as_ref()?.similar.get(col).cloned().map(Item::Title),
             _ => None,
+        }
+    }
+
+    /// The mouse or the arrows came to a card. Once they rest there, the background takes its picture and colours.
+    pub fn follow(&mut self, zone: usize, row: usize, col: usize) {
+        if self.tv || self.followed == Some((zone, row, col)) {
+            return;
+        }
+        self.followed = Some((zone, row, col));
+        self.over.start(TimerMode::SingleShot, OVER, || with(App::followed_now));
+    }
+
+    fn followed_now(&mut self) {
+        let Some((zone, row, col)) = self.followed else { return };
+        // The top of Home has its own picture, and a title's page keeps the title's.
+        let follows = match self.screen {
+            Screen::Home => self.past_top,
+            screen => matches!(screen, Screen::Search | Screen::Library | Screen::Folder),
+        };
+        if !follows || self.menu.is_some() {
+            return;
+        }
+        match self.item_at(zone, row, col) {
+            Some(Item::Tile(folder)) => self.scene_from(folder.art(), true),
+            Some(item) => {
+                if let Some(title) = item.title().cloned() {
+                    self.scene_of(Some(&title), true);
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// Home was scrolled away from the picture at its top, or back to it.
+    fn topped(&mut self, past: bool) {
+        if self.past_top == past {
+            return;
+        }
+        self.past_top = past;
+        if self.screen != Screen::Home {
+            return;
+        }
+        if past {
+            let pick = self.picks.get(self.pick).cloned();
+            self.scene_of(pick.as_ref(), true);
+            self.followed_now();
+        } else {
+            self.followed = None;
+            self.hero_title = None;
+            self.show_pick(self.pick);
         }
     }
 
@@ -199,11 +254,23 @@ impl App {
         self.stage.start(TimerMode::SingleShot, NEXT_PICK, || {
             with(|app| {
                 // Only while someone looks at the top of Home, and nothing lies over it.
-                if app.screen == Screen::Home && app.menu.is_none() && app.picks.len() > 1 {
-                    app.show_pick((app.pick + 1) % app.picks.len());
+                if app.screen == Screen::Home && app.menu.is_none() && app.picks.len() > 1 && !app.past_top {
+                    app.next_pick();
                 }
             });
         });
+    }
+
+    /// The next title at the top of Home, once the trailer of this one is over.
+    fn next_pick(&mut self) {
+        #[cfg(not(target_os = "android"))]
+        if self.preview.is_shown() {
+            self.stage.start(TimerMode::SingleShot, Duration::from_secs(2), || with(App::next_pick));
+            return;
+        }
+        if self.screen == Screen::Home && !self.past_top && !self.picks.is_empty() {
+            self.show_pick((self.pick + 1) % self.picks.len());
+        }
     }
 
     /// Clicks on the parts that only the desktop has. False when the click is for the screen itself.

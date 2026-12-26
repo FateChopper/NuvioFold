@@ -3,6 +3,7 @@
 //! The graphics card works them out for every pixel of the window and for every frame the screen shows, so on a 4K
 //! screen with 120 Hz they have that size and that pace. The scenes are the phone app's.
 
+pub mod hands;
 mod parts;
 
 use std::cell::Cell;
@@ -101,12 +102,19 @@ impl Scene {
 
 thread_local! {
     static SCENE: Cell<Scene> = const { Cell::new(Scene::Ribbons) };
+    static SLOW: Cell<bool> = const { Cell::new(false) };
     static TOUCHED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 /// The scene that is shown from now on.
 pub fn show(scene: Scene) {
     SCENE.set(scene);
+}
+
+/// Whether this graphics card can't keep up with the wallpaper alone, so nothing more should move.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn is_slow() -> bool {
+    SLOW.get()
 }
 
 /// Someone pressed a key or moved the mouse.
@@ -167,6 +175,13 @@ fn channels(colour: Color) -> [f32; 3] {
 const ARRAY_BUFFER: u32 = 0x8892;
 const TEXTURE: u32 = 0x0DE1;
 const FRAMEBUFFER: u32 = 0x8D40;
+
+/// How the background answers in this frame.
+#[derive(Clone, Copy, Default)]
+struct Answer {
+    hands: hands::Hands,
+    colours: [[f32; 3]; 2],
+}
 
 struct Painter {
     gl: Gl,
@@ -267,11 +282,12 @@ impl Painter {
         }
     }
 
-    fn paint(&self, program: u32, scene: Scene, time: f32, window: &MainWindow, blurred: bool) {
+    fn paint(&self, program: u32, scene: Scene, time: f32, window: &MainWindow, answer: &Answer) {
         let gl = &self.gl;
         let (ui, look) = (window.global::<Ui>(), window.global::<Look>());
         let full = window.window().size();
         let unit = ui.get_u() * window.window().scale_factor();
+        let hands = &answer.hands;
         // SAFETY: the context is current, and every pointer outlives its call.
         unsafe {
             for feature in [0x0B44, 0x0B71, 0x0B90, 0x0C11, 0x0BE2] {
@@ -296,19 +312,19 @@ impl Painter {
             (gl.uniform2)(place(c"window"), full.width as f32, full.height as f32);
             (gl.uniform1)(place(c"density"), unit * 1.3);
             (gl.uniform1)(place(c"time"), time * PACE);
-            (gl.uniform2)(place(c"tilt"), 0.0, 0.0);
-            // Nothing is touched here.
-            (gl.uniform2)(place(c"touched"), -9999.0, -9999.0);
-            (gl.uniform1)(place(c"ripple"), 1.0);
-            (gl.uniform1)(place(c"since"), 1.5);
+            (gl.uniform2)(place(c"tilt"), hands.lean[0], hands.lean[1]);
+            (gl.uniform2)(place(c"touched"), hands.centre[0], hands.centre[1]);
+            (gl.uniform1)(place(c"ripple"), hands.ring);
+            (gl.uniform1)(place(c"since"), hands.ring * 1.5);
             (gl.uniform1)(place(c"mixed"), f32::from(u8::from(scene == Scene::TwoRibbons)));
-            colour(c"accent", ui.get_tint_a());
-            colour(c"other", ui.get_tint_b());
+            let [accent, other] = answer.colours;
+            (gl.uniform3)(place(c"accent"), accent[0], accent[1], accent[2]);
+            (gl.uniform3)(place(c"other"), other[0], other[1], other[2]);
             colour(c"sky", look.get_background());
             colour(c"ground", look.get_background_end());
             let page =
                 Page { width: full.width as f32, height: full.height as f32, density: unit * 1.3, time: time * PACE };
-            for part in parts::of(scene, page, channels(ui.get_tint_a()), channels(ui.get_tint_b())) {
+            for part in parts::of(scene, page, accent, other) {
                 let send = if part.width == 4 { gl.uniforms4 } else { gl.uniforms3 };
                 send(place(part.name), (part.values.len() / part.width) as c_int, part.values.as_ptr());
             }
@@ -316,7 +332,7 @@ impl Painter {
             (gl.disable_vertices)(0);
             (gl.bind_framebuffer)(FRAMEBUFFER, 0);
             (gl.active_texture)(0x84C0);
-            if blurred {
+            if ui.get_rays() {
                 // For the glass, which shows it out of focus.
                 (gl.bind_texture)(TEXTURE, self.texture);
                 (gl.generate_mipmap)(TEXTURE);
@@ -442,6 +458,8 @@ pub struct Wallpaper {
     began: Instant,
     memory: Memory,
     frame: u32,
+    asked: Instant,
+    answer: Answer,
 }
 
 impl Wallpaper {
@@ -455,6 +473,8 @@ impl Wallpaper {
             began: Instant::now(),
             memory,
             frame: 0,
+            asked: Instant::now(),
+            answer: Answer::default(),
         }
     }
 
@@ -474,8 +494,25 @@ impl Wallpaper {
             && !matches!(ui.get_screen(), Screen::Splash | Screen::Player)
     }
 
+    /// Moves on what answers to the mouse, the remote and the title, and with it the art, which every theme has.
+    fn answer(&mut self, ui: &Ui) {
+        if !ui.get_alive() {
+            return;
+        }
+        let passed = self.asked.elapsed();
+        self.asked = Instant::now();
+        let (hands, colours) = hands::now(passed, [channels(ui.get_tint_a()), channels(ui.get_tint_b())]);
+        self.answer = Answer { hands, colours };
+        let [across, up] = hands.lean;
+        if (ui.get_lean_x(), ui.get_lean_y()) != (across, up) {
+            ui.set_lean_x(across);
+            ui.set_lean_y(up);
+        }
+    }
+
     pub fn before(&mut self, window: &MainWindow, loader: &dyn Fn(&CStr) -> *const c_void) {
         let ui = window.global::<Ui>();
+        self.answer(&ui);
         if !self.wanted(window) {
             if ui.get_wallpapered() {
                 ui.set_wallpapered(false);
@@ -499,6 +536,7 @@ impl Wallpaper {
         if crate::pace::now() == Pace::Full && self.governor.took(took) {
             self.memory.write(self.governor.effort);
         }
+        SLOW.set(self.governor.effort != Effort::FULL);
         let coarse = self.governor.effort.coarse;
         let size = (full.width as i32 / coarse, full.height as i32 / coarse);
         if self.painter.is_none() {
@@ -515,7 +553,7 @@ impl Wallpaper {
         let scene = SCENE.get();
         let program = painter.program(scene)?;
         let ui = window.global::<Ui>();
-        painter.paint(program, scene, self.began.elapsed().as_secs_f32(), window, ui.get_rays());
+        painter.paint(program, scene, self.began.elapsed().as_secs_f32(), window, &self.answer);
         if self.shown != size {
             self.shown = size;
             let id = std::num::NonZeroU32::new(painter.texture).ok_or("there is no picture")?;

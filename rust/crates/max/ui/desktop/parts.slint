@@ -1,7 +1,7 @@
 // The pieces of the desktop's own screens: made for a mouse, a keyboard and windows of any size.
 import { Ui, Card, Look, Nav } from "../state.slint";
 import { Tunes } from "../music-state.slint";
-import { Ink, Label, Glass } from "../widgets.slint";
+import { Ink, Label, Glass, Spot } from "../widgets.slint";
 import { Spring } from "../motion.slint";
 
 export global Desk {
@@ -195,6 +195,8 @@ export component DeskCard inherits Rectangle {
     private property <bool> round: root.card.person || Look.poster-corner > 60;
     private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
     init => { Ui.seen(root.zone, root.at-row, root.at-col); }
+    changed over => { if (root.over) { Ui.hover(root.zone, root.at-row, root.at-col); } }
+    Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
     accessible-role: button;
     accessible-label: root.card.title;
     accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }

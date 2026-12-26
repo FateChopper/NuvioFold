@@ -14,7 +14,7 @@ import "fonts/skin_rounded_bold.ttf";
 import "fonts/skin_source_regular.ttf";
 import "fonts/skin_source_bold.ttf";
 import { Ui, Screen, Look, Top } from "state.slint";
-import { Label, BackButton } from "widgets.slint";
+import { Label, BackButton, Trailer } from "widgets.slint";
 import { Splash, Veil } from "arrival.slint";
 import { Navigation } from "navigation.slint";
 import { Home } from "home.slint";
@@ -113,15 +113,30 @@ export component MainWindow inherits Window {
         if Ui.screen != Screen.player: Rectangle {
             property <bool> plain: Look.top == Top.framed && Ui.screen == Screen.home;
             if self.plain: Rectangle { background: @linear-gradient(170deg, Look.background, Look.background-end); }
-            if !self.plain: Image { width: 100%; height: 100%; source: Ui.scene-a; image-fit: cover; }
+            // The art is a little larger than the window, so that it can move against what lies on it.
+            property <length> room-x: self.width * 0.012;
+            property <length> room-y: self.height * 0.012;
+            property <length> art-x: self.room-x * (-1 - Ui.lean-x);
+            property <length> art-y: self.room-y * (-1 + Ui.lean-y);
             if !self.plain: Image {
-                width: 100%;
-                height: 100%;
+                x: parent.art-x;
+                y: parent.art-y;
+                width: parent.width + 2 * parent.room-x;
+                height: parent.height + 2 * parent.room-y;
+                source: Ui.scene-a;
+                image-fit: cover;
+            }
+            if !self.plain: Image {
+                x: parent.art-x;
+                y: parent.art-y;
+                width: parent.width + 2 * parent.room-x;
+                height: parent.height + 2 * parent.room-y;
                 source: Ui.scene-b;
                 image-fit: cover;
                 opacity: Ui.scene-front ? 1 : 0;
                 animate opacity { duration: Ui.fade; easing: ease-in-out; }
             }
+            if !self.plain && !Ui.tv: Trailer { width: 100%; height: 100%; }
             if Ui.alive && !Ui.wallpapered && Ui.screen != Screen.splash: Living { }
             if Ui.wallpapered: Image {
                 width: 100%;

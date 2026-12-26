@@ -42,6 +42,7 @@ impl Placement {
         let (weak, resized) = (window.as_weak(), now.clone());
         window.window().on_winit_window_event(move |inner, event| {
             crate::immersion::frame::happened(event);
+            crate::input::window_event(inner, event);
             if crate::touch::happened(&weak, event, inner.scale_factor()).0 {
                 return EventResult::PreventDefault;
             }

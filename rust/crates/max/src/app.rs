@@ -106,6 +106,13 @@ pub struct App {
     pub picks: Vec<Title>,
     pub pick: usize,
     pub stage: Timer,
+    #[cfg(not(target_os = "android"))]
+    pub preview: crate::preview::Preview,
+    /// The card that the background follows, and the rest it waits for.
+    pub followed: Option<(usize, usize, usize)>,
+    pub over: Timer,
+    /// Home is scrolled away from the picture at its top.
+    pub past_top: bool,
     pub menu: Option<crate::desktop::Menu>,
     pub menu_row: usize,
     /// Whether the TV has something that turns speech into words.
@@ -318,6 +325,11 @@ pub fn start(window: &MainWindow, platform: Platform) {
         picks: Vec::new(),
         pick: 0,
         stage: Timer::default(),
+        #[cfg(not(target_os = "android"))]
+        preview: Default::default(),
+        followed: None,
+        over: Timer::default(),
+        past_top: false,
         menu: None,
         menu_row: 0,
         #[cfg(target_os = "android")]
@@ -450,6 +462,8 @@ pub fn finish() {
         app.keep_place();
         app.end_scrobble();
         app.player = None;
+        #[cfg(not(target_os = "android"))]
+        app.end_preview();
         app.music.sound.speaker = None;
         let (torrents, told) = (app.torrents.clone(), app.trackers_done());
         app.runtime.block_on(async move {
@@ -644,6 +658,9 @@ impl App {
             ui.set_col(self.col as i32);
             ui.set_typing(typing);
         });
+        if self.ui(|ui| ui.get_by_keys()).unwrap_or(false) && !self.dock_focused {
+            self.follow(self.zone, self.row, self.col);
+        }
         self.load_visible();
     }
 

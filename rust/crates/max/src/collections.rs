@@ -323,7 +323,6 @@ const SERIES: &str = "Series";
 
 impl Folder {
     /// A link to the wide picture on its cover, for the background behind the rows.
-    #[allow(dead_code)]
     pub fn art(&self) -> Option<String> {
         crate::covers::link(self.id)
     }

@@ -103,6 +103,7 @@ pub enum Setting {
     OwnGlass,
     OwnRanks,
     Moving,
+    Previews,
     Resting,
     ReduceMotion,
     Clock,
@@ -221,7 +222,20 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             ]
         }
         "Account" => vec![Account, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone],
-        "Look" => vec![Theme, Rays, Bounce, Moving, Resting, ReduceMotion, Loading, Clock, Zoom, Immersive, Fullscreen],
+        "Look" => vec![
+            Theme,
+            Rays,
+            Bounce,
+            Moving,
+            Previews,
+            Resting,
+            ReduceMotion,
+            Loading,
+            Clock,
+            Zoom,
+            Immersive,
+            Fullscreen,
+        ],
         "Your own theme" => vec![
             OwnBackground,
             OwnBackgroundEnd,
@@ -404,6 +418,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Moving => {
             toggle("Living background", "The theme's moving wallpaper behind the screens", moving(settings))
         }
+        Setting::Previews => toggle(
+            "Silent previews",
+            "After a moment a title's trailer moves behind it. It comes from YouTube",
+            settings.previews,
+        ),
         Setting::Resting => {
             toggle("Resting screen", "Large art and a clock when nobody touches the app for a while", settings.resting)
         }
@@ -712,6 +731,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::FitSubtitles => flip(&mut settings.fit_subtitles),
         Setting::SubtitleBox => flip(&mut settings.subtitle_box),
         Setting::Private => flip(&mut settings.private),
+        Setting::Previews => flip(&mut settings.previews),
         Setting::Moving => settings.moving = Some(!settings.moving.unwrap_or(true)),
         Setting::HomeRow(at) => {
             let Some((key, _)) = around.home_rows.get(at) else { return };

@@ -23,11 +23,17 @@ pub struct Folder {
     /// How many entries or pages to skip for the next part. None at the end.
     next: Option<u32>,
     loading: bool,
+    /// The collection's picture, for behind the screen.
+    art: Option<String>,
 }
 
 impl Folder {
     pub fn new(name: String, lists: Vec<(String, List)>) -> Self {
-        Self { name, lists, tab: 0, tab_scroll: 0, titles: Vec::new(), next: Some(0), loading: false }
+        Self { name, lists, tab: 0, tab_scroll: 0, titles: Vec::new(), next: Some(0), loading: false, art: None }
+    }
+
+    pub fn with_art(self, art: Option<String>) -> Self {
+        Self { art, ..self }
     }
 }
 
@@ -271,7 +277,7 @@ impl App {
         self.hide_history();
         self.hide_picker();
         self.leave_hero();
-        self.scene_of(None, false);
+        self.scene_from(folder.art.clone(), true);
         self.screen = Screen::Folder;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, folder.tab);

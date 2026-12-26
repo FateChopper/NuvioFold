@@ -9,6 +9,7 @@ use crate::app::{App, with};
 use crate::ideas;
 use crate::remote::Remote;
 use crate::settings;
+use crate::wallpaper::hands;
 use crate::{MainWindow, Screen, Ui};
 
 pub const SEARCH_KEYS: &[&str] = &[
@@ -50,7 +51,55 @@ pub enum Press {
     Back,
 }
 
+/// The window's size in its own pixels.
+fn window_size(window: &MainWindow) -> [f32; 2] {
+    let size = window.window().size();
+    [size.width as f32, size.height as f32]
+}
+
+/// Tells the background where the mouse, a finger or the focus is, and what is pressed.
+fn connect_background(window: &MainWindow) {
+    let weak = window.as_weak();
+    window.global::<Ui>().on_spot(move |x, y, arrived| {
+        let Some(window) = weak.upgrade() else { return };
+        let scale = window.window().scale_factor();
+        hands::step([x * scale, y * scale], window_size(&window), arrived);
+    });
+}
+
+/// Passes on what the window's mouse and fingers do. A window has room for one listener, so whoever listens calls this.
+#[cfg(not(target_os = "android"))]
+pub fn window_event(window: &slint::Window, event: &slint::winit_030::winit::event::WindowEvent) {
+    use slint::winit_030::winit::event::{ElementState, TouchPhase, WindowEvent};
+    let size = window.size();
+    let size = [size.width as f32, size.height as f32];
+    match event {
+        WindowEvent::CursorMoved { position, .. } => hands::reach([position.x as f32, position.y as f32], size),
+        WindowEvent::Occluded(hidden) => crate::preview::hidden(*hidden),
+        WindowEvent::Focused(focused) => crate::preview::hidden(!focused),
+        WindowEvent::MouseInput { state: ElementState::Pressed, .. } => hands::press(size),
+        WindowEvent::Touch(touch) => {
+            hands::reach([touch.location.x as f32, touch.location.y as f32], size);
+            if touch.phase == TouchPhase::Started {
+                hands::press(size);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Listens to a window that nothing else listens to, as on a television's screen.
+#[cfg(not(target_os = "android"))]
+pub fn listen(window: &MainWindow) {
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
+    window.window().on_winit_window_event(|window, event| {
+        window_event(window, event);
+        EventResult::Propagate
+    });
+}
+
 pub fn connect(window: &MainWindow) {
+    connect_background(window);
     let ui = window.global::<Ui>();
     ui.on_key(|text, repeat, control, alt| with(|app| app.key(&text, repeat, control, alt)));
     ui.on_dock_click(|index| {
@@ -124,6 +173,22 @@ pub fn follow(scroll: usize, focus: usize, shown: usize) -> usize {
 }
 
 impl App {
+    /// The background answers to a press of the remote or the keyboard.
+    fn feel(&self, press: Press) {
+        match press {
+            Press::Up => hands::nudge(0.0, 1.0),
+            Press::Down => hands::nudge(0.0, -1.0),
+            Press::Left => hands::nudge(-1.0, 0.0),
+            Press::Right => hands::nudge(1.0, 0.0),
+            Press::Ok => {
+                if let Some(window) = self.window.upgrade() {
+                    hands::press(window_size(&window));
+                }
+            }
+            Press::Back => {}
+        }
+    }
+
     fn key(&mut self, text: &SharedString, repeat: bool, control: bool, alt: bool) -> bool {
         let is = |key: Key| *text == SharedString::from(key);
         self.wake_up();
@@ -169,6 +234,7 @@ impl App {
         .into_iter()
         .find_map(|(key, press)| is(key).then_some(press));
         if let Some(press) = press {
+            self.feel(press);
             if self.menu.is_some() {
                 self.menu_press(press);
                 return true;

@@ -15,6 +15,7 @@ impl App {
         if self.screen == Screen::Live && zone == 6 {
             return self.guide_point(row, col, false);
         }
+        self.follow(zone, row, col);
         if !self.tv
             && !matches!(
                 self.screen,

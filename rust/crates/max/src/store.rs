@@ -95,6 +95,8 @@ pub struct Settings {
     pub own_theme: crate::own_theme::Own,
     /// The lights behind the screens. On by default except on a TV, which has less power.
     pub moving: Option<bool>,
+    /// A silent piece of the trailer behind a title, on a computer.
+    pub previews: bool,
     pub clock: bool,
     /// Glass that bends and reflects what lies behind it, traced ray by ray.
     pub rays: bool,
@@ -185,6 +187,7 @@ impl Default for Settings {
             immersive: true,
             theme: String::new(),
             moving: None,
+            previews: true,
             clock: true,
             rays: true,
             bounce: true,

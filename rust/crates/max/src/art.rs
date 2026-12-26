@@ -67,6 +67,9 @@ impl Shape {
     }
 }
 
+/// How much of the art is left behind a screen full of posters.
+const TRACE: f32 = 0.42;
+
 pub struct Scene {
     pub picture: Backdrop,
     /// The scene blurred, for the glass panels.
@@ -252,7 +255,7 @@ fn poster_side(source: &RgbImage, field: &RgbImage, width: u32, height: u32) -> 
 }
 
 /// The scene for a title's art. Text sits on the left and shelves along the bottom, so the art
-/// melts away there. `quiet` keeps only its colours, for screens full of posters.
+/// melts away there. `quiet` leaves a faint trace of it, for screens full of posters and their names.
 pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
     let height = width * 9 / 16;
     let source = decode(bytes)?;
@@ -261,9 +264,8 @@ pub fn scene(bytes: &[u8], width: u32, quiet: bool) -> Result<Scene> {
     let own = ambient(&source);
     let lights = lights(&own);
     let field = themed_field().unwrap_or(own);
-    let art = (!quiet)
-        .then(|| if wide { cover(&source, width, height) } else { poster_side(&source, &field, width, height) });
-    Ok(Scene { lights, ..finish(art.as_ref(), &field, width, height) })
+    let art = if wide { cover(&source, width, height) } else { poster_side(&source, &field, width, height) };
+    Ok(Scene { lights, ..finish(Some(&art), &field, width, height, quiet) })
 }
 
 /// The art alone, filling a wide screen, for when nothing lies on it.
@@ -278,7 +280,7 @@ pub fn whole(bytes: &[u8], width: u32) -> Result<Backdrop> {
 /// The scene shown before any art, in the app's own colours.
 pub fn brand_scene(width: u32) -> Scene {
     let field = themed_field().unwrap_or_else(brand_field);
-    finish(None, &field, width, width * 9 / 16)
+    finish(None, &field, width, width * 9 / 16, false)
 }
 
 /// Two colours of the art, from its small blurred copy.
@@ -329,16 +331,20 @@ fn ambient(source: &RgbImage) -> RgbImage {
     field
 }
 
-fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32) -> Scene {
+fn finish(art: Option<&RgbImage>, field: &RgbImage, width: u32, height: u32, quiet: bool) -> Scene {
     let field = resized_rgb(field, None, width, height);
     let mut picture = Backdrop::new(width, height);
-    let columns: Vec<f32> = (0..width).map(|x| 0.86 * (1.0 - smooth(0.10, 0.62, x as f32 / width as f32))).collect();
+    let columns: Vec<f32> = (0..width)
+        .map(|x| if quiet { 1.0 - TRACE } else { 0.86 * (1.0 - smooth(0.10, 0.62, x as f32 / width as f32)) })
+        .collect();
     // Where the title and story sit, bright art is held down enough for white text.
-    let caps: Vec<f32> = (0..width).map(|x| 96.0 + 160.0 * smooth(0.50, 0.74, x as f32 / width as f32)).collect();
+    let caps: Vec<f32> = (0..width)
+        .map(|x| if quiet { 78.0 } else { 96.0 + 160.0 * smooth(0.50, 0.74, x as f32 / width as f32) })
+        .collect();
     let light = style().light;
     let mut seed = 0x9E37_79B9u32;
     for (y, row) in picture.make_mut_slice().chunks_exact_mut(width as usize).enumerate() {
-        let down = smooth(0.34, 0.74, y as f32 / height as f32);
+        let down = if quiet { 0.0 } else { smooth(0.34, 0.74, y as f32 / height as f32) };
         for (x, out) in row.iter_mut().enumerate() {
             let base = field.get_pixel(x as u32, y as u32).0;
             let melt = 1.0 - (1.0 - columns[x]) * (1.0 - down);
@@ -439,6 +445,20 @@ mod tests {
             assert!(ratio >= 4.5, "contrast is {ratio:.1} at {x},{y}");
         }
         assert!(light(600, 40, 0.0) > 0.6, "the art itself stays bright");
+    }
+
+    /// Names stand under posters all over a grid.
+    #[test]
+    fn names_stay_readable_everywhere_on_a_grid() {
+        let scene = scene(&png(640, 360, [255, 255, 255]), 640, true).unwrap();
+        for pixel in scene.picture.as_slice() {
+            let light = |white: f64| {
+                let linear = |channel: u8| (white + (1.0 - white) * f64::from(channel) / 255.0).powf(2.2);
+                0.2126 * linear(pixel.r) + 0.7152 * linear(pixel.g) + 0.0722 * linear(pixel.b)
+            };
+            let ratio = (light(0.84) + 0.05) / (light(0.0) + 0.05);
+            assert!(ratio >= 4.5, "contrast is {ratio:.1}");
+        }
     }
 
     #[test]

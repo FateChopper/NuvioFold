@@ -426,7 +426,8 @@ impl App {
         self.leave_hero();
         let hero = Hero { title: words.0.into(), overview: words.1.into(), ..Hero::default() };
         self.ui(|ui| ui.set_hero(hero));
-        self.scene_of(None, false);
+        let art = if let Some(Item::Tile(folder)) = &item { folder.art() } else { None };
+        self.scene_from(art, false);
     }
 
     /// Opens the card on Home, or in a grid, that is `item`.
@@ -441,7 +442,7 @@ impl App {
                 let tmdb = !self.store.data.settings.tmdb_key.is_empty();
                 let lists = folder.lists(&self.sources, tmdb, &crate::titles::today());
                 self.leave_a_step();
-                self.show_folder(Folder::new(folder.title.to_owned(), lists));
+                self.show_folder(Folder::new(folder.title.to_owned(), lists).with_art(folder.art()));
                 self.show_focus();
             }
             Item::All(request) => {

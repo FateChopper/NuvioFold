@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use slint::{Image, ModelRc};
+use slint::{ComponentHandle, Image, ModelRc};
 
 use super::{App, Lights, Place, model, post, texts};
 use crate::art::{self, Scene, Shape};
@@ -14,6 +14,10 @@ use crate::{Hero, Screen};
 
 /// Counts the scenes that were asked for, so that only the newest is made.
 static NEWEST: AtomicU64 = AtomicU64::new(0);
+
+fn half(own: [u8; 3], new: [u8; 3]) -> [u8; 3] {
+    [0, 1, 2].map(|at| own[at].midpoint(new[at]))
+}
 
 impl App {
     /// Shows a title at the top once the focus rests on it, so moving quickly stays smooth.
@@ -42,6 +46,9 @@ impl App {
     pub fn leave_hero(&mut self) {
         self.hero_turn += 1;
         self.hero_title = None;
+        self.followed = None;
+        #[cfg(not(target_os = "android"))]
+        self.end_preview();
     }
 
     pub fn forget_details(&mut self) {
@@ -86,6 +93,8 @@ impl App {
 
     /// Shows a title at the top without asking for more of it. What was looked up already may still lack a picture.
     pub fn draw_hero(&mut self, title: &Title) {
+        #[cfg(not(target_os = "android"))]
+        self.preview(title);
         self.forget_places(|place| *place == Place::Logo);
         let hero = Hero {
             title: title.name.as_str().into(),
@@ -133,7 +142,15 @@ impl App {
         self.known.insert((title.kind.clone(), title.id.clone()), details);
     }
 
+    /// What is known about a title already.
+    #[cfg(not(target_os = "android"))]
+    pub fn known_details(&self, title: &Title) -> Option<&Details> {
+        self.known.get(&(title.kind.clone(), title.id.clone()))
+    }
+
     fn learned(&mut self, title: &Title) {
+        #[cfg(not(target_os = "android"))]
+        self.preview_learned(title);
         let Some(details) = self.known.get(&(title.kind.clone(), title.id.clone())).cloned() else { return };
         if self.screen == Screen::Details {
             if self.title.id == title.id {
@@ -152,8 +169,13 @@ impl App {
 
     /// Puts the picture made from a title's art behind everything. `quiet` keeps only its colours.
     pub fn scene_of(&mut self, title: Option<&Title>, quiet: bool) {
-        let url = title.and_then(|title| title.backdrop.clone().or_else(|| title.poster.clone()));
-        let key = format!("{}{}", if quiet { "quiet " } else { "" }, url.as_deref().unwrap_or_default());
+        self.scene_from(title.and_then(|title| title.backdrop.clone().or_else(|| title.poster.clone())), quiet);
+    }
+
+    /// The same for a picture that belongs to no title, such as a collection's.
+    pub fn scene_from(&mut self, url: Option<String>, quiet: bool) {
+        let width = pictures::scene_width(self.tv, self.window.upgrade().map_or(0, |it| it.window().size().width));
+        let key = format!("{width}{} {}", if quiet { " quiet" } else { "" }, url.as_deref().unwrap_or_default());
         if self.scene_shown == key && !self.scenes.is_empty() {
             return;
         }
@@ -163,12 +185,11 @@ impl App {
             self.show_scene(picture, glass);
             return;
         }
-        let width = if self.tv { 1280 } else { 1920 };
         let turn = NEWEST.fetch_add(1, Ordering::Relaxed) + 1;
         let (client, folder) = (self.client.clone(), self.pictures.folder.clone());
         self.spawn(async move {
             let bytes = match &url {
-                Some(url) => pictures::download(&client, &folder, url).await.ok(),
+                Some(url) => pictures::wide_art(&client, &folder, url, width).await.ok(),
                 None => None,
             };
             let made = pictures::by_hand(move || {
@@ -183,7 +204,8 @@ impl App {
             post(move |app| {
                 let (picture, glass) = (Image::from_rgb8(picture), Image::from_rgb8(glass));
                 app.scenes.push_back((key.clone(), picture.clone(), glass.clone(), lights));
-                while app.scenes.len() > 4 {
+                // One for a 4K screen is as large as four others.
+                while app.scenes.len() > if width > 1920 { 3 } else { 4 } {
                     app.scenes.pop_front();
                 }
                 if app.scene_shown == key {
@@ -199,12 +221,15 @@ impl App {
         self.scenes.iter().any(|scene| scene.0 == self.scene_shown)
     }
 
-    /// Colours the moving lights like the art, unless the theme has its own colours.
+    /// Colours the moving lights like the art. A theme with colours of its own keeps half of them.
     fn show_lights(&self, lights: Lights) {
-        if self.theme().has_colours() {
-            return;
-        }
-        let [a, b] = lights.unwrap_or([[58, 79, 208], [138, 79, 224]]);
+        let own = self.theme().lights();
+        let [a, b] = match (own, lights) {
+            (None, None) => [[58, 79, 208], [138, 79, 224]],
+            (None, Some(lights)) => lights,
+            (Some(own), None) => own,
+            (Some(own), Some(lights)) => [half(own[0], lights[0]), half(own[1], lights[1])],
+        };
         let colour = |[red, green, blue]: [u8; 3]| slint::Color::from_rgb_u8(red, green, blue);
         self.ui(|ui| {
             ui.set_tint_a(colour(a));
