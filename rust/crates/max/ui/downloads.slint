@@ -1,5 +1,5 @@
 import { Ui, Look, DownloadRow } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Arriving } from "motion.slint";
 import { Ink, Label, Pill, Empty, IdeaRow } from "widgets.slint";
 import { Solid } from "solid.slint";
 
@@ -31,7 +31,7 @@ export component Still inherits Rectangle {
     if !root.entry.has-art: Image { width: 30 * Ui.u; height: 30 * Ui.u; source: @image-url("icons/film.svg"); colorize: Ink.soft; }
 }
 
-export component Downloads inherits Rectangle {
+export component Downloads inherits Arriving {
     private property <bool> active: !Ui.dock-focused;
     Label {
         x: Look.left * Ui.u;

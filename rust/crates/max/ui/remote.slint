@@ -1,5 +1,5 @@
 import { Ui, Look } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Touch } from "motion.slint";
 import { Ink, Label, Glass } from "widgets.slint";
 
 // The menu that holding OK opens on a TV: a few large lines in the middle, while the rest of the screen steps back.
@@ -43,6 +43,9 @@ export component RemoteMenu inherits Rectangle {
                 height: root.line - 4 * Ui.u;
                 border-radius: min(18, max(6, Look.button-corner)) * Ui.u;
                 background: Ink.focus;
+                transform-scale: press.squash;
+                // The lines have their own places to press. This one only sinks.
+                press := Touch { enabled: false; here: true; }
             }
             for item[i] in Ui.menu: Rectangle {
                 // The words turn dark as the light passes under them.

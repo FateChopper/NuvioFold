@@ -164,8 +164,8 @@ export component MainWindow inherits Window {
         if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
         if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
         if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
-        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { y: 0; height: parent.height - Desk.foot; }
-        if !Ui.tv && Ui.screen == Screen.live: DeskLive { y: 0; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { y: self.rise; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.live: DeskLive { y: self.rise; height: parent.height - Desk.foot; }
         if !Ui.tv && Ui.screen == Screen.music: DeskMusic { }
         if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
         if !Ui.tv && Ui.screen == Screen.downloads: DeskDownloads { }
@@ -216,15 +216,23 @@ export component MainWindow inherits Window {
         if Ui.veiled: Veil { }
         if Ui.screen == Screen.splash: Splash { }
         Resting { }
-        if Ui.toast != "": Rectangle {
-            y: Ui.win-h - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
+        Rectangle {
+            // The words stay until it has left.
+            property <string> asked: Ui.toast;
+            property <string> said;
+            property <float> up: Ui.toast != "" ? 1 : 0;
+            changed asked => { if (self.asked != "") { self.said = self.asked; } }
+            animate up { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+            opacity: max(0, min(1, self.up));
+            visible: self.up > 0;
+            y: Ui.win-h + 18 * Ui.u * (1 - self.up) - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
             width: toast.preferred-width + 52 * Ui.u;
             height: 52 * Ui.u;
             border-radius: self.height / 2;
             background: #14121bf0;
             border-width: max(1px, 1 * Ui.u);
             border-color: #ffffff4a;
-            toast := Label { text: Ui.toast; font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; }
+            toast := Label { text: parent.said; font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; }
         }
     }
 }

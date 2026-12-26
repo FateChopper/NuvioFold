@@ -1,9 +1,10 @@
 import { Ui, Look } from "../state.slint";
 import { Ink, Label, Empty } from "../widgets.slint";
 import { Meter, Still } from "../downloads.slint";
+import { Arriving } from "../motion.slint";
 import { Desk, Page, Button, Shelf2 } from "parts.slint";
 
-export component DeskDownloads inherits Rectangle {
+export component DeskDownloads inherits Arriving {
     private property <length> wide: min(1080 * Ui.u, root.width - Desk.left - Desk.right);
     Page {
         content-height: Desk.top + (Ui.downloads.length > 0 ? 120 + Ui.downloads.length * 98 : Ui.ideas.length > 0 ? 580 : 420) * Ui.u;

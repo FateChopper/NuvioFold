@@ -1,5 +1,5 @@
 import { Ui, Look, PersonRow } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Feel, Arriving } from "motion.slint";
 import { Ink, Label, Glass, KeyGrid, Tap, BackButton } from "widgets.slint";
 import { Entry } from "party.slint";
 import { Grid } from "browse.slint";
@@ -11,6 +11,8 @@ component Line inherits Rectangle {
     private property <bool> focused: root.acts && Ui.zone == 0 && Ui.row == root.at;
     private property <color> ink: root.focused ? Ink.ink : Ink.text;
     private property <length> left: (root.said.person ? 76 : 20) * Ui.u;
+    animate ink { duration: Feel.glow; }
+    out property <float> squash: tap.squash;
     if root.acts: Rectangle {
         height: 62 * Ui.u;
         border-radius: min(18, Look.card-corner) * Ui.u;
@@ -72,13 +74,13 @@ component Line inherits Rectangle {
             height: 24 * Ui.u;
             border-radius: 12 * Ui.u;
             background: #ffffff;
-            animate x { duration: Ui.reduce-motion ? 0ms : 200ms; easing: ease-out; }
+            animate x { duration: Ui.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
         }
     }
-    if root.acts: Tap { zone: 0; at-row: root.at; }
+    tap := Tap { visible: root.acts; depth: 0.98; here: root.focused; zone: 0; at-row: root.at; }
 }
 
-export component Friends inherits Rectangle {
+export component Friends inherits Arriving {
     private property <length> list-w: 540 * Ui.u;
     private property <length> side-x: 72 * Ui.u + root.list-w + 36 * Ui.u;
     private property <length> side-w: Ui.win-w - root.side-x - 60 * Ui.u;
@@ -103,6 +105,7 @@ export component Friends inherits Rectangle {
             height: 66 * Ui.u;
             said: line;
             at: i;
+            transform-scale: self.squash;
         }
     }
 

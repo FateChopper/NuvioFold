@@ -48,3 +48,41 @@ export component Spring inherits Rectangle {
         }
     }
 }
+
+// How everything that can be pressed moves: down at once, and back with a little too much, like a key.
+export global Feel {
+    out property <duration> down: 90ms;
+    out property <duration> back: 300ms;
+    out property <easing> spring: cubic-bezier(0.2, 1.6, 0.4, 1);
+    // For a colour that follows the mouse or the focus.
+    out property <duration> glow: 140ms;
+}
+
+// A place to press. Whatever it belongs to takes `squash` into its scale. A tap that is over before a picture was
+// drawn, and a press of the remote, still go all the way down.
+// The area must keep its size while the button is small, or a click at the edge would be lost: divide it by `squash`.
+export component Touch inherits TouchArea {
+    in property <float> depth: 0.96;
+    // The remote or the keyboard would press this one.
+    in property <bool> here;
+    out property <float> squash: root.down && !Ui.reduce-motion ? root.depth : 1;
+    animate squash { duration: Ui.reduce-motion ? 0ms : root.down ? Feel.down : Feel.back; easing: root.down ? ease-out : Feel.spring; }
+    private property <bool> held;
+    private property <bool> down: self.pressed || root.held;
+    private property <int> pulse: Ui.pulse;
+    changed pulse => { if (root.here) { root.sink(); } }
+    public function sink() { root.held = true; }
+    Timer { interval: Feel.down; running: root.held; triggered => { root.held = false; } }
+}
+
+// A page or a pane that has just opened. It comes up a little and fades in, once.
+export component Arriving inherits Rectangle {
+    // How far from below it comes.
+    in property <length> lift: 16 * Ui.u;
+    out property <length> rise: root.lift * (1 - root.come);
+    private property <float> come: 0;
+    init => { root.come = 1; }
+    animate come { duration: Ui.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    opacity: root.come;
+    y: root.rise;
+}

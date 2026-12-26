@@ -3,9 +3,10 @@ import { Ink, Label, Glass, Empty, Trailer } from "../widgets.slint";
 import { Icons } from "../icons.slint";
 import { Months, TotalText, PickArt } from "../browse.slint";
 import { HeroText } from "../home.slint";
+import { Feel, Arriving } from "../motion.slint";
 import { Desk, Page, Shelf2, DeskCard, Button, Click, Strip } from "parts.slint";
 
-export component DeskHome inherits Rectangle {
+export component DeskHome inherits Arriving {
     private property <bool> framed: Look.top == Top.framed;
     private property <bool> compact: Look.top == Top.compact;
     private property <length> stage: max((root.compact ? 280 : 340) * Ui.u, min((root.compact ? 330 : 600) * Ui.u, Ui.win-h * (root.compact ? 0.42 : 0.62)));
@@ -81,7 +82,7 @@ export component DeskHome inherits Rectangle {
                 for i in Ui.featured-count: Rectangle {
                     width: (Ui.featured == i ? 36 : 18) * Ui.u;
                     animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-                    Rectangle { width: parent.width - 10 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: Ink.veil(Ui.featured == i ? 0.95 : dot.has-hover ? 0.7 : 0.36); }
+                    Rectangle { width: parent.width - 10 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: Ink.veil(Ui.featured == i ? 0.95 : dot.has-hover ? 0.7 : 0.36); animate background { duration: Feel.glow; } }
                     dot := Click { zone: 6; at-col: i; }
                 }
             }
@@ -120,7 +121,7 @@ export component DeskHome inherits Rectangle {
 }
 
 // Search, the library, and everything in a collection or catalog: a grid with as many columns as fit.
-export component DeskGrid inherits Rectangle {
+export component DeskGrid inherits Arriving {
     private property <bool> search: Ui.screen == Screen.search;
     private property <length> wide: root.width - Desk.left - Desk.right;
     private property <length> gap: 18 * Ui.u;
@@ -277,7 +278,7 @@ export component DeskGrid inherits Rectangle {
     }
 }
 
-export component DeskTitle inherits Rectangle {
+export component DeskTitle inherits Arriving {
     private property <bool> series: Ui.seasons.length > 0 || Ui.episodes.length > 0;
     private property <length> stage: max(330 * Ui.u, min(620 * Ui.u, root.height * (root.series ? 0.56 : 0.66)));
     private property <length> seasons-y: root.stage + 26 * Ui.u;
@@ -386,18 +387,23 @@ export component DeskStreams inherits Rectangle {
         animate opacity { duration: Ui.move / 2; }
         if Ui.sheet-open: TouchArea { clicked => { Ui.back(); } scroll-event(e) => { accept } }
     }
-    if Ui.sheet-open: Glass {
+    // Closed, it is built until it has slid out.
+    private property <float> open: Ui.sheet-open ? 1 : 0;
+    animate open { duration: Ui.move * 0.6; easing: ease-in-out; }
+    if Ui.sheet-open || root.open > 0: Glass {
         property <float> in: 40;
-        x: root.width - self.width - 16 * Ui.u + self.in * Ui.u;
+        x: root.width - self.width - 16 * Ui.u + (self.in + 40 * (Ui.sheet-open ? 0 : 1 - root.open)) * Ui.u;
         y: 16 * Ui.u;
         width: min(600 * Ui.u, root.width - 32 * Ui.u);
         height: root.height - 32 * Ui.u;
         radius: max(16, min(28, Look.card-corner)) * Ui.u;
         depth: 0.72;
-        opacity: 0;
-        init => { self.in = 0; self.opacity = 1; }
+        away: !Ui.sheet-open;
+        property <float> come: 0;
+        opacity: Ui.sheet-open ? self.come : root.open;
+        init => { self.in = 0; self.come = 1; }
         animate in { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-        animate opacity { duration: Ui.move / 2; }
+        animate come { duration: Ui.move / 2; }
         TouchArea { scroll-event(e) => { accept } }
         Label { x: 26 * Ui.u; y: 22 * Ui.u; width: parent.width - 100 * Ui.u; text: Ui.sheet-title; font-size: 21 * Ui.u; font-weight: 700; }
         close := Button { x: parent.width - self.width - 18 * Ui.u; y: 16 * Ui.u; quiet: true; icon: @image-url("../icons/close.svg"); zone: 12; }
@@ -448,10 +454,11 @@ export component DeskStreams inherits Rectangle {
                 if self.y - list.offset > -200 * Ui.u && self.y - list.offset < root.height: Rectangle {
                     property <bool> focused: Ui.by-keys && Ui.zone == 11 && Ui.row == i;
                     border-radius: min(18, max(4, Look.card-corner)) * Ui.u;
-                    background: self.focused ? Ink.veil(0.2) : tap1.has-hover ? Ink.veil(0.13) : transparent;
-                    border-width: self.focused ? 1.5 * Ui.u : 0px;
-                    border-color: Ink.ring;
-                    animate background { duration: 120ms; }
+                    background: Ink.veil(self.focused ? 0.2 : tap1.has-hover ? 0.13 : 0);
+                    border-width: 1.5 * Ui.u;
+                    border-color: Ink.ring.with-alpha(self.focused ? 1 : 0);
+                    animate background, border-color { duration: 120ms; }
+                    transform-scale: tap1.squash;
                     Label { x: 14 * Ui.u; width: 64 * Ui.u; text: stream.quality; font-size: 17 * Ui.u; font-weight: 700; }
                     VerticalLayout {
                         x: 84 * Ui.u;
@@ -470,7 +477,7 @@ export component DeskStreams inherits Rectangle {
                         Label { text: stream.size; font-size: 13 * Ui.u; horizontal-alignment: right; }
                         if stream.best: Label { text: "Best match"; font-size: 12 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
                     }
-                    tap1 := Click { zone: 11; at-row: i; }
+                    tap1 := Click { depth: 0.98; here: parent.focused; zone: 11; at-row: i; }
                 }
             }
         }

@@ -1,5 +1,5 @@
 import { Ui, Look } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Touch, Feel, Arriving } from "motion.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap, CardRow, Heading2 } from "widgets.slint";
 import { Icons } from "icons.slint";
 import { Sample } from "sample.slint";
@@ -12,7 +12,7 @@ component Heading inherits Label {
     letter-spacing: -1.5 * Ui.u;
 }
 
-export component Addons inherits Rectangle {
+export component Addons inherits Arriving {
     private property <bool> active: !Ui.dock-focused;
     Heading { text: "Add-ons"; }
     if Ui.addons.length == 0: Label {
@@ -38,7 +38,8 @@ export component Addons inherits Rectangle {
             width: parent.width - 20 * Ui.u;
             height: 88 * Ui.u;
             border-radius: 26 * Ui.u;
-            background: self.here ? Ink.veil(0.12) : transparent;
+            background: Ink.veil(self.here ? 0.12 : 0);
+            animate background { duration: Feel.glow; }
             Rectangle {
                 x: 14 * Ui.u;
                 width: 56 * Ui.u;
@@ -87,6 +88,7 @@ export component Addons inherits Rectangle {
             background: Look.light ? #ffffffa0 : #00000052;
             border-width: (root.active && Ui.zone == 1 && Ui.col == 0 ? 2.5 : 1) * Ui.u;
             border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? Ink.ring : Ink.veil(0.29);
+            animate border-color, border-width { duration: Feel.glow; }
             clip: true;
             if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on or TV playlist link"; color: Ink.soft; }
             Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
@@ -140,9 +142,10 @@ export component Addons inherits Rectangle {
 component Row inherits Rectangle {
     in property <bool> focused;
     border-radius: min(24, Look.card-corner) * Ui.u;
-    background: root.focused ? Ink.veil(0.18) : transparent;
-    border-width: root.focused ? max(1px, 1.5 * Ui.u) : 0px;
-    border-color: Ink.ring.with-alpha(0.7);
+    background: Ink.veil(root.focused ? 0.18 : 0);
+    border-width: max(1px, 1.5 * Ui.u);
+    border-color: Ink.ring.with-alpha(root.focused ? 0.7 : 0);
+    animate background, border-color { duration: Feel.glow; }
 }
 
 export component Switch inherits Rectangle {
@@ -151,17 +154,22 @@ export component Switch inherits Rectangle {
     height: 34 * Ui.u;
     border-radius: self.height / 2;
     background: root.on ? Ink.focus : Ink.veil(0.2);
+    animate background { duration: 200ms; }
+    private property <float> at: root.on ? 1 : 0;
+    animate at { duration: Ui.reduce-motion ? 0ms : 280ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+    // On its way the knob is a little longer, as if it were pulled.
+    private property <float> pull: 4 * max(0, root.at * (1 - root.at));
     Rectangle {
-        x: root.on ? parent.width - self.width - 4 * Ui.u : 4 * Ui.u;
-        width: 26 * Ui.u;
-        height: self.width;
-        border-radius: self.width / 2;
+        width: (26 + 7 * root.pull) * Ui.u;
+        height: 26 * Ui.u;
+        x: 4 * Ui.u + (parent.width - self.width - 8 * Ui.u) * root.at;
+        border-radius: self.height / 2;
         background: root.on ? Ink.ink : Look.light ? Look.surface : #ffffff;
-        animate x { duration: 140ms; }
+        animate background { duration: 200ms; }
     }
 }
 
-export component Settings inherits Rectangle {
+export component Settings inherits Arriving {
     private property <length> top: (Look.heading + 88) * Ui.u;
     private property <bool> active: !Ui.dock-focused;
     Heading { text: "Settings"; }
@@ -172,6 +180,16 @@ export component Settings inherits Rectangle {
         height: Ui.sections.length * 52 * Ui.u + 20 * Ui.u;
         radius: max(12, Look.card-corner) * Ui.u;
         depth: 0.34;
+        mark := Spring { target: (root.active && Ui.zone == 0 ? Ui.row : Ui.section) * 52; speed: 24; }
+        Rectangle {
+            x: 10 * Ui.u;
+            y: (10 + mark.value) * Ui.u;
+            width: parent.width - 20 * Ui.u;
+            height: 49 * Ui.u;
+            border-radius: min(20, Look.card-corner) * Ui.u;
+            background: root.active && Ui.zone == 0 ? Ink.focus : Ink.veil(0.16);
+            animate background { duration: Feel.glow; }
+        }
         for name[i] in Ui.sections: Rectangle {
             property <bool> focused: root.active && Ui.zone == 0 && Ui.row == i;
             property <color> ink: self.focused ? Ink.ink : Ink.text;
@@ -179,8 +197,8 @@ export component Settings inherits Rectangle {
             y: 10 * Ui.u + i * 52 * Ui.u;
             width: parent.width - 20 * Ui.u;
             height: 49 * Ui.u;
-            border-radius: min(20, Look.card-corner) * Ui.u;
-            background: self.focused ? Ink.focus : Ui.section == i ? Ink.veil(0.16) : transparent;
+            animate ink { duration: Feel.glow; }
+            transform-scale: tap1.squash;
             Image {
                 x: 18 * Ui.u;
                 width: 24 * Ui.u;
@@ -189,7 +207,7 @@ export component Settings inherits Rectangle {
                 source: Icons.of-section(name);
             }
             Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: name; font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
-            Tap { zone: 0; at-row: i; }
+            tap1 := Tap { here: parent.focused; zone: 0; at-row: i; }
         }
     }
     Glass {
@@ -211,6 +229,7 @@ export component Settings inherits Rectangle {
                 focused: root.active && Ui.zone == 1 && Ui.row == i;
                 y: (i * 74 - list.value) * Ui.u;
                 height: 70 * Ui.u;
+                transform-scale: tap2.squash;
                 VerticalLayout {
                     x: 22 * Ui.u;
                     width: parent.width - 290 * Ui.u;
@@ -229,15 +248,17 @@ export component Settings inherits Rectangle {
                     font-weight: 600;
                 }
                 if row.toggle: Switch { x: parent.width - self.width - 26 * Ui.u; on: row.on; }
-                Tap { zone: 1; at-row: i; }
+                tap2 := Tap { depth: 0.98; here: parent.focused; zone: 1; at-row: i; }
             }
         }
     }
     // Typing a key for a service.
-    if Ui.field-title != "": Rectangle {
+    if Ui.field-title != "": back := Arriving {
+        y: 0;
         background: #000000a8;
         TouchArea { clicked => { Ui.back(); } }
         Glass {
+            y: (parent.height - self.height) / 2 + back.rise;
             width: 760 * Ui.u;
             height: 470 * Ui.u;
             radius: max(20, Look.card-corner) * Ui.u;
@@ -268,7 +289,7 @@ export component Settings inherits Rectangle {
 }
 
 // A small drawing of a theme's Home, so the store shows the look before it is worn.
-export component Themes inherits Rectangle {
+export component Themes inherits Arriving {
     private property <length> w: (Ui.win-w - 144 * Ui.u - 3 * 26 * Ui.u) / 4;
     private property <length> step: root.w * 9 / 16 + 84 * Ui.u;
     Label { x: 72 * Ui.u; y: 46 * Ui.u; text: "Themes"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
@@ -286,6 +307,7 @@ export component Themes inherits Rectangle {
             width: root.w;
             height: root.step;
             if self.r >= Ui.theme-scroll - 1 && self.r <= Ui.theme-scroll + 4: Rectangle {
+                transform-scale: tap.squash;
                 y: 0;
                 height: root.w * 9 / 16;
                 Sample { border-radius: 18 * Ui.u; theme: theme; index: i; }
@@ -297,8 +319,10 @@ export component Themes inherits Rectangle {
                     border-radius: 18 * Ui.u - self.x;
                     border-width: (cell.focused ? 3 : 1) * Ui.u;
                     border-color: cell.focused ? Ink.ring : Ink.veil(0.24);
+                    animate x { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+                    animate border-color, border-width { duration: Feel.glow; }
                 }
-                Tap { zone: 0; at-row: cell.r; at-col: mod(i, 4); }
+                tap := Tap { here: cell.focused; zone: 0; at-row: cell.r; at-col: mod(i, 4); }
             }
             VerticalLayout {
                 y: root.w * 9 / 16 + 13 * Ui.u;
@@ -312,7 +336,7 @@ export component Themes inherits Rectangle {
     }
 }
 
-export component Account inherits Rectangle {
+export component Account inherits Arriving {
     Label { x: 72 * Ui.u; y: 60 * Ui.u; text: Ui.account-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
     Label { x: 72 * Ui.u; y: 140 * Ui.u; width: 760 * Ui.u; text: Ui.account-note; font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     if Ui.account-code != "": Glass {
@@ -360,10 +384,12 @@ export component Account inherits Rectangle {
         for action[i] in Ui.account-actions: Pill { text: action; primary: i == 0; focused: Ui.zone == 0 && Ui.col == i; zone: 0; at-col: i; }
     }
     // A profile's PIN.
-    if Ui.field-title != "": Rectangle {
+    if Ui.field-title != "": back := Arriving {
+        y: 0;
         background: #000000a8;
         TouchArea { clicked => { Ui.back(); } }
         Glass {
+            y: (parent.height - self.height) / 2 + back.rise;
             width: 330 * Ui.u;
             height: 430 * Ui.u;
             radius: max(20, Look.card-corner) * Ui.u;
@@ -375,14 +401,15 @@ export component Account inherits Rectangle {
                 height: 20 * Ui.u;
                 spacing: 16 * Ui.u;
                 alignment: center;
-                for i in 4: Rectangle { width: 18 * Ui.u; height: 18 * Ui.u; border-radius: 9 * Ui.u; background: Ui.field-text.character-count > i ? Ink.text : Ink.veil(0.2); }
+                for i in 4: Rectangle { width: 18 * Ui.u; height: 18 * Ui.u; border-radius: 9 * Ui.u; background: Ui.field-text.character-count > i ? Ink.text : Ink.veil(0.2); animate background { duration: Feel.glow; }
+                    transform-scale: Ui.field-text.character-count > i ? 1 : 0.78; animate transform-scale { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; } }
             }
             KeyGrid { y: 122 * Ui.u; zone: 21; columns: 3; keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"]; active: Ui.zone == 21; }
         }
     }
 }
 
-export component Welcome inherits Rectangle {
+export component Welcome inherits Arriving {
     private property <length> w: 330 * Ui.u;
     private property <length> left: (Ui.win-w - 3 * root.w - 2 * 26 * Ui.u) / 2;
     Image { y: Ui.win-h * 0.10; width: 84 * Ui.u; height: 84 * Ui.u; source: @image-url("icons/mark.svg"); }
@@ -398,14 +425,15 @@ export component Welcome inherits Rectangle {
         y: Ui.win-h * 0.10 + 252 * Ui.u;
         width: root.w;
         height: 262 * Ui.u;
-        transform-scale: self.focused ? 1.04 : 1;
-        animate transform-scale { duration: 160ms; easing: ease-out; }
+        property <float> lift: self.focused ? 1.04 : 1;
+        animate lift { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
+        transform-scale: self.lift * tap.squash;
         Glass { radius: 30 * Ui.u; depth: 0.32; }
-        Rectangle { border-radius: 30 * Ui.u; background: parent.focused ? Ink.veil(0.13) : transparent; border-width: parent.focused ? 3 * Ui.u : 0px; border-color: Ink.ring; }
+        Rectangle { border-radius: 30 * Ui.u; background: Ink.veil(parent.focused ? 0.13 : 0); border-width: 3 * Ui.u; border-color: Ink.ring.with-alpha(parent.focused ? 1 : 0); animate background, border-color { duration: Feel.glow; } }
         Rectangle { x: 28 * Ui.u; y: 28 * Ui.u; width: 58 * Ui.u; height: 58 * Ui.u; border-radius: 18 * Ui.u; background: Ink.veil(0.16);
             Image { width: 30 * Ui.u; height: 30 * Ui.u; source: option.icon; colorize: Ink.text; } }
         Label { x: 28 * Ui.u; y: 108 * Ui.u; text: option.title; font-size: 24 * Ui.u; font-weight: 700; }
         Label { x: 28 * Ui.u; y: 146 * Ui.u; width: parent.width - 52 * Ui.u; text: option.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
-        Tap { zone: 0; at-col: i; }
+        tap := Tap { width: parent.width / self.squash; height: parent.height / self.squash; here: parent.focused; zone: 0; at-col: i; }
     }
 }

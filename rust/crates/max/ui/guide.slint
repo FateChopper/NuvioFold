@@ -1,6 +1,6 @@
 import { Ui, Look, ChannelRow } from "state.slint";
 import { Ink, Label, Tap } from "widgets.slint";
-import { Spring } from "motion.slint";
+import { Spring, Feel } from "motion.slint";
 
 // Channels down the side and time across. The place that owns it decides about its size, and how it is used.
 export component GuideGrid inherits Rectangle {
@@ -103,6 +103,8 @@ export component GuideGrid inherits Rectangle {
             border-radius: min(root.corner, self.width / 2);
             clip: true;
             background: self.lit ? Ink.focus : tap.has-hover ? Ink.veil(0.22) : block.on ? Ink.veil(0.17) : Ink.veil(block.title == "" ? 0.04 : 0.09);
+            animate background { duration: Feel.glow; }
+            transform-scale: tap.squash;
             // How much of it is over.
             if block.on && !lit: Rectangle {
                 x: 0;
@@ -136,7 +138,7 @@ export component GuideGrid inherits Rectangle {
                 source: @image-url("icons/bell.svg");
                 colorize: lit ? Ink.ink : Look.accent;
             }
-            tap := Tap { zone: 6; at-row: block.row; at-col: block.at; }
+            tap := Tap { here: parent.lit; zone: 6; at-row: block.row; at-col: block.at; }
         }
         // The present.
         Rectangle {

@@ -4,7 +4,7 @@ import { NavIcon, NavTap } from "../navigation.slint";
 import { Icons } from "../icons.slint";
 import { Switch } from "../manage.slint";
 import { Sample } from "../sample.slint";
-import { Spring } from "../motion.slint";
+import { Spring, Touch, Feel, Arriving } from "../motion.slint";
 import { Desk, Page, Button, Click, ProfileFace } from "parts.slint";
 
 component SearchField inherits Rectangle {
@@ -47,9 +47,11 @@ component SearchField inherits Rectangle {
         width: 28 * Ui.u;
         height: 28 * Ui.u;
         border-radius: 14 * Ui.u;
-        background: clear.has-hover ? Ink.veil(0.18) : transparent;
+        background: Ink.veil(clear.has-hover ? 0.18 : 0);
+        animate background { duration: Feel.glow; }
+        transform-scale: clear.squash;
         Image { width: 16 * Ui.u; height: 16 * Ui.u; source: @image-url("../icons/close.svg"); colorize: Ink.soft; }
-        clear := TouchArea { mouse-cursor: pointer; clicked => { Ui.edited(""); input.focus(); } }
+        clear := Touch { depth: 0.88; mouse-cursor: pointer; clicked => { Ui.edited(""); input.focus(); } }
     }
 }
 
@@ -103,7 +105,7 @@ export component DeskShell inherits Rectangle {
                 border-radius: min(16, Look.button-corner) * Ui.u;
                 background: tap1.has-hover && !self.on ? Ink.veil(0.10) : transparent;
                 animate background { duration: 120ms; }
-                NavIcon { width: 22 * Ui.u; x: Desk.slim ? (parent.width - self.width) / 2 : 14 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
+                NavIcon { width: 22 * Ui.u; x: Desk.slim ? (parent.width - self.width) / 2 : 14 * Ui.u; index: i; on: parent.on; colorize: parent.ink; transform-scale: tap1.squash; }
                 if !Desk.slim: Label { x: 48 * Ui.u; text: name; font-size: 15 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.ink; }
                 tap1 := NavTap { index: i; name: name; }
             }
@@ -114,10 +116,12 @@ export component DeskShell inherits Rectangle {
                 width: parent.width - 18 * Ui.u;
                 height: 48 * Ui.u;
                 border-radius: min(16, Look.button-corner) * Ui.u;
-                background: who.has-hover ? Ink.veil(0.10) : transparent;
+                background: Ink.veil(who.has-hover ? 0.10 : 0);
+                animate background { duration: Feel.glow; }
+                transform-scale: who.squash;
                 ProfileFace { x: Desk.slim ? (parent.width - self.width) / 2 : 8 * Ui.u; height: 32 * Ui.u; }
                 if !Desk.slim: Label { x: 48 * Ui.u; width: parent.width - 56 * Ui.u; text: Ui.profile == "" ? "Sign in" : Ui.profile; font-size: 14 * Ui.u; font-weight: 600; }
-                who := TouchArea { mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { Ui.context(30, 0, 0, Desk.bar / Ui.u, Ui.win-h / Ui.u); } }
+                who := Touch { mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { Ui.context(30, 0, 0, Desk.bar / Ui.u, Ui.win-h / Ui.u); } }
             }
         }
     }
@@ -137,11 +141,12 @@ export component DeskShell inherits Rectangle {
             width: i == 1 ? 0px : word.preferred-width + (Desk.slim ? 16 : 32) * Ui.u;
             visible: i != 1;
             border-radius: min(self.height / 2, Look.button-corner * Ui.u);
-            background: self.on && Ui.dock-focused ? Ink.focus : self.on && Look.nav == Nav.capsule ? Ink.veil(0.18) : tap2.has-hover ? Ink.veil(0.10) : transparent;
-            animate background { duration: 120ms; }
+            background: self.on && Ui.dock-focused ? Ink.focus : Ink.veil(self.on && Look.nav == Nav.capsule ? 0.18 : tap2.has-hover ? 0.10 : 0);
+            animate background { duration: Feel.glow; }
+            transform-scale: tap2.squash;
             word := Label { text: name; font-size: 15 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; }
-            if self.on && Look.nav == Nav.tabs && !Ui.dock-focused: Rectangle { y: parent.height - 3 * Ui.u; width: word.preferred-width; height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
-            tap2 := NavTap { index: i; name: name; }
+            if Look.nav == Nav.tabs: Rectangle { y: parent.height - 3 * Ui.u; width: parent.on && !Ui.dock-focused ? word.preferred-width : 0px; animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); } height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
+            tap2 := NavTap { depth: 0.95; index: i; name: name; }
         }
     }
     SearchField {
@@ -149,7 +154,7 @@ export component DeskShell inherits Rectangle {
         y: 18 * Ui.u;
         width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - Desk.buttons - 50 * Ui.u) : root.field > 150 * Ui.u ? root.field : self.used ? 260 * Ui.u : 40 * Ui.u;
         above: !Desk.side && root.field <= 150 * Ui.u;
-        animate x { duration: Ui.move / 2; easing: ease-out; }
+        animate x, width { duration: Ui.move / 2; easing: ease-out; }
     }
     if !Desk.side: Rectangle {
         x: root.width - self.width - Desk.right - Desk.buttons;
@@ -159,31 +164,43 @@ export component DeskShell inherits Rectangle {
         border-radius: 20 * Ui.u;
         border-width: (me.has-hover ? 2 : 1) * Ui.u;
         border-color: Ink.veil(me.has-hover ? 0.8 : 0.25);
-        transform-scale: me.pressed ? 0.94 : 1;
-        animate transform-scale { duration: 110ms; easing: ease-out; }
+        animate border-color, border-width { duration: Feel.glow; }
+        transform-scale: me.squash;
         accessible-role: button;
         accessible-label: Ui.profile == "" ? "Sign in" : Ui.profile;
         accessible-action-default => { self.open(); }
         function open() { Ui.context(30, 0, 0, (self.absolute-position.x + self.width) / Ui.u - 268, self.absolute-position.y / Ui.u + 48); }
         ProfileFace { height: parent.height - 6 * Ui.u; }
-        me := TouchArea { mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { parent.open(); } }
+        me := Touch { depth: 0.92; mouse-cursor: pointer; changed has-hover => { Ui.pointer(); } clicked => { parent.open(); } }
     }
     if Ui.can-go-back: Button { x: Desk.side ? Desk.left : 12 * Ui.u; y: (Desk.side ? 18 : 62) * Ui.u; icon: @image-url("../icons/back.svg"); zone: 8; }
 }
 
-export component DeskSettings inherits Rectangle {
+export component DeskSettings inherits Arriving {
     init => { Desk.offset = 0; }
     private property <length> list-x: Desk.left + 236 * Ui.u;
     Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Settings"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+    private property <bool> on-names: Ui.by-keys && !Ui.dock-focused && Ui.zone == 0;
+    mark := Spring { target: (root.on-names ? Ui.row : Ui.section) * 42; speed: 24; }
+    Rectangle {
+        x: Desk.left - 10 * Ui.u;
+        y: Desk.top + (74 + mark.value) * Ui.u;
+        width: 222 * Ui.u;
+        height: 39 * Ui.u;
+        border-radius: min(13, Look.button-corner) * Ui.u;
+        background: root.on-names ? Ink.focus : Ink.veil(0.16);
+        animate background { duration: Feel.glow; }
+    }
     for name[i] in Ui.sections: Rectangle {
-        property <bool> focused: Ui.by-keys && !Ui.dock-focused && Ui.zone == 0 && Ui.row == i;
+        property <bool> focused: root.on-names && Ui.row == i;
         x: Desk.left - 10 * Ui.u;
         y: Desk.top + (74 + i * 42) * Ui.u;
         width: 222 * Ui.u;
         height: 39 * Ui.u;
         border-radius: min(13, Look.button-corner) * Ui.u;
-        background: self.focused ? Ink.focus : Ui.section == i ? Ink.veil(0.16) : tap3.has-hover ? Ink.veil(0.08) : transparent;
+        background: Ink.veil(tap3.has-hover && !self.focused && Ui.section != i ? 0.08 : 0);
         animate background { duration: 120ms; }
+        transform-scale: tap3.squash;
         Image {
             x: 12 * Ui.u;
             width: 19 * Ui.u;
@@ -192,7 +209,7 @@ export component DeskSettings inherits Rectangle {
             source: Icons.of-section(name);
         }
         Label { x: 42 * Ui.u; width: parent.width - 48 * Ui.u; text: name; font-size: 14.5 * Ui.u; font-weight: Ui.section == i ? 700 : 400; color: parent.focused ? Ink.ink : Ink.text; }
-        tap3 := Click { zone: 0; at-row: i; }
+        tap3 := Click { here: parent.focused; zone: 0; at-row: i; }
     }
     Glass {
         x: root.list-x;
@@ -218,9 +235,11 @@ export component DeskSettings inherits Rectangle {
                 width: parent.width - 16 * Ui.u;
                 height: 64 * Ui.u;
                 border-radius: min(16, max(4, Look.card-corner)) * Ui.u;
-                background: self.focused ? Ink.veil(0.18) : tap4.has-hover ? Ink.veil(0.07) : transparent;
-                border-width: self.focused ? 1.5 * Ui.u : 0px;
-                border-color: Ink.ring;
+                background: Ink.veil(self.focused ? 0.18 : tap4.has-hover ? 0.07 : 0);
+                border-width: 1.5 * Ui.u;
+                border-color: Ink.ring.with-alpha(self.focused ? 1 : 0);
+                animate background, border-color { duration: 120ms; }
+                transform-scale: tap4.squash;
                 VerticalLayout {
                     x: 16 * Ui.u;
                     width: parent.width - (row.toggle || row.value == "" ? 100 : 266) * Ui.u;
@@ -240,10 +259,13 @@ export component DeskSettings inherits Rectangle {
                     value := Label { x: 15 * Ui.u; width: parent.width - (row.choices ? 44 : 28) * Ui.u; text: row.value; font-size: 14 * Ui.u; font-weight: 600; }
                     if row.choices: Image { x: parent.width - 30 * Ui.u; width: 16 * Ui.u; height: 16 * Ui.u; source: @image-url("../icons/down.svg"); colorize: Ink.text; }
                 }
-                tap4 := TouchArea {
+                tap4 := Touch {
+                    depth: 0.985;
+                    here: parent.focused;
                     mouse-cursor: pointer;
                     changed has-hover => { Ui.pointer(); }
                     clicked => {
+                        self.sink();
                         if (row.choices) {
                             Ui.context(1, i, 0, (self.absolute-position.x + self.width - 236 * Ui.u) / Ui.u, (self.absolute-position.y + 52 * Ui.u) / Ui.u);
                         } else {
@@ -254,10 +276,12 @@ export component DeskSettings inherits Rectangle {
             }
         }
     }
-    if Ui.field-title != "": Rectangle {
+    if Ui.field-title != "": ask := Arriving {
+        y: 0;
         background: #000000a0;
         TouchArea { clicked => { Ui.back(); } scroll-event(e) => { accept } }
         Glass {
+            y: (parent.height - self.height) / 2 + ask.rise;
             width: min(520 * Ui.u, root.width - 40 * Ui.u);
             height: 196 * Ui.u;
             radius: max(14, min(26, Look.card-corner)) * Ui.u;
@@ -297,7 +321,7 @@ export component DeskSettings inherits Rectangle {
     }
 }
 
-export component DeskAddons inherits Rectangle {
+export component DeskAddons inherits Arriving {
     private property <length> wide: min(1080 * Ui.u, root.width - Desk.left - Desk.right);
     private property <bool> narrow: root.wide < 820 * Ui.u;
     private property <length> phone: root.narrow ? 0px : 296 * Ui.u;
@@ -312,6 +336,7 @@ export component DeskAddons inherits Rectangle {
             height: 44 * Ui.u;
             border-radius: min(self.height / 2, Look.button-corner * Ui.u);
             background: Look.light ? #ffffffb0 : #0000004d;
+            animate border-color, border-width { duration: Feel.glow; }
             border-width: (field.has-focus ? 1.8 : 1) * Ui.u;
             border-color: field.has-focus ? Ink.ring : Ink.veil(0.24);
             if Ui.addon-url == "": Label { x: 20 * Ui.u; text: "Paste an add-on or TV playlist link"; font-size: 15 * Ui.u; color: Ink.soft; }
@@ -422,7 +447,7 @@ export component DeskAddons inherits Rectangle {
     }
 }
 
-export component DeskThemes inherits Rectangle {
+export component DeskThemes inherits Arriving {
     private property <int> columns: 4;
     private property <length> gap: 22 * Ui.u;
     private property <length> wide: root.width - 2 * 48 * Ui.u;
@@ -441,6 +466,7 @@ export component DeskThemes inherits Rectangle {
             y: 150 * Ui.u + floor(i / root.columns) * root.step;
             width: root.w;
             height: root.step;
+            transform-scale: tap5.squash;
             if self.y - page.offset > -root.step && self.y - page.offset < root.height: Sample {
                 y: 0;
                 height: root.w * 9 / 16;
@@ -452,9 +478,10 @@ export component DeskThemes inherits Rectangle {
                 y: 0;
                 height: root.w * 9 / 16;
                 border-radius: 14 * Ui.u;
+                animate border-width, border-color { duration: Feel.glow; }
                 border-width: (parent.focused || Ui.theme-now == i ? 3 : tap5.has-hover ? 2 : 1) * Ui.u;
                 border-color: parent.focused || Ui.theme-now == i ? Ink.ring : Ink.veil(tap5.has-hover ? 0.7 : 0.2);
-                tap5 := Click { zone: 0; at-row: floor(i / 4); at-col: mod(i, 4); }
+                tap5 := Click { here: Ui.by-keys && Ui.row == self.at-row && Ui.col == self.at-col; zone: 0; at-row: floor(i / 4); at-col: mod(i, 4); }
             }
             VerticalLayout {
                 y: root.w * 9 / 16 + 10 * Ui.u;

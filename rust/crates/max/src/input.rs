@@ -183,6 +183,7 @@ impl App {
             Press::Left => hands::nudge(-1.0, 0.0),
             Press::Right => hands::nudge(1.0, 0.0),
             Press::Ok => {
+                self.ui(|ui| ui.set_pulse(ui.get_pulse().wrapping_add(1)));
                 if let Some(window) = self.window.upgrade() {
                     hands::press(window_size(&window));
                 }

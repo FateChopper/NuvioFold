@@ -1,5 +1,5 @@
 import { Ui, Look, Top, Score } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Arriving } from "motion.slint";
 import { Ink, Label, Glass, CardRow, Heading2, Empty, Pill } from "widgets.slint";
 
 component ScoreChip inherits HorizontalLayout {
@@ -79,7 +79,7 @@ export component HeroText inherits Rectangle {
     }
 }
 
-export component Home inherits Rectangle {
+export component Home inherits Arriving {
     private property <length> shift: Ui.win-h - 810 * Ui.u;
     private property <length> top: Look.shelf-top * Ui.u + (Look.top == Top.compact ? 0px : root.shift);
     if Look.top == Top.framed: Rectangle {

@@ -1,6 +1,7 @@
 import { Ui, Look, Nav } from "state.slint";
 import { Ink, Label, Glass, Bead } from "widgets.slint";
 import { Icons } from "icons.slint";
+import { Touch, Feel } from "motion.slint";
 
 export component NavIcon inherits Image {
     in property <int> index;
@@ -8,13 +9,19 @@ export component NavIcon inherits Image {
     width: 26 * Ui.u;
     height: self.width;
     source: Icons.of-screen(root.index, root.on);
+    animate colorize { duration: Feel.glow; }
 }
 
-export component NavTap inherits TouchArea {
+export component NavTap inherits Touch {
     in property <int> index;
     in property <string> name;
+    depth: 0.88;
+    here: Ui.dock-focused && Ui.dock-index == root.index;
     mouse-cursor: pointer;
-    clicked => { Ui.dock-click(root.index); }
+    clicked => {
+        root.sink();
+        Ui.dock-click(root.index);
+    }
     accessible-role: button;
     accessible-label: root.name;
     accessible-action-default => { Ui.dock-click(root.index); }
@@ -31,6 +38,7 @@ export component Navigation inherits Rectangle {
     private property <[string]> names: Icons.screens;
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     private property <length> slot: 64 * Ui.u;
+    private property <length> rail-top: max(92 * Ui.u, (Ui.win-h - root.names.length * 76 * Ui.u) / 2);
     if Look.nav == Nav.dock: Rectangle {
         x: 24 * Ui.u;
         y: (Ui.win-h - self.height) / 2;
@@ -53,9 +61,9 @@ export component Navigation inherits Rectangle {
             width: 100%;
             height: (self.on ? 84 : 64) * Ui.u;
             animate y { duration: Ui.move; easing: ease-out; }
-            NavIcon { y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px); index: i; on: parent.on; colorize: parent.ink; }
+            NavIcon { y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px); index: i; on: parent.on; colorize: parent.ink; transform-scale: tap1.squash; }
             if self.on: Label { y: parent.height - 32 * Ui.u; text: name; font-size: (name == "Downloads" ? 10.5 : 12) * Ui.u; font-weight: 600; color: parent.ink; }
-            NavTap { index: i; name: name; }
+            tap1 := NavTap { index: i; name: name; }
         }
     }
     if Look.nav == Nav.rail: Rectangle {
@@ -64,17 +72,24 @@ export component Navigation inherits Rectangle {
         background: Look.surface.with-alpha(0.72);
         Rectangle { x: parent.width - self.width; width: max(1px, 1 * Ui.u); background: Look.border; opacity: 0.6; }
         Image { y: 34 * Ui.u; width: 40 * Ui.u; height: 40 * Ui.u; source: @image-url("icons/mark.svg"); }
-        for name[i] in root.names: Rectangle {
-            property <bool> on: root.marked == i;
-            property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
-            y: max(92 * Ui.u, (Ui.win-h - root.names.length * 76 * Ui.u) / 2) + i * 76 * Ui.u;
+        Rectangle {
+            y: root.rail-top + root.marked * 76 * Ui.u;
             width: 80 * Ui.u;
             height: 72 * Ui.u;
             border-radius: min(22, Look.button-corner) * Ui.u;
-            background: self.on && Ui.dock-focused ? Ink.focus : self.on ? Look.accent.with-alpha(0.16) : transparent;
-            NavIcon { y: 12 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
+            background: Ui.dock-focused ? Ink.focus : Look.accent.with-alpha(0.16);
+            animate background { duration: Feel.glow; }
+            animate y { duration: Ui.move; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        }
+        for name[i] in root.names: Rectangle {
+            property <bool> on: root.marked == i;
+            property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
+            y: root.rail-top + i * 76 * Ui.u;
+            width: 80 * Ui.u;
+            height: 72 * Ui.u;
+            NavIcon { y: 12 * Ui.u; index: i; on: parent.on; colorize: parent.ink; transform-scale: tap2.squash; }
             Label { y: 45 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
-            NavTap { index: i; name: name; }
+            tap2 := NavTap { index: i; name: name; }
         }
     }
     if Look.nav == Nav.tabs: Rectangle {
@@ -94,10 +109,12 @@ export component Navigation inherits Rectangle {
                     height: 46 * Ui.u;
                     width: tab.preferred-width + 40 * Ui.u;
                     border-radius: min(self.height / 2, Look.button-corner * Ui.u);
-                    background: self.on && Ui.dock-focused ? Ink.focus : transparent;
+                    background: self.on && Ui.dock-focused ? Ink.focus : Ink.focus.with-alpha(0);
+                    animate background { duration: Feel.glow; }
+                    transform-scale: tap3.squash;
                     tab := Label { text: name; font-size: 18 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.on && Ui.dock-focused ? Ink.ink : parent.on ? Ink.text : Ink.soft; }
-                    if self.on && !Ui.dock-focused: Rectangle { y: parent.height - 5 * Ui.u; width: tab.preferred-width; height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
-                    NavTap { index: i; name: name; }
+                    Rectangle { y: parent.height - 5 * Ui.u; width: parent.on && !Ui.dock-focused ? tab.preferred-width : 0px; animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); } height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
+                    tap3 := NavTap { depth: 0.94; index: i; name: name; }
                 }
             }
         }
@@ -119,8 +136,8 @@ export component Navigation inherits Rectangle {
             property <bool> on: root.marked == i;
             x: 8 * Ui.u + i * 112 * Ui.u;
             width: 112 * Ui.u;
-            Label { text: name; font-size: 16 * Ui.u; font-weight: 600; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; }
-            NavTap { index: i; name: name; }
+            Label { text: name; font-size: 16 * Ui.u; font-weight: 600; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } transform-scale: tap4.squash; }
+            tap4 := NavTap { depth: 0.94; index: i; name: name; }
         }
     }
     if Look.nav == Nav.tabs || Look.nav == Nav.capsule: Label {

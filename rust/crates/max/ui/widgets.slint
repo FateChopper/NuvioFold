@@ -1,5 +1,5 @@
 import { Ui, Card, Look, Screen } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Touch, Feel } from "motion.slint";
 import { Solid } from "solid.slint";
 
 export global Ink {
@@ -89,7 +89,7 @@ export component Bead inherits Rectangle {
     border-width: max(1px, 1.4 * Ui.u);
     border-color: root.focused ? Ink.focus : Look.glass ? @linear-gradient(170deg, #ffffffc4, #ffffff3d) : Ink.accent.with-alpha(0.7);
     opacity: root.on ? 1 : 0;
-    animate opacity { duration: 140ms; }
+    animate opacity, background { duration: Feel.glow; }
 }
 
 // The trailer over the art, melting into the background where words and shelves lie on it.
@@ -127,13 +127,16 @@ export component Spot inherits Rectangle {
     function tell(arrived: bool) { if (root.tells) { Ui.spot(root.across, root.down, arrived); } }
 }
 
-export component Tap inherits TouchArea {
+export component Tap inherits Touch {
     in property <int> zone;
     in property <int> at-row;
     in property <int> at-col;
     mouse-cursor: pointer;
     changed mouse-x => { if (self.has-hover) { Ui.hover(root.zone, root.at-row, root.at-col); } }
-    clicked => { Ui.click(root.zone, root.at-row, root.at-col); }
+    clicked => {
+        root.sink();
+        Ui.click(root.zone, root.at-row, root.at-col);
+    }
     scroll-event(event) => { Ui.wheel(event.delta-x / 1px, event.delta-y / 1px); accept }
 }
 
@@ -146,14 +149,17 @@ export component Pill inherits Rectangle {
     in property <int> at-row;
     in property <int> at-col;
     private property <color> ink: root.focused ? Ink.ink : Ink.text;
+    private property <float> lift: root.focused ? 1.05 : 1;
+    animate ink { duration: Feel.glow; }
+    animate lift { duration: Ui.reduce-motion ? 0ms : Feel.back; easing: Feel.spring; }
     height: 54 * Ui.u;
     width: root.text == "" ? self.height : content.preferred-width;
     border-radius: min(self.height / 2, Look.button-corner * Ui.u);
     background: root.focused ? Ink.focus : root.primary ? Ink.veil(0.24) : Ink.veil(0.13);
     border-width: max(1px, 1.2 * Ui.u);
     border-color: root.focused ? Ink.focus : Look.glass ? @linear-gradient(170deg, #ffffff8c, #ffffff1f) : Look.border;
-    transform-scale: root.focused ? 1.05 : 1.0;
-    animate transform-scale { duration: 140ms; easing: ease-out; }
+    animate background { duration: Feel.glow; }
+    transform-scale: root.lift * tap.squash;
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
@@ -180,7 +186,14 @@ export component Pill inherits Rectangle {
             vertical-alignment: center;
         }
     }
-    Tap { zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+    tap := Tap {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        here: root.focused;
+        zone: root.zone;
+        at-row: root.at-row;
+        at-col: root.at-col;
+    }
 }
 
 // The name of a row: its first word strong, the rest light.
@@ -190,8 +203,10 @@ export component BackButton inherits Rectangle {
     height: 44 * Ui.u;
     border-radius: 22 * Ui.u;
     background: Ink.veil(back.has-hover ? 0.22 : 0.12);
+    animate background { duration: Feel.glow; }
+    transform-scale: back.squash;
     Image { width: 22 * Ui.u; source: @image-url("icons/back.svg"); colorize: Ink.text; }
-    back := TouchArea { mouse-cursor: pointer; clicked => { Ui.back(); } }
+    back := Touch { width: root.width / self.squash; height: root.height / self.squash; depth: 0.92; mouse-cursor: pointer; clicked => { Ui.back(); } }
 }
 
 export component Heading2 inherits HorizontalLayout {
@@ -214,6 +229,8 @@ export component Poster inherits Rectangle {
     in property <int> at-col;
     private property <bool> round: root.card.person || Look.poster-corner > 60;
     private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
+    private property <float> lift: root.focused ? 1.06 : 1;
+    animate lift { duration: Ui.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
     Solid { there: root.card.has-art || root.card.tile; radius: root.corner; width: 100%; height: root.art-h; y: 0; }
     height: root.art-h + (root.captioned ? 46 * Ui.u : 0px);
@@ -223,13 +240,14 @@ export component Poster inherits Rectangle {
         height: root.art-h;
         border-radius: root.corner;
         background: root.card.has-art ? transparent : Ink.veil(0.10);
-        transform-scale: root.focused ? 1.06 : 1.0;
-        animate transform-scale { duration: Ui.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        transform-scale: root.lift * tap.squash;
         Image {
             width: 100%;
             height: 100%;
             source: root.card.art;
             image-fit: fill;
+            opacity: root.card.has-art ? 1 : 0;
+            animate opacity { duration: Ui.fade / 2; }
         }
         if !root.card.has-art && !root.card.tile: Label {
             x: 12 * Ui.u;
@@ -302,7 +320,9 @@ export component Poster inherits Rectangle {
                 background: Look.glass ? #ffffff : Ink.accent;
             }
         }
-        if root.focused: Rectangle {
+        Rectangle {
+            opacity: root.focused ? 1 : 0;
+            animate opacity { duration: Feel.glow; }
             x: -5 * Ui.u;
             y: -5 * Ui.u;
             width: parent.width + 10 * Ui.u;
@@ -320,7 +340,7 @@ export component Poster inherits Rectangle {
         Label { text: root.card.title; font-weight: 600; opacity: root.focused ? 1 : 0.86; horizontal-alignment: root.round ? center : left; }
         if root.card.caption != "": Label { text: root.card.caption; font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
     }
-    Tap { height: root.art-h; y: 0; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
+    tap := Tap { height: root.art-h; y: 0; here: root.focused; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
 }
 
 // A row of cards that only builds the ones near the window.
@@ -381,13 +401,16 @@ export component KeyGrid inherits Rectangle {
         height: self.width;
         border-radius: min(14, Look.button-corner) * Ui.u;
         background: self.focused ? Ink.focus : Ink.veil(0.12);
+        animate background { duration: Feel.glow; }
+        transform-scale: tap.squash;
         Label {
             text: key;
             font-size: (key.character-count > 1 ? 14 : 20) * Ui.u;
             font-weight: 600;
             color: parent.focused ? Ink.ink : Ink.text;
+            animate color { duration: Feel.glow; }
         }
-        Tap { zone: root.zone; at-row: floor(i / root.columns); at-col: mod(i, root.columns); }
+        tap := Tap { depth: 0.9; here: parent.focused; zone: root.zone; at-row: floor(i / root.columns); at-col: mod(i, root.columns); }
     }
 }
 
@@ -407,6 +430,10 @@ export component Empty inherits Glass {
     private property <length> text-w: root.tall ? min(520 * root.unit, root.width - 56 * root.unit)
         : root.width - root.bubble - (root.button ? 262 : 72) * root.unit;
     private property <float> breath: Ui.reduce-motion ? 0 : sin(Ui.drift * 60deg);
+    private property <float> come: 0;
+    init => { root.come = 1; }
+    animate come { duration: Ui.fade; easing: ease-out; }
+    opacity: root.come;
     height: root.tall ? (root.button ? 356 : 300) * root.unit : 124 * root.unit;
     radius: max(12, min(28, Look.card-corner)) * Ui.u;
     depth: 0.42;

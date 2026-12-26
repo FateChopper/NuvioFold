@@ -278,6 +278,8 @@ export global Ui {
     in property <bool> reduce-motion: false;
     out property <duration> move: reduce-motion ? 0ms : 320ms;
     out property <duration> fade: reduce-motion ? 0ms : 420ms;
+    // One more for every OK of the remote or Enter of the keyboard, so that what has the focus sinks as under a finger.
+    in property <int> pulse;
 
     in property <Screen> screen: Screen.splash;
     // The logo on the start screen. `boot.rs` draws it there, unless it asks for the still picture.

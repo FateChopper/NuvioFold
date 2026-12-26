@@ -1,5 +1,5 @@
 import { Ui, Look, Chip, Screen } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Arriving } from "motion.slint";
 import { Ink, Label, Glass, Poster, KeyGrid, Pill, Heading2, Empty, IdeaRow } from "widgets.slint";
 import { Solid } from "solid.slint";
 
@@ -31,7 +31,7 @@ export component Grid inherits Rectangle {
     }
 }
 
-export component Search inherits Rectangle {
+export component Search inherits Arriving {
     private property <length> left: Look.left * Ui.u;
     private property <length> below: (Look.heading + 104) * Ui.u;
     private property <length> side: root.left + 382 * Ui.u;
@@ -242,7 +242,7 @@ component PickPage inherits Rectangle {
 }
 
 // The library, a collection, or everything in one catalog.
-export component Library inherits Rectangle {
+export component Library inherits Arriving {
     private property <length> left: Look.left * Ui.u;
     Label { x: root.left; y: Look.heading * Ui.u; width: Ui.win-w - self.x - 60 * Ui.u; text: Ui.grid-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
     if Ui.grid-tabs.length > 0: Rectangle {

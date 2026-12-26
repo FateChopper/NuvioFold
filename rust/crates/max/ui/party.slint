@@ -1,5 +1,6 @@
 import { Ui, Look } from "state.slint";
 import { Ink, Label, Glass, Pill, KeyGrid, Tap, BackButton } from "widgets.slint";
+import { Feel, Arriving } from "motion.slint";
 
 // Where a code or a message is typed. A TV has the letters beside it.
 export component Entry inherits Rectangle {
@@ -12,6 +13,7 @@ export component Entry inherits Rectangle {
     background: Look.light ? #ffffffa0 : #00000052;
     border-width: (root.here ? 2.5 : 1) * Ui.u;
     border-color: root.here ? Ink.ring : Ink.veil(0.29);
+    animate border-color, border-width { duration: Feel.glow; }
     clip: true;
     if Ui.field-text == "": Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: root.hint; color: Ink.soft; font-size: (root.large ? 20 : 16) * Ui.u; }
     if Ui.tv: Label { x: 24 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.field-text; overflow: clip; font-size: (root.long ? 13 : root.large ? 34 : 17) * Ui.u; letter-spacing: (root.large && !root.long ? 6 : 0) * Ui.u; font-weight: root.large ? 700 : 400; }
@@ -41,7 +43,7 @@ component Actions inherits HorizontalLayout {
     for action[i] in Ui.party-actions: Pill { text: action; primary: i == 0; focused: Ui.zone == 0 && Ui.col == i; zone: 0; at-col: i; }
 }
 
-export component Party inherits Rectangle {
+export component Party inherits Arriving {
     private property <length> full: Ui.win-w - 144 * Ui.u;
     // The letters take the place of the names while a TV writes.
     private property <bool> writing: Ui.tv && Ui.zone == 2 && Ui.party-state == 2;
@@ -178,8 +180,10 @@ export component Party inherits Rectangle {
                     horizontal-stretch: 1;
                     border-radius: min(self.height / 2, Look.button-corner * Ui.u);
                     background: self.focused ? Ink.focus : Ink.veil(0.13);
+                    animate background { duration: Feel.glow; }
+                    transform-scale: tap.squash;
                     Label { width: 100%; horizontal-alignment: center; text: text; font-size: 14 * Ui.u; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
-                    Tap { zone: 1; at-col: i; }
+                    tap := Tap { here: parent.focused; zone: 1; at-col: i; }
                 }
             }
         }

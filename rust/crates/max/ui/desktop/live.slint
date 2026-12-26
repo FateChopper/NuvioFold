@@ -2,10 +2,11 @@ import { Ui, Look, ChannelRow } from "../state.slint";
 import { Ink, Label, Glass, Empty } from "../widgets.slint";
 import { ChannelLine, ChannelStory } from "../live.slint";
 import { GuideGrid, GuideStory } from "../guide.slint";
+import { Arriving, Touch } from "../motion.slint";
 import { Desk, Page, Button, Click } from "parts.slint";
 
 // Live TV for a mouse: every part scrolls by itself, and the panel tells about the channel under the pointer.
-export component DeskLive inherits Rectangle {
+export component DeskLive inherits Arriving {
     init => { Desk.offset = 0; }
     private property <length> top: Desk.top + 66 * Ui.u;
     private property <bool> wide: root.width - Desk.left > 1010 * Ui.u;
@@ -63,11 +64,12 @@ export component DeskLive inherits Rectangle {
             width: root.names;
             height: 38 * Ui.u;
             border-radius: min(13, Look.button-corner) * Ui.u;
-            background: self.focused ? Ink.focus : group.selected ? Ink.veil(0.16) : over.has-hover ? Ink.veil(0.08) : transparent;
+            background: self.focused ? Ink.focus : Ink.veil(group.selected ? 0.16 : over.has-hover ? 0.08 : 0);
+            transform-scale: over.squash;
             animate background { duration: 120ms; }
             Label { x: 12 * Ui.u; width: parent.width - 72 * Ui.u; text: group.title; font-size: 14.5 * Ui.u; font-weight: group.selected ? 700 : 400; color: parent.focused ? Ink.ink : Ink.text; }
             Label { x: parent.width - self.width - 12 * Ui.u; text: group.value; font-size: 12.5 * Ui.u; color: parent.focused ? Ink.ink.with-alpha(0.7) : Ink.soft; }
-            over := Click { zone: 0; at-row: i; }
+            over := Click { here: parent.focused; zone: 0; at-row: i; }
         }
     }
     if !root.guide && Ui.live-headline == "": lines := Page {
@@ -99,16 +101,19 @@ export component DeskLive inherits Rectangle {
             height: 72 * Ui.u;
             visible: self.at >= 0 && self.at < Ui.channels.length;
             border-radius: root.corner;
-            background: self.lit ? Ink.focus : tap.has-hover || heart.has-hover ? Ink.veil(0.12) : self.channel.playing ? Ink.veil(0.08) : transparent;
+            background: self.lit ? Ink.focus : Ink.veil(tap.has-hover || heart.has-hover ? 0.12 : self.channel.playing ? 0.08 : 0);
+            transform-scale: tap.squash;
             animate background { duration: 120ms; }
             init => { Ui.seen(1, self.at, 0); }
             changed at => { Ui.seen(1, self.at, 0); if (tap.has-hover) { Ui.hover(1, self.at, 0); } }
             changed name => { Ui.seen(1, self.at, 0); }
             tap := Click {
+                depth: 0.985;
+                here: parent.lit;
                 zone: 1;
                 at-row: parent.at;
-                property <bool> here: self.has-hover;
-                changed here => { if (self.here) { Ui.hover(1, parent.at, 0); } }
+                property <bool> under: self.has-hover;
+                changed under => { if (self.under) { Ui.hover(1, parent.at, 0); } }
             }
             ChannelLine { width: parent.width - (tap.has-hover || heart.has-hover ? 48 * Ui.u : 0px); x: 0; channel: parent.channel; lit: parent.lit; }
             Rectangle {
@@ -117,9 +122,10 @@ export component DeskLive inherits Rectangle {
                 height: 34 * Ui.u;
                 border-radius: 17 * Ui.u;
                 visible: tap.has-hover || heart.has-hover;
-                background: heart.has-hover ? Ink.veil(0.18) : transparent;
+                background: Ink.veil(heart.has-hover ? 0.18 : 0);
+                transform-scale: heart.squash;
                 Image { width: 19 * Ui.u; height: 19 * Ui.u; source: line.channel.favourite ? @image-url("../icons/favourite-fill.svg") : @image-url("../icons/favourite.svg"); colorize: Ink.text; }
-                heart := TouchArea { mouse-cursor: pointer; clicked => { Ui.click(4, line.at, 0); } }
+                heart := Touch { depth: 0.84; mouse-cursor: pointer; clicked => { self.sink(); Ui.click(4, line.at, 0); } }
             }
         }
     }

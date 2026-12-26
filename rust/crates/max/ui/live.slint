@@ -1,6 +1,6 @@
 import { Ui, Look, ChannelRow } from "state.slint";
 import { Ink, Label, Glass, Pill, Tap, Empty } from "widgets.slint";
-import { Spring } from "motion.slint";
+import { Spring, Arriving, Feel } from "motion.slint";
 import { GuideGrid, GuideStory } from "guide.slint";
 
 // A channel: its logo, its name, what is on and what follows.
@@ -9,6 +9,7 @@ export component ChannelLine inherits Rectangle {
     // On the highlight, where the text turns dark.
     in property <bool> lit;
     private property <color> ink: root.lit ? Ink.ink : Ink.text;
+    animate ink { duration: Feel.glow; }
     private property <color> soft: root.lit ? Ink.ink.with-alpha(0.72) : Ink.soft;
     private property <length> side: 82 * Ui.u;
     Rectangle {
@@ -115,7 +116,7 @@ export component ChannelStory inherits Rectangle {
 }
 
 // Groups on the left, channels in the middle, and what is on at the right. Made for a remote.
-export component LiveTv inherits Rectangle {
+export component LiveTv inherits Arriving {
     private property <length> left: Look.left * Ui.u;
     private property <length> top: (Look.heading + 84) * Ui.u;
     private property <length> story: 348 * Ui.u;
@@ -170,7 +171,7 @@ export component LiveTv inherits Rectangle {
             if self.y > -60 * Ui.u && self.y < root.height: Rectangle {
                 Label { x: 18 * Ui.u; width: parent.width - 82 * Ui.u; text: group.title; font-size: 16 * Ui.u; font-weight: group.selected ? 700 : 400; color: lit ? Ink.ink : Ink.text; }
                 Label { x: parent.width - self.width - 16 * Ui.u; text: group.value; font-size: 13 * Ui.u; color: lit ? Ink.ink.with-alpha(0.7) : Ink.soft; }
-                Tap { zone: 0; at-row: i; }
+                Tap { here: lit; zone: 0; at-row: i; }
             }
         }
     }
@@ -203,8 +204,8 @@ export component LiveTv inherits Rectangle {
             init => { Ui.seen(1, self.at, 0); }
             changed at => { Ui.seen(1, self.at, 0); }
             changed name => { Ui.seen(1, self.at, 0); }
-            ChannelLine { channel: parent.channel; lit: root.active && Ui.zone == 1 && Ui.row == parent.at; }
-            Tap { zone: 1; at-row: parent.at; }
+            line := ChannelLine { channel: parent.channel; lit: root.active && Ui.zone == 1 && Ui.row == parent.at; transform-scale: tap.squash; }
+            tap := Tap { depth: 0.98; here: line.lit; zone: 1; at-row: parent.at; }
         }
     }
     if !root.guide && Ui.live-headline == "": Glass {

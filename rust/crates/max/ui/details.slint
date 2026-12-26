@@ -1,10 +1,10 @@
 import { Ui, Look } from "state.slint";
-import { Spring } from "motion.slint";
+import { Spring, Feel, Arriving } from "motion.slint";
 import { Ink, Label, Pill, Glass, Tap, CardRow, Heading2 } from "widgets.slint";
 import { Icons } from "icons.slint";
 import { HeroText } from "home.slint";
 
-export component Details inherits Rectangle {
+export component Details inherits Arriving {
     private property <bool> series: Ui.seasons.length > 0 || Ui.episodes.length > 0;
     private property <length> shift: Ui.win-h - 810 * Ui.u;
     private property <bool> active: !Ui.sheet-open;
@@ -51,9 +51,11 @@ export component Details inherits Rectangle {
                 height: 44 * Ui.u;
                 border-radius: min(self.height / 2, Look.button-corner * Ui.u);
                 property <bool> focused: root.active && Ui.zone == 1 && Ui.col == i;
-                background: self.focused ? Ink.focus : Ui.season == i ? Ink.veil(0.22) : transparent;
-                Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
-                Tap { zone: 1; at-col: i; }
+                background: self.focused ? Ink.focus : Ink.veil(Ui.season == i ? 0.22 : 0);
+                animate background { duration: Feel.glow; }
+                transform-scale: tap.squash;
+                Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } }
+                tap := Tap { here: parent.focused; zone: 1; at-col: i; }
             }
         }
         if root.series: CardRow {
@@ -192,14 +194,16 @@ export component StreamSheet inherits Rectangle {
                     height: 42 * Ui.u;
                     border-radius: self.height / 2;
                     background: self.focused ? Ink.focus : Ink.veil(Ui.sheet-filter == i ? 0.24 : 0.09);
+                    animate background { duration: Feel.glow; }
+                    transform-scale: tap1.squash;
                     // Keeps the focused button in view, with some of its neighbours.
                     changed focused => {
                         if (self.focused) {
                             strip.show(self.x, self.width);
                         }
                     }
-                    filter := Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; }
-                    Tap { zone: 10; at-col: i; }
+                    filter := Label { text: name; font-weight: 600; color: parent.focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } }
+                    tap1 := Tap { here: parent.focused; zone: 10; at-col: i; }
                 }
             }
         }
@@ -225,9 +229,11 @@ export component StreamSheet inherits Rectangle {
                 height: 84 * Ui.u;
                 if i > Ui.stream-scroll - 2 && i < Ui.stream-scroll + 12: Rectangle {
                     border-radius: 24 * Ui.u;
-                    background: parent.focused ? Ink.veil(0.2) : transparent;
-                    border-width: parent.focused ? max(1px, 1.5 * Ui.u) : 0px;
-                    border-color: Ink.ring.with-alpha(0.7);
+                    background: Ink.veil(parent.focused ? 0.2 : 0);
+                    border-width: max(1px, 1.5 * Ui.u);
+                    border-color: Ink.ring.with-alpha(parent.focused ? 0.7 : 0);
+                    animate background, border-color { duration: Feel.glow; }
+                    transform-scale: tap2.squash;
                     Label {
                         x: 14 * Ui.u;
                         width: 74 * Ui.u;
@@ -252,7 +258,7 @@ export component StreamSheet inherits Rectangle {
                         Label { text: stream.size; font-size: 14 * Ui.u; horizontal-alignment: right; }
                         if stream.best: Label { text: "Best match"; font-size: 13 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
                     }
-                    Tap { zone: 11; at-row: i; }
+                    tap2 := Tap { depth: 0.98; here: Ui.sheet-open && Ui.zone == 11 && Ui.row == i; zone: 11; at-row: i; }
                 }
             }
         }
