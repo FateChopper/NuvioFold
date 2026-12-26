@@ -465,3 +465,58 @@ Connecting to {}	Připojování k {}
 {} can't be reached. It plays here again	{} není dostupné. Přehrává se znovu zde
 The TV can't play this file. Another stream may work	Televize tento soubor nepřehraje. Jiný zdroj může fungovat
 Stopped on {}	Zastaveno na {}
+AI search	Hledání s AI
+Ask AI	Zeptat se AI
+Search by name	Hledat podle názvu
+Describe what to watch	Popište, co chcete vidět
+Something cosy for a rainy evening	Něco útulného na deštivý večer
+Man relives the same day	Muž prožívá stále stejný den
+Clever heists with a twist	Chytré loupeže s překvapením
+Funny series with short episodes	Vtipné seriály s krátkými díly
+Remove the AI from this computer	Odebrat AI z tohoto počítače
+Remove it now and free 3.3 GB	Odebrat teď a uvolnit 3,3 GB
+Turn on AI search	Zapnout hledání s AI
+Downloading the AI: {}%	Stahuje se AI: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	Aplikaci můžete zatím používat. Po přestávce se pokračuje tam, kde se skončilo.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Běží na tomto počítači, takže nepotřebuje účet a vaše dotazy zůstanou soukromé. Je potřeba jedno stažení 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Popište náladu, děj nebo scénu, kterou si matně pamatujete, a stiskněte Enter. Malá AI na tomto počítači najde tituly, i mezi nejnovějšími ve vašich doplňcích. Může se mýlit a potřebovat minutu nebo dvě.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Našla to AI na tomto počítači, která se může mýlit. Vaše dotazy zůstávají zde.
+The AI couldn't answer. Try again in a moment.	AI nedokázala odpovědět. Zkuste to za chvíli znovu.
+The AI found no titles for this. Try describing it another way.	AI k tomu nenašla žádné tituly. Zkuste to popsat jinak.
+No AI results	Žádné výsledky AI
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Vaše doplňky nemají tituly, které AI navrhla. Zkuste to popsat jinak.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Na tomto počítači není dost volného místa. AI potřebuje asi 4 GB.
+The download didn't finish. Check your connection and try again.	Stahování se nedokončilo. Zkontrolujte připojení a zkuste to znovu.
+Finding titles…	Hledají se tituly…
+AI search is ready	Hledání s AI je připraveno
+Plugins	Pluginy
+Add plugins	Přidat pluginy
+Paste the link of a plugin repository in Add-ons, or send it there	Vložte odkaz na repozitář pluginů v Doplňcích nebo ho tam pošlete
+Open Add-ons	Otevřít Doplňky
+Use plugins	Používat pluginy
+Small programs by others that look for streams. Add only those of people you trust	Malé programy od jiných lidí, které hledají streamy. Přidávejte jen od těch, kterým věříte
+One entry for each repository	Jedna položka na repozitář
+The list of streams then names the repository instead of each plugin	Seznam streamů pak uvádí repozitář místo jednotlivých pluginů
+Choose	Vybrat
+Use this plugin	Používat tento plugin
+Its repository has paused it	Jeho repozitář ho pozastavil
+Try it	Vyzkoušet
+Try	Zkusit
+Looks for streams of a well-known title	Hledá streamy známého titulu
+Looking…	Hledá se…
+Found nothing	Nic nenalezeno
+1 stream	1 stream
+{} streams	Streamy: {}
+It failed	Nepodařilo se
+Added {}. Its plugins are in Settings under Plugins	Přidáno: {}. Pluginy jsou v Nastavení v části Pluginy
+{} of {} plugins on	Zapnuté pluginy: {} z {}
+Not loaded	Nenačteno
+Press again to remove these plugins	Dalším stisknutím tyto pluginy odeberete
+This link has no plugins any more	Na tomto odkazu už žádné pluginy nejsou
+The repository has no name	Repozitář nemá název
+The repository has no plugins	Repozitář nemá žádné pluginy
+None of its plugins could be loaded	Žádný z jeho pluginů se nepodařilo načíst
+It took longer than a minute	Trvalo to déle než minutu
+Catalogs	Katalogy
+TV playlist	TV playlist
+It didn't answer. It is tried again later.	Neodpověděl. Později se to zkusí znovu.

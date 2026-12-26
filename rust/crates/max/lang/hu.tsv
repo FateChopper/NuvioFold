@@ -465,3 +465,58 @@ Connecting to {}	Csatlakozás: {}
 {} can't be reached. It plays here again	{} nem érhető el. Újra itt játszódik le
 The TV can't play this file. Another stream may work	A tévé nem tudja lejátszani ezt a fájlt. Egy másik forrás működhet
 Stopped on {}	Leállítva itt: {}
+AI search	MI-keresés
+Ask AI	Kérdezd az MI-t
+Search by name	Keresés név szerint
+Describe what to watch	Írd le, mit néznél
+Something cosy for a rainy evening	Valami meghitt egy esős estére
+Man relives the same day	Egy férfi újra és újra átéli ugyanazt a napot
+Clever heists with a twist	Ravasz rablások csavarral
+Funny series with short episodes	Vicces sorozatok rövid részekkel
+Remove the AI from this computer	Az MI eltávolítása erről a gépről
+Remove it now and free 3.3 GB	Eltávolítás most, 3,3 GB felszabadítása
+Turn on AI search	MI-keresés bekapcsolása
+Downloading the AI: {}%	Az MI letöltése: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Közben használhatod az alkalmazást. Szünet után onnan folytatja, ahol abbahagyta.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Ezen a számítógépen fut, ezért nem kell fiók, és a kérdéseid nálad maradnak. Egy 3,3 GB-os letöltés kell hozzá.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Írj le egy hangulatot, egy történetet vagy egy jelenetet, amelyre félig emlékszel, majd nyomj Entert. Egy kis MI ezen a számítógépen címeket keres, a bővítményeid legújabbjai között is. Tévedhet, és egy-két percre lehet szüksége.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Az ezen a számítógépen futó MI találta, amely tévedhet. A kérdéseid itt maradnak.
+The AI couldn't answer. Try again in a moment.	Az MI nem tudott válaszolni. Próbáld újra egy kicsit később.
+The AI found no titles for this. Try describing it another way.	Az MI nem talált ehhez címeket. Próbáld másképp leírni.
+No AI results	Nincs MI-találat
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	A bővítményeidben nincsenek meg az MI által javasolt címek. Próbáld másképp leírni.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Nincs elég szabad hely ezen a számítógépen. Az MI-nek körülbelül 4 GB kell.
+The download didn't finish. Check your connection and try again.	A letöltés nem fejeződött be. Ellenőrizd a kapcsolatot, és próbáld újra.
+Finding titles…	Címek keresése…
+AI search is ready	Az MI-keresés készen áll
+Plugins	Pluginek
+Add plugins	Pluginek hozzáadása
+Paste the link of a plugin repository in Add-ons, or send it there	Illeszd be egy plugintároló linkjét a Bővítményeknél, vagy küldd oda
+Open Add-ons	Bővítmények megnyitása
+Use plugins	Pluginek használata
+Small programs by others that look for streams. Add only those of people you trust	Mások kis programjai, amelyek forrásokat keresnek. Csak olyanokét add hozzá, akikben megbízol
+One entry for each repository	Tárolónként egy bejegyzés
+The list of streams then names the repository instead of each plugin	A források listája ekkor a tárolót nevezi meg az egyes pluginek helyett
+Choose	Választás
+Use this plugin	Plugin használata
+Its repository has paused it	A tárolója szünetelteti
+Try it	Kipróbálás
+Try	Próba
+Looks for streams of a well-known title	Egy ismert cím forrásait keresi
+Looking…	Keresés…
+Found nothing	Nincs találat
+1 stream	1 forrás
+{} streams	{} forrás
+It failed	Nem sikerült
+Added {}. Its plugins are in Settings under Plugins	Hozzáadva: {}. A pluginjei a Beállításokban, a Pluginek alatt vannak
+{} of {} plugins on	{} bekapcsolva {} pluginből
+Not loaded	Nincs betöltve
+Press again to remove these plugins	Nyomd meg újra a pluginek eltávolításához
+This link has no plugins any more	Ezen a linken már nincsenek pluginek
+The repository has no name	A tárolónak nincs neve
+The repository has no plugins	A tárolóban nincsenek pluginek
+None of its plugins could be loaded	Egyik pluginjét sem sikerült betölteni
+It took longer than a minute	Egy percnél tovább tartott
+Catalogs	Katalógusok
+TV playlist	TV-lista
+It didn't answer. It is tried again later.	Nem válaszolt. Később újra próbáljuk.

@@ -6,6 +6,8 @@ mod addons;
 mod app;
 mod arrival;
 mod art;
+#[cfg(not(target_os = "android"))]
+mod asking;
 mod backup;
 mod boot;
 mod browse;
@@ -68,6 +70,7 @@ mod pieces;
 mod placement;
 mod playback;
 mod player;
+mod plugins;
 mod portal;
 mod posters;
 #[cfg(not(target_os = "android"))]
@@ -145,6 +148,9 @@ pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
     }
     app::start(&window, platform);
     window.run()?;
+    // Closing waits for what is being worked on.
+    #[cfg(not(target_os = "android"))]
+    asking::end();
     #[cfg(not(target_os = "android"))]
     if let Some(placement) = placement {
         placement.keep();

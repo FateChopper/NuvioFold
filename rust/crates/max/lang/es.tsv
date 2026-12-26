@@ -465,3 +465,58 @@ Connecting to {}	Conectando con {}
 {} can't be reached. It plays here again	No se puede acceder a {}. Vuelve a reproducirse aquí
 The TV can't play this file. Another stream may work	El televisor no puede reproducir este archivo. Otra fuente puede funcionar
 Stopped on {}	Detenido en {}
+AI search	Búsqueda con IA
+Ask AI	Preguntar a la IA
+Search by name	Buscar por nombre
+Describe what to watch	Describe qué quieres ver
+Something cosy for a rainy evening	Algo acogedor para una tarde de lluvia
+Man relives the same day	Un hombre revive el mismo día
+Clever heists with a twist	Robos ingeniosos con un giro
+Funny series with short episodes	Series divertidas de episodios cortos
+Remove the AI from this computer	Quitar la IA de este ordenador
+Remove it now and free 3.3 GB	Quitarla ahora y liberar 3,3 GB
+Turn on AI search	Activar la búsqueda con IA
+Downloading the AI: {}%	Descargando la IA: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	Mientras tanto puedes usar la aplicación. Tras una pausa sigue donde se quedó.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Funciona en este ordenador, así que no hace falta cuenta y lo que preguntas es privado. Necesita una descarga de 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Describe un ambiente, un argumento o una escena que recuerdes a medias y pulsa Intro. Una pequeña IA en este ordenador encuentra títulos, también entre los más nuevos de tus complementos. Puede equivocarse y tardar uno o dos minutos.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Lo ha encontrado la IA de este ordenador, que puede equivocarse. Lo que preguntas se queda aquí.
+The AI couldn't answer. Try again in a moment.	La IA no ha podido responder. Inténtalo de nuevo en un momento.
+The AI found no titles for this. Try describing it another way.	La IA no ha encontrado títulos para esto. Prueba a describirlo de otra forma.
+No AI results	Sin resultados de la IA
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Tus complementos no tienen los títulos que ha sugerido la IA. Prueba a describirlo de otra forma.
+There isn't enough free space on this computer. The AI needs about 4 GB.	No hay suficiente espacio libre en este ordenador. La IA necesita unos 4 GB.
+The download didn't finish. Check your connection and try again.	La descarga no ha terminado. Comprueba la conexión e inténtalo de nuevo.
+Finding titles…	Buscando títulos…
+AI search is ready	La búsqueda con IA está lista
+Plugins	Plugins
+Add plugins	Añadir plugins
+Paste the link of a plugin repository in Add-ons, or send it there	Pega el enlace de un repositorio de plugins en Complementos o envíalo allí
+Open Add-ons	Abrir Complementos
+Use plugins	Usar plugins
+Small programs by others that look for streams. Add only those of people you trust	Pequeños programas de otras personas que buscan fuentes. Añade solo los de gente en quien confíes
+One entry for each repository	Una entrada por repositorio
+The list of streams then names the repository instead of each plugin	La lista de fuentes muestra entonces el repositorio en vez de cada plugin
+Choose	Elegir
+Use this plugin	Usar este plugin
+Its repository has paused it	Su repositorio lo ha pausado
+Try it	Probarlo
+Try	Probar
+Looks for streams of a well-known title	Busca fuentes de un título conocido
+Looking…	Buscando…
+Found nothing	No se encontró nada
+1 stream	1 fuente
+{} streams	{} fuentes
+It failed	Ha fallado
+Added {}. Its plugins are in Settings under Plugins	Se ha añadido {}. Sus plugins están en Ajustes, en Plugins
+{} of {} plugins on	{} de {} plugins activados
+Not loaded	No se ha cargado
+Press again to remove these plugins	Pulsa otra vez para quitar estos plugins
+This link has no plugins any more	Este enlace ya no tiene plugins
+The repository has no name	El repositorio no tiene nombre
+The repository has no plugins	El repositorio no tiene plugins
+None of its plugins could be loaded	No se pudo cargar ninguno de sus plugins
+It took longer than a minute	Tardó más de un minuto
+Catalogs	Catálogos
+TV playlist	Lista de TV
+It didn't answer. It is tried again later.	No ha respondido. Se volverá a intentar más tarde.

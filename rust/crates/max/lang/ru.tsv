@@ -465,3 +465,58 @@ Connecting to {}	Подключение к {}
 {} can't be reached. It plays here again	Нет связи с {}. Снова воспроизводится здесь
 The TV can't play this file. Another stream may work	Телевизор не может воспроизвести этот файл. Попробуйте другой источник
 Stopped on {}	Остановлено на {}
+AI search	Поиск с ИИ
+Ask AI	Спросить ИИ
+Search by name	Искать по названию
+Describe what to watch	Опишите, что хотите посмотреть
+Something cosy for a rainy evening	Что-нибудь уютное на дождливый вечер
+Man relives the same day	Мужчина снова и снова проживает один день
+Clever heists with a twist	Хитрые ограбления с неожиданным поворотом
+Funny series with short episodes	Смешные сериалы с короткими сериями
+Remove the AI from this computer	Удалить ИИ с этого компьютера
+Remove it now and free 3.3 GB	Удалить сейчас и освободить 3,3 ГБ
+Turn on AI search	Включить поиск с ИИ
+Downloading the AI: {}%	Загрузка ИИ: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Приложением можно пользоваться и сейчас. После перерыва загрузка продолжится с того же места.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Он работает на этом компьютере, поэтому не нужна учётная запись, а ваши вопросы остаются при вас. Нужна одна загрузка на 3,3 ГБ.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Опишите настроение, сюжет или сцену, которую смутно помните, и нажмите Enter. Небольшой ИИ на этом компьютере найдёт фильмы и сериалы, в том числе среди новинок в ваших дополнениях. Он может ошибаться, и ему может понадобиться минута-две.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Найдено ИИ на этом компьютере, он может ошибаться. Ваши вопросы остаются здесь.
+The AI couldn't answer. Try again in a moment.	ИИ не смог ответить. Попробуйте ещё раз чуть позже.
+The AI found no titles for this. Try describing it another way.	ИИ ничего не нашёл. Попробуйте описать иначе.
+No AI results	ИИ ничего не нашёл
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	В ваших дополнениях нет того, что предложил ИИ. Попробуйте описать иначе.
+There isn't enough free space on this computer. The AI needs about 4 GB.	На этом компьютере мало свободного места. ИИ нужно около 4 ГБ.
+The download didn't finish. Check your connection and try again.	Загрузка не завершилась. Проверьте подключение и попробуйте ещё раз.
+Finding titles…	Идёт поиск…
+AI search is ready	Поиск с ИИ готов
+Plugins	Плагины
+Add plugins	Добавить плагины
+Paste the link of a plugin repository in Add-ons, or send it there	Вставьте ссылку на репозиторий плагинов в «Дополнениях» или отправьте её туда
+Open Add-ons	Открыть «Дополнения»
+Use plugins	Использовать плагины
+Small programs by others that look for streams. Add only those of people you trust	Небольшие программы других людей, которые ищут источники. Добавляйте только от тех, кому доверяете
+One entry for each repository	Одна запись на репозиторий
+The list of streams then names the repository instead of each plugin	В списке источников тогда указан репозиторий, а не каждый плагин
+Choose	Выбрать
+Use this plugin	Использовать этот плагин
+Its repository has paused it	Репозиторий приостановил его
+Try it	Проверить его
+Try	Проверить
+Looks for streams of a well-known title	Ищет источники известного фильма
+Looking…	Поиск…
+Found nothing	Ничего не найдено
+1 stream	1 источник
+{} streams	Источники: {}
+It failed	Не удалось
+Added {}. Its plugins are in Settings under Plugins	Добавлено: {}. Плагины находятся в настройках, в разделе «Плагины»
+{} of {} plugins on	Включено плагинов: {} из {}
+Not loaded	Не загружено
+Press again to remove these plugins	Нажмите ещё раз, чтобы удалить эти плагины
+This link has no plugins any more	По этой ссылке больше нет плагинов
+The repository has no name	У репозитория нет названия
+The repository has no plugins	В репозитории нет плагинов
+None of its plugins could be loaded	Не удалось загрузить ни один из его плагинов
+It took longer than a minute	Это заняло больше минуты
+Catalogs	Каталоги
+TV playlist	ТВ-плейлист
+It didn't answer. It is tried again later.	Нет ответа. Позже будет новая попытка.

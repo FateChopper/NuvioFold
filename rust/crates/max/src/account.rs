@@ -458,11 +458,14 @@ impl App {
 
     /// What belongs to an account used here before isn't mixed into this one.
     fn leave_other_account(&mut self) {
-        let email = &self.account.session.email;
-        if let Some(common) = self.store.data.synced.clone().filter(|common| common.account != *email) {
+        let email = self.account.session.email.clone();
+        if let Some(common) = self.store.data.synced.clone().filter(|common| common.account != email) {
             sync::forget(&mut self.store.data, &common);
             self.playlists_changed();
             self.reload_sources();
+        }
+        if self.plugins.kept.is_of_other(&email, None) {
+            self.forget_account_plugins(false);
         }
     }
 
@@ -568,6 +571,11 @@ impl App {
         self.playlists_changed();
         self.account.session.profile = profile;
         self.account.last = None;
+        if let Some((_, account, of)) = self.plugin_account()
+            && self.plugins.kept.is_of_other(&account, Some(of))
+        {
+            self.forget_account_plugins(true);
+        }
         if let Some(server) = self.account.server.clone() {
             self.spawn(async move {
                 server.choose(profile).await;
@@ -594,6 +602,7 @@ impl App {
     fn leave_account(&mut self) {
         crate::party::leave(false);
         self.forget_friends();
+        self.forget_account_plugins(false);
         self.account.after = None;
         if let Some(common) = self.store.data.synced.clone() {
             sync::forget(&mut self.store.data, &common);
@@ -612,6 +621,17 @@ impl App {
     }
 
     // Syncing
+
+    /// The server, the account and the profile whose plugins these are.
+    pub fn plugin_account(&self) -> Option<(Arc<Nuvio>, String, i64)> {
+        let session = &self.account.session;
+        if !self.account.signed_in() || session.profile == 0 {
+            return None;
+        }
+        let primary = self.account.profile().is_some_and(|profile| profile.uses_primary_plugins);
+        let profile = if primary { 1 } else { session.profile };
+        Some((self.account.server.clone()?, session.email.clone(), profile))
+    }
 
     /// Brings this device and the account together. `asked` tells how it went.
     pub fn sync_now(&mut self, asked: bool) {
@@ -711,6 +731,7 @@ impl App {
         let new_keys = keys != sync::keys::agreed(&self.store.data.settings);
         if new_keys {
             self.forget_details();
+            self.know_plugins();
         }
         let new_playlists = playlists != self.store.data.playlists;
         if new_playlists {
@@ -758,6 +779,9 @@ impl App {
         self.account.last = Some(Instant::now());
         self.account.problem.clear();
         self.show_sync();
+        if self.account.after.is_none() {
+            self.sync_plugins();
+        }
         match self.account.after.take() {
             Some(After::SignOut) => return self.leave_account(),
             Some(After::Profile(profile)) => {

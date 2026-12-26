@@ -465,3 +465,58 @@ Connecting to {}	{}-এ সংযোগ হচ্ছে
 {} can't be reached. It plays here again	{}-এ পৌঁছানো যাচ্ছে না। আবার এখানে চলছে
 The TV can't play this file. Another stream may work	টিভি এই ফাইল চালাতে পারে না। অন্য উৎস কাজ করতে পারে
 Stopped on {}	{}-এ থেমেছে
+AI search	AI দিয়ে খোঁজা
+Ask AI	AI-কে জিজ্ঞাসা করুন
+Search by name	নাম দিয়ে খুঁজুন
+Describe what to watch	কী দেখতে চান তা লিখুন
+Something cosy for a rainy evening	বৃষ্টির সন্ধ্যার জন্য আরামদায়ক কিছু
+Man relives the same day	একজন মানুষ একই দিন বারবার বাঁচে
+Clever heists with a twist	চমকসহ চতুর ডাকাতি
+Funny series with short episodes	ছোট পর্বের মজার সিরিজ
+Remove the AI from this computer	এই কম্পিউটার থেকে AI সরান
+Remove it now and free 3.3 GB	এখনই সরান ও ৩.৩ GB খালি করুন
+Turn on AI search	AI দিয়ে খোঁজা চালু করুন
+Downloading the AI: {}%	AI ডাউনলোড হচ্ছে: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	এর মধ্যে অ্যাপটি ব্যবহার করতে পারেন। বিরতির পর যেখানে থেমেছিল সেখান থেকে চলে।
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	এটি এই কম্পিউটারেই চলে, তাই অ্যাকাউন্ট লাগে না এবং আপনার প্রশ্ন গোপন থাকে। ৩.৩ GB-এর একটি ডাউনলোড লাগে।
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	কোনো মেজাজ, কাহিনি বা আধো মনে থাকা দৃশ্যের বর্ণনা দিন, তারপর Enter চাপুন। এই কম্পিউটারের একটি ছোট AI শিরোনাম খুঁজে দেয়, আপনার অ্যাড-অনের নতুনগুলোর মধ্যেও। এটি ভুল করতে পারে, আর এক-দুই মিনিট লাগতে পারে।
+Found by the AI on this computer, which can be wrong. What you ask stays here.	এই কম্পিউটারের AI খুঁজেছে, যা ভুল হতে পারে। আপনার প্রশ্ন এখানেই থাকে।
+The AI couldn't answer. Try again in a moment.	AI উত্তর দিতে পারেনি। একটু পরে আবার চেষ্টা করুন।
+The AI found no titles for this. Try describing it another way.	AI এর জন্য কোনো শিরোনাম পায়নি। অন্যভাবে বর্ণনা করে দেখুন।
+No AI results	AI-এর কোনো ফল নেই
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	AI যে শিরোনামগুলো বলেছে, আপনার অ্যাড-অনে সেগুলো নেই। অন্যভাবে বর্ণনা করে দেখুন।
+There isn't enough free space on this computer. The AI needs about 4 GB.	এই কম্পিউটারে যথেষ্ট খালি জায়গা নেই। AI-এর প্রায় ৪ GB লাগে।
+The download didn't finish. Check your connection and try again.	ডাউনলোড শেষ হয়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।
+Finding titles…	শিরোনাম খোঁজা হচ্ছে…
+AI search is ready	AI দিয়ে খোঁজা প্রস্তুত
+Plugins	প্লাগইন
+Add plugins	প্লাগইন যোগ করুন
+Paste the link of a plugin repository in Add-ons, or send it there	অ্যাড-অন পাতায় প্লাগইন রিপোজিটরির লিংক পেস্ট করুন, বা সেখানে পাঠান
+Open Add-ons	অ্যাড-অন খুলুন
+Use plugins	প্লাগইন ব্যবহার করুন
+Small programs by others that look for streams. Add only those of people you trust	অন্যদের তৈরি ছোট প্রোগ্রাম, যা স্ট্রিম খোঁজে। শুধু বিশ্বস্ত মানুষেরগুলো যোগ করুন
+One entry for each repository	প্রতি রিপোজিটরির জন্য একটি নাম
+The list of streams then names the repository instead of each plugin	তখন স্ট্রিমের তালিকায় প্রতিটি প্লাগইনের বদলে রিপোজিটরির নাম থাকে
+Choose	বেছে নিন
+Use this plugin	এই প্লাগইন ব্যবহার করুন
+Its repository has paused it	এর রিপোজিটরি এটি থামিয়ে রেখেছে
+Try it	পরখ করুন
+Try	পরখ
+Looks for streams of a well-known title	একটি পরিচিত শিরোনামের স্ট্রিম খোঁজে
+Looking…	খোঁজা হচ্ছে…
+Found nothing	কিছু পাওয়া যায়নি
+1 stream	১টি স্ট্রিম
+{} streams	{}টি স্ট্রিম
+It failed	ব্যর্থ হয়েছে
+Added {}. Its plugins are in Settings under Plugins	{} যোগ হয়েছে। এর প্লাগইনগুলো সেটিংসে প্লাগইন অংশে আছে
+{} of {} plugins on	{}টি চালু, মোট {}টি প্লাগইন
+Not loaded	লোড হয়নি
+Press again to remove these plugins	এই প্লাগইনগুলো সরাতে আবার চাপুন
+This link has no plugins any more	এই লিংকে আর কোনো প্লাগইন নেই
+The repository has no name	রিপোজিটরির কোনো নাম নেই
+The repository has no plugins	রিপোজিটরিতে কোনো প্লাগইন নেই
+None of its plugins could be loaded	এর কোনো প্লাগইন লোড করা যায়নি
+It took longer than a minute	এক মিনিটের বেশি সময় লেগেছে
+Catalogs	ক্যাটালগ
+TV playlist	টিভি প্লেলিস্ট
+It didn't answer. It is tried again later.	সাড়া দেয়নি। পরে আবার চেষ্টা করা হবে।

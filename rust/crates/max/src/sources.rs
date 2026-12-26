@@ -99,6 +99,9 @@ async fn fetch_text(client: &Client, url: &str) -> Result<String> {
     if crate::servers::is_server(url) {
         return Ok(crate::servers::answer(client, url).await?.to_string());
     }
+    if crate::plugins::is_plugin(url) {
+        return Ok(crate::plugins::answer(client, url).await?.to_string());
+    }
     Ok(String::from_utf8_lossy(&fetch(client, url, MAX_RESPONSE).await?).into_owned())
 }
 
@@ -160,6 +163,17 @@ pub async fn page(
     let page = CatalogPage::parse(&fetch_text(client, &url).await?, limit)
         .map_err(|_| anyhow::anyhow!("The add-on's list can't be read"))?;
     Ok((page.items.into_iter().map(Title::from).collect(), page.raw_item_count as u32))
+}
+
+/// The start of a list, without what isn't out by `today`.
+#[cfg(not(target_os = "android"))]
+pub async fn released(client: &Client, request: &CatalogRequest, today: &str) -> Result<Vec<Title>> {
+    let url = catalog_url(&request.addon, &request.kind, &request.id, request.genre.as_deref(), None, Some(0));
+    let page = CatalogPage::parse(&fetch_text(client, &url).await?, Some(60))?;
+    // Days are written as year-month-day, so they sort by their letters.
+    let out = |day: &String| day.get(..10).is_none_or(|day| day <= today);
+    let items = page.items.into_iter().filter(|item| item.raw_release_date.as_ref().is_none_or(out));
+    Ok(items.map(Title::from).collect())
 }
 
 /// The first add-on that knows the title answers for it.

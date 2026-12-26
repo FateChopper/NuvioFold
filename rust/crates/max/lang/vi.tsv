@@ -465,3 +465,58 @@ Connecting to {}	Đang kết nối với {}
 {} can't be reached. It plays here again	Không kết nối được với {}. Phát lại ở đây
 The TV can't play this file. Another stream may work	TV không phát được tệp này. Nguồn khác có thể phát được
 Stopped on {}	Đã dừng trên {}
+AI search	Tìm bằng AI
+Ask AI	Hỏi AI
+Search by name	Tìm theo tên
+Describe what to watch	Mô tả thứ bạn muốn xem
+Something cosy for a rainy evening	Gì đó ấm cúng cho tối mưa
+Man relives the same day	Người đàn ông sống lại cùng một ngày
+Clever heists with a twist	Vụ trộm thông minh có cú lật
+Funny series with short episodes	Phim bộ hài với tập ngắn
+Remove the AI from this computer	Gỡ AI khỏi máy tính này
+Remove it now and free 3.3 GB	Gỡ ngay và giải phóng 3,3 GB
+Turn on AI search	Bật tìm bằng AI
+Downloading the AI: {}%	Đang tải AI: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Bạn vẫn dùng ứng dụng được trong lúc này. Sau khi ngắt, nó tải tiếp từ chỗ đã dừng.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	AI chạy trên máy tính này nên không cần tài khoản và điều bạn hỏi được giữ riêng tư. Cần tải xuống một lần 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Mô tả một tâm trạng, cốt truyện hay cảnh phim bạn nhớ mang máng rồi nhấn Enter. Một AI nhỏ trên máy tính này sẽ tìm phim, kể cả phim mới nhất trong tiện ích của bạn. Nó có thể sai và có thể cần một hai phút.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Do AI trên máy tính này tìm, có thể sai. Điều bạn hỏi chỉ ở lại đây.
+The AI couldn't answer. Try again in a moment.	AI không trả lời được. Hãy thử lại sau giây lát.
+The AI found no titles for this. Try describing it another way.	AI không tìm thấy phim nào. Hãy thử mô tả cách khác.
+No AI results	Không có kết quả từ AI
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Tiện ích của bạn không có những phim AI gợi ý. Hãy thử mô tả cách khác.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Máy tính này không đủ dung lượng trống. AI cần khoảng 4 GB.
+The download didn't finish. Check your connection and try again.	Tải xuống chưa xong. Hãy kiểm tra kết nối và thử lại.
+Finding titles…	Đang tìm phim…
+AI search is ready	Tìm bằng AI đã sẵn sàng
+Plugins	Plugin
+Add plugins	Thêm plugin
+Paste the link of a plugin repository in Add-ons, or send it there	Dán liên kết của kho plugin vào Tiện ích, hoặc gửi đến đó
+Open Add-ons	Mở Tiện ích
+Use plugins	Dùng plugin
+Small programs by others that look for streams. Add only those of people you trust	Các chương trình nhỏ của người khác để tìm nguồn phát. Chỉ thêm của những người bạn tin tưởng
+One entry for each repository	Một mục cho mỗi kho
+The list of streams then names the repository instead of each plugin	Danh sách nguồn phát khi đó ghi tên kho thay vì từng plugin
+Choose	Chọn
+Use this plugin	Dùng plugin này
+Its repository has paused it	Kho của nó đã tạm dừng nó
+Try it	Thử plugin này
+Try	Thử
+Looks for streams of a well-known title	Tìm nguồn phát của một phim nổi tiếng
+Looking…	Đang tìm…
+Found nothing	Không tìm thấy gì
+1 stream	1 nguồn phát
+{} streams	{} nguồn phát
+It failed	Không thành công
+Added {}. Its plugins are in Settings under Plugins	Đã thêm {}. Các plugin nằm trong Cài đặt, mục Plugin
+{} of {} plugins on	{} trên {} plugin đang bật
+Not loaded	Chưa tải được
+Press again to remove these plugins	Nhấn lần nữa để gỡ các plugin này
+This link has no plugins any more	Liên kết này không còn plugin nào
+The repository has no name	Kho không có tên
+The repository has no plugins	Kho không có plugin nào
+None of its plugins could be loaded	Không tải được plugin nào của kho
+It took longer than a minute	Mất hơn một phút
+Catalogs	Danh mục
+TV playlist	Danh sách TV
+It didn't answer. It is tried again later.	Không trả lời. Sẽ thử lại sau.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the engine for Android TV and packs the APK.
-# Needs ANDROID_HOME with NDK 28, a JDK and Gradle 8.13.
+# Needs ANDROID_HOME with NDK 28, a JDK, Gradle 8.13 and libclang.
 # Usage: pack/android.sh [abi...]   (default: arm64-v8a armeabi-v7a)
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,6 +21,7 @@ for abi in "$@"; do
   lower=${target//-/_}
   export "CARGO_TARGET_${upper}_LINKER=$bin/$clang-clang" "CC_$lower=$bin/$clang-clang" \
     "CXX_$lower=$bin/$clang-clang++" "AR_$lower=$bin/llvm-ar" \
+    "BINDGEN_EXTRA_CLANG_ARGS_$lower=--sysroot=$bin/../sysroot" \
     "CARGO_TARGET_${upper}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384"
   (cd "$here" && cargo build --release --lib --target "$target")
   mkdir -p "$jni/$abi"

@@ -388,6 +388,16 @@ export global Ui {
     in property <int> grid-tab;
     in property <int> grid-tab-scroll;
     in property <[string]> recent;
+    // AI search, on computers: whether it can run here, and whether Search shows it.
+    in property <bool> ask-offered;
+    in property <bool> ask-on;
+    in property <bool> ask-looking;
+    in property <string> ask-request;
+    in property <string> ask-headline;
+    in property <string> ask-note;
+    in property <[string]> ask-buttons;
+    // Why each title of the grid was chosen.
+    in property <[string]> ask-reasons;
     in property <[string]> keys;
 
     in property <[string]> actions;

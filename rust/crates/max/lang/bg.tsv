@@ -465,3 +465,58 @@ Connecting to {}	Свързване с {}
 {} can't be reached. It plays here again	Няма връзка с {}. Възпроизвежда се отново тук
 The TV can't play this file. Another stream may work	Телевизорът не може да пусне този файл. Друг източник може да работи
 Stopped on {}	Спряно на {}
+AI search	Търсене с ИИ
+Ask AI	Попитай ИИ
+Search by name	Търсене по име
+Describe what to watch	Опишете какво искате да гледате
+Something cosy for a rainy evening	Нещо уютно за дъждовна вечер
+Man relives the same day	Мъж преживява един и същи ден
+Clever heists with a twist	Хитри обири с обрат
+Funny series with short episodes	Забавни сериали с кратки епизоди
+Remove the AI from this computer	Премахни ИИ от този компютър
+Remove it now and free 3.3 GB	Премахни сега и освободи 3,3 GB
+Turn on AI search	Включи търсенето с ИИ
+Downloading the AI: {}%	Изтегляне на ИИ: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	Междувременно можете да използвате приложението. След прекъсване продължава оттам, където е спряло.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Работи на този компютър, затова не е нужен акаунт и въпросите ви остават лични. Нужно е едно изтегляне от 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Опишете настроение, сюжет или сцена, която помните наполовина, и натиснете Enter. Малък ИИ на този компютър намира заглавия, и сред най-новите в добавките ви. Може да сгреши и да му трябват минута-две.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Намерено от ИИ на този компютър, който може да греши. Въпросите ви остават тук.
+The AI couldn't answer. Try again in a moment.	ИИ не успя да отговори. Опитайте отново след малко.
+The AI found no titles for this. Try describing it another way.	ИИ не намери заглавия за това. Опитайте да го опишете по друг начин.
+No AI results	Няма резултати от ИИ
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Добавките ви нямат заглавията, които ИИ предложи. Опитайте да го опишете по друг начин.
+There isn't enough free space on this computer. The AI needs about 4 GB.	На този компютър няма достатъчно свободно място. ИИ се нуждае от около 4 GB.
+The download didn't finish. Check your connection and try again.	Изтеглянето не завърши. Проверете връзката и опитайте отново.
+Finding titles…	Търсене на заглавия…
+AI search is ready	Търсенето с ИИ е готово
+Plugins	Плъгини
+Add plugins	Добавяне на плъгини
+Paste the link of a plugin repository in Add-ons, or send it there	Поставете връзката на хранилище с плъгини в „Добавки“ или я изпратете там
+Open Add-ons	Отваряне на „Добавки“
+Use plugins	Използване на плъгини
+Small programs by others that look for streams. Add only those of people you trust	Малки програми от други хора, които търсят източници. Добавяйте само от хора, на които имате доверие
+One entry for each repository	По един запис за хранилище
+The list of streams then names the repository instead of each plugin	Тогава списъкът с източници показва хранилището вместо всеки плъгин
+Choose	Избор
+Use this plugin	Използване на този плъгин
+Its repository has paused it	Хранилището му го е спряло временно
+Try it	Изпробване
+Try	Изпробвай
+Looks for streams of a well-known title	Търси източници за известно заглавие
+Looking…	Търси се…
+Found nothing	Нищо не е намерено
+1 stream	1 източник
+{} streams	{} източника
+It failed	Неуспешно
+Added {}. Its plugins are in Settings under Plugins	Добавено: {}. Плъгините са в „Настройки“, раздел „Плъгини“
+{} of {} plugins on	Включени плъгини: {} от {}
+Not loaded	Не е заредено
+Press again to remove these plugins	Натиснете отново, за да премахнете тези плъгини
+This link has no plugins any more	На тази връзка вече няма плъгини
+The repository has no name	Хранилището няма име
+The repository has no plugins	Хранилището няма плъгини
+None of its plugins could be loaded	Нито един от плъгините му не можа да се зареди
+It took longer than a minute	Отне повече от минута
+Catalogs	Каталози
+TV playlist	ТВ списък
+It didn't answer. It is tried again later.	Не отговори. По-късно ще се опита отново.

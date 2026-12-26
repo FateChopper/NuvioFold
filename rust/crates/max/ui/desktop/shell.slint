@@ -21,7 +21,7 @@ component SearchField inherits Rectangle {
     animate border-color, background { duration: 140ms; }
     Image { x: min(14 * Ui.u, (root.width - self.width) / 2); width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
     over := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
-    if Ui.query == "": Label { x: 42 * Ui.u; visible: root.width > 100 * Ui.u; text: Ui.say(root.small ? "Search" : Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : "Search films and series"); font-size: 14 * Ui.u; color: Ink.soft; }
+    if Ui.query == "": Label { x: 42 * Ui.u; visible: root.width > 100 * Ui.u; text: Ui.say(root.small ? "Search" : Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : Ui.screen == Screen.search && Ui.ask-on ? "Describe what to watch" : "Search films and series"); font-size: 14 * Ui.u; color: Ink.soft; }
     input := TextInput {
         x: 42 * Ui.u;
         width: parent.width - 78 * Ui.u;
@@ -332,7 +332,7 @@ export component DeskAddons inherits Arriving {
         Rectangle {
             x: Desk.left;
             y: Desk.top + 76 * Ui.u;
-            width: root.list - 90 * Ui.u;
+            width: root.list - add.width - 14 * Ui.u;
             height: 44 * Ui.u;
             border-radius: min(self.height / 2, Look.button-corner * Ui.u);
             background: Look.light ? #ffffffb0 : #0000004d;
@@ -365,7 +365,7 @@ export component DeskAddons inherits Arriving {
                 accepted => { Ui.click(1, 0, 1); }
             }
         }
-        Button { x: Desk.left + root.list - self.width; y: Desk.top + 76 * Ui.u; height: 44 * Ui.u; text: "Add"; primary: true; zone: 1; at-col: 1; }
+        add := Button { x: Desk.left + root.list - self.width; y: Desk.top + 76 * Ui.u; height: 44 * Ui.u; text: "Add"; primary: true; zone: 1; at-col: 1; }
         Label { x: Desk.left + 20 * Ui.u; y: Desk.top + 128 * Ui.u; width: root.list - 40 * Ui.u; text: Ui.say(Ui.addon-note); font-size: 14 * Ui.u; color: Ink.soft; }
         if Ui.addons.length == 0: Empty {
             x: Desk.left;

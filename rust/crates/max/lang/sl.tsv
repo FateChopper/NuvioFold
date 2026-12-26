@@ -465,3 +465,58 @@ Connecting to {}	Povezovanje z {}
 {} can't be reached. It plays here again	{} ni dosegljiv. Spet se predvaja tukaj
 The TV can't play this file. Another stream may work	Televizor ne more predvajati te datoteke. Drug vir morda deluje
 Stopped on {}	Ustavljeno na {}
+AI search	Iskanje z AI
+Ask AI	Vprašaj AI
+Search by name	Išči po imenu
+Describe what to watch	Opišite, kaj bi gledali
+Something cosy for a rainy evening	Nekaj prijetnega za deževen večer
+Man relives the same day	Moški vedno znova doživlja isti dan
+Clever heists with a twist	Premeteni ropi s preobratom
+Funny series with short episodes	Smešne serije s kratkimi epizodami
+Remove the AI from this computer	Odstrani AI s tega računalnika
+Remove it now and free 3.3 GB	Odstrani zdaj in sprosti 3,3 GB
+Turn on AI search	Vklopi iskanje z AI
+Downloading the AI: {}%	Prenašanje AI: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	Medtem lahko uporabljate aplikacijo. Po premoru se nadaljuje, kjer se je ustavilo.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Deluje na tem računalniku, zato ne potrebuje računa, vaša vprašanja pa ostanejo zasebna. Potreben je en prenos velikosti 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Opišite razpoloženje, zgodbo ali prizor, ki se ga napol spomnite, in pritisnite Enter. Majhen AI na tem računalniku najde naslove, tudi med najnovejšimi v vaših dodatkih. Lahko se zmoti in potrebuje minuto ali dve.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Našel AI na tem računalniku, ki se lahko zmoti. Vaša vprašanja ostanejo tukaj.
+The AI couldn't answer. Try again in a moment.	AI ni mogel odgovoriti. Čez trenutek poskusite znova.
+The AI found no titles for this. Try describing it another way.	AI za to ni našel naslovov. Poskusite opisati drugače.
+No AI results	Ni rezultatov AI
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Vaši dodatki nimajo naslovov, ki jih je predlagal AI. Poskusite opisati drugače.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Na tem računalniku ni dovolj prostora. AI potrebuje približno 4 GB.
+The download didn't finish. Check your connection and try again.	Prenos se ni končal. Preverite povezavo in poskusite znova.
+Finding titles…	Iskanje naslovov…
+AI search is ready	Iskanje z AI je pripravljeno
+Plugins	Vtičniki
+Add plugins	Dodaj vtičnike
+Paste the link of a plugin repository in Add-ons, or send it there	Prilepite povezavo repozitorija vtičnikov v Dodatke ali jo pošljite tja
+Open Add-ons	Odpri Dodatke
+Use plugins	Uporabi vtičnike
+Small programs by others that look for streams. Add only those of people you trust	Majhni programi drugih, ki iščejo vire. Dodajte le tiste od ljudi, ki jim zaupate
+One entry for each repository	En vnos na repozitorij
+The list of streams then names the repository instead of each plugin	Seznam virov nato navaja repozitorij namesto posameznih vtičnikov
+Choose	Izberi
+Use this plugin	Uporabi ta vtičnik
+Its repository has paused it	Njegov repozitorij ga je začasno ustavil
+Try it	Preizkusi ga
+Try	Preizkusi
+Looks for streams of a well-known title	Išče vire znanega naslova
+Looking…	Iskanje…
+Found nothing	Nič ni bilo najdeno
+1 stream	1 vir
+{} streams	Viri: {}
+It failed	Ni uspelo
+Added {}. Its plugins are in Settings under Plugins	Dodano: {}. Vtičniki so v Nastavitvah pod Vtičniki
+{} of {} plugins on	Vklopljeni vtičniki: {} od {}
+Not loaded	Ni naloženo
+Press again to remove these plugins	Pritisnite znova, da odstranite te vtičnike
+This link has no plugins any more	Na tej povezavi ni več vtičnikov
+The repository has no name	Repozitorij nima imena
+The repository has no plugins	Repozitorij nima vtičnikov
+None of its plugins could be loaded	Nobenega od njegovih vtičnikov ni bilo mogoče naložiti
+It took longer than a minute	Trajalo je dlje kot minuto
+Catalogs	Katalogi
+TV playlist	TV-seznam
+It didn't answer. It is tried again later.	Ni odgovora. Pozneje bo nov poskus.

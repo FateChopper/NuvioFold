@@ -465,3 +465,58 @@ Connecting to {}	正在連線至 {}
 {} can't be reached. It plays here again	無法連線至 {}，已回到這裡播放
 The TV can't play this file. Another stream may work	電視無法播放此檔案，可以試試其他來源
 Stopped on {}	已在 {} 上停止
+AI search	AI 搜尋
+Ask AI	問 AI
+Search by name	依名稱搜尋
+Describe what to watch	描述想看的內容
+Something cosy for a rainy evening	適合雨夜的溫馨作品
+Man relives the same day	男子不斷重複同一天
+Clever heists with a twist	有反轉的巧妙劫案
+Funny series with short episodes	單集很短的搞笑影集
+Remove the AI from this computer	從這台電腦移除 AI
+Remove it now and free 3.3 GB	立即移除並釋放 3.3 GB
+Turn on AI search	開啟 AI 搜尋
+Downloading the AI: {}%	正在下載 AI：{}%
+You can use the app meanwhile. After a break it goes on where it stopped.	期間可以繼續使用應用程式。中斷後會從停下的地方繼續。
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	它在這台電腦上執行，不需要帳號，你問的內容也不會外傳。需要下載一次，大小為 3.3 GB。
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	描述一種心情、一段劇情或一個依稀記得的場景，然後按 Enter。這台電腦上的小型 AI 會尋找作品，包括你的附加元件裡最新的作品。它可能出錯，也可能需要一兩分鐘。
+Found by the AI on this computer, which can be wrong. What you ask stays here.	由這台電腦上的 AI 找到，可能有誤。你問的內容只留在這裡。
+The AI couldn't answer. Try again in a moment.	AI 無法回答。請稍後再試。
+The AI found no titles for this. Try describing it another way.	AI 沒有找到相關作品。請換一種方式描述。
+No AI results	沒有 AI 結果
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	你的附加元件裡沒有 AI 建議的作品。請換一種方式描述。
+There isn't enough free space on this computer. The AI needs about 4 GB.	這台電腦的可用空間不足。AI 大約需要 4 GB。
+The download didn't finish. Check your connection and try again.	下載未完成。請檢查網路連線後重試。
+Finding titles…	正在尋找作品…
+AI search is ready	AI 搜尋已就緒
+Plugins	外掛
+Add plugins	新增外掛
+Paste the link of a plugin repository in Add-ons, or send it there	在「附加元件」貼上外掛儲存庫的連結，或傳送到那裡
+Open Add-ons	開啟附加元件
+Use plugins	使用外掛
+Small programs by others that look for streams. Add only those of people you trust	由他人編寫、用來尋找片源的小程式。請只新增你信任的人的外掛
+One entry for each repository	每個儲存庫一個項目
+The list of streams then names the repository instead of each plugin	片源清單會顯示儲存庫名稱，而不是每個外掛
+Choose	選擇
+Use this plugin	使用此外掛
+Its repository has paused it	其儲存庫已將它暫停
+Try it	試試看
+Try	測試
+Looks for streams of a well-known title	尋找一部知名作品的片源
+Looking…	正在尋找…
+Found nothing	什麼都沒找到
+1 stream	1 個片源
+{} streams	{} 個片源
+It failed	失敗了
+Added {}. Its plugins are in Settings under Plugins	已新增 {}。其外掛位於設定的「外掛」中
+{} of {} plugins on	已開啟 {} 個，共 {} 個外掛
+Not loaded	未載入
+Press again to remove these plugins	再按一次即可移除這些外掛
+This link has no plugins any more	此連結已沒有外掛
+The repository has no name	儲存庫沒有名稱
+The repository has no plugins	儲存庫沒有外掛
+None of its plugins could be loaded	它的外掛都無法載入
+It took longer than a minute	花了超過一分鐘
+Catalogs	目錄
+TV playlist	電視播放清單
+It didn't answer. It is tried again later.	沒有回應。稍後會再試一次。

@@ -465,3 +465,58 @@ Connecting to {}	{} سے جڑ رہا ہے
 {} can't be reached. It plays here again	{} تک رسائی نہیں۔ دوبارہ یہاں چل رہا ہے
 The TV can't play this file. Another stream may work	ٹی وی یہ فائل نہیں چلا سکتا۔ شاید کوئی اور ذریعہ چلے
 Stopped on {}	{} پر رک گیا
+AI search	AI تلاش
+Ask AI	AI سے پوچھیں
+Search by name	نام سے تلاش کریں
+Describe what to watch	بتائیں کیا دیکھنا ہے
+Something cosy for a rainy evening	برساتی شام کے لیے کچھ پرسکون
+Man relives the same day	آدمی ایک ہی دن بار بار جیتا ہے
+Clever heists with a twist	چالاک ڈکیتیاں، انوکھے موڑ کے ساتھ
+Funny series with short episodes	مختصر اقساط والی مزاحیہ سیریز
+Remove the AI from this computer	اس کمپیوٹر سے AI ہٹائیں
+Remove it now and free 3.3 GB	ابھی ہٹائیں اور 3.3 GB خالی کریں
+Turn on AI search	AI تلاش آن کریں
+Downloading the AI: {}%	AI ڈاؤن لوڈ ہو رہا ہے: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	اس دوران آپ ایپ استعمال کر سکتے ہیں۔ وقفے کے بعد یہ وہیں سے جاری رہتا ہے۔
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	یہ اسی کمپیوٹر پر چلتا ہے، اس لیے اکاؤنٹ کی ضرورت نہیں اور آپ کے سوال نجی رہتے ہیں۔ اسے 3.3 GB کا ایک ڈاؤن لوڈ درکار ہے۔
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	کوئی موڈ، کہانی یا آدھا یاد منظر بتائیں، پھر Enter دبائیں۔ اس کمپیوٹر پر ایک چھوٹا AI عنوان ڈھونڈتا ہے، آپ کے ایڈ آنز کے تازہ ترین میں سے بھی۔ یہ غلط ہو سکتا ہے اور ایک دو منٹ لگ سکتے ہیں۔
+Found by the AI on this computer, which can be wrong. What you ask stays here.	اس کمپیوٹر کے AI نے ڈھونڈا، جو غلط ہو سکتا ہے۔ آپ کے سوال یہیں رہتے ہیں۔
+The AI couldn't answer. Try again in a moment.	AI جواب نہ دے سکا۔ ذرا دیر بعد دوبارہ کوشش کریں۔
+The AI found no titles for this. Try describing it another way.	AI کو اس کے لیے کوئی عنوان نہیں ملا۔ کسی اور طرح بیان کریں۔
+No AI results	AI کے کوئی نتائج نہیں
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	آپ کے ایڈ آنز میں AI کے تجویز کردہ عنوان نہیں ہیں۔ کسی اور طرح بیان کریں۔
+There isn't enough free space on this computer. The AI needs about 4 GB.	اس کمپیوٹر پر کافی خالی جگہ نہیں ہے۔ AI کو تقریباً 4 GB چاہیے۔
+The download didn't finish. Check your connection and try again.	ڈاؤن لوڈ مکمل نہیں ہوا۔ اپنا کنکشن دیکھیں اور دوبارہ کوشش کریں۔
+Finding titles…	عنوان ڈھونڈے جا رہے ہیں…
+AI search is ready	AI تلاش تیار ہے
+Plugins	پلگ انز
+Add plugins	پلگ انز شامل کریں
+Paste the link of a plugin repository in Add-ons, or send it there	پلگ ان ریپوزیٹری کا لنک ایڈ آنز میں پیسٹ کریں، یا وہاں بھیجیں
+Open Add-ons	ایڈ آنز کھولیں
+Use plugins	پلگ انز استعمال کریں
+Small programs by others that look for streams. Add only those of people you trust	دوسروں کے بنائے چھوٹے پروگرام جو ذرائع ڈھونڈتے ہیں۔ صرف قابلِ اعتماد لوگوں کے شامل کریں
+One entry for each repository	ہر ریپوزیٹری کے لیے ایک اندراج
+The list of streams then names the repository instead of each plugin	پھر ذرائع کی فہرست ہر پلگ ان کے بجائے ریپوزیٹری کا نام دکھاتی ہے
+Choose	چنیں
+Use this plugin	یہ پلگ ان استعمال کریں
+Its repository has paused it	اس کی ریپوزیٹری نے اسے روک رکھا ہے
+Try it	اسے آزمائیں
+Try	آزمائیں
+Looks for streams of a well-known title	ایک مشہور عنوان کے ذرائع ڈھونڈتا ہے
+Looking…	تلاش جاری ہے…
+Found nothing	کچھ نہیں ملا
+1 stream	1 ذریعہ
+{} streams	{} ذرائع
+It failed	ناکام رہا
+Added {}. Its plugins are in Settings under Plugins	{} شامل ہو گیا۔ اس کے پلگ انز ترتیبات میں پلگ انز کے تحت ہیں
+{} of {} plugins on	{} آن، کل {} پلگ انز
+Not loaded	لوڈ نہیں ہوا
+Press again to remove these plugins	یہ پلگ انز ہٹانے کے لیے دوبارہ دبائیں
+This link has no plugins any more	اس لنک پر اب کوئی پلگ ان نہیں
+The repository has no name	ریپوزیٹری کا کوئی نام نہیں
+The repository has no plugins	ریپوزیٹری میں کوئی پلگ ان نہیں
+None of its plugins could be loaded	اس کا کوئی پلگ ان لوڈ نہیں ہو سکا
+It took longer than a minute	ایک منٹ سے زیادہ لگ گیا
+Catalogs	کیٹلاگ
+TV playlist	ٹی وی پلے لسٹ
+It didn't answer. It is tried again later.	جواب نہیں ملا۔ بعد میں دوبارہ کوشش ہوگی۔

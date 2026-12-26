@@ -149,11 +149,21 @@ export component DeskGrid inherits Arriving {
         if !root.search || Ui.query == "" || Ui.grid.length > 0: Label {
             x: Desk.left;
             y: Desk.top + 10 * Ui.u;
-            width: root.wide;
+            width: root.wide - (root.search && Ui.ask-offered ? 190 * Ui.u : 0px);
+            overflow: elide;
             text: Ui.say(!root.search ? Ui.grid-title : Ui.query == "" ? "Search" : "Results for \"" + Ui.query + "\"");
             font-size: 36 * Ui.u;
             font-weight: 700;
             letter-spacing: -0.8 * Ui.u;
+        }
+        // Search in one's own words.
+        if root.search && Ui.ask-offered: Button {
+            x: Desk.left + root.wide - self.width;
+            y: Desk.top + 14 * Ui.u;
+            text: Ui.query == "" ? "AI search" : "Ask AI";
+            icon: @image-url("../icons/sparkle.svg");
+            zone: 6;
+            ring: Ui.by-keys && !Ui.dock-focused && Ui.zone == 6;
         }
         if root.tabs > 0: Strip {
             x: Desk.left;

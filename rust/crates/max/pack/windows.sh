@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Windows installer and the portable zip, on Linux.
-# Needs mingw-w64, nsis, p7zip-full and zip, and the Rust target x86_64-pc-windows-gnu.
+# Needs mingw-w64, cmake, libclang, nsis, p7zip-full and zip, and the Rust target x86_64-pc-windows-gnu.
 # Usage: pack/windows.sh OUTPUT_FOLDER      MPV_DLL can name a libmpv-2.dll that is already here.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -35,6 +35,8 @@ x86_64-w64-mingw32-objdump -p "$MPV_DLL" | grep -oE '\bvk[A-Z][A-Za-z0-9]+$' | s
   while read -r name; do grep -q "\b$name(" "$here/pack/no-vulkan.c" || { echo "no-vulkan.c lacks $name"; exit 1; }; done
 cp "$here/../../../LICENSE" "$app/LICENSE.txt"
 cp "$here/ui/fonts/LICENSES.txt" "$app/Font licenses.txt"
+cp "$here/pack/ai-license.txt" "$app/AI license.txt"
+cp "$here/pack/plugins-license.txt" "$app/Plugins license.txt"
 (cd "$work" && rm -f "$out/NUVIO-MAX-windows-portable.zip" && zip -qr "$out/NUVIO-MAX-windows-portable.zip" "NUVIO MAX")
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 makensis -V2 "-DAPP=$app" "-DVERSION=$version" "-DICON=$here/pack/icons/icon.ico" "-DOUT=$out/NUVIO-MAX-windows-setup.exe" "$here/pack/windows.nsi"

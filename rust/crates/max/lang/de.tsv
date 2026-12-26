@@ -465,3 +465,58 @@ Connecting to {}	Verbindung mit {}
 {} can't be reached. It plays here again	{} ist nicht erreichbar. Es läuft wieder hier
 The TV can't play this file. Another stream may work	Der Fernseher kann diese Datei nicht abspielen. Eine andere Quelle geht vielleicht
 Stopped on {}	Auf {} gestoppt
+AI search	KI-Suche
+Ask AI	KI fragen
+Search by name	Nach Namen suchen
+Describe what to watch	Beschreibe, was du sehen willst
+Something cosy for a rainy evening	Etwas Gemütliches für einen Regenabend
+Man relives the same day	Mann erlebt denselben Tag immer wieder
+Clever heists with a twist	Clevere Raubzüge mit Wendung
+Funny series with short episodes	Lustige Serien mit kurzen Folgen
+Remove the AI from this computer	KI von diesem Computer entfernen
+Remove it now and free 3.3 GB	Jetzt entfernen und 3,3 GB freigeben
+Turn on AI search	KI-Suche einschalten
+Downloading the AI: {}%	KI wird geladen: {} %
+You can use the app meanwhile. After a break it goes on where it stopped.	Du kannst die App solange benutzen. Nach einer Pause geht es dort weiter, wo es aufgehört hat.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	Sie läuft auf diesem Computer, darum braucht sie kein Konto, und deine Fragen bleiben privat. Sie braucht einen Download von 3,3 GB.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	Beschreibe eine Stimmung, eine Handlung oder eine Szene, an die du dich halb erinnerst, und drücke die Eingabetaste. Eine kleine KI auf diesem Computer findet Titel, auch unter den neuesten in deinen Add-ons. Sie kann sich irren und braucht vielleicht ein, zwei Minuten.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	Gefunden von der KI auf diesem Computer, die sich irren kann. Deine Fragen bleiben hier.
+The AI couldn't answer. Try again in a moment.	Die KI konnte nicht antworten. Versuche es gleich noch einmal.
+The AI found no titles for this. Try describing it another way.	Die KI hat dazu keine Titel gefunden. Beschreibe es einmal anders.
+No AI results	Keine KI-Ergebnisse
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	Deine Add-ons haben die Titel nicht, die die KI vorgeschlagen hat. Beschreibe es einmal anders.
+There isn't enough free space on this computer. The AI needs about 4 GB.	Auf diesem Computer ist nicht genug Platz frei. Die KI braucht etwa 4 GB.
+The download didn't finish. Check your connection and try again.	Der Download wurde nicht fertig. Prüfe deine Verbindung und versuche es noch einmal.
+Finding titles…	Titel werden gesucht…
+AI search is ready	Die KI-Suche ist bereit
+Plugins	Plugins
+Add plugins	Plugins hinzufügen
+Paste the link of a plugin repository in Add-ons, or send it there	Füge den Link eines Plugin-Repositorys unter Add-ons ein oder sende ihn dorthin
+Open Add-ons	Add-ons öffnen
+Use plugins	Plugins verwenden
+Small programs by others that look for streams. Add only those of people you trust	Kleine Programme von anderen, die nach Streams suchen. Füge nur solche von Leuten hinzu, denen du vertraust
+One entry for each repository	Ein Eintrag je Repository
+The list of streams then names the repository instead of each plugin	Die Liste der Streams nennt dann das Repository statt jedes einzelnen Plugins
+Choose	Wählen
+Use this plugin	Dieses Plugin verwenden
+Its repository has paused it	Sein Repository hat es pausiert
+Try it	Ausprobieren
+Try	Testen
+Looks for streams of a well-known title	Sucht Streams eines bekannten Titels
+Looking…	Suche läuft…
+Found nothing	Nichts gefunden
+1 stream	1 Stream
+{} streams	{} Streams
+It failed	Fehlgeschlagen
+Added {}. Its plugins are in Settings under Plugins	{} hinzugefügt. Die Plugins sind in den Einstellungen unter Plugins
+{} of {} plugins on	{} von {} Plugins an
+Not loaded	Nicht geladen
+Press again to remove these plugins	Noch einmal drücken, um diese Plugins zu entfernen
+This link has no plugins any more	Unter diesem Link gibt es keine Plugins mehr
+The repository has no name	Das Repository hat keinen Namen
+The repository has no plugins	Das Repository hat keine Plugins
+None of its plugins could be loaded	Keines seiner Plugins konnte geladen werden
+It took longer than a minute	Es dauerte länger als eine Minute
+Catalogs	Kataloge
+TV playlist	TV-Playlist
+It didn't answer. It is tried again later.	Keine Antwort. Es wird später noch einmal versucht.

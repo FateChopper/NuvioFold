@@ -465,3 +465,58 @@ Connecting to {}	جارٍ الاتصال بـ {}
 {} can't be reached. It plays here again	تعذر الوصول إلى {}. يُشغَّل هنا مجددًا
 The TV can't play this file. Another stream may work	لا يستطيع التلفاز تشغيل هذا الملف. قد يعمل مصدر آخر
 Stopped on {}	توقف على {}
+AI search	البحث بالذكاء الاصطناعي
+Ask AI	اسأل الذكاء الاصطناعي
+Search by name	البحث بالاسم
+Describe what to watch	صف ما تريد مشاهدته
+Something cosy for a rainy evening	شيء دافئ لأمسية ممطرة
+Man relives the same day	رجل يعيش اليوم نفسه مرارًا
+Clever heists with a twist	عمليات سطو ذكية بنهاية مفاجئة
+Funny series with short episodes	مسلسلات مضحكة بحلقات قصيرة
+Remove the AI from this computer	إزالة الذكاء الاصطناعي من هذا الكمبيوتر
+Remove it now and free 3.3 GB	إزالته الآن وتحرير 3.3 غيغابايت
+Turn on AI search	تشغيل البحث بالذكاء الاصطناعي
+Downloading the AI: {}%	تنزيل الذكاء الاصطناعي: {}%
+You can use the app meanwhile. After a break it goes on where it stopped.	يمكنك استخدام التطبيق في هذه الأثناء. وبعد التوقف يستأنف من حيث انتهى.
+It runs on this computer, so there is no account and what you ask stays private. It needs one download of 3.3 GB.	يعمل على هذا الكمبيوتر، فلا حاجة إلى حساب ويبقى ما تسأل عنه خاصًا. يحتاج إلى تنزيل واحد بحجم 3.3 غيغابايت.
+Describe a mood, a plot or a scene you half remember, then press Enter. A small AI on this computer finds titles, also among the newest in your add-ons. It can be wrong, and may need a minute or two.	صف مزاجًا أو قصة أو مشهدًا تتذكره بعض الشيء، ثم اضغط Enter. يجد ذكاء اصطناعي صغير على هذا الكمبيوتر العناوين، ومنها الأحدث في إضافاتك. قد يخطئ، وقد يحتاج إلى دقيقة أو دقيقتين.
+Found by the AI on this computer, which can be wrong. What you ask stays here.	عثر عليها الذكاء الاصطناعي على هذا الكمبيوتر، وقد يخطئ. ما تسأل عنه يبقى هنا.
+The AI couldn't answer. Try again in a moment.	تعذر على الذكاء الاصطناعي الإجابة. حاول مجددًا بعد قليل.
+The AI found no titles for this. Try describing it another way.	لم يجد الذكاء الاصطناعي عناوين لهذا. جرّب وصفه بطريقة أخرى.
+No AI results	لا نتائج من الذكاء الاصطناعي
+Your add-ons don't have the titles that the AI suggested. Try describing it another way.	لا توجد في إضافاتك العناوين التي اقترحها الذكاء الاصطناعي. جرّب وصفه بطريقة أخرى.
+There isn't enough free space on this computer. The AI needs about 4 GB.	لا توجد مساحة كافية على هذا الكمبيوتر. يحتاج الذكاء الاصطناعي إلى نحو 4 غيغابايت.
+The download didn't finish. Check your connection and try again.	لم يكتمل التنزيل. تحقق من اتصالك وحاول مجددًا.
+Finding titles…	جارٍ البحث عن عناوين…
+AI search is ready	البحث بالذكاء الاصطناعي جاهز
+Plugins	المكوّنات
+Add plugins	إضافة مكوّنات
+Paste the link of a plugin repository in Add-ons, or send it there	الصق رابط مستودع مكوّنات في الإضافات، أو أرسله إليها
+Open Add-ons	فتح الإضافات
+Use plugins	استخدام المكوّنات
+Small programs by others that look for streams. Add only those of people you trust	برامج صغيرة من آخرين تبحث عن المصادر. أضف فقط ما يأتي ممن تثق بهم
+One entry for each repository	إدخال واحد لكل مستودع
+The list of streams then names the repository instead of each plugin	تعرض قائمة المصادر عندها اسم المستودع بدلًا من كل مكوّن
+Choose	اختيار
+Use this plugin	استخدام هذا المكوّن
+Its repository has paused it	أوقفه مستودعه مؤقتًا
+Try it	تجربته
+Try	تجربة
+Looks for streams of a well-known title	يبحث عن مصادر لعنوان معروف
+Looking…	جارٍ البحث…
+Found nothing	لم يُعثر على شيء
+1 stream	مصدر واحد
+{} streams	عدد المصادر: {}
+It failed	فشل
+Added {}. Its plugins are in Settings under Plugins	تمت إضافة {}. مكوّناته في الإعدادات ضمن المكوّنات
+{} of {} plugins on	{} من {} مكوّنات مفعّلة
+Not loaded	لم يُحمّل
+Press again to remove these plugins	اضغط مرة أخرى لإزالة هذه المكوّنات
+This link has no plugins any more	لم يعد في هذا الرابط مكوّنات
+The repository has no name	المستودع بلا اسم
+The repository has no plugins	المستودع بلا مكوّنات
+None of its plugins could be loaded	تعذّر تحميل أي من مكوّناته
+It took longer than a minute	استغرق أكثر من دقيقة
+Catalogs	القوائم
+TV playlist	قائمة تلفاز
+It didn't answer. It is tried again later.	لم تستجب. ستُعاد المحاولة لاحقًا.

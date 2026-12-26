@@ -23,6 +23,7 @@ impl App {
             friends: &self.friends_summary(),
             home_rows: &rows,
             trackers: &self.trackers_shown(),
+            plugins: &self.plugins,
             updates: self.updates.row(),
             screen: self.screen_colours().describe(self.tv),
             #[cfg(not(target_os = "android"))]
@@ -113,6 +114,13 @@ impl App {
                 self.leave_tracker(service);
                 return self.show_setting_rows();
             }
+            Setting::PluginAdd
+            | Setting::PluginsOn
+            | Setting::PluginsGrouped
+            | Setting::Plugin(_)
+            | Setting::PluginOn
+            | Setting::PluginTry
+            | Setting::PluginField(_) => return self.use_plugin_setting(setting),
             Setting::ClearHistory => self.clear_history(),
             Setting::ClearSearches => self.store.data.recent.clear(),
             Setting::ClearPictures => {
@@ -160,7 +168,7 @@ impl App {
         }
     }
 
-    fn ask_for_key(&mut self, setting: Setting) {
+    pub fn ask_for_key(&mut self, setting: Setting) {
         let settings = &self.store.data.settings;
         let (key, name) = match setting {
             Setting::Debrid(service) => (service.key(settings), service.name()),
@@ -180,6 +188,10 @@ impl App {
         };
         let (key, title) = match setting {
             Setting::OwnRate => (settings.own_rate.to_string(), "Pictures a second, from 30 to 500".to_owned()),
+            Setting::PluginField(at) => (
+                self.plugins.typed(at),
+                self.plugins.fields.get(at).map(|field| field.label.clone()).unwrap_or_default(),
+            ),
             _ => (key.to_owned(), title),
         };
         (self.typing_key, self.key_for, self.capitals) = (true, setting, false);
@@ -213,6 +225,9 @@ impl App {
                 self.toast("It has to be a number from 30 to 500");
             }
             return self.show_setting_rows();
+        }
+        if let Setting::PluginField(at) = setting {
+            return self.set_plugin_field(at, key.into());
         }
         if let Setting::TrackerKey(service) = setting {
             if key.is_empty() && reply.is_none() {
@@ -287,6 +302,7 @@ impl App {
         self.store.save();
         if matches!(setting, Setting::TmdbKey | Setting::MdbListKey) {
             self.forget_details();
+            self.know_plugins();
         }
         if self.screen == Screen::Settings {
             self.show_setting_rows();

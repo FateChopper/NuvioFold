@@ -63,6 +63,8 @@ install -m755 "$here/pack/AppRun" "$app/AppRun"
 mkdir -p "$app/usr/share/licenses/nuvio-max"
 cp "$here/../../../LICENSE" "$app/usr/share/licenses/nuvio-max/"
 cp "$here/ui/fonts/LICENSES.txt" "$app/usr/share/licenses/nuvio-max/fonts.txt"
+cp "$here/pack/ai-license.txt" "$app/usr/share/licenses/nuvio-max/ai.txt"
+cp "$here/pack/plugins-license.txt" "$app/usr/share/licenses/nuvio-max/plugins.txt"
 # The website can't hold files over 100 MiB, so it is packed as small as it gets.
 small=()
 for option in -Xcompression-level 22 -b 1M; do small+=(--mksquashfs-opt "$option"); done
