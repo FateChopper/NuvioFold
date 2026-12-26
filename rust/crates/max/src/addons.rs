@@ -27,7 +27,12 @@ impl App {
         if let Some((name, key)) = typed.strip_prefix(crate::debrid::KEY).and_then(|rest| rest.split_once(':')) {
             self.ui(|ui| ui.set_addon_note("".into()));
             let service = crate::debrid::Service::ALL.into_iter().find(|service| service.name() == name);
-            let other = if name == "MDBList" { Setting::MdbListKey } else { Setting::TmdbKey };
+            let tracker = crate::trackers::Service::ALL.into_iter().find(|service| service.name() == name);
+            let other = match tracker {
+                Some(tracker) => Setting::TrackerKey(tracker),
+                None if name == "MDBList" => Setting::MdbListKey,
+                None => Setting::TmdbKey,
+            };
             return self.try_key(service.map_or(other, Setting::Debrid), key.trim().to_owned(), reply);
         }
         if typed.starts_with(servers::PLEX_SIGN_IN) {

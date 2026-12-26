@@ -11,6 +11,7 @@ use crate::art::Shape;
 use crate::nuvio::{Asked, Link, Nuvio, Problem, Profile, Session, read_session};
 use crate::store::{Progress, now};
 use crate::sync::{self, Common, Remote};
+use crate::trackers::SignIn;
 use crate::{Card, Screen};
 
 mod exchange;
@@ -117,12 +118,6 @@ impl App {
         self.account.server.clone().filter(|_| self.account.signed_in())
     }
 
-    pub fn trakt_name(&self) -> Option<String> {
-        None
-    }
-
-    pub fn use_trakt(&mut self) {}
-
     /// The profile's name in the desktop's sidebar.
     fn show_profile(&self) {
         let name = if self.account.signed_in() { self.profile_name() } else { String::new() };
@@ -143,7 +138,9 @@ impl App {
         self.scene_of(None, false);
         self.account.problem.clear();
         self.close_pin();
-        if self.account.signed_in() {
+        if self.trackers.asking.is_some() {
+            self.start_tracker_sign_in();
+        } else if self.account.signed_in() {
             // The names may have changed on another device.
             self.load_profiles();
             // The profile in use has the focus.
@@ -165,6 +162,9 @@ impl App {
     fn fill_account(&mut self) {
         if self.screen != Screen::Account {
             return;
+        }
+        if let Some(asked) = self.tracker_sign_in() {
+            return self.fill_tracker_sign_in(asked);
         }
         let account = &self.account;
         let signed_in = account.signed_in();
@@ -240,12 +240,42 @@ impl App {
             ui.set_account_title(title.into());
             ui.set_account_note(note.into());
             ui.set_account_code(code.into());
+            ui.set_account_page("nuvio.tv/link".into());
+            ui.set_account_qr(picture);
+            ui.set_account_actions(actions);
+        });
+    }
+
+    pub fn show_tracker_sign_in(&mut self) {
+        self.fill_account();
+        self.show_focus();
+    }
+
+    /// The same screen for Trakt and Simkl.
+    fn fill_tracker_sign_in(&mut self, asked: SignIn) {
+        self.forget_places(|place| matches!(place, Place::Profile(_)));
+        self.account.cards.set_vec(Vec::new());
+        let picture = if asked.link.is_empty() { slint::Image::default() } else { qr(&asked.link) };
+        let actions = texts(self.account_actions());
+        self.ui(|ui| {
+            ui.set_account_title(asked.title.into());
+            ui.set_account_note(asked.note.into());
+            ui.set_account_code(asked.code.into());
+            ui.set_account_page(asked.page.into());
             ui.set_account_qr(picture);
             ui.set_account_actions(actions);
         });
     }
 
     fn account_actions(&self) -> Vec<&'static str> {
+        if self.trackers.asking.is_some() {
+            return match self.tracker_sign_in_state() {
+                Some(true) => vec!["New code", "Not now"],
+                Some(false) => vec!["Try again", "Not now"],
+                // Their website didn't know the key, so it needs another one from Settings.
+                None => vec!["Not now"],
+            };
+        }
         match (self.account.signed_in(), &self.account.link) {
             (true, _) if self.account.session.profile == 0 => vec!["Sign out"],
             (true, _) => vec!["Sync now", "Sign out"],
@@ -266,6 +296,10 @@ impl App {
             Some("Not now") => {
                 self.stop_signing_in();
                 self.step_back();
+            }
+            Some(_) if self.trackers.asking.is_some() => {
+                self.start_tracker_sign_in();
+                self.fill_account();
             }
             Some(_) => {
                 self.start_link();
@@ -332,6 +366,7 @@ impl App {
     pub fn stop_signing_in(&mut self) {
         self.account.turn += 1;
         self.account.link = None;
+        self.stop_tracker_sign_in();
     }
 
     fn signed_in(&mut self, session: Session) {
@@ -472,6 +507,7 @@ impl App {
                 server.choose(profile).await;
             });
         }
+        self.trackers_start_over();
         self.show_profile();
         self.reload_sources();
         self.open_root(Screen::Home);
@@ -502,6 +538,7 @@ impl App {
             self.spawn(async move { server.sign_out().await });
         }
         (self.account.last, self.account.problem) = (None, String::new());
+        self.trackers_start_over();
         self.show_profile();
         self.reload_sources();
         self.open_root(if self.store.data.addons.is_empty() { Screen::Welcome } else { Screen::Home });

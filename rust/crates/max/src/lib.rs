@@ -65,7 +65,7 @@ mod titles;
 mod tmdb;
 mod together;
 mod torrents;
-mod trakt;
+mod trackers;
 mod updates;
 mod upscale;
 

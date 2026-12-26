@@ -11,6 +11,7 @@ use crate::home::Item;
 use crate::input::Press;
 use crate::settings;
 use crate::titles::Title;
+use crate::trackers::Kind;
 use crate::{Hero, MainWindow, Screen, TrackRow, Ui};
 
 /// How many titles take turns at the top of Home.
@@ -204,6 +205,7 @@ impl App {
             }
             (Screen::Home, 6) => self.show_pick(col),
             (_, 7) => {
+                self.stop_tracker_sign_in();
                 self.leave_a_step();
                 self.open(Screen::Account);
             }
@@ -299,11 +301,10 @@ impl App {
 
     /// Marks episodes of the open season as watched, or not.
     fn mark_episodes(&mut self, which: std::ops::RangeInclusive<usize>, watched: bool) {
-        let id = self.title.id.clone();
         self.store.data.know(&self.title);
-        for episode in self.episodes.get(which).unwrap_or_default() {
-            self.store.data.set_watched(&id, Some((episode.season, episode.number)), watched);
-        }
+        let episodes = self.episodes.get(which).unwrap_or_default();
+        let places: Vec<_> = episodes.iter().map(|episode| Some((episode.season, episode.number))).collect();
+        self.set_watched(&places, watched);
         self.store.save();
         self.fill_episodes();
         self.show_actions();
@@ -376,11 +377,13 @@ impl App {
             (Pick::Save, Some(title)) => {
                 self.store.data.toggle_saved(&title);
                 let saved = self.store.data.is_saved(&title);
+                self.tell_trackers(Kind::Saved, &title, &[None], saved);
                 self.toast(if saved { "Saved to your library" } else { "Removed from your library" });
             }
             (Pick::Watched, Some(title)) => {
                 let watched = self.store.data.is_watched(&title.id, None);
                 self.store.data.set_watched(&title.id, None, !watched);
+                self.tell_trackers(Kind::Watched, &title, &[None], !watched);
                 self.store.data.know(&title);
                 self.toast(if watched { "Not watched any more" } else { "Marked as watched" });
             }

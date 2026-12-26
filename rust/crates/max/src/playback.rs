@@ -94,7 +94,7 @@ pub struct Playing {
     controls: bool,
     saved: Instant,
     volume: Option<(String, Instant)>,
-    finished: bool,
+    pub finished: bool,
     /// The credits were seen running, with the button for what comes next.
     offered: bool,
     /// The film is over since then, and the similar one is offered.
@@ -609,6 +609,7 @@ impl App {
             }
         }
         self.tell_what_plays();
+        self.scrobble();
         #[cfg(not(target_os = "android"))]
         self.keep_up();
         let leads = party::seen().is_none_or(|seen| seen.host || !seen.in_step);
@@ -1002,6 +1003,7 @@ impl App {
         let line = episode_line(&next);
         let group = playing.stream.behavior_hints.binge_group.clone();
         self.tell_server();
+        self.end_scrobble();
         self.keep_position();
         if let Some(player) = &self.player {
             player.set_paused(true);
@@ -1042,6 +1044,7 @@ impl App {
         self.learn_speed();
         self.keep_position();
         self.tell_server();
+        self.end_scrobble();
         self.ticker.stop();
         if let Some(player) = &mut self.player {
             player.stop();

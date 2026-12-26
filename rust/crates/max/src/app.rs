@@ -190,6 +190,7 @@ pub struct App {
     pub calendar: crate::coming::Calendar,
     pub together: crate::together::Together,
     pub people: crate::people::People,
+    pub trackers: crate::trackers::Trackers,
     pub resting: crate::resting::Resting,
     pub music: crate::music::Music,
 }
@@ -377,6 +378,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         calendar: crate::coming::Calendar::open(&platform.data),
         together: Default::default(),
         people: crate::people::People::open(&platform.data),
+        trackers: Default::default(),
         resting: crate::resting::Resting::new(platform.tv),
         music: crate::music::Music::open(&platform.data),
     };
@@ -399,6 +401,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.scene_of(None, false);
         app.reload_sources();
         app.open_account();
+        app.open_trackers();
         app.run_downloads();
         app.look_for_updates_soon();
         app.look_for_models_soon();
@@ -421,11 +424,18 @@ pub fn finish() {
     if let Some(mut app) = app {
         app.keep_position();
         app.keep_place();
+        app.end_scrobble();
         app.player = None;
         app.music.sound.speaker = None;
-        let torrents = app.torrents.clone();
+        let (torrents, told) = (app.torrents.clone(), app.trackers_done());
         app.runtime.block_on(async move {
-            let _ = tokio::time::timeout(Duration::from_secs(3), torrents.stop()).await;
+            let told = async {
+                for done in told {
+                    let _ = done.await;
+                }
+            };
+            let both = async { tokio::join!(torrents.stop(), told) };
+            let _ = tokio::time::timeout(Duration::from_secs(3), both).await;
         });
     }
 }
@@ -513,6 +523,9 @@ impl App {
     }
 
     pub fn open(&mut self, screen: Screen) {
+        if screen != Screen::Account {
+            self.stop_tracker_sign_in();
+        }
         self.screen = screen;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);

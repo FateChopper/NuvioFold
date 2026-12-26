@@ -22,7 +22,7 @@ impl App {
             sync_note: &self.sync_note(),
             friends: &self.friends_summary(),
             home_rows: &rows,
-            trakt: self.trakt_name().as_deref(),
+            trackers: &self.trackers_shown(),
             updates: self.updates.row(),
         })
     }
@@ -101,7 +101,12 @@ impl App {
                 return self.open(Screen::Themes);
             }
             Setting::TmdbKey | Setting::MdbListKey | Setting::Debrid(_) => return self.ask_for_key(setting),
-            Setting::TraktSignIn => return self.use_trakt(),
+            Setting::TrackerKey(_) => return self.ask_for_key(setting),
+            Setting::Tracker(service) => return self.use_tracker(service),
+            Setting::TrackerOut(service) => {
+                self.leave_tracker(service);
+                return self.show_setting_rows();
+            }
             Setting::ClearHistory => self.clear_history(),
             Setting::ClearSearches => self.store.data.recent.clear(),
             Setting::ClearPictures => {
@@ -144,10 +149,15 @@ impl App {
         let (key, name) = match setting {
             Setting::Debrid(service) => (service.key(settings), service.name()),
             Setting::MdbListKey => (settings.mdblist_key.as_str(), "MDBList"),
+            // Shown again nowhere, since pressing it with a key signs in instead.
+            Setting::TrackerKey(service) => ("", service.name()),
             _ => (settings.tmdb_key.as_str(), "TMDB"),
         };
         // Those keys are long.
-        let title = if self.tv {
+        let title = if let Setting::TrackerKey(service) = setting {
+            let easier = if self.tv { ". Easier from a phone in Add-ons" } else { "" };
+            format!("{}{easier}", service.asks())
+        } else if self.tv {
             format!("{name} key, easier from a phone in Add-ons")
         } else {
             format!("Your {name} API key")
@@ -177,6 +187,21 @@ impl App {
 
     /// Asks the service whether it knows the key, and keeps it then. An empty key takes the old one away.
     pub fn try_key(&mut self, setting: Setting, key: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        if let Setting::TrackerKey(service) = setting {
+            if key.is_empty() && reply.is_none() {
+                // Closed without typing one.
+                return self.show_setting_rows();
+            }
+            let text = self.keep_tracker_keys(service, &key);
+            if self.screen == Screen::Settings {
+                self.show_setting_rows();
+            }
+            self.toast(&text);
+            if let Some(reply) = reply {
+                let _ = reply.send(text);
+            }
+            return;
+        }
         let settings = &self.store.data.settings;
         let known = match setting {
             Setting::Debrid(service) => service.key(settings),
@@ -273,5 +298,5 @@ impl App {
 }
 
 fn needs_confirming(setting: Setting) -> bool {
-    matches!(setting, Setting::ClearHistory | Setting::SignOut)
+    matches!(setting, Setting::ClearHistory | Setting::SignOut | Setting::TrackerOut(_))
 }

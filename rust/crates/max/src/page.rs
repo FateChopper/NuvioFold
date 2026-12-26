@@ -7,6 +7,7 @@ use crate::collections;
 use crate::downloads::State;
 use crate::store::Progress;
 use crate::titles::{Details, Episode, Title, today};
+use crate::trackers::Kind;
 use crate::{Card, Fact, Screen, tmdb};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -371,25 +372,37 @@ impl App {
         !aired.is_empty() && aired.iter().all(|episode| data.is_watched(&self.title.id, place(episode)))
     }
 
+    /// Marks the open film, or episodes of the open series.
+    pub fn set_watched(&mut self, places: &[Option<(i64, i64)>], watched: bool) {
+        let title = self.title.clone();
+        // What is so already isn't news, and Trakt would count it as seen once more.
+        let new = |place: &&Option<(i64, i64)>| self.store.data.is_watched(&title.id, **place) != watched;
+        let changed: Vec<_> = places.iter().filter(new).copied().collect();
+        for place in places {
+            self.store.data.set_watched(&title.id, *place, watched);
+        }
+        self.tell_trackers(Kind::Watched, &title, &changed, watched);
+    }
+
     pub fn act(&mut self) {
         match self.actions.get(self.col) {
             Some(Action::Play) => self.play_title(false),
             Some(Action::StartOver) => self.play_title(true),
             Some(Action::Save) => {
                 self.store.data.toggle_saved(&self.title);
+                let title = self.title.clone();
+                self.tell_trackers(Kind::Saved, &title, &[None], self.store.data.is_saved(&title));
                 self.store.save();
                 self.show_actions();
             }
             Some(Action::Watched) => {
-                let (id, watched) = (self.title.id.clone(), !self.is_all_watched());
+                let watched = !self.is_all_watched();
                 self.store.data.know(&self.title);
-                if self.title.is_series() {
-                    for episode in self.aired() {
-                        self.store.data.set_watched(&id, place(&episode), watched);
-                    }
+                let series = self.title.is_series();
+                let places = if series { self.aired().iter().map(place).collect() } else { vec![None] };
+                self.set_watched(&places, watched);
+                if series {
                     self.fill_episodes();
-                } else {
-                    self.store.data.set_watched(&id, None, watched);
                 }
                 self.store.save();
                 self.show_actions();

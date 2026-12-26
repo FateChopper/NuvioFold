@@ -5,6 +5,7 @@ use crate::debrid::Service;
 use crate::loading::Kind;
 use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
+use crate::trackers::{Service as Tracker, Shown};
 use crate::upscale::Mode;
 
 /// Names with the codes players use for them. The first code is the one that is stored.
@@ -108,7 +109,11 @@ pub enum Setting {
     TmdbKey,
     MdbListKey,
     Debrid(Service),
-    TraktSignIn,
+    /// Asks for the keys of the viewer's own app there.
+    TrackerKey(Tracker),
+    /// Signs in, and syncs after that.
+    Tracker(Tracker),
+    TrackerOut(Tracker),
     Private,
     ClearHistory,
     ClearSearches,
@@ -143,7 +148,7 @@ pub struct Around<'a> {
     pub friends: &'a str,
     /// The key and name of every row Home could show.
     pub home_rows: &'a [(String, String)],
-    pub trakt: Option<&'a str>,
+    pub trackers: &'a [(Tracker, Shown)],
     /// What is known about a new version, and what pressing does.
     pub updates: (String, String),
 }
@@ -204,14 +209,16 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             SubtitleBox,
             SubtitleLift,
         ],
-        "Services" => vec![
-            TmdbKey,
-            MdbListKey,
-            Debrid(Service::TorBox),
-            Debrid(Service::Premiumize),
-            Debrid(Service::RealDebrid),
-            TraktSignIn,
-        ],
+        "Services" => {
+            vec![TmdbKey, MdbListKey, Debrid(Service::TorBox), Debrid(Service::Premiumize), Debrid(Service::RealDebrid)]
+                .into_iter()
+                .chain(around.trackers.iter().flat_map(|(service, shown)| match shown {
+                    Shown::NoKeys => vec![TrackerKey(*service)],
+                    Shown::SignedOut => vec![Tracker(*service)],
+                    Shown::SignedIn(_) | Shown::Ended => vec![Tracker(*service), TrackerOut(*service)],
+                }))
+                .collect()
+        }
         "Privacy" => vec![Private, ClearHistory, ClearSearches, ClearPictures],
         _ => vec![Version, Updates, TellUpdates, Source, Licences],
     };
@@ -224,7 +231,6 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
         BackupPhone => around.tv,
         // A desktop shows the time itself.
         Clock => around.tv,
-        TraktSignIn => crate::trakt::available(),
         _ => true,
     };
     all.into_iter().filter(fits).collect()
@@ -491,7 +497,28 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             "Your own account there makes torrents start at once",
             if service.key(settings).is_empty() { "Add key" } else { "On" },
         ),
-        Setting::TraktSignIn => value("Trakt", "Keeps what you watch on Trakt", around.trakt.unwrap_or("Sign in")),
+        Setting::TrackerKey(service) => {
+            let detail = match service {
+                Tracker::Trakt => "Keeps what you watch. Free key at trakt.tv/oauth/applications",
+                Tracker::Simkl => "Keeps what you watch. Free key at simkl.com/settings/developer",
+            };
+            value(service.name(), detail, "Add key")
+        }
+        Setting::Tracker(service) => {
+            let shown = around.trackers.iter().find(|(known, _)| *known == service).map(|(_, shown)| shown);
+            match shown {
+                Some(Shown::SignedIn(note)) => value(service.name(), note, "Sync now"),
+                Some(Shown::Ended) => {
+                    let detail = format!("{} ended the sign-in. What you watched meanwhile waits here", service.name());
+                    value(service.name(), &detail, "Sign in")
+                }
+                _ => value(service.name(), "Keeps what you watch, and brings your watchlist and history", "Sign in"),
+            }
+        }
+        Setting::TrackerOut(service) => {
+            let title = format!("Sign out of {}", service.name());
+            value(&title, "What came from there stays on this device", "Sign out")
+        }
         Setting::BackupSave => value(
             "Save a backup",
             "Your settings, library and history in one file. It holds no sign-ins or keys",
@@ -674,7 +701,7 @@ mod tests {
             sync_note: "",
             friends: "",
             home_rows: &[],
-            trakt: None,
+            trackers: &[],
             updates: Default::default(),
         };
         let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);

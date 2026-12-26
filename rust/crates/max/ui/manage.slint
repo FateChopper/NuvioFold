@@ -387,7 +387,7 @@ export component Account inherits Rectangle {
             width: parent.width - 370 * Ui.u;
             alignment: center;
             spacing: 14 * Ui.u;
-            Label { text: "Scan this with your phone, or open nuvio.tv/link and type"; font-size: 18 * Ui.u; wrap: word-wrap; }
+            Label { text: "Scan this with your phone, or open " + Ui.account-page + " and type"; font-size: 18 * Ui.u; wrap: word-wrap; }
             Label { text: Ui.account-code; font-size: 58 * Ui.u; font-weight: 700; letter-spacing: 2 * Ui.u; }
             Label { text: "This screen moves on by itself once you agree there."; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         }
