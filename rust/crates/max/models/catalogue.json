@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "number": 1,
+  "number": 2,
   "models": [
     {
       "id": "ArtCnn",
@@ -13,14 +13,14 @@
       "id": "FsrcnnxHigh",
       "label": "FSRCNNX 16",
       "file": "FSRCNNX_x2_16-0-4-1.glsl",
-      "memory": 208,
+      "memory": 144,
       "work": 9872
     },
     {
       "id": "Fsrcnnx",
       "label": "FSRCNNX 8",
       "file": "FSRCNNX_x2_8-0-4-1.glsl",
-      "memory": 128,
+      "memory": 96,
       "work": 2568
     },
     {
@@ -36,6 +36,13 @@
       "file": "Anime4K_Upscale_CNN_x2_S.glsl",
       "memory": 72,
       "work": 1008
+    },
+    {
+      "id": "ArtCnnSharp",
+      "label": "ArtCNN Sharp",
+      "file": "ArtCNN_C4F16_DS.glsl",
+      "memory": 144,
+      "work": 12240
     }
   ],
   "film": [
@@ -73,6 +80,58 @@
     "motion.glsl": {
       "size": 7303,
       "sha256": "de8e0aec6d8b048078eb4f68aab3281a4abf79a0ecc661de4de1199cc47742bd"
+    },
+    "ArtCNN_C4F16_DS.glsl": {
+      "size": 212481,
+      "sha256": "e7102ffcc116ba62ee3a5485d788986afc4b6fc92fe2eaf532a3f71dbc1f9875"
     }
+  },
+  "maximum": {
+    "film": [
+      [
+        "FsrcnnxHigh",
+        "Fsrcnnx"
+      ],
+      [
+        "FsrcnnxHigh",
+        "Anime4kSmall"
+      ],
+      [
+        "FsrcnnxHigh"
+      ],
+      [
+        "Fsrcnnx",
+        "Anime4kSmall"
+      ],
+      [
+        "Fsrcnnx"
+      ],
+      [
+        "Anime4kSmall"
+      ]
+    ],
+    "anime": [
+      [
+        "ArtCnnSharp",
+        "Anime4kMedium"
+      ],
+      [
+        "ArtCnnSharp",
+        "Anime4kSmall"
+      ],
+      [
+        "ArtCnnSharp"
+      ],
+      [
+        "Anime4kMedium",
+        "Anime4kSmall"
+      ],
+      [
+        "Anime4kMedium"
+      ],
+      [
+        "Anime4kSmall"
+      ]
+    ]
   }
 }

@@ -557,6 +557,13 @@ impl App {
         true
     }
 
+    /// Whether the page's own text field takes the letters itself.
+    pub fn in_a_text_field(&self) -> bool {
+        // The add-ons page can start at its field before the field has the text cursor.
+        let waits = !self.tv && self.screen == Screen::Addons;
+        self.ui(|ui| ui.get_typing() && (!waits || ui.get_in_link())).unwrap_or(false)
+    }
+
     pub fn focus_search(&mut self) {
         self.nudges.0 += 1;
         let turn = self.nudges.0;
@@ -647,7 +654,7 @@ impl App {
             }
             return true;
         }
-        let in_a_field = self.ui(|ui| ui.get_searching() || ui.get_typing()).unwrap_or(false);
+        let in_a_field = self.in_a_text_field() || self.ui(|ui| ui.get_searching()).unwrap_or(false);
         match text {
             "f" | "k" => self.focus_search(),
             "v" if self.screen == Screen::Addons && !in_a_field => {

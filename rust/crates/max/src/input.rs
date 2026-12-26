@@ -223,7 +223,7 @@ impl App {
             return !self.tv && self.desk_key(text, control, alt);
         }
         let searching = !self.tv && self.ui(|ui| ui.get_searching()).unwrap_or(false);
-        let typing = self.ui(|ui| ui.get_typing()).unwrap_or(false);
+        let typing = self.in_a_text_field();
         let press = [
             (Key::UpArrow, Press::Up),
             (Key::DownArrow, Press::Down),

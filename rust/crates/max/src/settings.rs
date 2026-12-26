@@ -6,7 +6,7 @@ use crate::loading::Kind;
 use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
 use crate::trackers::{Service as Tracker, Shown};
-use crate::upscale::Mode;
+use crate::upscale::{Mode, Sharpness};
 
 /// Names with the codes players use for them. The first code is the one that is stored.
 pub const LANGUAGES: &[(&str, &str)] = &[
@@ -128,6 +128,7 @@ pub enum Setting {
     Seek,
     WatchedAt,
     Upscaling,
+    Sharpness,
     MaxQuality,
     MaxSize,
     SortBySize,
@@ -264,6 +265,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 Seek,
                 WatchedAt,
                 Upscaling,
+                Sharpness,
                 FinePicture,
                 ScreenColours,
                 SmoothMotion,
@@ -492,8 +494,13 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         }
         Setting::Upscaling => value(
             "AI upscaling",
-            "Sharpens video below your screen's resolution, except HDR",
+            "Sharpens video below your screen's resolution. Maximum is the finest and uses the most power",
             settings.upscaling.name(),
+        ),
+        Setting::Sharpness => value(
+            "Sharpness",
+            "AMD FSR brings out fine detail. Automatic is the strongest when AI upscaling is on Maximum",
+            settings.sharpness.name(),
         ),
         Setting::MaxQuality => value(
             "Preferred quality",
@@ -742,6 +749,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
             }
         }
         Setting::Upscaling => settings.upscaling = cycle(&Mode::ALL, settings.upscaling, forward),
+        Setting::Sharpness => settings.sharpness = cycle(&Sharpness::ALL, settings.sharpness, forward),
         Setting::MaxQuality => settings.max_quality = cycle(&[0, 1080, 720], settings.max_quality, forward),
         Setting::MaxSize => settings.max_size = cycle(&[0, 2, 5, 10, 20, 40], settings.max_size, forward),
         Setting::Seek => settings.seek = cycle(&[5, 10, 15, 30], settings.seek, forward),
@@ -844,7 +852,8 @@ mod tests {
         assert_eq!(settings.subtitle_language, "");
         step(Setting::MaxQuality, &mut settings, true);
         assert_eq!(settings.max_quality, 1080);
+        settings.upscaling = Mode::Off;
         step(Setting::Upscaling, &mut settings, false);
-        assert_eq!(settings.upscaling, Mode::Best);
+        assert_eq!(settings.upscaling, Mode::Maximum);
     }
 }

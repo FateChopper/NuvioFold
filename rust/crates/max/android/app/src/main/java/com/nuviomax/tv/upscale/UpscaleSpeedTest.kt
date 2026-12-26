@@ -40,21 +40,27 @@ internal object UpscaleSpeedTest {
 
     private fun measured(context: Context, folder: String?): UpscaleDevice {
         val models = UpscaleModels.read(context, folder)
-        return UpscaleDevice(speeds(context, models), upscaleMemoryBytes(context), models)
+        val speeds = speeds(context, models)
+        return UpscaleDevice(speeds.filterKeys { it != null }.mapKeys { it.key!! }, upscaleMemoryBytes(context), models, speeds[null])
     }
 
-    private fun speeds(context: Context, models: UpscaleModels): Map<UpscaleModel, Float> {
+    /** By model, and FSR's own under null. */
+    private fun speeds(context: Context, models: UpscaleModels): Map<UpscaleModel?, Float> {
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         val key = "$TEST_VERSION ${Build.FINGERPRINT}"
         val known = preferences.getString(KEY_SPEEDS, null)?.let { decodeSpeeds(it, key) }.orEmpty()
-        val missing = models.all.filter { it.sum !in known }
+        val all = models.all + null
+        val missing = all.filter { it.key !in known }
         val measured = if (missing.isEmpty()) emptyMap() else measureSpeeds(context, missing)
-        if (missing.isNotEmpty()) Log.i(TAG, "Milliseconds per megapixel: ${measured.mapKeys { it.key.label }}")
-        val sums = models.all.associate { it.sum to (known[it.sum] ?: measured[it] ?: DOES_NOT_RUN) }
+        if (missing.isNotEmpty()) Log.i(TAG, "Milliseconds per megapixel: ${measured.mapKeys { it.key?.label ?: "FSR" }}")
+        val sums = all.associate { it.key to (known[it.key] ?: measured[it] ?: DOES_NOT_RUN) }
         if (missing.isNotEmpty()) preferences.edit().putString(KEY_SPEEDS, encodeSpeeds(known + sums, key)).apply()
-        return models.all.associateWith { sums.getValue(it.sum) }.filterValues { it != DOES_NOT_RUN }
+        return all.associateWith { sums.getValue(it.key) }.filterValues { it != DOES_NOT_RUN }
     }
 }
+
+/** What a speed is saved under. FSR has a number of its own, to raise when its shaders change. */
+private val UpscaleModel?.key: String get() = this?.sum ?: "fsr 1"
 
 /** Stands for the speed of a model this GPU rejects. */
 internal const val DOES_NOT_RUN = -1f
@@ -79,19 +85,22 @@ private fun upscaleMemoryBytes(context: Context): Long {
     return memory.totalMem / 24
 }
 
-private fun measureSpeeds(context: Context, models: List<UpscaleModel>): Map<UpscaleModel, Float> =
+private fun measureSpeeds(context: Context, models: List<UpscaleModel?>): Map<UpscaleModel?, Float> =
     runCatching {
         withOffscreenGl {
             models.mapNotNull { model ->
                 runCatching { model to measure(context, model) }
-                    .onFailure { Log.w(TAG, "${model.label} does not run on this GPU", it) }
+                    .onFailure { Log.w(TAG, "${model?.label ?: "FSR"} does not run on this GPU", it) }
                     .getOrNull()
             }.toMap()
         }
     }.onFailure { Log.w(TAG, "No usable OpenGL ES 3 context", it) }.getOrDefault(emptyMap())
 
-private fun measure(context: Context, model: UpscaleModel): Float {
-    val steps = model.steps(context, TestFrame)
+/** Milliseconds per million pixels: of the video for a [model], and of the finished picture for FSR. */
+private fun measure(context: Context, model: UpscaleModel?): Float {
+    val plan = if (model != null) UpscalePlan(listOf(model)) else UpscalePlan(emptyList(), UpscaleFsr(TestFrame.width * 2, TestFrame.height * 2, 100))
+    val steps = plan.steps(context, TestFrame)
+    val counted = if (model != null) TestFrame else steps.outputSize
     val renderer = UpscaleRenderer(steps)
     val textures = IntArray(2)
     val framebuffer = IntArray(1)
@@ -112,7 +121,7 @@ private fun measure(context: Context, model: UpscaleModel): Float {
         repeat(TIMED_FRAMES) { renderer.draw(textures[0]) }
         GLES20.glFinish()
         val frameMs = (System.nanoTime() - startNs) / 1_000_000f / TIMED_FRAMES
-        return frameMs / (TestFrame.width * TestFrame.height / 1_000_000f)
+        return frameMs / (counted.width * counted.height / 1_000_000f)
     } finally {
         GLES20.glDeleteFramebuffers(1, framebuffer, 0)
         GLES20.glDeleteTextures(2, textures, 0)

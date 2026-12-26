@@ -42,7 +42,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     // The upscaling models, fonts and icons, shared with the desktop app.
-    sourceSets["main"].assets.srcDirs("../../models", "../../ui/fonts", "../../ui/icons")
+    sourceSets["main"].assets.srcDirs("../../models", "../../src/picture", "../../ui/fonts", "../../ui/icons")
     packaging { jniLibs.useLegacyPackaging = false }
 }
 

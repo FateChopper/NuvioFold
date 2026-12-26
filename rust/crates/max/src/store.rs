@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::titles::Title;
-use crate::upscale::Mode;
+use crate::upscale::{Mode, Sharpness};
 
 pub const MAX_HISTORY: usize = 400;
 const MAX_RECENT: usize = 10;
@@ -86,6 +86,7 @@ pub struct Settings {
     pub find_intros: bool,
     pub tell_updates: bool,
     pub upscaling: Mode,
+    pub sharpness: Sharpness,
     pub reduce_motion: bool,
     pub fullscreen: bool,
     /// No frame around the window, and menus that fade away.
@@ -181,7 +182,9 @@ impl Default for Settings {
             find_intros: true,
             tell_updates: true,
             fit_speed: true,
-            upscaling: Mode::Off,
+            // Computers have the power for it, and it goes only as far as the graphics card keeps up.
+            upscaling: if cfg!(target_os = "android") { Mode::Off } else { Mode::Maximum },
+            sharpness: Sharpness::Auto,
             reduce_motion: false,
             fullscreen: false,
             immersive: true,

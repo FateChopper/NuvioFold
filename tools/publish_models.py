@@ -48,6 +48,8 @@ def complete(folder: Path) -> dict:
     need(len(set(ids)) == len(ids), "Two models have the same id")
     for kind in ("film", "anime"):
         need(bool(catalogue[kind]) and set(catalogue[kind]) <= set(ids), f"{kind} names a model that isn't there")
+    chains = [chain for kind in ("film", "anime") for chain in catalogue["maximum"][kind]]
+    need(bool(chains) and all(1 <= len(chain) <= 2 and set(chain) <= set(ids) for chain in chains), "maximum names a model that isn't there")
     names = [model["file"] for model in catalogue["models"]] + [catalogue["motion"]]
     catalogue["files"] = {}
     for name in names:

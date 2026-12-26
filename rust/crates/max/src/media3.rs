@@ -70,6 +70,7 @@ impl Player {
             "settings": request.settings,
             "lists": { "sizes": SUBTITLE_SIZES, "lifts": SUBTITLE_LIFTS, "colours": colours },
             "upscaling": request.settings.upscaling,
+            "sharpness": request.settings.sharpness,
             "anime": request.anime,
             "models": request.models,
             "loading": request.loading.describe(),

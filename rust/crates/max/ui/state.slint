@@ -576,6 +576,8 @@ export global Ui {
     // The same for a first letter that is already in the field, and for a link to paste.
     in property <int> to-end;
     in property <int> to-paste;
+    // Whether the field for a link has the text cursor. A page that just opened can't give it yet.
+    in-out property <bool> in-link;
     in property <[TrackRow]> menu;
     in property <int> menu-row;
     in property <string> menu-heading;

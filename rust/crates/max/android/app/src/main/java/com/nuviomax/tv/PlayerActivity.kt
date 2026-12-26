@@ -36,6 +36,7 @@ import com.nuviomax.tv.upscale.UpscaleMode
 import com.nuviomax.tv.upscale.UpscaleSpeedTest
 import com.nuviomax.tv.upscale.Upscaler
 import com.nuviomax.tv.upscale.needsRestFromUpscaling
+import com.nuviomax.tv.upscale.sharpness
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.concurrent.thread
@@ -354,7 +355,7 @@ class PlayerActivity : Activity(), Stage {
         upscaler = null
         val mode = UpscaleMode.named(request.optString("upscaling"))
         if (mode == UpscaleMode.Off) return
-        val next = Upscaler(mode, request.optBoolean("anime"), applicationContext::needsRestFromUpscaling)
+        val next = Upscaler(mode, sharpness(request.optString("sharpness")), request.optBoolean("anime"), applicationContext::needsRestFromUpscaling)
         upscaler = next
         val newerModels = request.opt("models") as? String
         thread(name = "UpscaleSpeedTest") {
