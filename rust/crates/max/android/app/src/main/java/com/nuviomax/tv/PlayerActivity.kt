@@ -410,7 +410,7 @@ class PlayerActivity : Activity(), Stage {
         )
         val exo = ExoPlayer.Builder(this, delays)
             .setBandwidthMeter(meter.also { guess })
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, RedirectMemoryDataSource.Factory(http))))
             // A busy TV would otherwise stand still for seconds while the upscaler goes on or off.
             .setDetachSurfaceTimeoutMs(700)
             .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(room()).build())

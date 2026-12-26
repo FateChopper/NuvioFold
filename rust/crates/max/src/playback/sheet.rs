@@ -14,6 +14,8 @@ use crate::{Screen, StreamRow, debrid, sources};
 
 /// How long choosing by itself waits for slow add-ons.
 const PICK_AFTER: Duration = Duration::from_secs(7);
+/// How long the others still have once a stream is there that they could hardly beat.
+const PICK_SOON: Duration = Duration::from_millis(900);
 
 /// How many streams may fail before it asks the viewer.
 const MOST_TRIED: usize = 3;
@@ -278,6 +280,30 @@ impl App {
         self.show_sheet();
         self.show_focus();
         self.pick_stream(turn, false);
+        if self.has_top_stream() {
+            self.spawn(async move {
+                tokio::time::sleep(PICK_SOON).await;
+                post(move |app| app.pick_stream(turn, true));
+            });
+        }
+    }
+
+    /// Whether the app is to choose, and a stream is there in the best quality that is wanted, fits the connection and
+    /// starts at once.
+    fn has_top_stream(&self) -> bool {
+        let Some((sheet, group)) = self.sheet.as_ref().and_then(|sheet| Some((sheet, sheet.pick.as_ref()?))) else {
+            return false;
+        };
+        let most = self.store.data.settings.max_quality;
+        let wanted = if most == 0 { 2160 } else { most };
+        let Some(best) = self.best_stream(group.as_deref(), |_| true) else { return false };
+        let facts = sheet.found.iter().find(|(stream, _)| *stream == best).map(|(_, facts)| facts);
+        facts.is_some_and(|facts| {
+            facts.lines >= wanted
+                && (facts.cached || !best.is_unresolved_torrent())
+                && (sheet.most_bytes == 0 || facts.bytes <= sheet.most_bytes)
+                && (group.is_none() || best.behavior_hints.binge_group == *group)
+        })
     }
 
     fn filter_sheet(&mut self) {
