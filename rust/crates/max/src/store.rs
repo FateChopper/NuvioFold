@@ -144,6 +144,9 @@ pub struct Settings {
     /// Films and channels at about the same loudness.
     pub even_volume: bool,
     pub night_mode: bool,
+    /// Dolby and DTS go to a receiver as they are, and other surround sound as Dolby Digital. Computers only, because
+    /// Android TV finds out by itself what the receiver takes.
+    pub receiver: bool,
     /// Films keep an even pace on screens whose own pace doesn't fit theirs, or get pictures filled in.
     pub smooth_motion: bool,
     /// How many pictures a second to fill a film up to. 0 leaves its frames as they are.
@@ -223,6 +226,7 @@ impl Default for Settings {
             subtitle_lift: 0,
             even_volume: false,
             night_mode: false,
+            receiver: false,
             smooth_motion: false,
             motion_rate: 0,
             own_rate: crate::motion::FIRST_OWN,

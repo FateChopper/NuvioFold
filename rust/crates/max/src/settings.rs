@@ -140,6 +140,7 @@ pub enum Setting {
     AudioLanguage2,
     EvenVolume,
     NightMode,
+    Receiver,
     SmoothMotion,
     /// Asks for the viewer's own number of pictures a second.
     OwnRate,
@@ -286,6 +287,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             AudioLanguage2,
             EvenVolume,
             NightMode,
+            Receiver,
             Loudest,
             SubtitleLanguage,
             SubtitleLanguage2,
@@ -315,7 +317,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     let fits = |setting: &Setting| match setting {
         OwnRate => around.own_rate,
         // Its player shows one kind of subtitles at a time.
-        Fullscreen | Zoom | Loudest | FinePicture | SubtitleTop => !around.tv,
+        Fullscreen | Zoom | Loudest | Receiver | FinePicture | SubtitleTop => !around.tv,
         // A TV has no files to choose from, so the phone keeps the backup.
         BackupSave | BackupLinks | BackupBring => !around.tv,
         BackupPhone => around.tv,
@@ -592,6 +594,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::NightMode => {
             toggle("Night mode", "Makes quiet voices louder and loud scenes quieter", settings.night_mode)
         }
+        Setting::Receiver => toggle(
+            "Surround for a receiver",
+            "Sends Dolby and DTS untouched, and other surround as Dolby Digital. Set the volume on the receiver",
+            settings.receiver,
+        ),
         Setting::Loudest => {
             value("Loudest volume", "Above 100% is louder than the video itself", &format!("{}%", settings.loudest))
         }
@@ -752,6 +759,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::HidePoor => flip(&mut settings.hide_poor),
         Setting::EvenVolume => flip(&mut settings.even_volume),
         Setting::NightMode => flip(&mut settings.night_mode),
+        Setting::Receiver => flip(&mut settings.receiver),
         Setting::SmoothMotion => crate::motion::step(settings, forward),
         Setting::FinePicture => flip(&mut settings.fine_picture),
         Setting::ScreenColours => flip(&mut settings.screen_colours),

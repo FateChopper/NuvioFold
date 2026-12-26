@@ -278,6 +278,12 @@ struct Output {
     watched: Cell<Option<Instant>>,
     /// When to look again. An output needs a moment before sound goes to it.
     wait: Cell<Option<Instant>>,
+    /// The viewer has a receiver that decodes Dolby and DTS.
+    receiver: Cell<bool>,
+    /// It didn't take them after all, or something else is connected.
+    refused: Cell<bool>,
+    /// Since when there is sound that no output takes.
+    unheard: Cell<Option<Instant>>,
 }
 
 impl Api {
@@ -874,14 +880,31 @@ impl Player {
 
     pub fn tune_sound(&self, settings: &Settings) {
         *self.chosen_filters.borrow_mut() = sound_filters(settings);
+        if self.output.receiver.replace(settings.receiver) != settings.receiver {
+            self.output.refused.set(false);
+        }
         self.set_sound_filters();
     }
 
     fn set_sound_filters(&self) {
         // Mixed down first, so that the others work on what is heard.
         let chosen = self.chosen_filters.borrow();
-        let filters: Vec<String> =
-            self.output.mix.get().filter().into_iter().chain((!chosen.is_empty()).then(|| chosen.clone())).collect();
+        let receiver = self.output.receiver.get() && !self.output.refused.get();
+        // Sound that is sent on as it is can't be changed on the way.
+        let untouched = if receiver && chosen.is_empty() { "ac3,eac3,dts-hd,truehd" } else { "" };
+        if self.get("audio-spdif").is_some_and(|now| now != untouched) {
+            self.set("audio-spdif", untouched);
+        }
+        let mix = self.output.mix.get();
+        // An output that takes two channels, such as an optical one, still takes surround sound packed.
+        let packs = receiver && mix == Mix::Stereo;
+        let mix = if packs { Mix::Surround } else { mix };
+        let filters: Vec<String> = mix
+            .filter()
+            .into_iter()
+            .chain((!chosen.is_empty()).then(|| chosen.clone()))
+            .chain(packs.then(|| DOLBY_DIGITAL.to_owned()))
+            .collect();
         let filters = filters.join(",");
         // Setting the same filters again would interrupt the sound.
         if *self.sound_filters.borrow() != filters {
@@ -894,12 +917,24 @@ impl Player {
     fn follow_output(&self) {
         let output = &self.output;
         let channels = self.number("audio-params/channel-count") as u32;
+        if output.receiver.get() && !output.refused.get() {
+            if channels == 0 || self.number("audio-out-params/channel-count") > 0.0 {
+                output.unheard.set(None);
+            } else if output.unheard.get().is_none() {
+                output.unheard.set(Some(Instant::now()));
+            } else if output.unheard.get().is_some_and(|since| since.elapsed() > SETTLES) {
+                output.unheard.set(None);
+                output.refused.set(true);
+                self.set_sound_filters();
+            }
+        }
         if channels <= 2 {
             return;
         }
         if let Some(answer) = output.server.get_or_init(SoundServer::follow).news() {
             output.answer.set(Some(answer));
             output.known.set(0);
+            output.refused.set(false);
         }
         let waits = output.wait.get().is_some_and(|until| Instant::now() < until);
         if waits || channels <= output.known.get() {
@@ -950,6 +985,7 @@ impl Player {
     fn output_changed(&self) {
         if self.output.watched.get().is_some_and(|since| since.elapsed() > SETTLES) {
             self.output.known.set(0);
+            self.output.refused.set(false);
             self.output.wait.set(Some(Instant::now() + SETTLES));
         }
     }
@@ -1554,6 +1590,9 @@ fn due(target: i64, now: i64) -> f64 {
 }
 
 /// The filters for the sound, as mpv's `af`. Each comes with FFmpeg.
+/// Packs three channels or more as AC-3 5.1, which is what an optical cable and the oldest receivers take.
+const DOLBY_DIGITAL: &str = "lavcac3enc=tospdif=yes:bitrate=640:minch=3";
+
 fn sound_filters(settings: &Settings) -> String {
     // About -16 LUFS, as `LoudnessLeveler.kt` on Android TV: at most 12 dB louder, and room noise stays. It looks
     // 1.4 seconds ahead, which mpv makes up for.
