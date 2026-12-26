@@ -686,6 +686,14 @@ impl Player {
         self.set("volume", &percent.to_string());
     }
 
+    pub fn volume(&self) -> f64 {
+        self.number("volume")
+    }
+
+    pub fn is_muted(&self) -> bool {
+        self.get("mute").as_deref() == Some("yes")
+    }
+
     /// The song that a radio station plays now, when it says so.
     pub fn now_on_air(&self) -> Option<String> {
         let said = self.get("metadata/by-key/icy-title")?;
@@ -694,7 +702,7 @@ impl Player {
     }
 
     pub fn toggle_mute(&self) -> bool {
-        let muted = self.get("mute").as_deref() != Some("yes");
+        let muted = !self.is_muted();
         self.set("mute", if muted { "yes" } else { "no" });
         muted
     }

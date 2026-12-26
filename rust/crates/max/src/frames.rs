@@ -18,6 +18,8 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
     let mut loading = crate::loading::Loading::default();
     #[cfg(not(target_os = "android"))]
     let (mut tint, mut range) = (crate::tint::Tint::default(), crate::screen::Range::default());
+    #[cfg(not(target_os = "android"))]
+    let mut film_glass = crate::film_glass::FilmGlass::default();
     // Says how long the frames take and what they show, for the package checks.
     let mut timed = std::env::var_os("NUVIO_MAX_SMALL").map(|_| (Instant::now(), 0));
     let result = window.window().set_rendering_notifier(move |state, api| {
@@ -92,7 +94,7 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
         with(|app| {
             let playing = app.screen == Screen::Player;
             let Some(player) = &mut app.player else { return };
-            match (state, api) {
+            match (&state, api) {
                 (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) if playing => {
                     match player.attach(*get_proc_address) {
                         Ok(()) => player.draw(size.width, size.height),
@@ -103,6 +105,15 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
                 _ => {}
             }
         });
+        // It reads the film's picture, so it follows it.
+        #[cfg(not(target_os = "android"))]
+        match (&state, api) {
+            (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
+                film_glass.draw(&window, *get_proc_address);
+            }
+            (RenderingState::RenderingTeardown, _) => film_glass.end(),
+            _ => {}
+        }
     });
     if let Err(error) = result {
         eprintln!("Video can't be drawn: {error}");

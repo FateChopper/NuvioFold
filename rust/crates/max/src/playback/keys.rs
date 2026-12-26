@@ -35,6 +35,8 @@ impl App {
         if let Some(playing) = self.playing.as_mut().filter(|playing| playing.state.duration > 0.0 && !live) {
             let from = playing.seek.map_or(playing.state.position, |(target, _)| target);
             playing.seek = Some(((from + seconds).clamp(0.0, playing.state.duration - 1.0), Instant::now()));
+            #[cfg(not(target_os = "android"))]
+            self.tell_jump(seconds > 0.0);
             self.show_controls();
             self.show_player();
         }
@@ -87,9 +89,9 @@ impl App {
             7 => self.open_panel(Panel::Episodes),
             8 => self.change_stream(),
             9 => self.open_panel(Panel::More),
-            10 => self.toggle_fullscreen(),
             #[cfg(not(target_os = "android"))]
-            11 => self.toggle_mini(),
+            10 => self.toggle_mini(),
+            11 => self.toggle_fullscreen(),
             _ => {}
         }
     }

@@ -281,6 +281,17 @@ export component Seek inherits Rectangle {
         Rectangle { x: 0; width: parent.width * (Tunes.live ? 1 : root.glide); border-radius: self.height / 2; background: root.focused ? Ink.focus : Tunes.live ? Look.accent.with-alpha(0.6) : Ink.text; }
     }
     if root.focused && !Tunes.live: Rectangle { x: root.width * root.glide - self.width / 2; width: 22 * Ui.u; height: self.width; border-radius: self.width / 2; background: Ink.focus; }
+    // Something to take hold of, once the mouse is near.
+    if !root.focused && !Ui.tv && !Tunes.live: Rectangle {
+        x: root.width * root.glide - self.width / 2;
+        width: root.dragged >= 0 ? 17 * Ui.u : area.has-hover ? 13 * Ui.u : 5 * Ui.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Ink.text;
+        opacity: area.has-hover || root.dragged >= 0 ? 1 : 0;
+        animate width { duration: Ui.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.2, 1.4, 0.4, 1); }
+        animate opacity { duration: 140ms; }
+    }
     area := TouchArea {
         enabled: !Tunes.live;
         mouse-cursor: pointer;

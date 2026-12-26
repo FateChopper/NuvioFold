@@ -22,6 +22,8 @@ mod covers;
 mod debrid;
 mod desktop;
 mod downloads;
+#[cfg(not(target_os = "android"))]
+mod film_glass;
 mod frames;
 mod friends;
 mod guide;
