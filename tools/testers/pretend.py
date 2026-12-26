@@ -42,6 +42,14 @@ def poster(key):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
 
 
+def subtitles():
+    """As many lines as a long film has, because the app compares them all with the sound."""
+    def clock(second):
+        return f"{second // 3600:02}:{second // 60 % 60:02}:{second % 60:02},000"
+
+    return "\n".join(f"{line + 1}\n{clock(line * 5 + 1)} --> {clock(line * 5 + 4)}\nLine {line + 1} of an invented film\n" for line in range(1400))
+
+
 def answer(path, host):
     """The JSON for `path`, or None."""
 
@@ -67,7 +75,8 @@ def answer(path, host):
         case ["meta", "movie", name] if name.removeprefix("test:") in TITLES:
             return {"meta": meta(name.removeprefix("test:"))}
         case ["stream", "movie", _]:
-            return {"streams": [{"name": "Testers\n1080p", "description": "Test.Film.1080p.WEB-DL.x264", "url": f"{host}/film.mp4"}]}
+            return {"streams": [{"name": "Testers\n1080p", "description": "Test.Film.1080p.WEB-DL.x264", "url": f"{host}/film.mp4",
+                "subtitles": [{"id": "1", "url": f"{host}/subtitles.srt", "lang": "eng"}]}]}
     return None
 
 
@@ -81,6 +90,8 @@ class Handler(BaseHTTPRequestHandler):
         asked.append(unquote(self.path))
         if self.path == "/film.mp4":
             return self.film()
+        if self.path == "/subtitles.srt":
+            return self.reply(subtitles().encode(), "application/x-subrip")
         if self.path.startswith("/poster/"):
             return self.reply(poster(self.path), "image/png")
         # Links have to use the address the app reached this computer at. An emulator's is not 127.0.0.1.

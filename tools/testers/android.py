@@ -272,6 +272,26 @@ def use_tv(device):
             time.sleep(4)
         playing(device)
 
+    with tester.step("Play on with subtitles for over a minute") as note:
+        # The app listens to the sound to line the subtitles up. On a slow TV that once stopped the picture.
+        device.key("CAPTIONS")
+        device.look("subtitles")
+        device.key("DPAD_DOWN", "DPAD_CENTER")
+        until(lambda: asked("/subtitles.srt"), 20, "The player never asked for the subtitles", device.alive)
+        device.look("subtitles-chosen")
+        device.key("BACK")
+        before, still, longest = device.look("subtitles-shown", 4), 0, 0
+        end = time.time() + 80
+        while time.time() < end:
+            time.sleep(1.5)
+            image = device.screen()
+            still = still + 1 if changed(before, image) < 0.002 else 0
+            longest, before = max(longest, still), image
+        device.look("subtitles-later", 0)
+        if longest > 2:
+            raise Problem(f"The picture stood still for {longest} looks in a row, 2 seconds apart")
+        note["text"] = "The picture kept moving"
+
     with tester.step("Leave the film with Back"):
         device.key("BACK", "BACK")
         device.look("after-film")
