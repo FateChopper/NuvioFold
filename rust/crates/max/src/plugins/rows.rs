@@ -153,7 +153,8 @@ impl Shown {
                     () if offer.enabled && repository.enabled && self.kept.on => "On",
                     () => "Off",
                 };
-                row(&offer.name, &format!("{} · {}", repository.name, offer.version), value)
+                let about = format!("{} · {}", repository.name, offer.version);
+                SettingRow { named: true, ..row(&offer.name, &about, value) }
             }
             Setting::PluginOn => {
                 let Some(offer) = self.opened() else { return SettingRow::default() };

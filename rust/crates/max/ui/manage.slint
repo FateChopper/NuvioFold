@@ -235,7 +235,7 @@ export component Settings inherits Arriving {
                     width: parent.width - 290 * Ui.u;
                     alignment: center;
                     spacing: 3 * Ui.u;
-                    Label { text: Ui.say(row.title); font-size: 17.5 * Ui.u; font-weight: 600; }
+                    Label { text: row.named ? row.title : Ui.say(row.title); font-size: 17.5 * Ui.u; font-weight: 600; }
                     if row.detail != "": Label { text: Ui.say(row.detail); font-size: 14 * Ui.u; color: Ink.soft; }
                 }
                 if row.swatch.alpha > 0: Rectangle { x: parent.width - 50 * Ui.u; width: 26 * Ui.u; height: 26 * Ui.u; border-radius: 13 * Ui.u; background: row.swatch; border-width: 1.5 * Ui.u; border-color: Ink.veil(0.5); }

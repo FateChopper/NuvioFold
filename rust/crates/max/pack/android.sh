@@ -21,7 +21,7 @@ for abi in "$@"; do
   lower=${target//-/_}
   export "CARGO_TARGET_${upper}_LINKER=$bin/$clang-clang" "CC_$lower=$bin/$clang-clang" \
     "CXX_$lower=$bin/$clang-clang++" "AR_$lower=$bin/llvm-ar" \
-    "BINDGEN_EXTRA_CLANG_ARGS_$lower=--sysroot=$bin/../sysroot" \
+    "BINDGEN_EXTRA_CLANG_ARGS_$lower=--sysroot=$bin/../sysroot --target=$clang" \
     "CARGO_TARGET_${upper}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384"
   (cd "$here" && cargo build --release --lib --target "$target")
   mkdir -p "$jni/$abi"

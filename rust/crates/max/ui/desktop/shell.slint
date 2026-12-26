@@ -245,7 +245,7 @@ export component DeskSettings inherits Arriving {
                     width: parent.width - (row.toggle || row.value == "" ? 100 : 266) * Ui.u;
                     alignment: center;
                     spacing: 2 * Ui.u;
-                    Label { text: Ui.say(row.title); font-size: 15 * Ui.u; font-weight: 600; }
+                    Label { text: row.named ? row.title : Ui.say(row.title); font-size: 15 * Ui.u; font-weight: 600; }
                     if row.detail != "": Label { text: Ui.say(row.detail); font-size: 13 * Ui.u; color: Ink.soft; }
                 }
                 if row.toggle: Switch { x: parent.width - self.width - 14 * Ui.u; on: row.on; transform-scale: 0.86; }
@@ -419,7 +419,7 @@ export component DeskAddons inherits Arriving {
             x: root.narrow ? Desk.left : Desk.left + root.wide - root.phone;
             y: Desk.top + (root.narrow ? 180 + max(1.6, Ui.addons.length) * 82 : 76) * Ui.u;
             width: root.narrow ? root.wide : root.phone;
-            height: (root.narrow ? 236 : 440) * Ui.u;
+            height: root.narrow ? 236 * Ui.u : max(440 * Ui.u, words.y + words.preferred-height + 76 * Ui.u);
             radius: max(10, min(24, Look.card-corner)) * Ui.u;
             depth: 0.42;
             Rectangle {
@@ -431,13 +431,13 @@ export component DeskAddons inherits Arriving {
                 background: #ffffff;
                 Image { width: 152 * Ui.u; height: 152 * Ui.u; source: Ui.setup-qr; image-rendering: pixelated; }
             }
-            VerticalLayout {
+            words := VerticalLayout {
                 x: root.narrow ? 220 * Ui.u : 24 * Ui.u;
                 y: (root.narrow ? 24 : 212) * Ui.u;
                 width: parent.width - self.x - 24 * Ui.u;
                 spacing: 6 * Ui.u;
                 alignment: start;
-                Label { text: Ui.say("Add them from your phone"); font-size: 17 * Ui.u; font-weight: 700; }
+                Label { text: Ui.say("Add them from your phone"); font-size: 17 * Ui.u; font-weight: 700; wrap: word-wrap; }
                 Label { text: Ui.say("Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup."); font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
                 Label { text: Ui.setup-address; font-size: 14 * Ui.u; font-weight: 600; }
                 Label { text: Ui.setup-code; font-size: 14 * Ui.u; color: Ink.soft; }

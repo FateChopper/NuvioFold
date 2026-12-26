@@ -243,7 +243,7 @@ export component StreamSheet inherits Rectangle {
                     }
                     VerticalLayout {
                         x: 92 * Ui.u;
-                        width: parent.width - 190 * Ui.u;
+                        width: parent.width - (stream.best ? 240 : 190) * Ui.u;
                         alignment: center;
                         spacing: 3 * Ui.u;
                         Label { text: stream.name; font-weight: 600; font-size: 16 * Ui.u; }
@@ -251,8 +251,8 @@ export component StreamSheet inherits Rectangle {
                         if stream.tags != "": Label { text: Ui.say(stream.tags); font-size: 13 * Ui.u; font-weight: 600; }
                     }
                     VerticalLayout {
-                        x: parent.width - 96 * Ui.u;
-                        width: 82 * Ui.u;
+                        x: parent.width - 156 * Ui.u;
+                        width: 142 * Ui.u;
                         alignment: center;
                         spacing: 4 * Ui.u;
                         Label { text: stream.size; font-size: 14 * Ui.u; horizontal-alignment: right; }

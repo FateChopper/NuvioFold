@@ -493,7 +493,7 @@ export component DeskStreams inherits Rectangle {
                     Label { x: 14 * Ui.u; width: 64 * Ui.u; text: stream.quality; font-size: 17 * Ui.u; font-weight: 700; }
                     VerticalLayout {
                         x: 84 * Ui.u;
-                        width: parent.width - 176 * Ui.u;
+                        width: parent.width - (stream.best ? 226 : 176) * Ui.u;
                         alignment: center;
                         spacing: 2 * Ui.u;
                         Label { text: stream.name; font-weight: 600; font-size: 14 * Ui.u; }
@@ -501,8 +501,8 @@ export component DeskStreams inherits Rectangle {
                         if stream.tags != "": Label { text: Ui.say(stream.tags); font-size: 12 * Ui.u; font-weight: 600; color: Ink.soft; }
                     }
                     VerticalLayout {
-                        x: parent.width - 94 * Ui.u;
-                        width: 80 * Ui.u;
+                        x: parent.width - 144 * Ui.u;
+                        width: 130 * Ui.u;
                         alignment: center;
                         spacing: 3 * Ui.u;
                         Label { text: stream.size; font-size: 13 * Ui.u; horizontal-alignment: right; }
