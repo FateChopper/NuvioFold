@@ -36,7 +36,7 @@ export component Navigation inherits Rectangle {
         y: (Ui.win-h - self.height) / 2;
         width: 76 * Ui.u;
         height: root.names.length * root.slot + 34 * Ui.u;
-        Glass { radius: 38 * Ui.u; }
+        Glass { away: Ui.calm; radius: 38 * Ui.u; }
         Bead {
             x: 7 * Ui.u;
             width: 62 * Ui.u;
@@ -106,7 +106,7 @@ export component Navigation inherits Rectangle {
         y: 22 * Ui.u;
         width: root.names.length * 112 * Ui.u + 16 * Ui.u;
         height: 62 * Ui.u;
-        Glass { radius: self.height / 2; depth: 0.42; }
+        Glass { away: Ui.calm; radius: self.height / 2; depth: 0.42; }
         Bead {
             x: 8 * Ui.u + root.marked * 112 * Ui.u;
             y: 7 * Ui.u;

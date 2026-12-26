@@ -28,16 +28,19 @@ export component Glass inherits Rectangle {
     // How much of the scene the pane holds back. Panes full of text need more.
     in property <float> depth: 0.30;
     in property <bool> lit: true;
+    // It has faded away, so it no longer throws a shadow.
+    in property <bool> away;
     // With ray tracing the graphics card draws the whole pane. It has to know where it is.
     private property <bool> traced: Look.glass && Ui.traced && Ui.rays;
     private property <length> left: root.absolute-position.x;
     private property <length> top: root.absolute-position.y;
     private property <int> id;
     private property <int> turn: Ui.pane-turn;
-    function tell() { if (root.traced && root.width > 4px) { Ui.pane(root.id, root.left, root.top, root.width, root.height, min(root.radius, min(root.width, root.height) / 2), root.depth); } }
+    function tell() { if (root.traced && !root.away && root.width > 4px) { Ui.pane(root.id, root.left, root.top, root.width, root.height, min(root.radius, min(root.width, root.height) / 2), root.depth); } }
     init => { root.id = Ui.new-pane(); root.tell(); }
     changed turn => { root.tell(); }
     changed traced => { root.tell(); }
+    changed away => { root.tell(); }
     changed left => { root.tell(); }
     changed top => { root.tell(); }
     changed width => { root.tell(); }
