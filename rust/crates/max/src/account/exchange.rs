@@ -10,6 +10,7 @@ use tokio::sync::Semaphore;
 use crate::nuvio::{Nuvio, PAGE, Problem, word};
 use crate::sources::{self, Source};
 use crate::store::{Addon, Progress};
+use crate::sync::keys::RemoteKey;
 use crate::sync::{self, Common, Remote, RemoteAddon, Send, Sent, Watched};
 use crate::titles::{Details, Episode, Title, today};
 
@@ -24,6 +25,8 @@ pub(super) struct Here {
     pub(super) addons: Vec<Addon>,
     pub(super) progress: HashSet<String>,
     pub(super) titles: BTreeMap<String, Title>,
+    /// Whether the keys for other services are synced too.
+    pub(super) keys: bool,
 }
 
 fn number(value: &Value, name: &str) -> Option<i64> {
@@ -87,6 +90,15 @@ pub(super) async fn pull(server: &Nuvio, client: &Client, common: &Common, here:
     while let Some(Ok((url, addon))) = asked.join_next().await {
         if let Ok(addon) = addon {
             remote.manifests.insert(url, addon.manifest);
+        }
+    }
+
+    if here.keys {
+        match server.call("sync_pull_provider_credentials", json!({ "p_profile_id": profile })).await {
+            Ok(answer) => remote.keys = keys(answer),
+            // Not every server version keeps them.
+            Err(Problem::Refused(_)) => {}
+            Err(problem) => return Err(problem),
         }
     }
 
@@ -162,6 +174,16 @@ pub(super) async fn pull(server: &Nuvio, client: &Client, common: &Common, here:
         remote.progress = Some(list);
     }
     Ok(remote)
+}
+
+/// None when the answer isn't such a list, so that nothing is taken away because of it.
+fn keys(answer: Value) -> Option<Vec<RemoteKey>> {
+    let Value::Array(rows) = answer else { return None };
+    let key = |row: &Value| {
+        let content = row.get("credential_json")?.as_object()?.clone();
+        Some(RemoteKey { provider: row.get("provider")?.as_str()?.to_owned(), content })
+    };
+    rows.iter().map(key).collect()
 }
 
 fn library_title(item: &Value) -> Title {
@@ -273,7 +295,7 @@ fn fill(entry: &mut Watched, details: &Details, today: &str) {
 /// Sends what the account doesn't have. Tells which lists arrived, and the first problem.
 pub(super) async fn push(server: &Nuvio, profile: i64, send: Send) -> (Sent, Option<Problem>) {
     let mut problem = None;
-    let mut sent = Sent { library: true, progress: true, marks: true, addons: true };
+    let mut sent = Sent { library: true, progress: true, marks: true, addons: true, keys: true };
     let mut arrived = |answer: Result<Value, Problem>| match answer {
         Ok(_) => true,
         Err(why) => {
@@ -318,6 +340,10 @@ pub(super) async fn push(server: &Nuvio, profile: i64, send: Send) -> (Sent, Opt
         sent.addons = arrived(
             server.change_there("sync_push_addons", json!({ "p_profile_id": profile, "p_addons": addons })).await,
         );
+    }
+    if let Some(keys) = send.keys {
+        let body = json!({ "p_profile_id": profile, "p_credentials": keys });
+        sent.keys = arrived(server.change_there("sync_push_provider_credentials", body).await);
     }
     (sent, problem)
 }

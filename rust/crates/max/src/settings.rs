@@ -82,6 +82,7 @@ pub enum Setting {
     Account,
     Profile,
     SyncNow,
+    SyncKeys,
     Party,
     Friends,
     SignOut,
@@ -202,7 +203,19 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     use Setting::*;
     let all = match SECTIONS.get(section).copied().unwrap_or_default() {
         "Account" if around.account.is_some() => {
-            vec![Account, Profile, SyncNow, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone, SignOut]
+            vec![
+                Account,
+                Profile,
+                SyncNow,
+                SyncKeys,
+                Friends,
+                Party,
+                BackupSave,
+                BackupLinks,
+                BackupBring,
+                BackupPhone,
+                SignOut,
+            ]
         }
         "Account" => vec![Account, Friends, Party, BackupSave, BackupLinks, BackupBring, BackupPhone],
         "Look" => vec![Theme, Rays, Bounce, Moving, Resting, ReduceMotion, Loading, Clock, Zoom, Immersive, Fullscreen],
@@ -358,6 +371,11 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         },
         Setting::Profile => value("Profile", "Who is watching", around.profile),
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
+        Setting::SyncKeys => toggle(
+            "Keys in the account",
+            "TMDB, MDBList and debrid, for this profile on all your devices. Nuvio could read them",
+            settings.sync_keys,
+        ),
         Setting::Friends => value("Friends", "See what they watch, and invite them to watch together", around.friends),
         Setting::Party => value(
             "Watch together",
@@ -645,6 +663,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::OwnCovers => turn(&mut settings.own_theme.covers, COVERS.len(), forward),
         Setting::OwnGlass => flip(&mut settings.own_theme.glass),
         Setting::OwnRanks => flip(&mut settings.own_theme.ranks),
+        Setting::SyncKeys => flip(&mut settings.sync_keys),
         Setting::BackupLinks => flip(&mut settings.backup_links),
         Setting::AutoPick => flip(&mut settings.auto_pick),
         Setting::TryOthers => flip(&mut settings.try_others),

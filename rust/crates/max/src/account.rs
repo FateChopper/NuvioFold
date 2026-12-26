@@ -239,7 +239,7 @@ impl App {
         let signed_in = account.signed_in();
         let (title, note) = if !signed_in {
             let note = if account.problem.is_empty() {
-                "Your library, add-ons and progress will be the same as on your phone.".to_owned()
+                "Your library, add-ons, progress and service keys will be the same as on your phone.".to_owned()
             } else {
                 account.problem.clone()
             };
@@ -640,6 +640,7 @@ impl App {
                 .chain(&data.saved)
                 .map(|title| (title.id.clone(), title.clone()))
                 .collect(),
+            keys: data.settings.sync_keys,
         };
         let client = self.client.clone();
         self.spawn(async move {
@@ -689,6 +690,9 @@ impl App {
                 Some(self.store.data.addons.iter().map(|addon| (addon.url.clone(), addon.enabled)).collect());
         }
         let shown = shape(&self.store.data);
+        // It may have been switched off while the account answered.
+        remote.keys = remote.keys.filter(|_| self.store.data.settings.sync_keys);
+        let keys = sync::keys::agreed(&self.store.data.settings);
         let mut send = sync::merge(&mut self.store.data, &common, &remote, now());
         for addon in self.store.data.addons.iter_mut().filter(|addon| addon.manifest.is_empty()) {
             addon.manifest = remote.manifests.remove(&addon.url).unwrap_or_default();
@@ -700,6 +704,10 @@ impl App {
         for (at, addon) in servers {
             let at = at.min(self.store.data.addons.len());
             self.store.data.addons.insert(at, addon);
+        }
+        let new_keys = keys != sync::keys::agreed(&self.store.data.settings);
+        if new_keys {
+            self.forget_details();
         }
         self.store.save();
         self.account.saves = self.store.saves.get();
@@ -716,7 +724,7 @@ impl App {
                 self.show_addon_rows();
             }
         }
-        if (before != after || shown != shape(&self.store.data)) && self.screen == Screen::Home {
+        if (before != after || new_keys || shown != shape(&self.store.data)) && self.screen == Screen::Home {
             self.show_home();
             self.show_focus();
         } else if self.screen == Screen::Library && self.zone != 1 {

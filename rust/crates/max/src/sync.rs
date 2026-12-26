@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 use crate::store::{Addon, Data, MAX_HISTORY, Progress, mark, place_in};
 use crate::titles::Title;
 
+pub mod keys;
+
 /// What this device and the account had in common after the last sync.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -25,6 +27,8 @@ pub struct Common {
     pub progress: BTreeMap<String, u64>,
     pub marks: BTreeSet<String>,
     pub addons: Option<Vec<(String, bool)>>,
+    /// A mark of the key for each service. None while keys aren't synced.
+    pub keys: Option<BTreeMap<String, String>>,
     pub library_cursor: Option<i64>,
     pub progress_cursor: Option<i64>,
     pub marks_cursor: Option<i64>,
@@ -48,6 +52,7 @@ pub struct Remote {
     /// The titles behind the marks, as far as the account knows them.
     pub names: Vec<Title>,
     pub addons: Option<Vec<RemoteAddon>>,
+    pub keys: Option<Vec<keys::RemoteKey>>,
     /// Manifests read for add-ons this device didn't have.
     pub manifests: BTreeMap<String, String>,
     pub library_cursor: Option<i64>,
@@ -86,6 +91,7 @@ pub struct Send {
     pub marks: Vec<Value>,
     pub marks_gone: Vec<Value>,
     pub addons: Option<Vec<Value>>,
+    pub keys: Option<Value>,
 }
 
 pub fn key(title: &Title) -> String {
@@ -137,6 +143,9 @@ pub fn merge(data: &mut Data, common: &Common, remote: &Remote, now: u64) -> Sen
     merge_progress(data, common, remote, &mut send);
     merge_marks(data, common, remote, &mut send);
     merge_addons(data, common, remote, &mut send);
+    if let Some(theirs) = &remote.keys {
+        send.keys = keys::merge(&mut data.settings, common, theirs);
+    }
     send
 }
 
@@ -365,6 +374,9 @@ pub fn agreed(data: &Data, common: &Common, remote: &Remote) -> Common {
     if remote.addons.is_some() {
         next.addons = Some(data.addons.iter().map(|addon| (link(&addon.url), addon.enabled)).collect());
     }
+    if remote.keys.is_some() {
+        next.keys = Some(keys::agreed(&data.settings));
+    }
     next
 }
 
@@ -383,6 +395,9 @@ impl Common {
         if !sent.addons {
             self.addons = before.addons.clone();
         }
+        if !sent.keys {
+            self.keys = before.keys.clone();
+        }
         self
     }
 }
@@ -394,6 +409,7 @@ pub struct Sent {
     pub progress: bool,
     pub marks: bool,
     pub addons: bool,
+    pub keys: bool,
 }
 
 /// Takes away what is safe in the account, before another person uses the app.
@@ -407,6 +423,7 @@ pub fn forget(data: &mut Data, common: &Common) {
     if let Some(known) = &common.addons {
         data.addons.retain(|addon| !known.iter().any(|(url, _)| *url == link(&addon.url)));
     }
+    keys::forget(&mut data.settings, common);
     data.synced = None;
 }
 

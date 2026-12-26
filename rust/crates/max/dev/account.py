@@ -22,7 +22,7 @@ NOW = int(time.time() * 1000)
 
 
 def person():
-    return {"library": {}, "progress": {}, "watched": {}, "addons": [], "cursor": 1}
+    return {"library": {}, "progress": {}, "watched": {}, "addons": [], "keys": [], "cursor": 1}
 
 
 STATE = {"started": 0, "refresh": 1, "calls": [], "devices": [], "people": {1: person(), 2: person()}}
@@ -33,6 +33,12 @@ first["progress"] = {
     "dev:halfway": {"content_id": "dev:halfway", "content_type": "movie", "video_id": "dev:halfway", "season": None, "episode": None, "position": 1500000, "duration": 5500000, "last_watched": NOW - 120000, "progress_key": "dev:halfway"},
 }
 first["watched"] = {"dev:seams|1|1": {"content_id": "dev:seams", "content_type": "series", "title": "Seams", "season": 1, "episode": 1, "watched_at": NOW - 9000000}}
+# What the phone app sends: an empty key for a service without one, and services only it knows.
+first["keys"] = [
+    {"provider": "tmdb", "credential_json": {"api_key": "tmdb-of-alex"}},
+    {"provider": "debrid:torbox", "credential_json": {"api_key": ""}},
+    {"provider": "introdb", "credential_json": {"api_key": "introdb-of-alex"}},
+]
 PROFILES = [
     {"profile_index": 1, "name": "Alex", "avatar_color_hex": "#1E88E5", "avatar_id": "sunset", "uses_primary_addons": False, "pin_enabled": False},
     {"profile_index": 2, "name": "Kids", "avatar_color_hex": "#43A047", "uses_primary_addons": True, "pin_enabled": True},
@@ -66,6 +72,8 @@ def rpc(name, body):
     if name == "verify_profile_pin":
         return [{"unlocked": body["p_pin"] == "1234", "retry_after_seconds": 0}]
     me = STATE["people"][body["p_profile_id"]]
+    if name == "sync_pull_provider_credentials":
+        return me["keys"]
     if name.startswith("sync_get_"):
         return me["cursor"]
     if name == "sync_pull_library":
@@ -93,6 +101,8 @@ def rpc(name, body):
             me["watched"].pop(mark(key), None)
     elif name == "sync_push_addons":
         me["addons"] = body["p_addons"]
+    elif name == "sync_push_provider_credentials":
+        me["keys"] = body["p_credentials"]
     else:
         raise KeyError(name)
     return None

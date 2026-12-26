@@ -153,6 +153,8 @@ pub struct Settings {
     pub private: bool,
     /// Backups hold the links of add-ons and playlists too.
     pub backup_links: bool,
+    /// The Nuvio account keeps the keys below, for the viewer's other devices.
+    pub sync_keys: bool,
     pub tmdb_key: String,
     pub mdblist_key: String,
     pub torbox_key: String,
@@ -216,6 +218,7 @@ impl Default for Settings {
             loudest: 130,
             private: false,
             backup_links: false,
+            sync_keys: true,
             tmdb_key: String::new(),
             mdblist_key: String::new(),
             torbox_key: String::new(),

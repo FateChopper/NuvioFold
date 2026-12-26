@@ -124,6 +124,13 @@ impl App {
         }
         self.store.save();
         match setting {
+            Setting::SyncKeys if !self.store.data.settings.sync_keys => {
+                // They stay on this device from now on, whoever is watching.
+                if let Some(common) = &mut self.store.data.synced {
+                    common.keys = None;
+                }
+                self.store.save();
+            }
             Setting::Upscaling => self.look_for_models(),
             Setting::ReduceMotion | Setting::Moving | Setting::Clock => {
                 let still = self.store.data.settings.reduce_motion;
