@@ -338,8 +338,30 @@ impl App {
             _ if row == 1 && self.large.is_some() => self.toggle_mini(),
             _ if row == 1 => self.toggle_fullscreen(),
             _ if self.playing.as_ref().is_some_and(|playing| playing.panel.is_some()) => self.close_panel(),
+            // A finger can't move over the picture to bring the buttons, so its tap does that.
+            _ if self.ui(|ui| ui.get_fingers()).unwrap_or(false) => return self.toggle_controls(),
             _ => self.toggle_pause(),
         }
         self.show_focus();
+    }
+
+    fn toggle_controls(&mut self) {
+        if let Some(playing) = self.playing.as_mut().filter(|playing| playing.controls) {
+            playing.controls = false;
+            self.show_player();
+        } else {
+            self.show_controls();
+        }
+    }
+
+    /// Two taps of a finger: back on the left, ahead on the right, and pause in the middle.
+    #[cfg(not(target_os = "android"))]
+    pub fn tapped_twice(&mut self, share: f32) {
+        let step = f64::from(self.store.data.settings.seek);
+        match share {
+            ..0.35 => self.seek_by(-step),
+            0.65.. => self.seek_by(step),
+            _ => self.toggle_pause(),
+        }
     }
 }

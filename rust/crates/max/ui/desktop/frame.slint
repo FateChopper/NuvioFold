@@ -6,7 +6,7 @@ component FrameButton inherits Rectangle {
     in property <string> name;
     in property <bool> closes;
     callback clicked();
-    width: 36 * Ui.u;
+    width: (Ui.fingers ? 46 : 36) * Ui.u;
     border-radius: self.height / 2;
     background: area.has-hover ? (root.closes ? #e5484d : Ink.veil(0.2)) : transparent;
     animate background { duration: 120ms; }
@@ -20,7 +20,7 @@ component FrameButton inherits Rectangle {
 // The window's buttons, on the picture.
 export component WindowButtons inherits Rectangle {
     width: row.preferred-width + 6 * Ui.u;
-    height: 32 * Ui.u;
+    height: (Ui.fingers ? 42 : 32) * Ui.u;
     border-radius: self.height / 2;
     background: Look.light && !Ink.video ? #ffffff70 : #0000003d;
     row := HorizontalLayout {

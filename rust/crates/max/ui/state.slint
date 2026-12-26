@@ -262,6 +262,8 @@ export global Ui {
     callback window-shrink();
     callback window-full();
     callback window-close();
+    // The last thing that moved something here was a finger, so what it aims at is larger.
+    in property <bool> fingers;
     // Nobody touched anything for a few seconds, so the menus are gone.
     in property <bool> calm;
     in property <bool> reduce-motion: false;

@@ -85,7 +85,14 @@ pub fn connect(window: &MainWindow) {
     #[cfg(not(target_os = "android"))]
     {
         ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
-        ui.on_pointer_moved(|| with(App::show_controls));
+        // A finger's tap also moves the pointer, and then says itself what it wants.
+        ui.on_pointer_moved(|| {
+            with(|app| {
+                if !app.ui(|ui| ui.get_fingers()).unwrap_or(false) {
+                    app.show_controls();
+                }
+            });
+        });
     }
     ui.on_resized(|| {
         with(|app| {

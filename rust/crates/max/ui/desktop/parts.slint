@@ -18,6 +18,9 @@ export global Desk {
     out property <length> top: 76 * Ui.u;
     // What the music that plays takes at the bottom.
     out property <length> foot: Tunes.on ? 92 * Ui.u : 0px;
+    // A wheel moves the page a little further than it turns. Under a finger the page goes with it.
+    out property <float> pull: Ui.fingers ? 1 : 1.5;
+    out property <float> haste: Ui.fingers ? 90 : 15;
     // How far the open page is scrolled, for the veil under the top bar.
     in-out property <float> offset;
 }
@@ -112,7 +115,7 @@ export component Page inherits Rectangle {
     private property <float> most: max(0, (root.content-height + root.foot - root.height) / 1px);
     private property <float> goal: max(0, min(root.most, root.aim));
     clip: true;
-    slide := Spring { target: root.goal; speed: 17; }
+    slide := Spring { target: root.goal; speed: Ui.fingers ? Desk.haste : 17; }
     changed offset => {
         if (root.tells) { Desk.offset = root.offset / 1px; }
         if (root.content-height - root.offset < root.height * 2.2) { Ui.near-end(); }
@@ -130,7 +133,7 @@ export component Page inherits Rectangle {
         changed has-hover => { Ui.pointer(); }
         scroll-event(e) => {
             if (abs(e.delta-x / 1px) > abs(e.delta-y / 1px)) { return reject; }
-            root.aim = max(0, min(root.most, root.goal - e.delta-y / 1px * 1.5));
+            root.aim = max(0, min(root.most, root.goal - e.delta-y / 1px * Desk.pull));
             Ui.wheeled((self.absolute-position.x + self.mouse-x) / 1px, (self.absolute-position.y + self.mouse-y) / 1px);
             accept
         }
@@ -327,11 +330,11 @@ export component Shelf2 inherits Rectangle {
             root.aim = at + (root.step - (root.width - Desk.left - Desk.right)) / 1px;
         }
     }
-    slide := Spring { target: root.goal; speed: 14; }
+    slide := Spring { target: root.goal; speed: Ui.fingers ? Desk.haste : 14; }
     area := TouchArea {
         scroll-event(e) => {
             if (abs(e.delta-x / 1px) > abs(e.delta-y / 1px)) {
-                root.aim = max(0, min(root.most, root.goal - e.delta-x / 1px * 1.5));
+                root.aim = max(0, min(root.most, root.goal - e.delta-x / 1px * Desk.pull));
                 return accept;
             }
             reject
@@ -399,11 +402,11 @@ export component Strip inherits Rectangle {
     changed most => { root.aim = min(root.aim, root.most); }
     height: 38 * Ui.u;
     clip: root.most > 0;
-    slide := Spring { target: root.aim; }
+    slide := Spring { target: root.aim; speed: Desk.haste; }
     TouchArea {
         scroll-event(e) => {
             if (root.most <= 0) { return reject; }
-            root.aim = max(0, min(root.most, root.aim - (e.delta-x + e.delta-y) / 1px * 1.5));
+            root.aim = max(0, min(root.most, root.aim - (e.delta-x + e.delta-y) / 1px * Desk.pull));
             accept
         }
     }
@@ -427,7 +430,7 @@ export component Strip inherits Rectangle {
 
 // The menu of a right click, and the choices of a setting.
 export component Menu inherits Rectangle {
-    private property <length> line: 36 * Ui.u;
+    private property <length> line: (Ui.fingers ? 50 : 36) * Ui.u;
     private property <length> tall: min(Ui.win-h - 40 * Ui.u, Ui.menu.length * root.line + 14 * Ui.u);
     TouchArea {
         clicked => { Ui.menu-pick(-1); }

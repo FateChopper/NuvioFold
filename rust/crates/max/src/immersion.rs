@@ -57,6 +57,14 @@ impl App {
         }
     }
 
+    /// For a finger that comes down. True when it only brought the menus back.
+    #[cfg(not(target_os = "android"))]
+    pub fn wake_from_touch(&mut self) -> bool {
+        let slept = self.calm.on;
+        self.wake_up();
+        slept
+    }
+
     fn be_calm(&mut self, on: bool) {
         self.calm.on = on;
         self.ui(|ui| ui.set_calm(on));

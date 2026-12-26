@@ -77,6 +77,8 @@ mod titles;
 mod tmdb;
 mod together;
 mod torrents;
+#[cfg(not(target_os = "android"))]
+mod touch;
 mod trackers;
 mod translation;
 mod updates;
