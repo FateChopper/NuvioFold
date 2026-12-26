@@ -56,7 +56,7 @@ index c086aa2..3aac87c 100644
            ram-size: 4096M
            emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..0bea31b 100644
+index c512185..0b34187 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -182,9 +182,9 @@ index c512185..0bea31b 100644
 -            device.tap("Tester")
 +            device.tap("Create|Save|Done|Create Profile|Save Profile", 180, below=True)
 +            device.look("profile", 4)
-+            # The app asks for a theme then, and sometimes who is watching.
-+            for _ in range(3):
-+                device.tap("Open Addons|Start with .*|Tester", 60)
++            # The app asks for a theme then, on a foldable for the hand, and sometimes who is watching.
++            for _ in range(5):
++                device.tap("Open Addons|Start with .*|Done|Tester", 60)
 +                device.look("way-in", 4)
 +                if device.find("Install Addon") or device.find("Open Addons"):
 +                    break
