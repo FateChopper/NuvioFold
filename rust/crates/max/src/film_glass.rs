@@ -215,8 +215,7 @@ impl Panes {
                         break;
                     }
                 }
-                for step in 0..COPIES {
-                    let (width, height) = sizes[step];
+                for (step, (width, height)) in sizes.into_iter().enumerate() {
                     (gl.active_texture)(FIRST_TEXTURE);
                     (gl.bind_texture)(TEXTURE, self.textures[step]);
                     (gl.texture_image)(TEXTURE, 0, 0x8058, width, height, 0, 0x1908, 0x1401, std::ptr::null());
