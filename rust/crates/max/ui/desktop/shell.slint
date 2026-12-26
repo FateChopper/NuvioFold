@@ -327,13 +327,16 @@ export component DeskAddons inherits Rectangle {
                 single-line: true;
                 vertical-alignment: center;
                 property <bool> wanted: Ui.typing;
-                init => { if (Ui.typing) { self.focus(); } }
+                init => { Ui.in-link = false; if (Ui.typing) { self.focus(); } }
                 property <int> begun: Ui.to-end;
                 changed begun => { self.focus(); self.set-selection-offsets(100000, 100000); }
                 property <int> pasted: Ui.to-paste;
                 changed pasted => { self.focus(); self.paste(); }
                 changed wanted => { if (self.wanted) { self.focus(); } }
-                changed has-focus => { if (self.has-focus && !Ui.typing) { Ui.click(1, 0, 0); } }
+                changed has-focus => {
+                    Ui.in-link = self.has-focus;
+                    if (self.has-focus && !Ui.typing) { Ui.click(1, 0, 0); }
+                }
                 accepted => { Ui.click(1, 0, 1); }
             }
         }
