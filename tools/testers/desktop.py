@@ -317,14 +317,22 @@ ctypes.WinDLL(sys.argv[2])"""
         """The name of another program's window in front of the app, which would get the keys."""
         import ctypes
 
-        for _ in range(10):
+        for again in range(10 + self.slow // 2):
             window = ctypes.c_void_p(self.user.GetForegroundWindow())
             owner = ctypes.c_ulong()
             self.user.GetWindowThreadProcessId(window, ctypes.byref(owner))
             if owner.value == process.pid:
                 return None
-            self.front(process)
-            time.sleep(0.5)
+            if again % 10 == 5:
+                # An empty place at the top of the window, because Windows always gives a clicked window the keys.
+                edges = (ctypes.c_long * 4)()
+                self.user.GetWindowRect(ctypes.c_void_p(self.window(process)), edges)
+                self.user.SetCursorPos(edges[0] + 200, edges[1] + 60)
+                self.user.mouse_event(2, 0, 0, 0, 0)
+                self.user.mouse_event(4, 0, 0, 0, 0)
+            elif again % 10 == 0:
+                self.front(process)
+            time.sleep(1)
         name = ctypes.create_unicode_buffer(200)
         self.user.GetWindowTextW(window, name, 200)
         return name.value or "without a name"
