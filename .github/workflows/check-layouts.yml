@@ -1,4 +1,4 @@
-name: Verify native Home and chapter controls
+name: Verify Home, Search and chapter controls on build 180
 on:
   push:
     branches: [alpha-7]
@@ -17,13 +17,14 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           github-token: ${{ github.token }}
-          run-id: 50863485576
+          run-id: '50866490184'
           name: emulator-only
           path: test
       - name: Prepare clean Android emulator and image checks
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends python3-pil
+          /usr/bin/python3 -m py_compile tools/check_fixture.py tools/chapter_movie.py
           bash tools/preview_runner.sh
           sed -i '/^android_cmd shell am start/,$d' android/preview-run.sh
           echo '/usr/bin/python3 -u tools/check_fixture.py "$component"' >> android/preview-run.sh
@@ -38,10 +39,3 @@ jobs:
           else
             sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash android/preview-run.sh
           fi
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: layout-screens
-          path: output/*.png
-          retention-days: 3
-          if-no-files-found: error

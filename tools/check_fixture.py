@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise native layouts and chapter controls on the isolated emulator APK."""
 from pathlib import Path
+from math import cos, sin, tau
+from chapter_movie import chapter_movie
 from time import sleep
 from subprocess import check_output
 import re
@@ -18,7 +20,7 @@ def adb(*args):
 
 def launch(mode):
     adb('shell','am','force-stop',package)
-    extra = ['--es','homeFixture',mode] if mode else ['--ez','tabletopDemo','true']
+    extra = ['--es','homeFixture',mode] if mode else ['--ez','tabletopDemo','true','--ez','rangeFixture','true']
     adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',component,*extra)
     sleep(4)
 
@@ -99,8 +101,39 @@ def resume(mode, scale):
     rows=screen()
     capture(mode+scale)
     if scale=='1':
-        assert any('1:16' in k for k in rows), 'Exact resume clock absent'
-    assert any('left' in k.lower() or 'watched' in k.lower() or 'Moonrise' in k for k in rows)
+        assert '1:16' in rows, 'Exact resume clock absent'
+    assert {'Moonrise','Northern Lights','Long Night on the Lake','Watched'} <= rows.keys(), rows
+
+def keyboard(shown):
+    for _ in range(12):
+        state = adb('shell','dumpsys','input_method')
+        if b'mInputShown=' + (b'true' if shown else b'false') in state:
+            return
+        sleep(.4)
+    raise AssertionError(f'Expected keyboard shown={shown}')
+
+def search(mode, expected, excluded):
+    adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
+    launch(mode)
+    x,y = find(expected)
+    keyboard(True)
+    # Move the recent list before editing. A short list may already fit.
+    adb('shell','input','swipe',x,y+80,x,120,450)
+    sleep(.8)
+    moved = screen().get(expected)
+    adb('shell','input','text','moon')
+    sleep(1)
+    find(expected)
+    rows = screen()
+    assert 'moon' in rows and expected in rows and excluded not in rows, rows
+    assert not any(k.startswith('Trail ') for k in rows), 'Unfiltered recent history'
+    if moved is None or moved[1] < y-10:
+        print('History scrolled before query and matching suggestion visible', mode)
+    keyboard(True)
+    adb('shell','input','tap',*rows[expected])
+    keyboard(False)
+    rows = screen()
+    assert expected in rows and 'moon' not in rows and excluded not in rows, rows
 
 def position():
     rows=screen()
@@ -110,6 +143,14 @@ def position():
     return m*60+s
 
 def chapters():
+    with chapter_movie(adb) as ranged:
+        try:
+            verify_chapters()
+            assert ranged.is_set(), 'No successful HTTP range read'
+        finally:
+            adb('shell','am','force-stop',package)
+
+def verify_chapters():
     launch(None)
     sleep(7)
     adb('shell','input','tap',8,978)
@@ -127,9 +168,21 @@ def chapters():
     assert abs(position()-target)<=1
     press('Save moment')
     image=capture('chapter-saved')
-    colors=image.crop((580,885,700,1030)).getcolors(20000)
-    for color in ((255,218,146),(165,239,224)):
-        assert sum(n for n,c in colors if sum(abs(a-b) for a,b in zip(color,c))<14)>4, color
+    # The play button itself is mint. Sample only the 33 dp outer arc.
+    cx,cy=find('Play')
+    def near(seconds, color):
+        angle = tau * seconds / 144
+        x = round(cx + 33 * 208/160 * sin(angle))
+        y = round(cy - 33 * 208/160 * cos(angle))
+        pixels = image.crop((x-4,y-4,x+5,y+5))
+        return sum(sum(abs(a-b) for a,b in zip(color,c))<14 for c in pixels.getdata()) > 4
+    assert near(target, (255,218,146)), ('Missing saved pin', target)
+    mint = (165,239,224)
+    assert near(target/2, mint) and not near((144+target)/2, mint), ('Progress arc', target)
+    press('Replay five seconds')
+    assert abs(position()-(target-5))<=1
+    press(next(k for k in screen() if k.startswith('Play from moment ')))
+    assert abs(position()-target)<=1
 
 def check(fn,*args):
     try:
@@ -145,6 +198,8 @@ for width in (510,1280):
     check(hero,width)
 for mode in ('shelf','rtl'):
     check(shelf,mode)
+check(search,'searchA','Moonrise','Moonlight')
+check(search,'searchB','Moonlight','Moonrise')
 for scale in ('1','1.6'):
     adb('shell','settings','put','system','font_scale',scale)
     sleep(2)

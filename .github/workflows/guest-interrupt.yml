@@ -1,4 +1,4 @@
-name: Verify guest interruptions on build 179
+name: Verify guest interruptions on build 180
 on:
   push:
     branches: [alpha-7]
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: mobile-client
-          run-id: '50858969157'
+          run-id: '50866490078'
           github-token: ${{ github.token }}
       - name: Exercise caption logic and enable guest and install-over checks
         run: |
@@ -35,9 +35,3 @@ jobs:
           else
             sudo -n runuser -u "$(id -un)" -g "$(stat -c %G /dev/kvm)" -- env HOME="$HOME" ANDROID_USER_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" GITHUB_ACTIONS=true RUNNER_TEMP="$RUNNER_TEMP" PATH="$PATH" JAVA_HOME="$JAVA_HOME_17_X64" bash android/verify-nuvio.sh
           fi
-      - uses: actions/upload-artifact@v6
-        if: success() || failure()
-        with:
-          name: mobile-screen
-          path: output/*.png
-          retention-days: 3
