@@ -28,6 +28,11 @@ pub enum Pick {
     Favourite(usize),
     /// How many steps forward the setting has to move.
     Setting(usize),
+    /// An episode of the open season: play it, choose its stream, or mark it, alone or with all before it.
+    Episode(usize),
+    Streams(usize),
+    Seen(usize),
+    SeenUpTo(usize),
 }
 
 pub struct Menu {
@@ -97,7 +102,7 @@ impl App {
         }
     }
 
-    fn title_at(&self, zone: usize, row: usize, col: usize) -> Option<Title> {
+    pub fn title_at(&self, zone: usize, row: usize, col: usize) -> Option<Title> {
         self.item_at(zone, row, col)?.title().cloned()
     }
 
@@ -218,7 +223,7 @@ impl App {
 
     // Menus
 
-    fn open_menu(&mut self, zone: usize, row: usize, col: usize, x: f32, y: f32) {
+    pub fn open_menu(&mut self, zone: usize, row: usize, col: usize, x: f32, y: f32) {
         if self.screen == Screen::Settings {
             (self.zone, self.row) = (zone, row);
             return self.open_choices(x, y);
@@ -229,6 +234,9 @@ impl App {
             let rows =
                 vec![(Pick::Watch(at), "Watch".to_owned(), false), (Pick::Favourite(at), text.to_owned(), favourite)];
             return self.show_menu(rows, None, String::new(), x, y);
+        }
+        if self.screen == Screen::Details && zone == 2 {
+            return self.open_episode_menu(col, x, y);
         }
         let Some(item) = self.item_at(zone, row, col) else { return };
         let Some(title) = item.title().cloned() else { return };
@@ -262,8 +270,35 @@ impl App {
         self.show_menu(rows, Some(title), video, x, y);
     }
 
+    fn open_episode_menu(&mut self, at: usize, x: f32, y: f32) {
+        let Some(episode) = self.episodes.get(at) else { return };
+        let seen = self.store.data.is_watched(&self.title.id, Some((episode.season, episode.number)));
+        let mut rows = vec![
+            (Pick::Episode(at), "Play".to_owned(), false),
+            (Pick::Streams(at), "Choose a stream".to_owned(), false),
+            (Pick::Seen(at), "Watched".to_owned(), seen),
+        ];
+        if at > 0 && !seen {
+            rows.push((Pick::SeenUpTo(at), "Watched up to here".to_owned(), false));
+        }
+        self.show_menu(rows, None, String::new(), x, y);
+    }
+
+    /// Marks episodes of the open season as watched, or not.
+    fn mark_episodes(&mut self, which: std::ops::RangeInclusive<usize>, watched: bool) {
+        let id = self.title.id.clone();
+        self.store.data.know(&self.title);
+        for episode in self.episodes.get(which).unwrap_or_default() {
+            self.store.data.set_watched(&id, Some((episode.season, episode.number)), watched);
+        }
+        self.store.save();
+        self.fill_episodes();
+        self.show_actions();
+        self.show_focus();
+    }
+
     /// The choices of a setting, found by going through all of them once.
-    fn open_choices(&mut self, x: f32, y: f32) {
+    pub fn open_choices(&mut self, x: f32, y: f32) {
         let Some(setting) = self.settings.get(self.row).copied() else { return };
         let rows = self.around(|around| {
             let mut data = self.store.data.clone();
@@ -284,6 +319,7 @@ impl App {
 
     fn show_menu(&mut self, rows: Vec<(Pick, String, bool)>, title: Option<Title>, video: String, x: f32, y: f32) {
         let picks = rows.iter().map(|row| row.0).collect();
+        let heading = self.menu_heading(title.as_ref());
         self.menu = Some(Menu { picks, title, video });
         self.menu_row = rows.iter().position(|row| row.2 && matches!(row.0, Pick::Setting(_))).unwrap_or(0);
         let row = self.menu_row as i32;
@@ -292,6 +328,7 @@ impl App {
             .map(|(_, title, selected)| TrackRow { title: title.into(), selected, ..TrackRow::default() })
             .collect();
         self.ui(|ui| {
+            ui.set_menu_heading(heading.into());
             ui.set_menu_row(row);
             ui.set_menu(model(rows));
             ui.set_menu_x(x);
@@ -299,22 +336,63 @@ impl App {
         });
     }
 
+    /// What the menu is about, which a TV writes above it.
+    fn menu_heading(&self, title: Option<&Title>) -> String {
+        if let Some(title) = title {
+            return title.name.clone();
+        }
+        match self.screen {
+            Screen::Settings => {
+                let setting = self.settings.get(self.row).copied();
+                let row = setting.map(|setting| self.around(|around| settings::row(setting, &self.store.data, around)));
+                row.map(|row| row.title.into()).unwrap_or_default()
+            }
+            Screen::Details => self.episodes.get(self.col).map(|episode| episode.name.clone()).unwrap_or_default(),
+            _ => String::new(),
+        }
+    }
+
     pub fn menu_pick(&mut self, at: Option<usize>) {
         let Some(menu) = self.menu.take() else { return };
+        crate::light::newest_left();
         self.ui(|ui| ui.set_menu(model(Vec::new())));
         let Some(pick) = at.and_then(|at| menu.picks.get(at)) else { return };
         match (pick, menu.title) {
             (Pick::Play, Some(title)) => return self.play_now(title),
             (Pick::Details, Some(title)) => return self.open_title(title),
-            (Pick::Save, Some(title)) => self.store.data.toggle_saved(&title),
+            (Pick::Save, Some(title)) => {
+                self.store.data.toggle_saved(&title);
+                let saved = self.store.data.is_saved(&title);
+                self.toast(if saved { "Saved to your library" } else { "Removed from your library" });
+            }
             (Pick::Watched, Some(title)) => {
                 let watched = self.store.data.is_watched(&title.id, None);
                 self.store.data.set_watched(&title.id, None, !watched);
                 self.store.data.know(&title);
+                self.toast(if watched { "Not watched any more" } else { "Marked as watched" });
             }
             (Pick::Forget, _) => self.store.data.progress.retain(|progress| progress.video != menu.video),
             (Pick::Watch(at), _) => return self.watch(*at),
             (Pick::Favourite(at), _) => return self.toggle_favourite(*at),
+            (Pick::Episode(at), _) => {
+                if let Some(episode) = self.episodes.get(*at).cloned() {
+                    self.open_sheet(Some(episode), false);
+                }
+                return;
+            }
+            (Pick::Streams(at), _) => {
+                if let Some(episode) = self.episodes.get(*at).cloned() {
+                    self.show_streams(Some(episode), false, None);
+                }
+                return;
+            }
+            (Pick::Seen(at), _) => {
+                let watched = self.episodes.get(*at).is_some_and(|episode| {
+                    self.store.data.is_watched(&self.title.id, Some((episode.season, episode.number)))
+                });
+                return self.mark_episodes(*at..=*at, !watched);
+            }
+            (Pick::SeenUpTo(at), _) => return self.mark_episodes(0..=*at, true),
             (Pick::Setting(steps), _) => {
                 for _ in 0..*steps {
                     self.use_setting(true);

@@ -172,6 +172,7 @@ impl App {
     /// Someone is there. True when the app was resting, so that the button that woke it does nothing else.
     pub fn stir(&mut self) -> bool {
         self.resting.stirred = Instant::now();
+        crate::wallpaper::hands_on();
         if self.resting.since.take().is_none() {
             return false;
         }

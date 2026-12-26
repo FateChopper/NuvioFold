@@ -1,5 +1,6 @@
 //! What is drawn around each of the window's frames, in its own OpenGL context.
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use slint::{ComponentHandle, GraphicsAPI, RenderingState};
@@ -9,11 +10,11 @@ use crate::boot::Boot;
 use crate::{MainWindow, Screen, Ui};
 
 /// Draws the video under the controls and the logo over the start screen, in the window's own OpenGL context.
-pub fn connect(window: &MainWindow) {
+pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
     let weak = window.as_weak();
     let mut boot = Boot::default();
     let mut light = crate::light::Light::default();
-    let mut wallpaper = crate::wallpaper::Wallpaper::default();
+    let mut wallpaper = crate::wallpaper::Wallpaper::new(data, tv);
     let mut loading = crate::loading::Loading::default();
     // Says how long the frames take and what they show, for the package checks.
     let mut timed = std::env::var_os("NUVIO_MAX_SMALL").map(|_| (Instant::now(), 0));

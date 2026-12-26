@@ -109,9 +109,10 @@ impl App {
         self.leave_hero();
         self.scene_of(None, false);
         self.load_live();
+        let keys = texts(self.search_keys());
         self.ui(|ui| {
             ui.set_query_hint("Search films and series".into());
-            ui.set_keys(texts(crate::input::SEARCH_KEYS));
+            ui.set_keys(keys);
         });
         // Coming back to a search keeps its results.
         self.search(self.query.clone());

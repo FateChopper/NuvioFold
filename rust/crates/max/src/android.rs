@@ -4,8 +4,8 @@ use std::sync::OnceLock;
 
 use android_activity::AndroidApp;
 use anyhow::Result;
-use jni::objects::{JObject, JValue};
-use jni::{Env, JavaVM, jni_sig, jni_str};
+use jni::objects::{JObject, JString, JValue};
+use jni::{Env, EnvUnowned, JavaVM, jni_sig, jni_str};
 
 use crate::Platform;
 
@@ -76,5 +76,37 @@ pub fn open_page(url: &str) {
     });
     if !opened.unwrap_or(false) {
         crate::app::post(|app| app.toast("This TV has no app that can open that page"));
+    }
+}
+
+/// Whether this TV can turn speech into words.
+pub fn can_listen() -> bool {
+    with_activity(|env, activity| {
+        Ok(env.call_method(activity, jni_str!("canListen"), jni_sig!(() -> bool), &[])?.z()?)
+    })
+    .unwrap_or(false)
+}
+
+/// Opens Android's own screen that listens.
+pub fn listen() {
+    let listens = with_activity(|env, activity| {
+        env.call_method(activity, jni_str!("listen"), jni_sig!(() -> void), &[])?;
+        Ok(())
+    });
+    if listens.is_err() {
+        crate::app::post(|app| app.toast("This TV can't listen"));
+    }
+}
+
+/// `MainActivity.heard`, with the words that were said.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuviomax_tv_MainActivity_heard<'local>(
+    mut env: EnvUnowned<'local>,
+    _activity: JObject<'local>,
+    words: JString<'local>,
+) {
+    let words = env.with_env(|env| words.try_to_string(env));
+    if let jni::Outcome::Ok(words) = words.into_outcome() {
+        crate::app::post(move |app| app.heard(words));
     }
 }

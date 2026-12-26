@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.speech.RecognizerIntent
 import android.view.KeyEvent
 import java.io.File
 import java.io.IOException
@@ -49,6 +50,26 @@ class MainActivity : NativeActivity() {
         false
     }
 
+    /** Called from Rust. Whether something here turns speech into words. */
+    fun canListen(): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(packageManager) != null
+
+    /** Called from Rust, on its own thread. */
+    fun listen() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a film, a series or a name")
+        startActivityForResult(intent, LISTEN)
+    }
+
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        if (request != LISTEN || result != RESULT_OK) return
+        data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(::heard)
+    }
+
+    /** Written in Rust (`android.rs`). */
+    private external fun heard(words: String)
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Game controllers and some remotes send their own OK and Back.
         val same = when (event.keyCode) {
@@ -57,5 +78,9 @@ class MainActivity : NativeActivity() {
             else -> return super.dispatchKeyEvent(event)
         }
         return super.dispatchKeyEvent(KeyEvent(event.downTime, event.eventTime, event.action, same, event.repeatCount))
+    }
+
+    private companion object {
+        const val LISTEN = 1
     }
 }

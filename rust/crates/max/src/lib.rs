@@ -48,6 +48,7 @@ mod player;
 mod portal;
 mod ranking;
 mod recap;
+mod remote;
 mod resting;
 #[cfg(not(target_os = "android"))]
 mod scaling;

@@ -7,7 +7,8 @@ mod parts;
 
 use std::cell::Cell;
 use std::ffi::{CStr, c_char, c_int, c_void};
-use std::time::Instant;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use parts::Page;
 use slint::{BorrowedOpenGLTextureBuilder, Color, ComponentHandle};
@@ -22,6 +23,10 @@ const MOTES: &str = include_str!("wallpapers/motes.glsl");
 const PACE: f32 = 1.35;
 /// Frames that take longer than this are late, in milliseconds.
 const LATE: f32 = 21.0;
+/// Frames that take less than this leave time for more.
+const ON_TIME: f32 = 17.5;
+/// How long after a key a slow card draws most frames without a new wallpaper, so that the focus moves smoothly.
+const HANDS_ON: Duration = Duration::from_millis(400);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Scene {
@@ -95,11 +100,17 @@ impl Scene {
 
 thread_local! {
     static SCENE: Cell<Scene> = const { Cell::new(Scene::Ribbons) };
+    static TOUCHED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 /// The scene that is shown from now on.
 pub fn show(scene: Scene) {
     SCENE.set(scene);
+}
+
+/// Someone pressed a key or moved the mouse.
+pub fn hands_on() {
+    TOUCHED.set(Some(Instant::now()));
 }
 
 gl! {
@@ -353,36 +364,71 @@ struct Effort {
     every: bool,
 }
 
+impl Effort {
+    const FULL: Self = Self { coarse: 1, every: true };
+    const LESS: Self = Self { coarse: 2, every: true };
+    const LEAST: Self = Self { coarse: 2, every: false };
+}
+
 struct Governor {
     effort: Effort,
+    /// Whether this card has been found out, so that it isn't tried again.
+    sure: bool,
     drawn: Instant,
     usual: f32,
     seen: u32,
 }
 
 impl Governor {
-    fn new() -> Self {
-        Self { effort: Effort { coarse: 1, every: true }, drawn: Instant::now(), usual: 12.0, seen: 0 }
+    /// Goes on with what was `known`. A TV begins with less, so that its first seconds are smooth.
+    fn new(known: Option<Effort>, tv: bool) -> Self {
+        let effort = known.unwrap_or(if tv { Effort::LESS } else { Effort::FULL });
+        Self { effort, sure: known.is_some(), drawn: Instant::now(), usual: 12.0, seen: 0 }
     }
 
-    /// Takes in how long the last frame took, in milliseconds.
-    fn took(&mut self, milliseconds: f32) {
+    /// Takes in how long the last frame took, in milliseconds. True when that changed what is known.
+    fn took(&mut self, milliseconds: f32) -> bool {
         // Longer pauses are rests, not slow frames.
         if !self.effort.every || milliseconds > 250.0 {
-            return;
+            return false;
         }
         self.usual += (milliseconds - self.usual) * 0.05;
         self.seen += 1;
         // The first second goes to loading pictures.
-        if self.seen < 90 || self.usual <= LATE {
-            return;
-        }
-        if self.effort.coarse == 1 {
-            self.effort.coarse = 2;
+        let next = if self.seen < 90 {
+            return false;
+        } else if self.usual > LATE {
+            self.sure = true;
+            if self.effort == Effort::FULL { Effort::LESS } else { Effort::LEAST }
+        } else if self.effort == Effort::LESS && !self.sure && self.seen > 300 && self.usual < ON_TIME {
+            Effort::FULL
         } else {
-            self.effort.every = false;
-        }
-        (self.seen, self.usual) = (0, 12.0);
+            return false;
+        };
+        (self.effort, self.seen, self.usual) = (next, 0, 12.0);
+        self.sure
+    }
+}
+
+/// What this graphics card managed the last time, so that a slow one doesn't have to be found out at every start.
+struct Memory(PathBuf);
+
+impl Memory {
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+    /// Nothing after an update, which can have made the wallpapers lighter.
+    fn read(&self) -> Option<Effort> {
+        let text = std::fs::read_to_string(&self.0).ok()?;
+        let (version, effort) = text.split_once(' ')?;
+        [("less", Effort::LESS), ("least", Effort::LEAST)]
+            .into_iter()
+            .find_map(|(name, known)| (version == Self::VERSION && effort.trim() == name).then_some(known))
+    }
+
+    fn write(&self, effort: Effort) {
+        let name = if effort == Effort::LEAST { "least" } else { "less" };
+        // Without it the next start only finds it out again.
+        let _ = std::fs::write(&self.0, format!("{} {name}", Self::VERSION));
     }
 }
 
@@ -393,15 +439,31 @@ pub struct Wallpaper {
     shown: (i32, i32),
     governor: Governor,
     began: Instant,
-}
-
-impl Default for Wallpaper {
-    fn default() -> Self {
-        Self { painter: None, never: false, shown: (0, 0), governor: Governor::new(), began: Instant::now() }
-    }
+    memory: Memory,
+    frame: u32,
 }
 
 impl Wallpaper {
+    pub fn new(data: &Path, tv: bool) -> Self {
+        let memory = Memory(data.join("wallpaper-pace"));
+        Self {
+            painter: None,
+            never: false,
+            shown: (0, 0),
+            governor: Governor::new(memory.read(), tv),
+            began: Instant::now(),
+            memory,
+            frame: 0,
+        }
+    }
+
+    /// Whether this frame can do with the last picture: on a slow card, two of three while someone moves about.
+    fn may_wait(&mut self) -> bool {
+        self.frame = self.frame.wrapping_add(1);
+        let busy = TOUCHED.get().is_some_and(|touched| touched.elapsed() < HANDS_ON);
+        busy && self.governor.effort != Effort::FULL && !self.frame.is_multiple_of(3)
+    }
+
     /// Whether there is one on this screen. On a light theme it would take the dark letters their ground.
     fn wanted(&self, window: &MainWindow) -> bool {
         let ui = window.global::<Ui>();
@@ -433,7 +495,9 @@ impl Wallpaper {
         }
         let took = self.governor.drawn.elapsed().as_secs_f32() * 1000.0;
         self.governor.drawn = Instant::now();
-        self.governor.took(took);
+        if self.governor.took(took) {
+            self.memory.write(self.governor.effort);
+        }
         let coarse = self.governor.effort.coarse;
         let size = (full.width as i32 / coarse, full.height as i32 / coarse);
         if self.painter.is_none() {
@@ -443,6 +507,10 @@ impl Wallpaper {
         if !painter.fit(size) {
             return Err("the graphics card can't draw into its picture".into());
         }
+        if self.shown == size && self.may_wait() {
+            return Ok(());
+        }
+        let painter = self.painter.as_mut().expect("it was made above");
         let scene = SCENE.get();
         let program = painter.program(scene)?;
         let ui = window.global::<Ui>();
@@ -501,27 +569,52 @@ mod tests {
         }
     }
 
+    fn after(governor: &mut Governor, frames: usize, milliseconds: f32) -> Effort {
+        for _ in 0..frames {
+            governor.took(milliseconds);
+        }
+        governor.effort
+    }
+
     #[test]
     fn a_fast_card_keeps_every_pixel_and_frame() {
-        let mut governor = Governor::new();
-        (0..5000).for_each(|_| governor.took(8.3));
-        (0..5000).for_each(|_| governor.took(16.7));
-        assert_eq!(governor.effort, Effort { coarse: 1, every: true });
+        let mut governor = Governor::new(None, false);
+        after(&mut governor, 5000, 8.3);
+        assert_eq!(after(&mut governor, 5000, 16.7), Effort::FULL);
     }
 
     #[test]
     fn a_slow_card_gets_fewer_pixels_and_then_fewer_frames() {
-        let mut governor = Governor::new();
-        (0..100).for_each(|_| governor.took(30.0));
-        assert_eq!(governor.effort, Effort { coarse: 2, every: true });
-        (0..100).for_each(|_| governor.took(30.0));
-        assert_eq!(governor.effort, Effort { coarse: 2, every: false });
+        let mut governor = Governor::new(None, false);
+        assert_eq!(after(&mut governor, 100, 30.0), Effort::LESS);
+        assert_eq!(after(&mut governor, 100, 30.0), Effort::LEAST);
+    }
+
+    #[test]
+    fn a_tv_begins_with_less_and_tries_more_once() {
+        let mut governor = Governor::new(None, true);
+        assert_eq!(after(&mut governor, 200, 16.7), Effort::LESS);
+        assert_eq!(after(&mut governor, 200, 16.7), Effort::FULL);
+        assert_eq!(after(&mut governor, 60, 30.0), Effort::LESS);
+        assert_eq!(after(&mut governor, 5000, 16.7), Effort::LESS);
     }
 
     #[test]
     fn a_rest_is_not_a_slow_frame() {
-        let mut governor = Governor::new();
-        (0..500).for_each(|_| governor.took(5000.0));
-        assert_eq!(governor.effort, Effort { coarse: 1, every: true });
+        let mut governor = Governor::new(None, false);
+        assert_eq!(after(&mut governor, 500, 5000.0), Effort::FULL);
+    }
+
+    #[test]
+    fn a_slow_card_is_known_at_the_next_start() {
+        let folder = tempfile::tempdir().unwrap();
+        let memory = Memory(folder.path().join("pace"));
+        assert_eq!(memory.read(), None);
+        for effort in [Effort::LESS, Effort::LEAST] {
+            memory.write(effort);
+            assert_eq!(memory.read(), Some(effort));
+        }
+        std::fs::write(&memory.0, "0.1.0 least").unwrap();
+        assert_eq!(memory.read(), None);
     }
 }

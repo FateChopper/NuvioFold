@@ -641,6 +641,16 @@ impl App {
         self.live_moved();
     }
 
+    /// From the channels to their groups. False when there is only one.
+    pub fn back_to_groups(&mut self) -> bool {
+        let several = self.live.groups.len() > 1;
+        if several {
+            (self.zone, self.row, self.col) = (0, self.live.group, 0);
+            self.live_moved();
+        }
+        several
+    }
+
     pub fn pick_group(&mut self, at: usize) {
         let Some(group) = self.live.groups.get(at) else { return };
         self.live.group_name = group.name.clone();

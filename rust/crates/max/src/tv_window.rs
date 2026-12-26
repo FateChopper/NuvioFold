@@ -24,6 +24,8 @@ use raw_window_handle::{AndroidDisplayHandle, AndroidNdkWindowHandle, RawDisplay
 use slint::platform::{EventLoopProxy, Key, Platform, PointerEventButton, Renderer, WindowAdapter, WindowEvent};
 use slint::{EventLoopError, LogicalPosition, PhysicalSize, PlatformError, SharedString, Window};
 
+use crate::remote::Remote;
+
 type Failure = Box<dyn Error + Send + Sync>;
 
 struct Screen {
@@ -89,12 +91,22 @@ unsafe impl OpenGLInterface for Screen {
     }
 }
 
+/// Whether OK is down, and whether it was held so long that it meant something else.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum OkKey {
+    #[default]
+    Up,
+    Down,
+    Held,
+}
+
 struct TvWindow {
     window: Window,
     renderer: FemtoVGOpenGLRenderer,
     size: Cell<PhysicalSize>,
     open: Cell<bool>,
     dirty: Cell<bool>,
+    ok: Cell<OkKey>,
 }
 
 impl WindowAdapter for TvWindow {
@@ -123,6 +135,7 @@ impl TvWindow {
             size: Cell::default(),
             open: Cell::new(false),
             dirty: Cell::new(true),
+            ok: Cell::default(),
         })
     }
 
@@ -154,9 +167,39 @@ impl TvWindow {
         Ok(())
     }
 
+    /// OK works when it is let go, because holding it opens a menu.
+    fn ok_key(&self, down: bool, repeats: i32) {
+        match (down, self.ok.get()) {
+            (true, _) if repeats == 0 => self.ok.set(OkKey::Down),
+            (true, OkKey::Down) => {
+                self.ok.set(OkKey::Held);
+                crate::app::with(|app| app.remote(Remote::Hold));
+            }
+            (false, OkKey::Down) => {
+                self.ok.set(OkKey::Up);
+                let text = SharedString::from(Key::Return);
+                let _ = self.send(WindowEvent::KeyPressed { text: text.clone() });
+                let _ = self.send(WindowEvent::KeyReleased { text });
+            }
+            (false, _) => self.ok.set(OkKey::Up),
+            _ => {}
+        }
+    }
+
     fn input(&self, event: &InputEvent) -> InputStatus {
         match event {
             InputEvent::KeyEvent(key) => {
+                if let Some(remote) = remote_key(key.key_code()) {
+                    let first = key.repeat_count() == 0 || matches!(remote, Remote::Page(_) | Remote::Skip(_));
+                    if key.action() == KeyAction::Down && first {
+                        crate::app::with(|app| app.remote(remote));
+                    }
+                    return InputStatus::Handled;
+                }
+                if is_ok(key.key_code()) {
+                    self.ok_key(key.action() == KeyAction::Down, key.repeat_count());
+                    return InputStatus::Handled;
+                }
                 let Some(text) = key_text(key.key_code(), key.meta_state().shift_on()) else {
                     return InputStatus::Unhandled;
                 };
@@ -186,6 +229,24 @@ impl TvWindow {
     }
 }
 
+fn is_ok(code: Keycode) -> bool {
+    matches!(code, Keycode::DpadCenter | Keycode::Enter | Keycode::NumpadEnter | Keycode::ButtonA)
+}
+
+/// The keys that only some remotes have.
+fn remote_key(code: Keycode) -> Option<Remote> {
+    Some(match code {
+        Keycode::Menu | Keycode::ButtonY => Remote::Hold,
+        Keycode::MediaPlayPause | Keycode::MediaPlay | Keycode::ButtonX => Remote::Play,
+        Keycode::Search => Remote::Search,
+        Keycode::ChannelUp | Keycode::PageUp => Remote::Page(false),
+        Keycode::ChannelDown | Keycode::PageDown => Remote::Page(true),
+        Keycode::MediaRewind | Keycode::ButtonL1 => Remote::Skip(false),
+        Keycode::MediaFastForward | Keycode::ButtonR1 => Remote::Skip(true),
+        _ => return None,
+    })
+}
+
 /// What Slint calls a key. Volume and the like stay with Android.
 fn key_text(code: Keycode, shift: bool) -> Option<SharedString> {
     let key = match code {
@@ -193,11 +254,8 @@ fn key_text(code: Keycode, shift: bool) -> Option<SharedString> {
         Keycode::DpadDown => Key::DownArrow,
         Keycode::DpadLeft => Key::LeftArrow,
         Keycode::DpadRight => Key::RightArrow,
-        Keycode::DpadCenter | Keycode::Enter | Keycode::NumpadEnter | Keycode::ButtonA => Key::Return,
         Keycode::Back | Keycode::Escape | Keycode::ButtonB => Key::Back,
         Keycode::Del => Key::Backspace,
-        Keycode::PageUp => Key::PageUp,
-        Keycode::PageDown => Key::PageDown,
         _ => return letter(code, shift).map(SharedString::from),
     };
     Some(key.into())

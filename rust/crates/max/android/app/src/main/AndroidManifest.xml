@@ -9,6 +9,12 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <!-- Add-ons and the user's own servers can be plain HTTP, and torrents play from this device. -->
     <application
         android:allowBackup="true"

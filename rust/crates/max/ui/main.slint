@@ -31,6 +31,7 @@ import { Resting } from "resting.slint";
 import { Downloads } from "downloads.slint";
 import { DeskDownloads } from "desktop/downloads.slint";
 import { Menu } from "desktop/parts.slint";
+import { RemoteMenu } from "remote.slint";
 export * from "state.slint";
 
 // Slow lights and a little dust behind everything. Still pictures on their own feel dead on a big screen.
@@ -147,7 +148,8 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.welcome: Welcome { }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
-        if Ui.menu.length > 0: Menu { }
+        if !Ui.tv && Ui.menu.length > 0: Menu { }
+        if Ui.tv && Ui.menu.length > 0: RemoteMenu { }
         if Ui.screen == Screen.splash: Rectangle {
             property <float> shown: max(0, min(1, (Ui.mark-time - 0.62) / 0.55));
             if Ui.mark-still: Image { source: @image-url("icons/logo.png"); y: Ui.mark-top; height: Ui.mark-size; image-fit: contain; }

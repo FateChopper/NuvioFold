@@ -278,7 +278,7 @@ impl App {
         });
     }
 
-    fn fill_episodes(&mut self) {
+    pub fn fill_episodes(&mut self) {
         self.forget_places(|place| matches!(place, Place::Episode(_)));
         let today = today();
         let cards = self.episodes.iter().map(|episode| {

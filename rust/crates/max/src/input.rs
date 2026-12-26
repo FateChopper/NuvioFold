@@ -6,6 +6,7 @@ use slint::platform::Key;
 use slint::{ComponentHandle, SharedString};
 
 use crate::app::{App, with};
+use crate::remote::Remote;
 use crate::settings;
 use crate::{MainWindow, Screen, Ui};
 
@@ -110,6 +111,23 @@ impl App {
     fn key(&mut self, text: &SharedString, repeat: bool, control: bool, alt: bool) -> bool {
         let is = |key: Key| *text == SharedString::from(key);
         if self.stir() {
+            return true;
+        }
+        // The TV's remote sends more of these by itself (tv_window.rs).
+        let remote = [
+            (Key::Menu, Remote::Hold),
+            (Key::PageUp, Remote::Page(false)),
+            (Key::PageDown, Remote::Page(true)),
+            (Key::Home, Remote::Skip(false)),
+            (Key::End, Remote::Skip(true)),
+            (Key::F2, Remote::Play),
+            (Key::F3, Remote::Search),
+        ];
+        let remote = remote.into_iter().find_map(|(key, remote)| (self.tv && is(key)).then_some(remote));
+        if let Some(remote) = remote {
+            if !(repeat && remote == Remote::Hold) {
+                self.remote(remote);
+            }
             return true;
         }
         if is(Key::F11) {
@@ -233,6 +251,10 @@ impl App {
     }
 
     fn type_key(&mut self, key: &str) -> bool {
+        if key == crate::remote::SPEAK {
+            self.listen();
+            return true;
+        }
         let edit = |mut text: String| {
             match key {
                 "Space" => text.push(' '),
@@ -376,6 +398,8 @@ impl App {
     fn leave(&mut self) {
         if !self.trail.is_empty() {
             self.step_back();
+        } else if self.back_to_start() {
+            self.show_focus();
         } else if self.screen == Screen::Home && (self.row, self.col) != (0, 0) {
             // First back to the top, then to the dock.
             if let Some(shelf) = self.shelves.get_mut(0) {
@@ -553,22 +577,22 @@ impl App {
             |app: &mut Self| if recent > 0 { (app.zone, app.row, app.col) = (2, 0, 0) } else { into_grid(app) };
         match self.screen {
             Screen::Search if keyboard => {
-                let rows = SEARCH_KEYS.len().div_ceil(SEARCH_COLUMNS);
+                let keys: Vec<&str> = self.search_keys().collect();
+                let rows = keys.len().div_ceil(SEARCH_COLUMNS);
                 match press {
                     Press::Ok => {
-                        if let Some(key) = SEARCH_KEYS.get(self.row * SEARCH_COLUMNS + self.col) {
+                        if let Some(key) = keys.get(self.row * SEARCH_COLUMNS + self.col) {
                             self.type_key(key);
                         }
                     }
                     Press::Right
-                        if self.row * SEARCH_COLUMNS + self.col + 1 >= SEARCH_KEYS.len()
-                            || self.col + 1 == SEARCH_COLUMNS =>
+                        if self.row * SEARCH_COLUMNS + self.col + 1 >= keys.len() || self.col + 1 == SEARCH_COLUMNS =>
                     {
                         from_field(self)
                     }
                     Press::Left if self.col == 0 => self.press_from_dock(press),
                     Press::Up if self.row == 0 => self.press_from_dock(press),
-                    _ => self.keyboard_move(press, SEARCH_COLUMNS, rows, SEARCH_KEYS.len()),
+                    _ => self.keyboard_move(press, SEARCH_COLUMNS, rows, keys.len()),
                 }
             }
             Screen::Search => match press {
@@ -612,7 +636,7 @@ impl App {
         self.col = self.col.min(count - 1 - self.row * columns);
     }
 
-    fn grid_moved(&mut self) {
+    pub fn grid_moved(&mut self) {
         // One row of posters and most of the next fit under the heading.
         self.grid_scroll = follow(self.grid_scroll, self.row, 2);
         let scroll = self.grid_scroll as i32;
@@ -799,6 +823,9 @@ impl App {
                 let choices = self.settings.get(self.row).is_some_and(|setting| settings::has_choices(*setting));
                 if press == Press::Left && !choices {
                     (self.zone, self.row) = (0, self.section);
+                } else if press == Press::Ok && choices && self.tv {
+                    // Going through all choices one by one takes long with a remote.
+                    return self.open_choices(0.0, 0.0);
                 } else if press == Press::Ok || choices {
                     self.use_setting(press != Press::Left);
                     // It may have opened another screen, or a field.

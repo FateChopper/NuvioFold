@@ -108,6 +108,8 @@ pub struct App {
     pub stage: Timer,
     pub menu: Option<crate::desktop::Menu>,
     pub menu_row: usize,
+    /// Whether the TV has something that turns speech into words.
+    pub can_listen: bool,
     /// Start the title of the open page once its episodes are known.
     pub play_when_known: bool,
     /// Counts that put the cursor into the search field, and take it away.
@@ -294,6 +296,10 @@ pub fn start(window: &MainWindow, platform: Platform) {
         stage: Timer::default(),
         menu: None,
         menu_row: 0,
+        #[cfg(target_os = "android")]
+        can_listen: crate::android::can_listen(),
+        #[cfg(not(target_os = "android"))]
+        can_listen: false,
         play_when_known: false,
         nudges: (0, 0),
         in_view: HashSet::new(),
@@ -370,7 +376,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     crate::input::connect(window);
     crate::desktop::connect(window);
     crate::light::connect(window);
-    crate::frames::connect(window);
+    crate::frames::connect(window, &platform.data, platform.tv);
     with(|app| {
         app.wear();
         app.apply_zoom();

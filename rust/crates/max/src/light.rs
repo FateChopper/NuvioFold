@@ -51,6 +51,14 @@ pub fn scene(picture: &Image, glass: &Image) {
     SHARED.with_borrow_mut(|shared| shared.scene = Some((picture.clone(), glass.clone())));
 }
 
+/// The newest pane has gone. Those that lie on others say so, because it would stay on the screen for a moment otherwise.
+pub fn newest_left() {
+    SHARED.with_borrow_mut(|shared| {
+        let newest = shared.panes.iter().map(|pane| pane.id).max();
+        shared.panes.retain(|pane| Some(pane.id) != newest);
+    });
+}
+
 pub fn connect(window: &MainWindow) {
     let ui = window.global::<Ui>();
     ui.on_new_pane(|| {
@@ -251,7 +259,7 @@ impl Tracer {
             settle: SETTLE,
             ours: false,
             asked: Instant::now(),
-            pace: 1,
+            pace: if tv { 2 } else { 1 },
             drawn: Instant::now(),
             usual: 12.0,
             placed: Vec::new(),
