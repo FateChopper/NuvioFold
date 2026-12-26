@@ -1,0 +1,467 @@
+Home	হোম
+Search	খুঁজুন
+Live TV	লাইভ টিভি
+Music	সংগীত
+Library	লাইব্রেরি
+Downloads	ডাউনলোড
+Add-ons	অ্যাড-অন
+Settings	সেটিংস
+Sign in	সাইন ইন
+Sign out	সাইন আউট
+Friends	বন্ধুরা
+Account	অ্যাকাউন্ট
+Look	চেহারা
+Playback	প্লেব্যাক
+Streams	স্ট্রিম
+Sound and subtitles	শব্দ ও সাবটাইটেল
+Services	পরিষেবা
+Privacy	গোপনীয়তা
+About	পরিচিতি
+Back	ফিরুন
+Close	বন্ধ করুন
+Cancel	বাতিল
+Clear	মুছুন
+Add	যোগ করুন
+Open	খুলুন
+Save	সংরক্ষণ করুন
+Saved	সংরক্ষিত
+Delete	মুছে ফেলুন
+Remove	সরান
+Send	পাঠান
+Join	যোগ দিন
+Leave	ছেড়ে যান
+Later	পরে
+Now	এখন
+New	নতুন
+More	আরও
+On	চালু
+Off	বন্ধ
+None	কোনোটি নয়
+Loading…	লোড হচ্ছে…
+Searching…	খোঁজা হচ্ছে…
+Waiting…	অপেক্ষা চলছে…
+One moment…	এক মুহূর্ত…
+Try again	আবার চেষ্টা করুন
+Press again	আবার চাপুন
+Films	সিনেমা
+Series	সিরিজ
+films	সিনেমা
+series	সিরিজ
+Episodes	পর্ব
+Genres	ধরন
+Popular	জনপ্রিয়
+Recent	সাম্প্রতিক
+All	সব
+See all	সব দেখুন
+Details	বিস্তারিত
+Play	চালান
+Play {}	{} চালান
+Resume {} from {}	{} চালু রাখুন {} থেকে
+Resume from {}	{} থেকে চালু রাখুন
+Start over	শুরু থেকে
+Trailer	ট্রেলার
+Watched	দেখা হয়েছে
+Mark watched	দেখা হয়েছে চিহ্ন দিন
+Watch together	একসঙ্গে দেখুন
+Surprise me	চমকে দিন
+Shuffle episodes	এলোমেলো পর্ব
+Where was I?	কোথায় ছিলাম?
+Download	ডাউনলোড করুন
+Download season	সিজন ডাউনলোড করুন
+Downloaded	ডাউনলোড হয়েছে
+Downloading	ডাউনলোড হচ্ছে
+Season {}	সিজন {}
+Specials	বিশেষ পর্ব
+Cast	অভিনয়ে
+Directed by	পরিচালক
+Written by	লেখক
+Released	মুক্তি
+Country	দেশ
+For parents	অভিভাবকদের জন্য
+Continue	চালিয়ে যান
+Up next	এরপর
+New and coming up	নতুন ও আসছে
+Next: {}	এরপর: {}
+Next episode	পরের পর্ব
+Yes, play {}	হ্যাঁ, {} চালান
+No, stop here	না, এখানেই থামুন
+Are you still watching?	আপনি কি এখনও দেখছেন?
+Search films and series	সিনেমা ও সিরিজ খুঁজুন
+Search channels	চ্যানেল খুঁজুন
+Search music	সংগীত খুঁজুন
+Results for "{}"	“{}”-এর ফলাফল
+There is nothing in this list	এই তালিকা খালি
+This list couldn't be loaded. Check your connection and try again.	তালিকা লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।
+Loading your catalogs…	আপনার ক্যাটালগ লোড হচ্ছে…
+Loading episodes…	পর্ব লোড হচ্ছে…
+No history yet. What you finish shows here, day by day.	এখনও কোনো ইতিহাস নেই। যা শেষ করবেন তা দিন ধরে এখানে দেখা যাবে।
+Nothing saved yet. Open a title and choose Save to keep it here.	এখনও কিছু সংরক্ষিত নেই। একটি শিরোনাম খুলে সংরক্ষণ করুন বেছে নিলে তা এখানে থাকবে।
+Nothing watched yet. Titles you start show here, so you can go back to them.	এখনও কিছু দেখা হয়নি। শুরু করা শিরোনাম এখানে দেখা যাবে, যাতে ফিরে আসতে পারেন।
+Today	আজ
+Yesterday	গতকাল
+Tomorrow	আগামীকাল
+Days in a row	টানা দিন
+Watched each month	প্রতি মাসে দেখা
+{} episodes	{}টি পর্ব
+{} left	{} বাকি
+{} min	{} মিনিট
+{} h {} min	{} ঘণ্টা {} মিনিট
+Remove from Continue watching	দেখা চালিয়ে যান থেকে সরান
+Save to library	লাইব্রেরিতে সংরক্ষণ করুন
+Saved to your library	আপনার লাইব্রেরিতে সংরক্ষিত
+Removed from your library	আপনার লাইব্রেরি থেকে সরানো হয়েছে
+Add to favourites	প্রিয়তে যোগ করুন
+In your favourites	আপনার প্রিয়তে আছে
+Marked as watched	দেখা হয়েছে বলে চিহ্নিত
+Not watched any more	আর দেখা হয়েছে বলে চিহ্নিত নয়
+Choose a stream	স্ট্রিম বেছে নিন
+Best match	সেরা পছন্দ
+All add-ons	সব অ্যাড-অন
+Any quality	যেকোনো মান
+Best first	সেরা আগে
+Download instead	বরং ডাউনলোড করুন
+Play instead	বরং চালান
+Type to search {} streams	{}টি স্ট্রিমে খুঁজতে লিখুন
+No stream fits. Choose another quality, or clear the search.	কোনো স্ট্রিম মেলে না। অন্য মান বেছে নিন বা খোঁজ মুছুন।
+Your add-ons have no streams for this.	আপনার অ্যাড-অনে এর জন্য স্ট্রিম নেই।
+None of your add-ons bring streams. Add one that does in Add-ons.	আপনার কোনো অ্যাড-অন স্ট্রিম দেয় না। অ্যাড-অন থেকে এমন একটি যোগ করুন যা দেয়।
+Asking your add-ons…	আপনার অ্যাড-অনকে জিজ্ঞাসা করা হচ্ছে…
+That stream stopped working. Trying the next one…	ওই স্ট্রিম কাজ করা বন্ধ করেছে। পরেরটি চেষ্টা করা হচ্ছে…
+Paused	বিরতিতে
+Pause	বিরতি
+Audio	অডিও
+Subtitles	সাবটাইটেল
+Speed	গতি
+Volume	ভলিউম
+Chapters	অধ্যায়
+Chapter {}	অধ্যায় {}
+Full screen	পূর্ণ পর্দা
+Leave full screen	পূর্ণ পর্দা ছাড়ুন
+Small window	ছোট উইন্ডো
+Other streams	অন্যান্য স্ট্রিম
+Another stream	অন্য স্ট্রিম
+Channels	চ্যানেল
+Next channel	পরের চ্যানেল
+Picture, sound and more	ছবি, শব্দ ও আরও
+Sleep timer	ঘুমের টাইমার
+Picture	ছবি
+Fit	মানানসই
+Fill the screen	পর্দা ভরুন
+Stretch	টেনে বড় করুন
+Smooth motion	মসৃণ গতি
+Subtitles at the top	সাবটাইটেল উপরে
+Subtitle size	সাবটাইটেলের আকার
+Subtitle colour	সাবটাইটেলের রং
+Subtitle background	সাবটাইটেলের পটভূমি
+Subtitle position	সাবটাইটেলের অবস্থান
+At the bottom	নিচে
+{}% higher	{}% উপরে
+Subtitle delay	সাবটাইটেলের বিলম্ব
+Audio delay	শব্দের বিলম্ব
+Volume normalization	ভলিউম সমান রাখা
+Night mode	রাত মোড
+About this video	এই ভিডিও সম্পর্কে
+Open in another player	অন্য প্লেয়ারে খুলুন
+Keys	কী
+Skip intro	ইন্ট্রো বাদ দিন
+Skip recap	সারসংক্ষেপ বাদ দিন
+In {} minutes	{} মিনিট পরে
+When this ends	এটি শেষ হলে
+Ends at {}	{}-এ শেষ হবে
+Translate to	অনুবাদ করুন
+Another language	অন্য ভাষা
+Volume {}%	ভলিউম {}%
+Sound off	শব্দ বন্ধ
+Sound on	শব্দ চালু
+Live	লাইভ
+Guide	গাইড
+Side by side	পাশাপাশি
+Add a playlist	প্লেলিস্ট যোগ করুন
+This playlist has no guide for this channel.	এই প্লেলিস্টে এই চ্যানেলের গাইড নেই।
+You will be reminded	আপনাকে মনে করিয়ে দেওয়া হবে
+Playing live TV	লাইভ টিভি চলছে
+Songs	গান
+Albums	অ্যালবাম
+Artists	শিল্পী
+Podcasts	পডকাস্ট
+Audiobooks	অডিওবুক
+Radio	রেডিও
+Stations	স্টেশন
+Your music	আপনার সংগীত
+Videos & live	ভিডিও ও লাইভ
+On this device	এই ডিভাইসে
+In your cloud	আপনার ক্লাউডে
+Free songs	বিনামূল্যের গান
+Concerts	কনসার্ট
+Recently	সম্প্রতি
+1 song	১টি গান
+{} songs	{}টি গান
+Queue	সারি
+Shuffle	এলোমেলো
+Repeat	পুনরাবৃত্তি
+Lyrics	গানের কথা
+No lyrics for this song	এই গানের কথা নেই
+Previous	আগেরটি
+Next	পরেরটি
+Play next	এরপর চালান
+Add to the queue	সারিতে যোগ করুন
+Add to a playlist	প্লেলিস্টে যোগ করুন
+A new playlist	নতুন প্লেলিস্ট
+Remove from the queue	সারি থেকে সরান
+Remove the download	ডাউনলোড মুছুন
+Stop the download	ডাউনলোড থামান
+Stop playing	চালানো থামান
+Ready to hear offline	সংযোগ ছাড়াই শোনার জন্য তৈরি
+Open in your browser	আপনার ব্রাউজারে খুলুন
+Open in browser	ব্রাউজারে খুলুন
+Search songs, artists, podcasts, books and stations.	গান, শিল্পী, পডকাস্ট, বই ও স্টেশন খুঁজুন।
+Nothing here yet. Add songs from their menu.	এখানে এখনও কিছু নেই। গানের মেনু থেকে গান যোগ করুন।
+There is nothing to play here.	এখানে চালানোর মতো কিছু নেই।
+Nothing downloaded yet	এখনও কিছু ডাউনলোড করা হয়নি
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	একটি সিনেমা বা সিরিজ খুলে ডাউনলোড করুন বেছে নিন। সংযোগ ছাড়া দেখার জন্য এটি এই কম্পিউটারে থাকবে।
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	একটি সিনেমা বা সিরিজ খুলে ডাউনলোড করুন বেছে নিন। সংযোগ ছাড়া দেখার জন্য এটি এই ডিভাইসে থাকবে।
+No add-ons yet	এখনও কোনো অ্যাড-অন নেই
+They bring the catalogs, details and streams, and you choose which ones to use.	এগুলো ক্যাটালগ, বিস্তারিত ও স্ট্রিম আনে, আর কোনটি ব্যবহার করবেন তা আপনি বেছে নেন।
+Paste an add-on or TV playlist link	অ্যাড-অন বা টিভি প্লেলিস্টের লিংক পেস্ট করুন
+Add-on or TV playlist link	অ্যাড-অন বা টিভি প্লেলিস্টের লিংক
+Sign in to a server	সার্ভারে সাইন ইন করুন
+Add them from your phone	আপনার ফোন থেকে যোগ করুন
+Or use your phone	অথবা আপনার ফোন ব্যবহার করুন
+Welcome to NUVIO MAX	NUVIO MAX-এ স্বাগতম
+Films and series from the add-ons you choose. How would you like to start?	আপনার বেছে নেওয়া অ্যাড-অন থেকে সিনেমা ও সিরিজ। কীভাবে শুরু করতে চান?
+Start with catalogs	ক্যাটালগ দিয়ে শুরু করুন
+Add my own add-ons	আমার নিজের অ্যাড-অন যোগ করুন
+Sign in to Nuvio	Nuvio-তে সাইন ইন করুন
+Who	কে
+is watching?	দেখছেন?
+Welcome	স্বাগতম
+Not now	এখন নয়
+Everyone has their own library and progress.	সবার নিজের লাইব্রেরি ও অগ্রগতি আছে।
+Themes	থিম
+Theme	থিম
+In use	ব্যবহৃত হচ্ছে
+Your own theme	আপনার নিজের থিম
+Colours, letters, navigation and Home	রং, অক্ষর, নেভিগেশন ও হোম
+Living background	জীবন্ত পটভূমি
+The theme's moving wallpaper behind the screens	পর্দার পেছনে থিমের চলমান ওয়ালপেপার
+Silent previews	নীরব প্রিভিউ
+After a moment a title's trailer moves behind it. It comes from YouTube	একটু পরে শিরোনামের পেছনে ট্রেলার চলে। এটি YouTube থেকে আসে
+Resting screen	বিশ্রামের পর্দা
+Large art and a clock when nobody touches the app for a while	কিছুক্ষণ কেউ অ্যাপ না ছুঁলে বড় ছবি ও ঘড়ি
+Reduce motion	নড়াচড়া কমান
+Change screens without sliding or zooming	স্লাইড বা জুম ছাড়া পর্দা বদলান
+Clock	ঘড়ি
+Shows the time beside the navigation	নেভিগেশনের পাশে সময় দেখায়
+App language	অ্যাপের ভাষা
+Menus, buttons and settings	মেনু, বোতাম ও সেটিংস
+Like this device	এই ডিভাইসের মতো
+Ray tracing	রে ট্রেসিং
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	কাচ চারপাশকে বাঁকায় ও প্রতিফলিত করে, আর পোস্টার ছায়া ফেলে ও পাতায় প্রতিফলিত হয়
+Global illumination	সার্বিক আলো
+Posters light the page and each other	পোস্টার পাতা ও একে অপরকে আলোকিত করে
+Loading animation	লোড হওয়ার অ্যানিমেশন
+What moves while a video loads	ভিডিও লোড হওয়ার সময় কী নড়ে
+Size of everything	সবকিছুর আকার
+Also Ctrl and + or -	Ctrl এর সঙ্গে + বা - দিয়েও
+Also F11	F11 দিয়েও
+Immersive	নিমগ্ন
+No window frame, and menus fade away while you only look	উইন্ডোর ফ্রেম নেই, আর শুধু দেখার সময় মেনু মিলিয়ে যায়
+The menu fades away while you only look	শুধু দেখার সময় মেনু মিলিয়ে যায়
+Ratings on posters	পোস্টারে রেটিং
+The IMDb score in the corner	কোণে IMDb স্কোর
+Rows made for you	আপনার জন্য তৈরি সারি
+From what you watched and saved. They change every day	আপনার দেখা ও সংরক্ষিত থেকে। প্রতিদিন বদলায়
+Posters that tell more	আরও কিছু বলে এমন পোস্টার
+Row on Home	হোমের সারি
+Play the best match	সেরা পছন্দ চালান
+Start the first stream in the list without asking	না জিজ্ঞাসা করে তালিকার প্রথম স্ট্রিম শুরু করে
+Try another stream	অন্য স্ট্রিম চেষ্টা করুন
+When the one it chose doesn't start or breaks off, go on with the next best	বেছে নেওয়াটি শুরু না হলে বা কেটে গেলে পরের সেরাটি দিয়ে চলে
+Play the next episode	পরের পর্ব চালান
+Continue when an episode ends	পর্ব শেষ হলে চালিয়ে যায়
+Ask if you are still watching	এখনও দেখছেন কি না জিজ্ঞাসা করুন
+After three episodes without a button pressed	কোনো বোতাম না চেপে তিনটি পর্বের পর
+Suggest a film	সিনেমা প্রস্তাব করুন
+A similar one you haven't seen, during the credits, or after the film	আপনার না দেখা একই রকম একটি, ক্রেডিটের সময় বা সিনেমার পরে
+Skip intros by themselves	নিজে থেকেই ইন্ট্রো বাদ দিন
+Off shows a button instead	বন্ধ থাকলে বোতাম দেখায়
+Look up intros and credits	ইন্ট্রো ও ক্রেডিট খুঁজুন
+Asks IntroDB and AniSkip which part to skip	কোন অংশ বাদ দিতে হবে তা IntroDB ও AniSkip-কে জিজ্ঞাসা করে
+Skip forward and back	সামনে ও পেছনে লাফ
+What the arrow keys jump	তীর কী কতটা লাফ দেয়
+{} seconds	{} সেকেন্ড
+Counts as watched	দেখা হয়েছে ধরা হয়
+How much of a video has to be seen	ভিডিওর কতটা দেখতে হবে
+AI upscaling	AI দিয়ে ছবি উন্নত করা
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	পর্দার রেজোলিউশনের নিচের ভিডিও স্পষ্ট করে। সর্বোচ্চ সবচেয়ে সূক্ষ্ম ও সবচেয়ে বেশি শক্তি নেয়
+Sharpness	স্পষ্টতা
+Automatic	স্বয়ংক্রিয়
+Finest picture	সেরা ছবি
+Sharper edges and smoother skies, as far as the graphics card keeps up	আরও স্পষ্ট প্রান্ত ও মসৃণ আকাশ, গ্রাফিক্স কার্ড যতটা পারে
+Match colours to the screen	পর্দার সঙ্গে রং মেলান
+Suits films and the app to what your screen can show	আপনার পর্দা যা দেখাতে পারে তার সঙ্গে সিনেমা ও অ্যাপ মানিয়ে নেয়
+Films glide evenly, or get new pictures between their frames	সিনেমা সমানভাবে চলে, বা ফ্রেমের মাঝে নতুন ছবি পায়
+Pause scene	বিরতির দৃশ্য
+A paused film shows its title, its story and when it ends	বিরতিতে থাকা সিনেমা তার শিরোনাম, গল্প ও শেষের সময় দেখায়
+Preferred quality	পছন্দের মান
+Streams above it go lower in the list	এর উপরের স্ট্রিম তালিকায় নিচে নামে
+Best available	যা আছে তার সেরা
+Up to {}	{} পর্যন্ত
+Largest stream	সবচেয়ে বড় স্ট্রিম
+Bigger ones are left out	এর চেয়ে বড়গুলো বাদ যায়
+Any size	যেকোনো আকার
+Fit streams to your connection	সংযোগের সঙ্গে স্ট্রিম মেলান
+Prefers ones that play without waiting, once it has seen how fast yours come in	আপনার স্ট্রিম কত দ্রুত আসে দেখে, অপেক্ষা ছাড়া চলে এমনগুলো আগে রাখে
+Biggest first	সবচেয়ে বড় আগে
+Sort by file size instead of by the best match	সেরা পছন্দের বদলে ফাইলের আকারে সাজান
+Hide cinema recordings	সিনেমা হলের রেকর্ডিং লুকান
+Leaves out CAM, TS and similar early copies	CAM, TS ও এমন আগাম কপি বাদ দেয়
+Torrents	টরেন্ট
+Other people sharing a torrent can see your IP address	টরেন্ট শেয়ার করা অন্যরা আপনার IP ঠিকানা দেখতে পারেন
+Audio language	অডিওর ভাষা
+Used when a video has it	ভিডিওতে থাকলে ব্যবহৃত হয়
+Original	মূল
+Second audio language	দ্বিতীয় অডিও ভাষা
+When the first is missing	প্রথমটি না থাকলে
+Brings films and channels to about the same loudness while they play	চলার সময় সিনেমা ও চ্যানেলের ভলিউম প্রায় সমান রাখে
+Makes quiet voices louder and loud scenes quieter	মৃদু কণ্ঠ জোরে ও জোরালো দৃশ্য আস্তে করে
+Surround for a receiver	রিসিভারের জন্য সারাউন্ড
+Loudest volume	সর্বোচ্চ ভলিউম
+Above 100% is louder than the video itself	১০০%-এর উপরে ভিডিওর নিজের চেয়ে জোরে
+Turned on when a video has them, or when they can be translated	ভিডিওতে থাকলে বা অনুবাদ করা গেলে চালু হয়
+Second subtitle language	দ্বিতীয় সাবটাইটেল ভাষা
+A second language at the same time, for learning one or watching with someone	একসঙ্গে দ্বিতীয় ভাষা, শেখার জন্য বা কারও সঙ্গে দেখার জন্য
+Subtitles after going back	পেছনে গেলে সাবটাইটেল
+If you skip back to hear a line again, it is shown too, until you are where you were	কোনো কথা আবার শুনতে পেছনে গেলে, আগের জায়গায় ফেরা পর্যন্ত তা লেখাতেও দেখায়
+Translate missing subtitles	না থাকা সাবটাইটেল অনুবাদ করুন
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	এই ডিভাইসের AI আপনার ভাষায় লেখে। প্রতি ভাষায় একবার ১৫ থেকে ৮০ MB লোড করে
+Subtitles in step with the speech	কথার সঙ্গে সাবটাইটেল মেলান
+AI on this device listens, and moves an add-on's subtitles that come early or late	এই ডিভাইসের AI শোনে এবং আগে বা দেরিতে আসা অ্যাড-অন সাবটাইটেল ঠিক করে
+A dark box behind the words	শব্দের পেছনে গাঢ় বাক্স
+Your own free key adds cast photos, studios, decades and franchises	আপনার নিজের বিনামূল্যের কী অভিনেতাদের ছবি, স্টুডিও, দশক ও সিনেমার ধারা যোগ করে
+Your own free key adds what critics and other sites say	আপনার নিজের বিনামূল্যের কী সমালোচক ও অন্য সাইটের মতামত যোগ করে
+Your own account there makes torrents start at once	সেখানে নিজের অ্যাকাউন্ট থাকলে টরেন্ট সঙ্গে সঙ্গে শুরু হয়
+Add key	কী যোগ করুন
+Keeps what you watch, and brings your watchlist and history	আপনি যা দেখেন তা মনে রাখে, এবং আপনার তালিকা ও ইতিহাস আনে
+Profile	প্রোফাইল
+Who is watching	কে দেখছেন
+Sync now	এখনই সিঙ্ক করুন
+It also happens by itself	এটি নিজে থেকেও হয়
+Keeps your library, add-ons and progress the same on every device	সব ডিভাইসে লাইব্রেরি, অ্যাড-অন ও অগ্রগতি একই রাখে
+See what they watch, and invite them to watch together	তারা কী দেখছেন দেখুন, আর একসঙ্গে দেখতে আমন্ত্রণ জানান
+The same video at the same time as others, each on their own device	অন্যদের সঙ্গে একই মুহূর্তে একই ভিডিও, যার যার ডিভাইসে
+What is only on this device stays here	শুধু এই ডিভাইসে যা আছে তা এখানেই থাকে
+Save a backup	ব্যাকআপ সংরক্ষণ করুন
+Your settings, library and history in one file. It holds no sign-ins or keys	এক ফাইলে সেটিংস, লাইব্রেরি ও ইতিহাস। এতে সাইন ইন বা কী নেই
+Bring back a backup	ব্যাকআপ ফিরিয়ে আনুন
+Adds to what is here, and replaces the settings	এখানে যা আছে তাতে যোগ করে, আর সেটিংস বদলে দেয়
+Private viewing	ব্যক্তিগতভাবে দেখা
+Nothing you play now is remembered	এখন যা চালাবেন তার কিছুই মনে রাখা হয় না
+Clear watch history	দেখার ইতিহাস মুছুন
+Removes Continue Watching and episode progress	দেখা চালিয়ে যান ও পর্বের অগ্রগতি সরায়
+Clear searches	খোঁজ মুছুন
+Clear saved pictures	সংরক্ষিত ছবি মুছুন
+Empty	খালি
+Version {}	সংস্করণ {}
+Updates	আপডেট
+Tell me about new versions	নতুন সংস্করণ জানান
+Source code	সোর্স কোড
+Made with	যা দিয়ে তৈরি
+White	সাদা
+Yellow	হলুদ
+Green	সবুজ
+Grey	ধূসর
+Join with a code	কোড দিয়ে যোগ দিন
+Your code	আপনার কোড
+Invite friends	বন্ধুদের আমন্ত্রণ জানান
+Connecting…	সংযোগ হচ্ছে…
+{} online	{} অনলাইন
+Drama	নাটকীয়
+Comedy	কমেডি
+Thriller	থ্রিলার
+Action	অ্যাকশন
+Adventure	অ্যাডভেঞ্চার
+Animation	অ্যানিমেশন
+Crime	অপরাধ
+Documentary	তথ্যচিত্র
+Family	পারিবারিক
+Fantasy	ফ্যান্টাসি
+History	ইতিহাস
+Horror	ভৌতিক
+Mystery	রহস্য
+Romance	রোমান্স
+Sci-Fi	কল্পবিজ্ঞান
+War	যুদ্ধ
+Western	ওয়েস্টার্ন
+Continue watching	দেখা চালিয়ে যান
+Popular films	জনপ্রিয় সিনেমা
+Popular series	জনপ্রিয় সিরিজ
+Popular in your catalogs	আপনার ক্যাটালগে জনপ্রিয়
+Trending now	এখন ট্রেন্ডিং
+New films	নতুন সিনেমা
+Highest rated	সর্বোচ্চ রেটিং
+Something to start with	শুরু করার মতো কিছু
+Something to take along	সঙ্গে নেওয়ার মতো কিছু
+More like this	এমন আরও
+In the mood for	যে মেজাজে আছেন
+Calendar	ক্যালেন্ডার
+Pick for me	আমার জন্য বেছে দিন
+Nothing saved yet	এখনও কিছু সংরক্ষিত নেই
+Open a title and choose Save to keep it here.	একটি শিরোনাম খুলে সংরক্ষণ করুন বেছে নিলে তা এখানে থাকবে।
+Bring your own channels	নিজের চ্যানেল আনুন
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX-এ কোনো চ্যানেল থাকে না। আপনার প্রদানকারীর M3U লিংক বা বিনামূল্যের তালিকা যোগ করলে চ্যানেল ও গাইড এখানে দেখা যাবে।
+Maximum	সর্বোচ্চ
+Suits the theme	থিম অনুযায়ী
+Glass	কাচ
+Corners	কোণ
+Letters	অক্ষর
+Navigation	নেভিগেশন
+Background	পটভূমি
+Main colour	প্রধান রং
+Second colour	দ্বিতীয় রং
+Links in the backup	ব্যাকআপের লিংক
+Free songs from their artists	শিল্পীদের দেওয়া বিনামূল্যের গান
+Free albums from small labels	ছোট লেবেলের বিনামূল্যের অ্যালবাম
+Concerts recorded live	সরাসরি রেকর্ড করা কনসার্ট
+Albums by this artist	এই শিল্পীর অ্যালবাম
+Posters	পোস্টার
+Check again	আবার দেখুন
+This is the newest version	এটিই সবচেয়ে নতুন সংস্করণ
+Open page	পাতা খুলুন
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	লিংক পেস্ট করতে, Jellyfin, Emby, Plex বা টিভি প্রদানকারীতে সাইন ইন করতে, বা ব্যাকআপ রাখতে একই Wi-Fi-তে স্ক্যান করুন।
+Standard	সাধারণ
+Speak	বলুন
+Stop	থামুন
+Whole screen	পুরো পর্দা
+Forward	সামনে
+In 1 minute	১ মিনিট পরে
+Yes, play the next episode	হ্যাঁ, পরের পর্ব চালান
+Good night	শুভরাত্রি
+Load again	আবার লোড করুন
+Opening {}…	{} খোলা হচ্ছে…
+This TV can't play this kind of sound	এই টিভি এই ধরনের শব্দ চালাতে পারে না
+This TV can't play this many at once	এই টিভি একসঙ্গে এতগুলো চালাতে পারে না
+This channel doesn't play now	এই চ্যানেল এখন চলছে না
+Press OK to try again	আবার চেষ্টা করতে OK চাপুন
+{} seconds back	{} সেকেন্ড পেছনে
+{} seconds on	{} সেকেন্ড সামনে
+New code	নতুন কোড
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	আপনার লাইব্রেরি, অ্যাড-অন, অগ্রগতি, কী ও লাইভ টিভি ফোনের মতোই হবে।
+Scan this with your phone, or open {} and type	ফোন দিয়ে স্ক্যান করুন, অথবা {} খুলে লিখুন
+This screen moves on by itself once you agree there.	সেখানে সম্মতি দিলেই এই পর্দা নিজে এগিয়ে যাবে।
+Awards	পুরস্কার
+Look up a word	শব্দের অর্থ খুঁজুন
+Meaning	অর্থ
+Look up	খুঁজুন
+The dictionary doesn't have this word	অভিধানে এই শব্দটি নেই
+No subtitles were shown yet	এখনও কোনো সাবটাইটেল দেখানো হয়নি
+The dictionary can't be reached	অভিধানে সংযোগ করা যাচ্ছে না
+Play on a TV	টিভিতে চালান
+Play on this computer	এই কম্পিউটারে চালান
+Looking for TVs…	টিভি খোঁজা হচ্ছে…
+On the same Wi-Fi, with Google Cast	একই Wi-Fi-এ, Google Cast সহ
+Playing on {}	{}-এ চলছে
+Connecting to {}	{}-এ সংযোগ হচ্ছে
+{} can't be reached. It plays here again	{}-এ পৌঁছানো যাচ্ছে না। আবার এখানে চলছে
+The TV can't play this file. Another stream may work	টিভি এই ফাইল চালাতে পারে না। অন্য উৎস কাজ করতে পারে
+Stopped on {}	{}-এ থেমেছে

@@ -53,7 +53,10 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
         match (&state, api) {
             (RenderingState::BeforeRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
                 #[cfg(not(target_os = "android"))]
-                with(|app| app.draw_preview(&window, *get_proc_address));
+                with(|app| {
+                    app.draw_preview(&window, *get_proc_address);
+                    app.draw_wall(&window, *get_proc_address);
+                });
                 wallpaper.before(&window, *get_proc_address);
                 light.before(&window, *get_proc_address, wallpaper.texture(&window));
             }
@@ -68,7 +71,10 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
             }
             (RenderingState::RenderingTeardown, _) => {
                 #[cfg(not(target_os = "android"))]
-                with(App::free_preview);
+                with(|app| {
+                    app.free_preview();
+                    app.free_wall();
+                });
                 light.end(&window);
                 wallpaper.end(&window);
                 loading.end();

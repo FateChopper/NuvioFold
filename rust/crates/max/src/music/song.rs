@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::sites::Link;
+
 const MAX_HISTORY: usize = 50;
 const MAX_PLACES: usize = 300;
 
@@ -73,6 +75,8 @@ pub struct Album {
 pub enum Entry {
     Song(Song),
     Album(Album),
+    /// A page of a site, which opens instead of playing here.
+    Link(Link),
 }
 
 impl Entry {
@@ -80,6 +84,7 @@ impl Entry {
         match self {
             Self::Song(song) => song.art.as_ref(),
             Self::Album(album) => album.art.as_ref(),
+            Self::Link(link) => link.art.as_ref(),
         }
     }
 }
@@ -108,6 +113,8 @@ pub struct Kept {
     pub albums: Vec<Album>,
     pub stations: Vec<Song>,
     pub playlists: Vec<Playlist>,
+    /// Pages of YouTube, Twitch and Kick.
+    pub sites: Vec<Link>,
     /// The latest songs that played, newest first.
     pub recent: Vec<Song>,
     /// How far podcasts and books were heard, by song.
@@ -177,6 +184,14 @@ impl Kept {
 
     pub fn toggle_album(&mut self, album: &Album) -> bool {
         toggle(&mut self.albums, album, |known| known.id == album.id)
+    }
+
+    pub fn has_site(&self, link: &Link) -> bool {
+        self.sites.iter().any(|known| known.url == link.url)
+    }
+
+    pub fn toggle_site(&mut self, link: &Link) -> bool {
+        toggle(&mut self.sites, link, |known| known.url == link.url)
     }
 
     pub fn heard(&mut self, song: &Song) {

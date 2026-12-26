@@ -105,6 +105,12 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
         ears.shutdown()
     }
 
+    /** The language of the translation that is on. */
+    val language get() = work?.takeIf { !it.moved }?.language
+
+    /** The last line that was shown. */
+    var last = ""
+
     // The list
 
     /** Whether the list offers other languages. */
@@ -260,6 +266,7 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
         shown = text
         val up = text.contains(ABOVE)
         val plain = Html.fromHtml(text.replace(ABOVE, "").replace("\n", "<br>"), Html.FROM_HTML_MODE_COMPACT)
+        if (plain.isNotBlank()) last = plain.toString()
         val cue = Cue.Builder().setText(plain)
         if (up) cue.setLine(0f, Cue.LINE_TYPE_NUMBER)
         own.setCues(if (text.isEmpty() || now !== work) emptyList() else listOf(cue.build()))
@@ -267,6 +274,7 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
 
     /** A track that is read ahead tells when each line comes and goes. */
     override fun onCues(group: CueGroup) {
+        if (work == null) group.cues.mapNotNull { it.text }.joinToString("\n").let { if (it.isNotBlank()) last = it }
         if (work?.source?.file?.isEmpty() != true || !delays.ahead) return
         val at = group.presentationTimeUs / 1000
         line?.let { (start, text) -> if (at > start && at - start < LONGEST) add(start, at, text) }

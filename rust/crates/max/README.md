@@ -24,6 +24,8 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
 | Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
+| Playing on a TV with Google Cast, from a computer | `src/cast.rs` steers it, `src/cast/find.rs` finds the TVs, `link.rs` speaks to one, and `relay.rs` hands it what only this computer can reach |
+| What a word of the subtitles means | `src/dictionary.rs` asks the free dictionary at en.wiktionary.org, which explains the words of every language in English. `Dictionary.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Music, podcasts, radio, and lyrics from the file or lrclib.net | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
 | Trakt and Simkl | `src/trackers.rs` and `src/trackers/`. `dev/trackers.py` pretends to be them |
@@ -40,6 +42,13 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Smooth motion: pictures filled in between the frames, up to 60, 120, 240 or a number of the viewer's own | `src/motion.rs` has the choices. On desktop `src/motion/fill.rs` decides when each picture is due and gives a slow card less to do, `src/motion/draw.rs` and `motion.glsl` draw. On Android TV `android/.../motion/` does it all, with `models/motion.glsl` |
+| YouTube, Twitch and Kick, as the sites make them | `src/sites.rs` has the addresses and the page of Music. The system's web view shows them on Windows and Mac (`src/sites/window.rs`), `SiteActivity.kt` on Android TV with a pointer for the remote, and the user's browser on Linux |
+| Songs, podcasts and books to hear offline | `src/music/offline.rs` |
+| What parents may mind in a title, from IMDb's viewers | `src/parents.rs` |
+| Hands a video over to VLC, mpv or IINA, or on a TV to any player | `src/outside.rs`, `openOutside` in `PlayerActivity.kt` |
+| The app in 30 languages | `lang/*.tsv` has the words, English first, and `src/tongues.rs` looks them up as they are drawn: labels in Slint go through `Ui.say`, and Kotlin screens through `Tongue.say`. `NUVIO_MAX_WORDS=1` names what has no words yet in a debug build |
+| The episodes of a series in no order | `src/shuffle.rs` |
+| Up to four channels side by side | `src/wall.rs`, drawn with `src/canvas.rs` on desktop, `WallActivity.kt` on Android TV |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
 | Ratings of several sites | `src/mdblist.rs` |
 | Debrid services for torrents, and what their clouds hold | `src/debrid.rs`, `src/cloud.rs`. `dev/debrid.py` pretends to be them |

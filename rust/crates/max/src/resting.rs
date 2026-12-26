@@ -85,6 +85,8 @@ impl App {
         let busy = matches!(
             self.screen,
             Screen::Player
+                | Screen::Wall
+                | Screen::Site
                 | Screen::Splash
                 | Screen::Welcome
                 | Screen::Account

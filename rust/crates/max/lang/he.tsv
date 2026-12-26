@@ -1,0 +1,467 @@
+Home	בית
+Search	חיפוש
+Live TV	טלוויזיה בשידור חי
+Music	מוזיקה
+Library	ספרייה
+Downloads	הורדות
+Add-ons	תוספים
+Settings	הגדרות
+Sign in	כניסה
+Sign out	יציאה
+Friends	חברים
+Account	חשבון
+Look	מראה
+Playback	ניגון
+Streams	מקורות
+Sound and subtitles	צליל וכתוביות
+Services	שירותים
+Privacy	פרטיות
+About	אודות
+Back	חזרה
+Close	סגירה
+Cancel	ביטול
+Clear	ניקוי
+Add	הוספה
+Open	פתיחה
+Save	שמירה
+Saved	נשמר
+Delete	מחיקה
+Remove	הסרה
+Send	שליחה
+Join	הצטרפות
+Leave	עזיבה
+Later	אחר כך
+Now	עכשיו
+New	חדש
+More	עוד
+On	פועל
+Off	כבוי
+None	ללא
+Loading…	טוען…
+Searching…	מחפש…
+Waiting…	ממתין…
+One moment…	רק רגע…
+Try again	ניסיון נוסף
+Press again	יש ללחוץ שוב
+Films	סרטים
+Series	סדרות
+films	סרטים
+series	סדרות
+Episodes	פרקים
+Genres	ז'אנרים
+Popular	פופולרי
+Recent	אחרונים
+All	הכול
+See all	הצגת הכול
+Details	פרטים
+Play	ניגון
+Play {}	ניגון {}
+Resume {} from {}	המשך {} מ-{}
+Resume from {}	המשך מ-{}
+Start over	מההתחלה
+Trailer	קדימון
+Watched	נצפה
+Mark watched	סימון כנצפה
+Watch together	צפייה ביחד
+Surprise me	הפתעה
+Shuffle episodes	פרקים אקראיים
+Where was I?	איפה הייתי?
+Download	הורדה
+Download season	הורדת העונה
+Downloaded	ירד
+Downloading	יורד עכשיו
+Season {}	עונה {}
+Specials	פרקים מיוחדים
+Cast	שחקנים
+Directed by	בימוי
+Written by	תסריט
+Released	יציאה לאקרנים
+Country	ארץ
+For parents	להורים
+Continue	המשך
+Up next	הבא בתור
+New and coming up	חדש ובקרוב
+Next: {}	הבא: {}
+Next episode	הפרק הבא
+Yes, play {}	כן, לנגן {}
+No, stop here	לא, לעצור כאן
+Are you still watching?	עדיין צופים?
+Search films and series	חיפוש סרטים וסדרות
+Search channels	חיפוש ערוצים
+Search music	חיפוש מוזיקה
+Results for "{}"	תוצאות עבור "{}"
+There is nothing in this list	הרשימה הזאת ריקה
+This list couldn't be loaded. Check your connection and try again.	לא ניתן לטעון את הרשימה. כדאי לבדוק את החיבור ולנסות שוב.
+Loading your catalogs…	הקטלוגים נטענים…
+Loading episodes…	הפרקים נטענים…
+No history yet. What you finish shows here, day by day.	אין עדיין היסטוריה. מה שתסיימו יופיע כאן, יום אחר יום.
+Nothing saved yet. Open a title and choose Save to keep it here.	עוד לא נשמר דבר. פתחו כותר ובחרו שמירה כדי שיישאר כאן.
+Nothing watched yet. Titles you start show here, so you can go back to them.	עוד לא נצפה דבר. כותרים שהתחלתם יופיעו כאן כדי שתוכלו לחזור אליהם.
+Today	היום
+Yesterday	אתמול
+Tomorrow	מחר
+Days in a row	ימים ברצף
+Watched each month	נצפו בכל חודש
+{} episodes	{} פרקים
+{} left	נותרו {}
+{} min	{} דק'
+{} h {} min	{} ש' {} דק'
+Remove from Continue watching	הסרה מהמשך צפייה
+Save to library	שמירה בספרייה
+Saved to your library	נשמר בספרייה שלך
+Removed from your library	הוסר מהספרייה שלך
+Add to favourites	הוספה למועדפים
+In your favourites	במועדפים שלך
+Marked as watched	סומן כנצפה
+Not watched any more	כבר לא מסומן כנצפה
+Choose a stream	בחירת מקור
+Best match	הבחירה הטובה ביותר
+All add-ons	כל התוספים
+Any quality	כל איכות
+Best first	הטובים תחילה
+Download instead	להוריד במקום
+Play instead	לנגן במקום
+Type to search {} streams	הקלידו כדי לחפש ב-{} מקורות
+No stream fits. Choose another quality, or clear the search.	אין מקור מתאים. בחרו איכות אחרת או נקו את החיפוש.
+Your add-ons have no streams for this.	לתוספים שלך אין מקורות לכותר הזה.
+None of your add-ons bring streams. Add one that does in Add-ons.	אף תוסף שלך לא מביא מקורות. הוסיפו כזה תחת תוספים.
+Asking your add-ons…	שואל את התוספים שלך…
+That stream stopped working. Trying the next one…	המקור הזה הפסיק לעבוד. מנסה את הבא…
+Paused	מושהה
+Pause	השהיה
+Audio	שמע
+Subtitles	כתוביות
+Speed	מהירות
+Volume	עוצמה
+Chapters	פרקי סרט
+Chapter {}	פרק {}
+Full screen	מסך מלא
+Leave full screen	יציאה ממסך מלא
+Small window	חלון קטן
+Other streams	מקורות אחרים
+Another stream	מקור אחר
+Channels	ערוצים
+Next channel	הערוץ הבא
+Picture, sound and more	תמונה, צליל ועוד
+Sleep timer	טיימר שינה
+Picture	תמונה
+Fit	התאמה
+Fill the screen	מילוי המסך
+Stretch	מתיחה
+Smooth motion	תנועה חלקה
+Subtitles at the top	כתוביות למעלה
+Subtitle size	גודל הכתוביות
+Subtitle colour	צבע הכתוביות
+Subtitle background	רקע הכתוביות
+Subtitle position	מיקום הכתוביות
+At the bottom	למטה
+{}% higher	גבוה ב-{}%
+Subtitle delay	השהיית כתוביות
+Audio delay	השהיית צליל
+Volume normalization	איזון עוצמה
+Night mode	מצב לילה
+About this video	על הסרטון הזה
+Open in another player	פתיחה בנגן אחר
+Keys	מקשים
+Skip intro	דילוג על הפתיח
+Skip recap	דילוג על התקציר
+In {} minutes	בעוד {} דקות
+When this ends	כשזה ייגמר
+Ends at {}	מסתיים ב-{}
+Translate to	תרגום אל
+Another language	שפה אחרת
+Volume {}%	עוצמה {}%
+Sound off	הצליל כבוי
+Sound on	הצליל פועל
+Live	שידור חי
+Guide	לוח שידורים
+Side by side	זה לצד זה
+Add a playlist	הוספת רשימת ערוצים
+This playlist has no guide for this channel.	ברשימה הזאת אין לוח שידורים לערוץ הזה.
+You will be reminded	תקבלו תזכורת
+Playing live TV	טלוויזיה בשידור חי מתנגנת
+Songs	שירים
+Albums	אלבומים
+Artists	אמנים
+Podcasts	פודקאסטים
+Audiobooks	ספרי שמע
+Radio	רדיו
+Stations	תחנות
+Your music	המוזיקה שלך
+Videos & live	סרטונים ושידורים חיים
+On this device	במכשיר הזה
+In your cloud	בענן שלך
+Free songs	שירים חינם
+Concerts	הופעות
+Recently	לאחרונה
+1 song	שיר אחד
+{} songs	{} שירים
+Queue	תור
+Shuffle	ערבוב
+Repeat	חזרה
+Lyrics	מילים
+No lyrics for this song	אין מילים לשיר הזה
+Previous	הקודם
+Next	הבא
+Play next	לנגן אחרי זה
+Add to the queue	הוספה לתור
+Add to a playlist	הוספה לרשימת השמעה
+A new playlist	רשימת השמעה חדשה
+Remove from the queue	הסרה מהתור
+Remove the download	הסרת ההורדה
+Stop the download	עצירת ההורדה
+Stop playing	עצירת הניגון
+Ready to hear offline	מוכן להאזנה ללא חיבור
+Open in your browser	פתיחה בדפדפן שלך
+Open in browser	פתיחה בדפדפן
+Search songs, artists, podcasts, books and stations.	חפשו שירים, אמנים, פודקאסטים, ספרים ותחנות.
+Nothing here yet. Add songs from their menu.	אין כאן עדיין דבר. הוסיפו שירים מהתפריט שלהם.
+There is nothing to play here.	אין כאן מה לנגן.
+Nothing downloaded yet	עוד לא הורד דבר
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	פתחו סרט או סדרה ובחרו הורדה. זה נשאר במחשב הזה, לצפייה ללא חיבור.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	פתחו סרט או סדרה ובחרו הורדה. זה נשאר במכשיר הזה, לצפייה ללא חיבור.
+No add-ons yet	אין עדיין תוספים
+They bring the catalogs, details and streams, and you choose which ones to use.	הם מביאים את הקטלוגים, הפרטים והמקורות, ואתם בוחרים במה להשתמש.
+Paste an add-on or TV playlist link	הדביקו קישור לתוסף או לרשימת טלוויזיה
+Add-on or TV playlist link	קישור לתוסף או לרשימת טלוויזיה
+Sign in to a server	כניסה לשרת
+Add them from your phone	להוסיף אותם מהטלפון
+Or use your phone	או להשתמש בטלפון
+Welcome to NUVIO MAX	ברוכים הבאים ל-NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	סרטים וסדרות מהתוספים שתבחרו. איך תרצו להתחיל?
+Start with catalogs	להתחיל עם קטלוגים
+Add my own add-ons	להוסיף תוספים משלי
+Sign in to Nuvio	כניסה ל-Nuvio
+Who	מי
+is watching?	צופה?
+Welcome	ברוכים הבאים
+Not now	לא עכשיו
+Everyone has their own library and progress.	לכל אחד ספרייה והתקדמות משלו.
+Themes	ערכות נושא
+Theme	ערכת נושא
+In use	בשימוש
+Your own theme	ערכת נושא משלך
+Colours, letters, navigation and Home	צבעים, אותיות, ניווט ובית
+Living background	רקע חי
+The theme's moving wallpaper behind the screens	הטפט הנע של ערכת הנושא מאחורי המסכים
+Silent previews	תצוגות מקדימות שקטות
+After a moment a title's trailer moves behind it. It comes from YouTube	אחרי רגע הקדימון נע מאחורי הכותר. הוא מגיע מ-YouTube
+Resting screen	מסך מנוחה
+Large art and a clock when nobody touches the app for a while	תמונות גדולות ושעון כשאף אחד לא נוגע באפליקציה זמן מה
+Reduce motion	פחות תנועה
+Change screens without sliding or zooming	מעבר בין מסכים בלי החלקה או זום
+Clock	שעון
+Shows the time beside the navigation	מציג את השעה ליד הניווט
+App language	שפת האפליקציה
+Menus, buttons and settings	תפריטים, כפתורים והגדרות
+Like this device	כמו המכשיר הזה
+Ray tracing	מעקב קרניים
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	זכוכית מכופפת ומשקפת את מה שסביבה, וכרזות מטילות צל ומשתקפות בדף
+Global illumination	תאורה גלובלית
+Posters light the page and each other	כרזות מאירות את הדף וזו את זו
+Loading animation	הנפשת טעינה
+What moves while a video loads	מה נע בזמן שסרטון נטען
+Size of everything	גודל הכול
+Also Ctrl and + or -	גם Ctrl עם + או -
+Also F11	גם F11
+Immersive	חוויה סוחפת
+No window frame, and menus fade away while you only look	בלי מסגרת חלון, והתפריטים נעלמים כשרק מסתכלים
+The menu fades away while you only look	התפריט נעלם כשרק מסתכלים
+Ratings on posters	ציונים על כרזות
+The IMDb score in the corner	ציון IMDb בפינה
+Rows made for you	שורות שנוצרו בשבילך
+From what you watched and saved. They change every day	ממה שצפית ושמרת. הן משתנות כל יום
+Posters that tell more	כרזות שמספרות יותר
+Row on Home	שורה בבית
+Play the best match	לנגן את הבחירה הטובה
+Start the first stream in the list without asking	מתחיל את המקור הראשון ברשימה בלי לשאול
+Try another stream	לנסות מקור אחר
+When the one it chose doesn't start or breaks off, go on with the next best	כשהמקור שנבחר לא מתחיל או נופל, ממשיך עם הטוב הבא
+Play the next episode	לנגן את הפרק הבא
+Continue when an episode ends	ממשיך כשפרק נגמר
+Ask if you are still watching	לשאול אם עדיין צופים
+After three episodes without a button pressed	אחרי שלושה פרקים בלי לחיצה על כפתור
+Suggest a film	להציע סרט
+A similar one you haven't seen, during the credits, or after the film	סרט דומה שלא ראית, בזמן הכתוביות או אחרי הסרט
+Skip intros by themselves	לדלג על פתיחים אוטומטית
+Off shows a button instead	כשכבוי מוצג כפתור במקום
+Look up intros and credits	לחפש פתיחים וכתוביות סיום
+Asks IntroDB and AniSkip which part to skip	שואל את IntroDB ואת AniSkip על איזה חלק לדלג
+Skip forward and back	קפיצה קדימה ואחורה
+What the arrow keys jump	כמה קופצים מקשי החצים
+{} seconds	{} שניות
+Counts as watched	נחשב כנצפה
+How much of a video has to be seen	כמה מהסרטון צריך לראות
+AI upscaling	שדרוג תמונה עם AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	מחדד וידאו מתחת לרזולוציה של המסך שלך. מרבי הוא העדין ביותר וצורך הכי הרבה
+Sharpness	חדות
+Automatic	אוטומטי
+Finest picture	התמונה העדינה ביותר
+Sharper edges and smoother skies, as far as the graphics card keeps up	קצוות חדים יותר ושמיים חלקים יותר, כל עוד כרטיס המסך עומד בקצב
+Match colours to the screen	התאמת צבעים למסך
+Suits films and the app to what your screen can show	מתאים סרטים ואת האפליקציה למה שהמסך שלך יכול להציג
+Films glide evenly, or get new pictures between their frames	סרטים זורמים באופן אחיד, או מקבלים תמונות חדשות בין הפריימים
+Pause scene	סצנת השהיה
+A paused film shows its title, its story and when it ends	סרט מושהה מציג את שמו, את העלילה ומתי הוא נגמר
+Preferred quality	איכות מועדפת
+Streams above it go lower in the list	מקורות מעליה יורדים ברשימה
+Best available	הטובה ביותר הזמינה
+Up to {}	עד {}
+Largest stream	המקור הגדול ביותר
+Bigger ones are left out	גדולים יותר לא מוצגים
+Any size	כל גודל
+Fit streams to your connection	התאמת מקורות לחיבור
+Prefers ones that play without waiting, once it has seen how fast yours come in	מעדיף מקורות שמתנגנים בלי המתנה, אחרי שראה כמה מהירים שלך
+Biggest first	הגדולים תחילה
+Sort by file size instead of by the best match	מיון לפי גודל הקובץ במקום לפי הבחירה הטובה
+Hide cinema recordings	הסתרת צילומים מהקולנוע
+Leaves out CAM, TS and similar early copies	משמיט CAM, TS והעתקים מוקדמים דומים
+Torrents	טורנטים
+Other people sharing a torrent can see your IP address	אחרים שמשתפים טורנט יכולים לראות את כתובת ה-IP שלך
+Audio language	שפת השמע
+Used when a video has it	בשימוש כשיש אותה בסרטון
+Original	מקורית
+Second audio language	שפת שמע שנייה
+When the first is missing	כשהראשונה חסרה
+Brings films and channels to about the same loudness while they play	שומר סרטים וערוצים בערך באותה עוצמה בזמן הניגון
+Makes quiet voices louder and loud scenes quieter	מגביר קולות חלשים ומנמיך סצנות רועשות
+Surround for a receiver	סראונד לרסיבר
+Loudest volume	העוצמה הגבוהה ביותר
+Above 100% is louder than the video itself	מעל 100% חזק יותר מהסרטון עצמו
+Turned on when a video has them, or when they can be translated	נדלקות כשיש אותן בסרטון, או כשאפשר לתרגם אותן
+Second subtitle language	שפת כתוביות שנייה
+A second language at the same time, for learning one or watching with someone	שפה נוספת במקביל, כדי ללמוד או לצפות עם מישהו
+Subtitles after going back	כתוביות אחרי קפיצה אחורה
+If you skip back to hear a line again, it is shown too, until you are where you were	אם קפצת אחורה כדי לשמוע משפט שוב, הוא גם מוצג, עד שמגיעים למקום שבו היית
+Translate missing subtitles	תרגום כתוביות חסרות
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI במכשיר הזה כותב אותן בשפה שלך. נטענים 15 עד 80 MB פעם אחת לכל שפה
+Subtitles in step with the speech	התאמת כתוביות לדיבור
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI במכשיר הזה מקשיב ומזיז כתוביות של תוספים שמקדימות או מאחרות
+A dark box behind the words	תיבה כהה מאחורי המילים
+Your own free key adds cast photos, studios, decades and franchises	מפתח חינמי משלך מוסיף תמונות שחקנים, אולפנים, עשורים וסדרות סרטים
+Your own free key adds what critics and other sites say	מפתח חינמי משלך מוסיף מה אומרים מבקרים ואתרים אחרים
+Your own account there makes torrents start at once	עם חשבון משלך שם טורנטים מתחילים מיד
+Add key	הוספת מפתח
+Keeps what you watch, and brings your watchlist and history	זוכר מה צפית, ומביא את הרשימה וההיסטוריה שלך
+Profile	פרופיל
+Who is watching	מי צופה
+Sync now	סנכרון עכשיו
+It also happens by itself	זה קורה גם מעצמו
+Keeps your library, add-ons and progress the same on every device	שומר על הספרייה, התוספים וההתקדמות זהים בכל מכשיר
+See what they watch, and invite them to watch together	ראו במה הם צופים והזמינו אותם לצפות ביחד
+The same video at the same time as others, each on their own device	אותו סרטון באותו רגע עם אחרים, כל אחד במכשיר שלו
+What is only on this device stays here	מה שנמצא רק במכשיר הזה נשאר כאן
+Save a backup	שמירת גיבוי
+Your settings, library and history in one file. It holds no sign-ins or keys	ההגדרות, הספרייה וההיסטוריה בקובץ אחד. בלי פרטי כניסה או מפתחות
+Bring back a backup	שחזור גיבוי
+Adds to what is here, and replaces the settings	מוסיף למה שיש כאן ומחליף את ההגדרות
+Private viewing	צפייה פרטית
+Nothing you play now is remembered	שום דבר שתנגנו עכשיו לא נזכר
+Clear watch history	ניקוי היסטוריית הצפייה
+Removes Continue Watching and episode progress	מסיר את המשך צפייה ואת ההתקדמות בפרקים
+Clear searches	ניקוי חיפושים
+Clear saved pictures	ניקוי תמונות שמורות
+Empty	ריק
+Version {}	גרסה {}
+Updates	עדכונים
+Tell me about new versions	להודיע על גרסאות חדשות
+Source code	קוד המקור
+Made with	נוצר בעזרת
+White	לבן
+Yellow	צהוב
+Green	ירוק
+Grey	אפור
+Join with a code	הצטרפות עם קוד
+Your code	הקוד שלך
+Invite friends	הזמנת חברים
+Connecting…	מתחבר…
+{} online	{} מחוברים
+Drama	דרמה
+Comedy	קומדיה
+Thriller	מתח
+Action	פעולה
+Adventure	הרפתקאות
+Animation	אנימציה
+Crime	פשע
+Documentary	תיעודי
+Family	משפחה
+Fantasy	פנטזיה
+History	היסטוריה
+Horror	אימה
+Mystery	מסתורין
+Romance	רומנטיקה
+Sci-Fi	מדע בדיוני
+War	מלחמה
+Western	מערבון
+Continue watching	המשך צפייה
+Popular films	סרטים פופולריים
+Popular series	סדרות פופולריות
+Popular in your catalogs	פופולרי בקטלוגים שלך
+Trending now	חם עכשיו
+New films	סרטים חדשים
+Highest rated	בעלי הציון הגבוה
+Something to start with	משהו להתחיל איתו
+Something to take along	משהו לקחת לדרך
+More like this	עוד כאלה
+In the mood for	מצב רוח ל
+Calendar	לוח שנה
+Pick for me	לבחור בשבילי
+Nothing saved yet	עוד לא נשמר דבר
+Open a title and choose Save to keep it here.	פתחו כותר ובחרו שמירה כדי שיישאר כאן.
+Bring your own channels	הביאו ערוצים משלכם
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX מגיע בלי ערוצים. הוסיפו קישור M3U מהספק שלכם או רשימה חינמית, והערוצים ולוח השידורים יופיעו כאן.
+Maximum	מרבי
+Suits the theme	לפי ערכת הנושא
+Glass	זכוכית
+Corners	פינות
+Letters	אותיות
+Navigation	ניווט
+Background	רקע
+Main colour	צבע ראשי
+Second colour	צבע שני
+Links in the backup	קישורים בגיבוי
+Free songs from their artists	שירים חינם מהאמנים עצמם
+Free albums from small labels	אלבומים חינם מחברות קטנות
+Concerts recorded live	הופעות שהוקלטו בשידור חי
+Albums by this artist	אלבומים של האמן הזה
+Posters	כרזות
+Check again	בדיקה חוזרת
+This is the newest version	זו הגרסה החדשה ביותר
+Open page	פתיחת הדף
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	סרקו באותה רשת Wi-Fi כדי להדביק קישורים, להיכנס ל-Jellyfin, Emby, Plex או לספק טלוויזיה, או לשמור גיבוי.
+Standard	רגיל
+Speak	לדבר
+Stop	עצירה
+Whole screen	כל המסך
+Forward	קדימה
+In 1 minute	בעוד דקה
+Yes, play the next episode	כן, לנגן את הפרק הבא
+Good night	לילה טוב
+Load again	טעינה מחדש
+Opening {}…	{} נפתח…
+This TV can't play this kind of sound	הטלוויזיה הזאת לא מנגנת סוג צליל כזה
+This TV can't play this many at once	הטלוויזיה הזאת לא מנגנת כל כך הרבה בבת אחת
+This channel doesn't play now	הערוץ הזה לא פועל עכשיו
+Press OK to try again	יש ללחוץ OK כדי לנסות שוב
+{} seconds back	{} שניות אחורה
+{} seconds on	{} שניות קדימה
+New code	קוד חדש
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	הספרייה, התוספים, ההתקדמות, המפתחות והשידור החי יהיו כמו בטלפון שלך.
+Scan this with your phone, or open {} and type	סרקו עם הטלפון, או פתחו את {} והקלידו
+This screen moves on by itself once you agree there.	המסך ימשיך מעצמו ברגע שתאשרו שם.
+Awards	פרסים
+Look up a word	חיפוש מילה במילון
+Meaning	משמעות
+Look up	חיפוש
+The dictionary doesn't have this word	המילה הזאת לא נמצאת במילון
+No subtitles were shown yet	עדיין לא הוצגו כתוביות
+The dictionary can't be reached	אין גישה למילון
+Play on a TV	לנגן בטלוויזיה
+Play on this computer	לנגן במחשב הזה
+Looking for TVs…	מחפש טלוויזיות…
+On the same Wi-Fi, with Google Cast	באותה רשת Wi-Fi, עם Google Cast
+Playing on {}	מתנגן ב-{}
+Connecting to {}	מתחבר אל {}
+{} can't be reached. It plays here again	אין גישה אל {}. מתנגן שוב כאן
+The TV can't play this file. Another stream may work	הטלוויזיה לא יכולה לנגן את הקובץ הזה. אולי מקור אחר יעבוד
+Stopped on {}	נעצר ב-{}

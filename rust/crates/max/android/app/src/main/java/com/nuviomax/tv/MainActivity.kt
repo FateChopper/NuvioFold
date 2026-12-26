@@ -22,6 +22,12 @@ class MainActivity : NativeActivity() {
         startActivity(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.REQUEST, request))
     }
 
+    /** Called from Rust. `request` is the JSON that `wall.rs` writes. */
+    fun wall(request: String) = WallActivity.open(this, request)
+
+    /** Called from Rust. `request` is the JSON that `sites.rs` writes. */
+    fun site(request: String) = SiteActivity.open(this, request)
+
     /** Called from Rust. `order` is the JSON that `speaker/android.rs` writes. */
     fun music(order: String) = MusicService.order(applicationContext, order)
 

@@ -1,0 +1,467 @@
+Home	Inicio
+Search	Buscar
+Live TV	TV en directo
+Music	Música
+Library	Biblioteca
+Downloads	Descargas
+Add-ons	Complementos
+Settings	Ajustes
+Sign in	Iniciar sesión
+Sign out	Cerrar sesión
+Friends	Amigos
+Account	Cuenta
+Look	Apariencia
+Playback	Reproducción
+Streams	Fuentes
+Sound and subtitles	Sonido y subtítulos
+Services	Servicios
+Privacy	Privacidad
+About	Acerca de
+Back	Atrás
+Close	Cerrar
+Cancel	Cancelar
+Clear	Borrar
+Add	Añadir
+Open	Abrir
+Save	Guardar
+Saved	Guardado
+Delete	Eliminar
+Remove	Quitar
+Send	Enviar
+Join	Unirse
+Leave	Salir
+Later	Más tarde
+Now	Ahora
+New	Nuevo
+More	Más
+On	Sí
+Off	No
+None	Ninguno
+Loading…	Cargando…
+Searching…	Buscando…
+Waiting…	Esperando…
+One moment…	Un momento…
+Try again	Reintentar
+Press again	Pulsa otra vez
+Films	Películas
+Series	Series
+films	películas
+series	series
+Episodes	Episodios
+Genres	Géneros
+Popular	Popular
+Recent	Reciente
+All	Todo
+See all	Ver todo
+Details	Detalles
+Play	Reproducir
+Play {}	Reproducir {}
+Resume {} from {}	Continuar {} desde {}
+Resume from {}	Continuar desde {}
+Start over	Desde el principio
+Trailer	Tráiler
+Watched	Visto
+Mark watched	Marcar como visto
+Watch together	Ver juntos
+Surprise me	Sorpréndeme
+Shuffle episodes	Episodios al azar
+Where was I?	¿Por dónde iba?
+Download	Descargar
+Download season	Descargar temporada
+Downloaded	Descargado
+Downloading	Descargando
+Season {}	Temporada {}
+Specials	Especiales
+Cast	Reparto
+Directed by	Dirección
+Written by	Guion
+Released	Estreno
+Country	País
+For parents	Para padres
+Continue	Continuar
+Up next	A continuación
+New and coming up	Novedades y próximos estrenos
+Next: {}	Siguiente: {}
+Next episode	Siguiente episodio
+Yes, play {}	Sí, reproducir {}
+No, stop here	No, parar aquí
+Are you still watching?	¿Sigues viendo?
+Search films and series	Buscar películas y series
+Search channels	Buscar canales
+Search music	Buscar música
+Results for "{}"	Resultados de «{}»
+There is nothing in this list	No hay nada en esta lista
+This list couldn't be loaded. Check your connection and try again.	No se pudo cargar la lista. Comprueba tu conexión e inténtalo de nuevo.
+Loading your catalogs…	Cargando tus catálogos…
+Loading episodes…	Cargando episodios…
+No history yet. What you finish shows here, day by day.	Aún no hay historial. Lo que termines aparece aquí, día a día.
+Nothing saved yet. Open a title and choose Save to keep it here.	Aún no hay nada guardado. Abre un título y elige Guardar para tenerlo aquí.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Aún no has visto nada. Los títulos que empieces aparecen aquí para que puedas volver a ellos.
+Today	Hoy
+Yesterday	Ayer
+Tomorrow	Mañana
+Days in a row	Días seguidos
+Watched each month	Visto cada mes
+{} episodes	{} episodios
+{} left	Quedan {}
+{} min	{} min
+{} h {} min	{} h {} min
+Remove from Continue watching	Quitar de Continuar viendo
+Save to library	Guardar en la biblioteca
+Saved to your library	Guardado en tu biblioteca
+Removed from your library	Quitado de tu biblioteca
+Add to favourites	Añadir a favoritos
+In your favourites	En tus favoritos
+Marked as watched	Marcado como visto
+Not watched any more	Ya no está visto
+Choose a stream	Elige una fuente
+Best match	Mejor opción
+All add-ons	Todos los complementos
+Any quality	Cualquier calidad
+Best first	Las mejores primero
+Download instead	Descargar en su lugar
+Play instead	Reproducir en su lugar
+Type to search {} streams	Escribe para buscar entre {} fuentes
+No stream fits. Choose another quality, or clear the search.	Ninguna fuente encaja. Elige otra calidad o borra la búsqueda.
+Your add-ons have no streams for this.	Tus complementos no tienen fuentes para esto.
+None of your add-ons bring streams. Add one that does in Add-ons.	Ninguno de tus complementos ofrece fuentes. Añade uno que sí en Complementos.
+Asking your add-ons…	Preguntando a tus complementos…
+That stream stopped working. Trying the next one…	Esa fuente dejó de funcionar. Probando la siguiente…
+Paused	En pausa
+Pause	Pausa
+Audio	Audio
+Subtitles	Subtítulos
+Speed	Velocidad
+Volume	Volumen
+Chapters	Capítulos
+Chapter {}	Capítulo {}
+Full screen	Pantalla completa
+Leave full screen	Salir de pantalla completa
+Small window	Ventana pequeña
+Other streams	Otras fuentes
+Another stream	Otra fuente
+Channels	Canales
+Next channel	Siguiente canal
+Picture, sound and more	Imagen, sonido y más
+Sleep timer	Temporizador
+Picture	Imagen
+Fit	Ajustar
+Fill the screen	Llenar la pantalla
+Stretch	Estirar
+Smooth motion	Movimiento fluido
+Subtitles at the top	Subtítulos arriba
+Subtitle size	Tamaño de subtítulos
+Subtitle colour	Color de subtítulos
+Subtitle background	Fondo de subtítulos
+Subtitle position	Posición de subtítulos
+At the bottom	Abajo
+{}% higher	{}% más arriba
+Subtitle delay	Retardo de subtítulos
+Audio delay	Retardo de audio
+Volume normalization	Normalización de volumen
+Night mode	Modo noche
+About this video	Acerca de este vídeo
+Open in another player	Abrir en otro reproductor
+Keys	Teclas
+Skip intro	Saltar intro
+Skip recap	Saltar resumen
+In {} minutes	En {} minutos
+When this ends	Cuando termine esto
+Ends at {}	Termina a las {}
+Translate to	Traducir al
+Another language	Otro idioma
+Volume {}%	Volumen {}%
+Sound off	Sonido desactivado
+Sound on	Sonido activado
+Live	En directo
+Guide	Guía
+Side by side	Lado a lado
+Add a playlist	Añadir una lista
+This playlist has no guide for this channel.	Esta lista no tiene guía para este canal.
+You will be reminded	Te lo recordaremos
+Playing live TV	Reproduciendo TV en directo
+Songs	Canciones
+Albums	Álbumes
+Artists	Artistas
+Podcasts	Pódcasts
+Audiobooks	Audiolibros
+Radio	Radio
+Stations	Emisoras
+Your music	Tu música
+Videos & live	Vídeos y directos
+On this device	En este dispositivo
+In your cloud	En tu nube
+Free songs	Canciones gratis
+Concerts	Conciertos
+Recently	Recientes
+1 song	1 canción
+{} songs	{} canciones
+Queue	Cola
+Shuffle	Aleatorio
+Repeat	Repetir
+Lyrics	Letra
+No lyrics for this song	No hay letra para esta canción
+Previous	Anterior
+Next	Siguiente
+Play next	Reproducir a continuación
+Add to the queue	Añadir a la cola
+Add to a playlist	Añadir a una lista
+A new playlist	Lista nueva
+Remove from the queue	Quitar de la cola
+Remove the download	Eliminar la descarga
+Stop the download	Detener la descarga
+Stop playing	Parar la reproducción
+Ready to hear offline	Listo para escuchar sin conexión
+Open in your browser	Abrir en tu navegador
+Open in browser	Abrir en el navegador
+Search songs, artists, podcasts, books and stations.	Busca canciones, artistas, pódcasts, libros y emisoras.
+Nothing here yet. Add songs from their menu.	Aún no hay nada. Añade canciones desde su menú.
+There is nothing to play here.	No hay nada que reproducir aquí.
+Nothing downloaded yet	Aún no hay descargas
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Abre una película o una serie y elige Descargar. Se queda en este ordenador para verla sin conexión.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Abre una película o una serie y elige Descargar. Se queda en este dispositivo para verla sin conexión.
+No add-ons yet	Aún no hay complementos
+They bring the catalogs, details and streams, and you choose which ones to use.	Aportan los catálogos, los detalles y las fuentes, y tú eliges cuáles usar.
+Paste an add-on or TV playlist link	Pega un enlace de complemento o lista de TV
+Add-on or TV playlist link	Enlace de complemento o lista de TV
+Sign in to a server	Iniciar sesión en un servidor
+Add them from your phone	Añádelos desde tu teléfono
+Or use your phone	O usa tu teléfono
+Welcome to NUVIO MAX	Te damos la bienvenida a NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Películas y series de los complementos que elijas. ¿Cómo quieres empezar?
+Start with catalogs	Empezar con catálogos
+Add my own add-ons	Añadir mis propios complementos
+Sign in to Nuvio	Iniciar sesión en Nuvio
+Who	¿Quién
+is watching?	está viendo?
+Welcome	Hola
+Not now	Ahora no
+Everyone has their own library and progress.	Cada persona tiene su propia biblioteca y su progreso.
+Themes	Temas
+Theme	Tema
+In use	En uso
+Your own theme	Tu propio tema
+Colours, letters, navigation and Home	Colores, letras, navegación e Inicio
+Living background	Fondo vivo
+The theme's moving wallpaper behind the screens	El fondo animado del tema detrás de las pantallas
+Silent previews	Avances en silencio
+After a moment a title's trailer moves behind it. It comes from YouTube	Tras un momento, el tráiler del título se mueve detrás. Viene de YouTube
+Resting screen	Pantalla de reposo
+Large art and a clock when nobody touches the app for a while	Imágenes grandes y un reloj cuando nadie toca la app durante un rato
+Reduce motion	Reducir movimiento
+Change screens without sliding or zooming	Cambiar de pantalla sin deslizar ni ampliar
+Clock	Reloj
+Shows the time beside the navigation	Muestra la hora junto a la navegación
+App language	Idioma de la app
+Menus, buttons and settings	Menús, botones y ajustes
+Like this device	Como este dispositivo
+Ray tracing	Trazado de rayos
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	El cristal curva y refleja lo que tiene alrededor, y los pósteres proyectan sombras y se reflejan en la página
+Global illumination	Iluminación global
+Posters light the page and each other	Los pósteres iluminan la página y entre sí
+Loading animation	Animación de carga
+What moves while a video loads	Lo que se mueve mientras carga un vídeo
+Size of everything	Tamaño de todo
+Also Ctrl and + or -	También Ctrl y + o -
+Also F11	También F11
+Immersive	Inmersivo
+No window frame, and menus fade away while you only look	Sin marco de ventana, y los menús se desvanecen mientras solo miras
+The menu fades away while you only look	El menú se desvanece mientras solo miras
+Ratings on posters	Puntuación en los pósteres
+The IMDb score in the corner	La nota de IMDb en la esquina
+Rows made for you	Filas hechas para ti
+From what you watched and saved. They change every day	De lo que has visto y guardado. Cambian cada día
+Posters that tell more	Pósteres que cuentan más
+Row on Home	Fila en Inicio
+Play the best match	Reproducir la mejor opción
+Start the first stream in the list without asking	Empieza la primera fuente de la lista sin preguntar
+Try another stream	Probar otra fuente
+When the one it chose doesn't start or breaks off, go on with the next best	Si la elegida no arranca o se corta, sigue con la siguiente mejor
+Play the next episode	Reproducir el siguiente episodio
+Continue when an episode ends	Continúa cuando termina un episodio
+Ask if you are still watching	Preguntar si sigues viendo
+After three episodes without a button pressed	Tras tres episodios sin pulsar ningún botón
+Suggest a film	Sugerir una película
+A similar one you haven't seen, during the credits, or after the film	Una parecida que no hayas visto, durante los créditos o después de la película
+Skip intros by themselves	Saltar intros automáticamente
+Off shows a button instead	Si está desactivado, muestra un botón
+Look up intros and credits	Buscar intros y créditos
+Asks IntroDB and AniSkip which part to skip	Pregunta a IntroDB y AniSkip qué parte saltar
+Skip forward and back	Saltar adelante y atrás
+What the arrow keys jump	Cuánto saltan las flechas
+{} seconds	{} segundos
+Counts as watched	Cuenta como visto
+How much of a video has to be seen	Cuánto hay que ver de un vídeo
+AI upscaling	Escalado con IA
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Da nitidez al vídeo por debajo de la resolución de tu pantalla. Máximo es lo mejor y lo que más energía usa
+Sharpness	Nitidez
+Automatic	Automático
+Finest picture	Imagen óptima
+Sharper edges and smoother skies, as far as the graphics card keeps up	Bordes más nítidos y cielos más suaves, hasta donde llegue la tarjeta gráfica
+Match colours to the screen	Adaptar los colores a la pantalla
+Suits films and the app to what your screen can show	Ajusta las películas y la app a lo que tu pantalla puede mostrar
+Films glide evenly, or get new pictures between their frames	Las películas se mueven con fluidez o reciben imágenes nuevas entre sus fotogramas
+Pause scene	Escena de pausa
+A paused film shows its title, its story and when it ends	Una película en pausa muestra su título, su historia y cuándo termina
+Preferred quality	Calidad preferida
+Streams above it go lower in the list	Las fuentes superiores bajan en la lista
+Best available	La mejor disponible
+Up to {}	Hasta {}
+Largest stream	Fuente más grande
+Bigger ones are left out	Las más grandes se omiten
+Any size	Cualquier tamaño
+Fit streams to your connection	Adaptar las fuentes a tu conexión
+Prefers ones that play without waiting, once it has seen how fast yours come in	Prefiere las que se reproducen sin esperas, cuando sabe a qué velocidad llegan las tuyas
+Biggest first	Las más grandes primero
+Sort by file size instead of by the best match	Ordena por tamaño de archivo en lugar de por mejor opción
+Hide cinema recordings	Ocultar grabaciones de cine
+Leaves out CAM, TS and similar early copies	Omite CAM, TS y copias tempranas similares
+Torrents	Torrents
+Other people sharing a torrent can see your IP address	Otras personas que comparten un torrent pueden ver tu dirección IP
+Audio language	Idioma del audio
+Used when a video has it	Se usa cuando el vídeo lo tiene
+Original	Original
+Second audio language	Segundo idioma del audio
+When the first is missing	Cuando falta el primero
+Brings films and channels to about the same loudness while they play	Iguala el volumen de películas y canales mientras se reproducen
+Makes quiet voices louder and loud scenes quieter	Sube las voces bajas y baja las escenas fuertes
+Surround for a receiver	Sonido envolvente para un receptor
+Loudest volume	Volumen máximo
+Above 100% is louder than the video itself	Por encima del 100% suena más fuerte que el propio vídeo
+Turned on when a video has them, or when they can be translated	Se activan cuando el vídeo los tiene o cuando se pueden traducir
+Second subtitle language	Segundo idioma de subtítulos
+A second language at the same time, for learning one or watching with someone	Un segundo idioma a la vez, para aprenderlo o para ver con alguien
+Subtitles after going back	Subtítulos al retroceder
+If you skip back to hear a line again, it is shown too, until you are where you were	Si retrocedes para volver a oír una frase, también se muestra, hasta que llegues a donde estabas
+Translate missing subtitles	Traducir los subtítulos que faltan
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	La IA de este dispositivo los escribe en tu idioma. Carga de 15 a 80 MB una vez por idioma
+Subtitles in step with the speech	Subtítulos al ritmo del habla
+AI on this device listens, and moves an add-on's subtitles that come early or late	La IA de este dispositivo escucha y mueve los subtítulos de complementos que llegan pronto o tarde
+A dark box behind the words	Un recuadro oscuro detrás de las palabras
+Your own free key adds cast photos, studios, decades and franchises	Tu propia clave gratuita añade fotos del reparto, estudios, décadas y sagas
+Your own free key adds what critics and other sites say	Tu propia clave gratuita añade lo que dicen la crítica y otros sitios
+Your own account there makes torrents start at once	Con tu propia cuenta allí, los torrents empiezan al instante
+Add key	Añadir clave
+Keeps what you watch, and brings your watchlist and history	Guarda lo que ves y trae tu lista y tu historial
+Profile	Perfil
+Who is watching	Quién está viendo
+Sync now	Sincronizar ahora
+It also happens by itself	También ocurre automáticamente
+Keeps your library, add-ons and progress the same on every device	Mantiene tu biblioteca, complementos y progreso iguales en todos los dispositivos
+See what they watch, and invite them to watch together	Mira lo que ven e invítalos a ver algo juntos
+The same video at the same time as others, each on their own device	El mismo vídeo al mismo tiempo que otros, cada uno en su dispositivo
+What is only on this device stays here	Lo que solo está en este dispositivo se queda aquí
+Save a backup	Guardar una copia
+Your settings, library and history in one file. It holds no sign-ins or keys	Tus ajustes, biblioteca e historial en un archivo. No contiene sesiones ni claves
+Bring back a backup	Recuperar una copia
+Adds to what is here, and replaces the settings	Se suma a lo que hay aquí y reemplaza los ajustes
+Private viewing	Modo privado
+Nothing you play now is remembered	No se recuerda nada de lo que reproduzcas ahora
+Clear watch history	Borrar historial de visionado
+Removes Continue Watching and episode progress	Quita Continuar viendo y el progreso de los episodios
+Clear searches	Borrar búsquedas
+Clear saved pictures	Borrar imágenes guardadas
+Empty	Vacío
+Version {}	Versión {}
+Updates	Actualizaciones
+Tell me about new versions	Avisarme de versiones nuevas
+Source code	Código fuente
+Made with	Hecho con
+White	Blanco
+Yellow	Amarillo
+Green	Verde
+Grey	Gris
+Join with a code	Unirse con un código
+Your code	Tu código
+Invite friends	Invitar amigos
+Connecting…	Conectando…
+{} online	{} en línea
+Drama	Drama
+Comedy	Comedia
+Thriller	Suspense
+Action	Acción
+Adventure	Aventura
+Animation	Animación
+Crime	Crimen
+Documentary	Documental
+Family	Familiar
+Fantasy	Fantasía
+History	Historia
+Horror	Terror
+Mystery	Misterio
+Romance	Romance
+Sci-Fi	Ciencia ficción
+War	Bélica
+Western	Western
+Continue watching	Continuar viendo
+Popular films	Películas populares
+Popular series	Series populares
+Popular in your catalogs	Popular en tus catálogos
+Trending now	Tendencias
+New films	Películas nuevas
+Highest rated	Mejor valoradas
+Something to start with	Algo para empezar
+Something to take along	Algo para llevar
+More like this	Más como esto
+In the mood for	Te apetece
+Calendar	Calendario
+Pick for me	Elige por mí
+Nothing saved yet	Aún no hay nada guardado
+Open a title and choose Save to keep it here.	Abre un título y elige Guardar para tenerlo aquí.
+Bring your own channels	Trae tus propios canales
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX no incluye ninguno. Añade un enlace M3U de tu proveedor o una lista gratuita, y sus canales y su guía aparecerán aquí.
+Maximum	Máximo
+Suits the theme	Según el tema
+Glass	Cristal
+Corners	Esquinas
+Letters	Letras
+Navigation	Navegación
+Background	Fondo
+Main colour	Color principal
+Second colour	Segundo color
+Links in the backup	Enlaces en la copia
+Free songs from their artists	Canciones gratis de sus artistas
+Free albums from small labels	Álbumes gratis de sellos pequeños
+Concerts recorded live	Conciertos grabados en directo
+Albums by this artist	Álbumes de este artista
+Posters	Pósteres
+Check again	Comprobar de nuevo
+This is the newest version	Esta es la versión más reciente
+Open page	Abrir página
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Escanéalo en la misma Wi-Fi para pegar enlaces, iniciar sesión en Jellyfin, Emby, Plex o un proveedor de TV, o guardar una copia.
+Standard	Estándar
+Speak	Hablar
+Stop	Parar
+Whole screen	Pantalla entera
+Forward	Adelante
+In 1 minute	En 1 minuto
+Yes, play the next episode	Sí, reproducir el siguiente episodio
+Good night	Buenas noches
+Load again	Cargar de nuevo
+Opening {}…	Abriendo {}…
+This TV can't play this kind of sound	Este televisor no puede reproducir este tipo de sonido
+This TV can't play this many at once	Este televisor no puede reproducir tantos a la vez
+This channel doesn't play now	Este canal no funciona ahora
+Press OK to try again	Pulsa OK para reintentar
+{} seconds back	{} segundos atrás
+{} seconds on	{} segundos adelante
+New code	Código nuevo
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Tu biblioteca, complementos, progreso, claves y TV en directo serán los mismos que en tu teléfono.
+Scan this with your phone, or open {} and type	Escanéalo con tu teléfono, o abre {} y escribe
+This screen moves on by itself once you agree there.	Esta pantalla sigue sola cuando lo aceptes allí.
+Awards	Premios
+Look up a word	Buscar una palabra
+Meaning	Significado
+Look up	Buscar
+The dictionary doesn't have this word	El diccionario no tiene esta palabra
+No subtitles were shown yet	Aún no se han mostrado subtítulos
+The dictionary can't be reached	No se puede acceder al diccionario
+Play on a TV	Reproducir en un televisor
+Play on this computer	Reproducir en este ordenador
+Looking for TVs…	Buscando televisores…
+On the same Wi-Fi, with Google Cast	En el mismo Wi-Fi, con Google Cast
+Playing on {}	Reproduciendo en {}
+Connecting to {}	Conectando con {}
+{} can't be reached. It plays here again	No se puede acceder a {}. Vuelve a reproducirse aquí
+The TV can't play this file. Another stream may work	El televisor no puede reproducir este archivo. Otra fuente puede funcionar
+Stopped on {}	Detenido en {}

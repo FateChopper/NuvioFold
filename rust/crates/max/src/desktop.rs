@@ -31,6 +31,13 @@ pub enum Pick {
     Forget,
     Watch(usize),
     Favourite(usize),
+    /// Puts a channel beside others, or takes it away.
+    Wall(usize),
+    /// A tile of the channels side by side.
+    #[cfg(not(target_os = "android"))]
+    Unwall(usize),
+    #[cfg(not(target_os = "android"))]
+    Large(usize),
     /// How many steps forward the setting has to move.
     Setting(usize),
     /// An episode of the open season: play it, choose its stream, or mark it, alone or with all before it.
@@ -325,8 +332,19 @@ impl App {
         if self.screen == Screen::Live && zone == 1 {
             let Some((at, favourite)) = self.channel_at(row) else { return };
             let text = if favourite { "In your favourites" } else { "Add to favourites" };
-            let rows =
-                vec![(Pick::Watch(at), "Watch".to_owned(), false), (Pick::Favourite(at), text.to_owned(), favourite)];
+            let rows = vec![
+                (Pick::Watch(at), "Watch".to_owned(), false),
+                (Pick::Favourite(at), text.to_owned(), favourite),
+                (Pick::Wall(at), "Side by side with others".to_owned(), self.is_on_wall(at)),
+            ];
+            return self.show_menu(rows, None, String::new(), x, y);
+        }
+        #[cfg(not(target_os = "android"))]
+        if self.screen == Screen::Wall {
+            let rows = vec![
+                (Pick::Large(col), "Watch it large".to_owned(), false),
+                (Pick::Unwall(col), "Take it away".to_owned(), false),
+            ];
             return self.show_menu(rows, None, String::new(), x, y);
         }
         if self.screen == Screen::Details && zone == 2 {
@@ -479,6 +497,11 @@ impl App {
             }
             (Pick::Watch(at), _) => return self.watch(*at),
             (Pick::Favourite(at), _) => return self.toggle_favourite(*at),
+            (Pick::Wall(at), _) => return self.toggle_wall(*at),
+            #[cfg(not(target_os = "android"))]
+            (Pick::Unwall(tile), _) => return self.wall_remove(*tile),
+            #[cfg(not(target_os = "android"))]
+            (Pick::Large(tile), _) => return self.wall_click(1, *tile),
             (Pick::Episode(at), _) => {
                 if let Some(episode) = self.episodes.get(*at).cloned() {
                     self.open_sheet(Some(episode), false);

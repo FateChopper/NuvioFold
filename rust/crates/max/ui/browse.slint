@@ -48,7 +48,7 @@ export component Search inherits Arriving {
         height: 72 * Ui.u;
         if Ui.query == "": Label {
             x: 0;
-            text: Ui.query-hint;
+            text: Ui.say(Ui.query-hint);
             font-size: 50 * Ui.u;
             font-weight: 700;
             letter-spacing: -1.2 * Ui.u;
@@ -137,7 +137,7 @@ export component Months inherits Rectangle {
         Label {
             y: root.height - 20 * Ui.u;
             width: 100%;
-            text: root.each < 30 * Ui.u && mod(Ui.months.length - 1 - i, 2) == 1 ? "" : month.name;
+            text: Ui.say(root.each < 30 * Ui.u && mod(Ui.months.length - 1 - i, 2) == 1 ? "" : month.name);
             overflow: clip;
             font-size: 12 * Ui.u;
             color: parent.now ? Ink.text : Ink.soft;
@@ -148,9 +148,9 @@ export component Months inherits Rectangle {
 
 export component TotalText inherits Rectangle {
     in property <{name: string, value: string, note: string}> total;
-    Label { x: 0; y: 0; text: root.total.name; font-size: 15 * Ui.u; color: Ink.soft; }
-    number := Label { x: 0; y: 20 * Ui.u; text: root.total.value; font-size: 34 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; }
-    Label { x: number.width + 8 * Ui.u; y: 41 * Ui.u; text: root.total.note; font-size: 13 * Ui.u; color: Ink.soft; }
+    Label { x: 0; y: 0; text: Ui.say(root.total.name); font-size: 15 * Ui.u; color: Ink.soft; }
+    number := Label { x: 0; y: 20 * Ui.u; text: Ui.say(root.total.value); font-size: 34 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; }
+    Label { x: number.width + 8 * Ui.u; y: 41 * Ui.u; text: Ui.say(root.total.note); font-size: 13 * Ui.u; color: Ink.soft; }
 }
 
 // On a TV the totals and the chart stand beside the posters, so the remote never has to pass them.
@@ -163,7 +163,7 @@ component Story inherits Glass {
         height: 70 * Ui.u;
         total: total;
     }
-    Label { x: 24 * Ui.u; y: 200 * Ui.u; text: "Watched each month"; font-size: 15 * Ui.u; color: Ink.soft; }
+    Label { x: 24 * Ui.u; y: 200 * Ui.u; text: Ui.say("Watched each month"); font-size: 15 * Ui.u; color: Ink.soft; }
     Months { x: 20 * Ui.u; y: 226 * Ui.u; width: root.width - 40 * Ui.u; height: root.height - self.y - 18 * Ui.u; }
 }
 
@@ -219,9 +219,9 @@ component PickPage inherits Rectangle {
         spacing: 9 * Ui.u;
         alignment: start;
         Label { text: Ui.picked.title; font-size: 38 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
-        if Ui.picked.facts != "": Label { text: Ui.picked.facts; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
+        if Ui.picked.facts != "": Label { text: Ui.say(Ui.picked.facts); font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
         Label { text: Ui.picked.overview; font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 70 * Ui.u; }
-        if Ui.picked.note != "": Label { text: Ui.picked.note; font-size: 15 * Ui.u; color: Ink.soft; }
+        if Ui.picked.note != "": Label { text: Ui.say(Ui.picked.note); font-size: 15 * Ui.u; color: Ink.soft; }
     }
     HorizontalLayout {
         x: 512 * Ui.u;
@@ -245,7 +245,7 @@ component PickPage inherits Rectangle {
 // The library, a collection, or everything in one catalog.
 export component Library inherits Arriving {
     private property <length> left: Look.left * Ui.u;
-    Label { x: root.left; y: Look.heading * Ui.u; width: Ui.win-w - self.x - 60 * Ui.u; text: Ui.grid-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: root.left; y: Look.heading * Ui.u; width: Ui.win-w - self.x - 60 * Ui.u; text: Ui.say(Ui.grid-title); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
     if Ui.grid-tabs.length > 0: Rectangle {
         x: root.left - 8 * Ui.u;
         y: (Look.heading + 78) * Ui.u;

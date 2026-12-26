@@ -1,0 +1,99 @@
+import { Ui, Look, WallTile } from "state.slint";
+import { Ink, Label, Tap, BackButton } from "widgets.slint";
+
+component Small inherits Rectangle {
+    in property <image> icon;
+    in property <string> name;
+    callback clicked();
+    width: 38 * Ui.u;
+    height: 38 * Ui.u;
+    border-radius: 19 * Ui.u;
+    background: tap.has-hover ? #ffffff47 : #00000080;
+    accessible-role: button;
+    accessible-label: Ui.say(root.name);
+    accessible-action-default => { root.clicked(); }
+    Image { width: 20 * Ui.u; height: 20 * Ui.u; source: root.icon; colorize: #ffffff; }
+    tap := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Up to four channels that all play. The one with the frame is heard.
+export component Wall inherits Rectangle {
+    private property <int> count: Ui.wall.length;
+    private property <length> gap: 4 * Ui.u;
+    // As `columns` in wall.rs.
+    pure function size(columns: int) -> length {
+        min(root.width / columns, root.height / ceil(root.count / columns) * 16 / 9)
+    }
+    private property <int> columns: root.count < 2 ? 1
+        : root.count < 3 ? (root.size(2) >= root.size(1) ? 2 : 1)
+        : root.size(root.count) >= max(root.size(1), root.size(2)) ? root.count
+        : root.size(2) >= root.size(1) ? 2 : 1;
+    private property <int> rows: max(1, ceil(root.count / root.columns));
+    background: #000000;
+    for tile[i] in Ui.wall: frame := Rectangle {
+        property <int> line: floor(i / root.columns);
+        // The last line's tiles share its width.
+        property <int> in-line: min(root.columns, root.count - self.line * root.columns);
+        property <bool> lit: Ui.col == i;
+        x: mod(i, root.columns) * (root.width + root.gap) / self.in-line;
+        y: self.line * (root.height + root.gap) / root.rows;
+        width: (root.width + root.gap) / self.in-line - root.gap;
+        height: (root.height + root.gap) / root.rows - root.gap;
+        background: #08080c;
+        clip: true;
+        accessible-role: button;
+        accessible-label: Ui.say(tile.name);
+        accessible-action-default => { Ui.click(0, 0, i); }
+        if tile.shown: Image { width: 100%; height: 100%; source: tile.picture; image-fit: contain; }
+        if !tile.shown: VerticalLayout {
+            alignment: center;
+            spacing: 6 * Ui.u;
+            Label { text: tile.name; horizontal-alignment: center; font-size: 22 * Ui.u; font-weight: 700; color: #ffffff; }
+            Label { text: Ui.say(tile.note == "" ? "Loading…" : tile.note); horizontal-alignment: center; font-size: 15 * Ui.u; color: #ffffffb8; }
+            if tile.note != "": Label { text: Ui.say(Ui.tv ? "Press OK to try again" : "Click to try again"); horizontal-alignment: center; font-size: 14 * Ui.u; color: #ffffff8c; }
+        }
+        tap := TouchArea {
+            mouse-cursor: self.near ? pointer : none;
+            property <bool> near: Ui.wall-told;
+            changed mouse-x => { if (self.has-hover) { Ui.hover(0, 0, i); } }
+            clicked => { Ui.click(0, 0, i); }
+            double-clicked => { Ui.click(1, 0, i); }
+            pointer-event(e) => {
+                if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                    Ui.context(0, 0, i, (self.absolute-position.x + self.mouse-x) / Ui.u, (self.absolute-position.y + self.mouse-y) / Ui.u);
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - self.height;
+            height: 92 * Ui.u;
+            background: @linear-gradient(0deg, #000000c4, #00000000);
+            opacity: Ui.wall-told && tile.shown ? 1 : 0;
+            animate opacity { duration: Ui.fade / 2; }
+            HorizontalLayout {
+                x: 20 * Ui.u;
+                y: parent.height - 54 * Ui.u;
+                width: parent.width - 40 * Ui.u;
+                height: 40 * Ui.u;
+                spacing: 10 * Ui.u;
+                if frame.lit: VerticalLayout { alignment: center; Image { width: 22 * Ui.u; height: 22 * Ui.u; source: @image-url("icons/sound.svg"); colorize: #ffffff; } }
+                Label { text: tile.name; font-size: 18 * Ui.u; font-weight: 700; color: #ffffff; vertical-alignment: center; horizontal-stretch: 0; }
+                Label { text: tile.now; font-size: 15 * Ui.u; color: #ffffffb8; vertical-alignment: center; horizontal-stretch: 1; }
+                if !Ui.tv: Small { name: "Watch it large"; icon: @image-url("icons/full.svg"); clicked => { Ui.click(1, 0, i); } }
+                if !Ui.tv: Small { name: "Take it away"; icon: @image-url("icons/close.svg"); clicked => { Ui.click(2, 0, i); } }
+            }
+        }
+        if self.lit && root.count > 1: Rectangle { border-width: 3 * Ui.u; border-color: Ui.tv || Ui.wall-told ? Look.accent : Look.accent.with-alpha(0.55); }
+    }
+    if Ui.tv: Rectangle {
+        y: 24 * Ui.u;
+        width: hint.preferred-width + 40 * Ui.u;
+        height: 40 * Ui.u;
+        border-radius: self.height / 2;
+        background: #000000a8;
+        opacity: Ui.wall-told ? 1 : 0;
+        animate opacity { duration: Ui.fade / 2; }
+        hint := Label { text: Ui.say("OK opens one large. Hold OK for more"); font-size: 15 * Ui.u; color: #ffffff; }
+    }
+    if !Ui.tv && Ui.wall-told: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
+}

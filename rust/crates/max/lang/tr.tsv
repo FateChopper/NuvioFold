@@ -1,0 +1,467 @@
+Home	Ana sayfa
+Search	Ara
+Live TV	Canlı TV
+Music	Müzik
+Library	Kitaplık
+Downloads	İndirilenler
+Add-ons	Eklentiler
+Settings	Ayarlar
+Sign in	Giriş yap
+Sign out	Çıkış yap
+Friends	Arkadaşlar
+Account	Hesap
+Look	Görünüm
+Playback	Oynatma
+Streams	Kaynaklar
+Sound and subtitles	Ses ve altyazılar
+Services	Hizmetler
+Privacy	Gizlilik
+About	Hakkında
+Back	Geri
+Close	Kapat
+Cancel	İptal
+Clear	Temizle
+Add	Ekle
+Open	Aç
+Save	Kaydet
+Saved	Kaydedildi
+Delete	Sil
+Remove	Kaldır
+Send	Gönder
+Join	Katıl
+Leave	Ayrıl
+Later	Daha sonra
+Now	Şimdi
+New	Yeni
+More	Daha fazla
+On	Açık
+Off	Kapalı
+None	Yok
+Loading…	Yükleniyor…
+Searching…	Aranıyor…
+Waiting…	Bekleniyor…
+One moment…	Bir dakika…
+Try again	Yeniden dene
+Press again	Tekrar bas
+Films	Filmler
+Series	Diziler
+films	film
+series	dizi
+Episodes	Bölümler
+Genres	Türler
+Popular	Popüler
+Recent	Son
+All	Tümü
+See all	Tümünü gör
+Details	Ayrıntılar
+Play	Oynat
+Play {}	{} oynat
+Resume {} from {}	{}, {} konumundan devam et
+Resume from {}	{} konumundan devam et
+Start over	Baştan başla
+Trailer	Fragman
+Watched	İzlendi
+Mark watched	İzlendi olarak işaretle
+Watch together	Birlikte izle
+Surprise me	Beni şaşırt
+Shuffle episodes	Rastgele bölümler
+Where was I?	Nerede kalmıştım?
+Download	İndir
+Download season	Sezonu indir
+Downloaded	İndirildi
+Downloading	İndiriliyor
+Season {}	{}. sezon
+Specials	Özel bölümler
+Cast	Oyuncular
+Directed by	Yönetmen
+Written by	Senaryo
+Released	Yayın tarihi
+Country	Ülke
+For parents	Ebeveynler için
+Continue	Devam et
+Up next	Sıradaki
+New and coming up	Yeni ve yakında
+Next: {}	Sıradaki: {}
+Next episode	Sonraki bölüm
+Yes, play {}	Evet, {} oynat
+No, stop here	Hayır, burada dur
+Are you still watching?	Hâlâ izliyor musun?
+Search films and series	Film ve dizi ara
+Search channels	Kanal ara
+Search music	Müzik ara
+Results for "{}"	“{}” için sonuçlar
+There is nothing in this list	Bu liste boş
+This list couldn't be loaded. Check your connection and try again.	Liste yüklenemedi. Bağlantını kontrol edip yeniden dene.
+Loading your catalogs…	Katalogların yükleniyor…
+Loading episodes…	Bölümler yükleniyor…
+No history yet. What you finish shows here, day by day.	Henüz geçmiş yok. Bitirdiklerin gün gün burada görünür.
+Nothing saved yet. Open a title and choose Save to keep it here.	Henüz bir şey kaydedilmedi. Bir yapımı aç ve burada tutmak için Kaydet'i seç.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Henüz bir şey izlenmedi. Başladığın yapımlar, geri dönebilmen için burada görünür.
+Today	Bugün
+Yesterday	Dün
+Tomorrow	Yarın
+Days in a row	Art arda gün
+Watched each month	Aylara göre izlenen
+{} episodes	{} bölüm
+{} left	{} kaldı
+{} min	{} dk
+{} h {} min	{} sa {} dk
+Remove from Continue watching	İzlemeye devam et'ten kaldır
+Save to library	Kitaplığa kaydet
+Saved to your library	Kitaplığına kaydedildi
+Removed from your library	Kitaplığından kaldırıldı
+Add to favourites	Favorilere ekle
+In your favourites	Favorilerinde
+Marked as watched	İzlendi olarak işaretlendi
+Not watched any more	Artık izlendi olarak işaretli değil
+Choose a stream	Kaynak seç
+Best match	En iyi seçim
+All add-ons	Tüm eklentiler
+Any quality	Her kalite
+Best first	Önce en iyiler
+Download instead	Bunun yerine indir
+Play instead	Bunun yerine oynat
+Type to search {} streams	{} kaynakta aramak için yaz
+No stream fits. Choose another quality, or clear the search.	Uygun kaynak yok. Başka bir kalite seç veya aramayı temizle.
+Your add-ons have no streams for this.	Eklentilerinde bunun için kaynak yok.
+None of your add-ons bring streams. Add one that does in Add-ons.	Eklentilerinin hiçbiri kaynak sunmuyor. Eklentiler bölümünden sunan bir tane ekle.
+Asking your add-ons…	Eklentilerine soruluyor…
+That stream stopped working. Trying the next one…	O kaynak çalışmayı bıraktı. Sıradaki deneniyor…
+Paused	Duraklatıldı
+Pause	Duraklat
+Audio	Ses
+Subtitles	Altyazılar
+Speed	Hız
+Volume	Ses düzeyi
+Chapters	Sahneler
+Chapter {}	{}. sahne
+Full screen	Tam ekran
+Leave full screen	Tam ekrandan çık
+Small window	Küçük pencere
+Other streams	Diğer kaynaklar
+Another stream	Başka kaynak
+Channels	Kanallar
+Next channel	Sonraki kanal
+Picture, sound and more	Görüntü, ses ve daha fazlası
+Sleep timer	Uyku zamanlayıcısı
+Picture	Görüntü
+Fit	Sığdır
+Fill the screen	Ekranı doldur
+Stretch	Uzat
+Smooth motion	Akıcı hareket
+Subtitles at the top	Altyazılar üstte
+Subtitle size	Altyazı boyutu
+Subtitle colour	Altyazı rengi
+Subtitle background	Altyazı arka planı
+Subtitle position	Altyazı konumu
+At the bottom	En altta
+{}% higher	%{} daha yukarıda
+Subtitle delay	Altyazı gecikmesi
+Audio delay	Ses gecikmesi
+Volume normalization	Ses düzeyi eşitleme
+Night mode	Gece modu
+About this video	Bu video hakkında
+Open in another player	Başka oynatıcıda aç
+Keys	Tuşlar
+Skip intro	Jeneriği atla
+Skip recap	Özeti atla
+In {} minutes	{} dakika sonra
+When this ends	Bu bitince
+Ends at {}	{} saatinde biter
+Translate to	Şu dile çevir
+Another language	Başka dil
+Volume {}%	Ses düzeyi %{}
+Sound off	Ses kapalı
+Sound on	Ses açık
+Live	Canlı
+Guide	Yayın akışı
+Side by side	Yan yana
+Add a playlist	Oynatma listesi ekle
+This playlist has no guide for this channel.	Bu listede bu kanal için yayın akışı yok.
+You will be reminded	Sana hatırlatılacak
+Playing live TV	Canlı TV oynatılıyor
+Songs	Şarkılar
+Albums	Albümler
+Artists	Sanatçılar
+Podcasts	Podcast'ler
+Audiobooks	Sesli kitaplar
+Radio	Radyo
+Stations	İstasyonlar
+Your music	Müziğin
+Videos & live	Videolar ve canlı yayınlar
+On this device	Bu cihazda
+In your cloud	Bulutunda
+Free songs	Ücretsiz şarkılar
+Concerts	Konserler
+Recently	Son zamanlarda
+1 song	1 şarkı
+{} songs	{} şarkı
+Queue	Sıra
+Shuffle	Karıştır
+Repeat	Tekrarla
+Lyrics	Sözler
+No lyrics for this song	Bu şarkının sözleri yok
+Previous	Önceki
+Next	Sonraki
+Play next	Sıradaki olarak oynat
+Add to the queue	Sıraya ekle
+Add to a playlist	Oynatma listesine ekle
+A new playlist	Yeni oynatma listesi
+Remove from the queue	Sıradan kaldır
+Remove the download	İndirileni kaldır
+Stop the download	İndirmeyi durdur
+Stop playing	Oynatmayı durdur
+Ready to hear offline	Çevrimdışı dinlemeye hazır
+Open in your browser	Tarayıcında aç
+Open in browser	Tarayıcıda aç
+Search songs, artists, podcasts, books and stations.	Şarkı, sanatçı, podcast, kitap ve istasyon ara.
+Nothing here yet. Add songs from their menu.	Burada henüz bir şey yok. Şarkıları menülerinden ekle.
+There is nothing to play here.	Burada oynatılacak bir şey yok.
+Nothing downloaded yet	Henüz indirilen yok
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Bir film veya dizi aç ve İndir'i seç. Bağlantısız izlemek için bu bilgisayarda kalır.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Bir film veya dizi aç ve İndir'i seç. Bağlantısız izlemek için bu cihazda kalır.
+No add-ons yet	Henüz eklenti yok
+They bring the catalogs, details and streams, and you choose which ones to use.	Katalogları, ayrıntıları ve kaynakları getirirler; hangilerini kullanacağını sen seçersin.
+Paste an add-on or TV playlist link	Eklenti veya TV listesi bağlantısı yapıştır
+Add-on or TV playlist link	Eklenti veya TV listesi bağlantısı
+Sign in to a server	Sunucuya giriş yap
+Add them from your phone	Telefonundan ekle
+Or use your phone	Ya da telefonunu kullan
+Welcome to NUVIO MAX	NUVIO MAX'e hoş geldin
+Films and series from the add-ons you choose. How would you like to start?	Seçtiğin eklentilerden filmler ve diziler. Nasıl başlamak istersin?
+Start with catalogs	Kataloglarla başla
+Add my own add-ons	Kendi eklentilerimi ekle
+Sign in to Nuvio	Nuvio'ya giriş yap
+Who	Kim
+is watching?	izliyor?
+Welcome	Hoş geldin
+Not now	Şimdi değil
+Everyone has their own library and progress.	Herkesin kendi kitaplığı ve ilerlemesi vardır.
+Themes	Temalar
+Theme	Tema
+In use	Kullanılıyor
+Your own theme	Kendi teman
+Colours, letters, navigation and Home	Renkler, yazılar, gezinme ve Ana sayfa
+Living background	Canlı arka plan
+The theme's moving wallpaper behind the screens	Ekranların arkasında temanın hareketli duvar kağıdı
+Silent previews	Sessiz önizlemeler
+After a moment a title's trailer moves behind it. It comes from YouTube	Kısa süre sonra fragman başlığın arkasında oynar. YouTube'dan gelir
+Resting screen	Dinlenme ekranı
+Large art and a clock when nobody touches the app for a while	Uygulamaya bir süre dokunulmadığında büyük görseller ve saat
+Reduce motion	Hareketi azalt
+Change screens without sliding or zooming	Ekranları kaydırma ve yakınlaştırma olmadan değiştir
+Clock	Saat
+Shows the time beside the navigation	Gezinmenin yanında saati gösterir
+App language	Uygulama dili
+Menus, buttons and settings	Menüler, düğmeler ve ayarlar
+Like this device	Bu cihaz gibi
+Ray tracing	Işın izleme
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Cam çevresini büker ve yansıtır, afişler gölge düşürür ve sayfada yansır
+Global illumination	Küresel aydınlatma
+Posters light the page and each other	Afişler sayfayı ve birbirini aydınlatır
+Loading animation	Yükleme animasyonu
+What moves while a video loads	Video yüklenirken ne hareket etsin
+Size of everything	Her şeyin boyutu
+Also Ctrl and + or -	Ctrl ve + veya - ile de
+Also F11	F11 ile de
+Immersive	Sürükleyici
+No window frame, and menus fade away while you only look	Pencere çerçevesi yok ve yalnızca bakarken menüler kaybolur
+The menu fades away while you only look	Yalnızca bakarken menü kaybolur
+Ratings on posters	Afişlerde puanlar
+The IMDb score in the corner	Köşede IMDb puanı
+Rows made for you	Senin için hazırlanan sıralar
+From what you watched and saved. They change every day	İzlediklerin ve kaydettiklerinden. Her gün değişir
+Posters that tell more	Daha çok şey anlatan afişler
+Row on Home	Ana sayfadaki sıra
+Play the best match	En iyi seçimi oynat
+Start the first stream in the list without asking	Sormadan listedeki ilk kaynağı başlatır
+Try another stream	Başka kaynak dene
+When the one it chose doesn't start or breaks off, go on with the next best	Seçilen başlamazsa veya koparsa sıradaki en iyiyle devam eder
+Play the next episode	Sonraki bölümü oynat
+Continue when an episode ends	Bölüm bitince devam eder
+Ask if you are still watching	Hâlâ izleyip izlemediğini sor
+After three episodes without a button pressed	Düğmeye basılmadan geçen üç bölümden sonra
+Suggest a film	Film öner
+A similar one you haven't seen, during the credits, or after the film	Jenerikte ya da filmden sonra, görmediğin benzer bir film
+Skip intros by themselves	Jenerikleri kendiliğinden atla
+Off shows a button instead	Kapalıyken bunun yerine düğme gösterir
+Look up intros and credits	Açılış ve kapanış jeneriklerini ara
+Asks IntroDB and AniSkip which part to skip	Hangi bölümün atlanacağını IntroDB ve AniSkip'e sorar
+Skip forward and back	İleri ve geri atlama
+What the arrow keys jump	Ok tuşlarının ne kadar atladığı
+{} seconds	{} saniye
+Counts as watched	İzlendi sayılır
+How much of a video has to be seen	Bir videonun ne kadarı izlenmeli
+AI upscaling	Yapay zekâ ile büyütme
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Ekran çözünürlüğünün altındaki videoyu keskinleştirir. En yüksek en ince olandır ve en çok gücü kullanır
+Sharpness	Keskinlik
+Automatic	Otomatik
+Finest picture	En iyi görüntü
+Sharper edges and smoother skies, as far as the graphics card keeps up	Ekran kartı yetiştiği sürece daha keskin kenarlar ve daha pürüzsüz gökyüzü
+Match colours to the screen	Renkleri ekrana uydur
+Suits films and the app to what your screen can show	Filmleri ve uygulamayı ekranının gösterebildiğine uyarlar
+Films glide evenly, or get new pictures between their frames	Filmler düzgün akar ya da kareleri arasına yeni görüntüler eklenir
+Pause scene	Duraklatma sahnesi
+A paused film shows its title, its story and when it ends	Duraklatılan film adını, konusunu ve ne zaman biteceğini gösterir
+Preferred quality	Tercih edilen kalite
+Streams above it go lower in the list	Üzerindeki kaynaklar listede aşağı iner
+Best available	Mevcut en iyi
+Up to {}	En fazla {}
+Largest stream	En büyük kaynak
+Bigger ones are left out	Daha büyükleri gösterilmez
+Any size	Her boyut
+Fit streams to your connection	Kaynakları bağlantına uydur
+Prefers ones that play without waiting, once it has seen how fast yours come in	Seninkilerin ne kadar hızlı geldiğini gördükten sonra beklemeden oynayanları öne alır
+Biggest first	Önce en büyükler
+Sort by file size instead of by the best match	En iyi seçim yerine dosya boyutuna göre sırala
+Hide cinema recordings	Sinema çekimlerini gizle
+Leaves out CAM, TS and similar early copies	CAM, TS ve benzeri erken kopyaları göstermez
+Torrents	Torrentler
+Other people sharing a torrent can see your IP address	Torrent paylaşan diğer kişiler IP adresini görebilir
+Audio language	Ses dili
+Used when a video has it	Videoda varsa kullanılır
+Original	Orijinal
+Second audio language	İkinci ses dili
+When the first is missing	İlki yoksa
+Brings films and channels to about the same loudness while they play	Oynatma sırasında film ve kanalları yaklaşık aynı ses düzeyinde tutar
+Makes quiet voices louder and loud scenes quieter	Kısık sesleri yükseltir, gürültülü sahneleri kısar
+Surround for a receiver	Alıcı için surround ses
+Loudest volume	En yüksek ses düzeyi
+Above 100% is louder than the video itself	%100'ün üstü videonun kendisinden daha yüksektir
+Turned on when a video has them, or when they can be translated	Videoda varsa ya da çevrilebiliyorsa açılır
+Second subtitle language	İkinci altyazı dili
+A second language at the same time, for learning one or watching with someone	Öğrenmek veya biriyle izlemek için aynı anda ikinci bir dil
+Subtitles after going back	Geri atlayınca altyazı
+If you skip back to hear a line again, it is shown too, until you are where you were	Bir cümleyi yeniden duymak için geri atlarsan, kaldığın yere gelene kadar yazısı da gösterilir
+Translate missing subtitles	Eksik altyazıları çevir
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	Bu cihazdaki yapay zekâ onları senin dilinde yazar. Dil başına bir kez 15-80 MB indirir
+Subtitles in step with the speech	Altyazıları konuşmaya uydur
+AI on this device listens, and moves an add-on's subtitles that come early or late	Bu cihazdaki yapay zekâ dinler ve erken ya da geç kalan eklenti altyazılarını kaydırır
+A dark box behind the words	Kelimelerin arkasında koyu kutu
+Your own free key adds cast photos, studios, decades and franchises	Kendi ücretsiz anahtarın oyuncu fotoğrafları, stüdyolar, dönemler ve film serileri ekler
+Your own free key adds what critics and other sites say	Kendi ücretsiz anahtarın eleştirmenlerin ve diğer sitelerin görüşlerini ekler
+Your own account there makes torrents start at once	Orada kendi hesabın varsa torrentler hemen başlar
+Add key	Anahtar ekle
+Keeps what you watch, and brings your watchlist and history	İzlediklerini tutar, listeni ve geçmişini getirir
+Profile	Profil
+Who is watching	Kim izliyor
+Sync now	Şimdi eşitle
+It also happens by itself	Kendiliğinden de olur
+Keeps your library, add-ons and progress the same on every device	Kitaplığını, eklentilerini ve ilerlemeni her cihazda aynı tutar
+See what they watch, and invite them to watch together	Ne izlediklerini gör ve onları birlikte izlemeye davet et
+The same video at the same time as others, each on their own device	Aynı anda aynı video, herkes kendi cihazında
+What is only on this device stays here	Yalnızca bu cihazda olanlar burada kalır
+Save a backup	Yedek kaydet
+Your settings, library and history in one file. It holds no sign-ins or keys	Ayarların, kitaplığın ve geçmişin tek dosyada. Giriş bilgisi veya anahtar içermez
+Bring back a backup	Yedeği geri yükle
+Adds to what is here, and replaces the settings	Buradakilere ekler ve ayarları değiştirir
+Private viewing	Gizli izleme
+Nothing you play now is remembered	Şimdi oynattığın hiçbir şey hatırlanmaz
+Clear watch history	İzleme geçmişini temizle
+Removes Continue Watching and episode progress	İzlemeye devam et'i ve bölüm ilerlemesini kaldırır
+Clear searches	Aramaları temizle
+Clear saved pictures	Kayıtlı görselleri temizle
+Empty	Boş
+Version {}	Sürüm {}
+Updates	Güncellemeler
+Tell me about new versions	Yeni sürümleri bildir
+Source code	Kaynak kodu
+Made with	Şunlarla yapıldı
+White	Beyaz
+Yellow	Sarı
+Green	Yeşil
+Grey	Gri
+Join with a code	Kodla katıl
+Your code	Kodun
+Invite friends	Arkadaşlarını davet et
+Connecting…	Bağlanıyor…
+{} online	{} çevrimiçi
+Drama	Dram
+Comedy	Komedi
+Thriller	Gerilim
+Action	Aksiyon
+Adventure	Macera
+Animation	Animasyon
+Crime	Suç
+Documentary	Belgesel
+Family	Aile
+Fantasy	Fantastik
+History	Tarih
+Horror	Korku
+Mystery	Gizem
+Romance	Romantik
+Sci-Fi	Bilim kurgu
+War	Savaş
+Western	Vahşi Batı
+Continue watching	İzlemeye devam et
+Popular films	Popüler filmler
+Popular series	Popüler diziler
+Popular in your catalogs	Kataloglarında popüler
+Trending now	Şu an gündemde
+New films	Yeni filmler
+Highest rated	En yüksek puanlılar
+Something to start with	Başlangıç için bir şey
+Something to take along	Yanına alacağın bir şey
+More like this	Buna benzer
+In the mood for	Canın çekiyorsa
+Calendar	Takvim
+Pick for me	Benim için seç
+Nothing saved yet	Henüz bir şey kaydedilmedi
+Open a title and choose Save to keep it here.	Bir yapımı aç ve burada tutmak için Kaydet'i seç.
+Bring your own channels	Kendi kanallarını getir
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX kanalsız gelir. Sağlayıcından bir M3U bağlantısı veya ücretsiz bir liste ekle; kanalları ve yayın akışı burada görünür.
+Maximum	En yüksek
+Suits the theme	Temaya uyar
+Glass	Cam
+Corners	Köşeler
+Letters	Yazılar
+Navigation	Gezinme
+Background	Arka plan
+Main colour	Ana renk
+Second colour	İkinci renk
+Links in the backup	Yedekteki bağlantılar
+Free songs from their artists	Sanatçılarından ücretsiz şarkılar
+Free albums from small labels	Küçük plak şirketlerinden ücretsiz albümler
+Concerts recorded live	Canlı kaydedilen konserler
+Albums by this artist	Bu sanatçının albümleri
+Posters	Afişler
+Check again	Yeniden denetle
+This is the newest version	Bu en yeni sürüm
+Open page	Sayfayı aç
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Bağlantı yapıştırmak, Jellyfin, Emby, Plex veya bir TV sağlayıcısına giriş yapmak ya da yedek saklamak için bunu aynı Wi-Fi ağında tara.
+Standard	Standart
+Speak	Konuş
+Stop	Durdur
+Whole screen	Tüm ekran
+Forward	İleri
+In 1 minute	1 dakika sonra
+Yes, play the next episode	Evet, sonraki bölümü oynat
+Good night	İyi geceler
+Load again	Yeniden yükle
+Opening {}…	{} açılıyor…
+This TV can't play this kind of sound	Bu TV bu ses türünü oynatamıyor
+This TV can't play this many at once	Bu TV aynı anda bu kadarını oynatamıyor
+This channel doesn't play now	Bu kanal şu anda çalışmıyor
+Press OK to try again	Yeniden denemek için OK'a bas
+{} seconds back	{} saniye geri
+{} seconds on	{} saniye ileri
+New code	Yeni kod
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Kitaplığın, eklentilerin, ilerlemen, anahtarların ve canlı TV telefonundakiyle aynı olacak.
+Scan this with your phone, or open {} and type	Bunu telefonunla tara veya {} adresini açıp şunu yaz
+This screen moves on by itself once you agree there.	Orada onayladığında bu ekran kendiliğinden devam eder.
+Awards	Ödüller
+Look up a word	Kelimeye bak
+Meaning	Anlam
+Look up	Bak
+The dictionary doesn't have this word	Sözlükte bu kelime yok
+No subtitles were shown yet	Henüz altyazı gösterilmedi
+The dictionary can't be reached	Sözlüğe ulaşılamıyor
+Play on a TV	Televizyonda oynat
+Play on this computer	Bu bilgisayarda oynat
+Looking for TVs…	Televizyonlar aranıyor…
+On the same Wi-Fi, with Google Cast	Aynı Wi-Fi ağında, Google Cast ile
+Playing on {}	{} üzerinde oynatılıyor
+Connecting to {}	{} cihazına bağlanılıyor
+{} can't be reached. It plays here again	{} cihazına ulaşılamıyor. Yeniden burada oynatılıyor
+The TV can't play this file. Another stream may work	TV bu dosyayı oynatamıyor. Başka bir kaynak çalışabilir
+Stopped on {}	{} üzerinde durduruldu

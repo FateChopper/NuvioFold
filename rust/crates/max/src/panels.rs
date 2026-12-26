@@ -30,6 +30,15 @@ pub enum Panel {
     /// The languages that subtitles can be translated to.
     #[cfg(not(target_os = "android"))]
     Languages,
+    /// The words of the last line, to look one up.
+    #[cfg(not(target_os = "android"))]
+    Words,
+    /// What one of them means.
+    #[cfg(not(target_os = "android"))]
+    Meaning,
+    /// The TVs that can play instead.
+    #[cfg(not(target_os = "android"))]
+    Screens,
     /// Whether someone still watches, before another episode starts by itself.
     Still,
 }
@@ -52,6 +61,10 @@ pub enum More {
     Party,
     Chapters,
     Info,
+    #[cfg(not(target_os = "android"))]
+    Cast,
+    #[cfg(not(target_os = "android"))]
+    Outside,
     Keys,
 }
 
@@ -72,6 +85,10 @@ const MORE: &[More] = &[
     More::Party,
     More::Chapters,
     More::Info,
+    #[cfg(not(target_os = "android"))]
+    More::Cast,
+    #[cfg(not(target_os = "android"))]
+    More::Outside,
     More::Keys,
 ];
 
@@ -90,6 +107,8 @@ const KEYS: &[(&str, &str)] = &[
     ("Episodes or channels", "E"),
     ("Audio", "A"),
     ("Subtitles", "S"),
+    ("Look up a word", "W"),
+    ("Play on a TV", "C"),
     ("About this video", "I"),
     ("These keys", "?"),
 ];
@@ -180,6 +199,10 @@ impl App {
             More::Party => !live,
             More::Keys => !self.tv,
             #[cfg(not(target_os = "android"))]
+            More::Cast => self.can_cast(),
+            #[cfg(not(target_os = "android"))]
+            More::Outside => self.casts_to().is_none() && self.other_player().is_some(),
+            #[cfg(not(target_os = "android"))]
             More::SubtitleTop => words > 0,
             _ => true,
         };
@@ -231,6 +254,10 @@ impl App {
                 let more = (!audio && self.can_translate()).then(|| row("Another language", "By AI", false));
                 #[cfg(target_os = "android")]
                 let more = None;
+                #[cfg(not(target_os = "android"))]
+                let more = more.into_iter().chain(
+                    (!audio && self.has_words()).then(|| row("Look up a word", if self.tv { "" } else { "W" }, false)),
+                );
                 let tracks = tracks.map(|track| row(&track.title, "", track.selected));
                 let rows = off.into_iter().chain(tracks).chain(more).collect();
                 (if audio { "Audio" } else { "Subtitles" }, rows)
@@ -258,6 +285,12 @@ impl App {
             }
             #[cfg(not(target_os = "android"))]
             Panel::Languages => ("Translate to", self.language_rows()),
+            #[cfg(not(target_os = "android"))]
+            Panel::Screens => ("Play on a TV", self.screen_rows()),
+            #[cfg(not(target_os = "android"))]
+            Panel::Words => ("Look up a word", self.word_rows()),
+            #[cfg(not(target_os = "android"))]
+            Panel::Meaning => ("Meaning", self.meaning_rows()),
             Panel::Still => {
                 let next = playing.next.as_ref().map(|next| format!("Yes, play {}", next.code())).unwrap_or_default();
                 ("Are you still watching?", vec![row(&next, "", false), row("No, stop here", "", false)])
@@ -291,6 +324,10 @@ impl App {
                     More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
                     More::Info => row("About this video", "", false),
+                    #[cfg(not(target_os = "android"))]
+                    More::Cast => row("Play on a TV", self.casts_to().unwrap_or_default(), false),
+                    #[cfg(not(target_os = "android"))]
+                    More::Outside => row("Open in another player", self.other_player().unwrap_or_default(), false),
                     More::Keys => row("Keys", "", false),
                 });
                 ("Playback", rows.collect())
@@ -334,18 +371,37 @@ impl App {
                 }
             }
             #[cfg(not(target_os = "android"))]
+            Panel::Screens => {
+                self.end_search();
+                self.open_panel(Panel::More);
+                self.row = self.more_rows().iter().position(|more| *more == More::Cast).unwrap_or(0);
+                if let Some(playing) = &mut self.playing {
+                    playing.track_scroll = follow(0, self.row, ROWS);
+                }
+            }
+            #[cfg(not(target_os = "android"))]
+            Panel::Meaning => {
+                self.open_panel(Panel::Words);
+                self.back_to_word();
+            }
+            #[cfg(not(target_os = "android"))]
             Panel::Languages => {
                 self.open_panel(Panel::Subtitles);
-                self.row = self.panel_rows().1.len().saturating_sub(1);
+                let after = usize::from(self.has_words()) + 1;
+                self.row = self.panel_rows().1.len().saturating_sub(after);
                 if let Some(playing) = &mut self.playing {
                     playing.track_scroll = follow(0, self.row, ROWS);
                 }
             }
             _ => {
+                #[cfg(not(target_os = "android"))]
+                self.end_asking();
                 (self.zone, self.col) = (
                     1,
                     match panel {
                         Panel::Audio => 4,
+                        #[cfg(not(target_os = "android"))]
+                        Panel::Words => 5,
                         Panel::Subtitles => 5,
                         Panel::Speed => 6,
                         Panel::Episodes => 7,
@@ -364,6 +420,10 @@ impl App {
         let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else {
             return false;
         };
+        #[cfg(not(target_os = "android"))]
+        if matches!(more, More::Outside | More::Cast) {
+            return false;
+        }
         if matches!(more, More::Chapters | More::Info | More::Keys | More::Party) {
             return false;
         }
@@ -457,7 +517,12 @@ impl App {
                 #[cfg(not(target_os = "android"))]
                 {
                     if track.is_none() && self.row > 0 {
-                        return self.open_panel(Panel::Languages);
+                        // After the tracks come the languages, when there are any, and then the words.
+                        let extra = self.row - 1 - tracks(false).count();
+                        if extra == 0 && self.can_translate() {
+                            return self.open_panel(Panel::Languages);
+                        }
+                        return self.open_words();
                     }
                     return self.choose_subtitles(track);
                 }
@@ -497,6 +562,10 @@ impl App {
                     Some(More::Chapters) => self.open_panel(Panel::Chapters),
                     Some(More::Info) => self.open_panel(Panel::Info),
                     Some(More::Keys) => self.open_panel(Panel::Keys),
+                    #[cfg(not(target_os = "android"))]
+                    Some(More::Cast) => self.open_screens(),
+                    #[cfg(not(target_os = "android"))]
+                    Some(More::Outside) => self.play_outside(),
                     Some(More::Party) => self.open_panel(Panel::Party),
                     Some(more) => self.step_more(more, true),
                     None => {}
@@ -505,6 +574,10 @@ impl App {
             }
             #[cfg(not(target_os = "android"))]
             Some(Panel::Languages) => return self.choose_language(self.row),
+            #[cfg(not(target_os = "android"))]
+            Some(Panel::Screens) => return self.choose_screen(self.row),
+            #[cfg(not(target_os = "android"))]
+            Some(Panel::Words | Panel::Meaning) => return self.choose_word(self.row),
             Some(Panel::Info | Panel::Keys) => return,
             Some(Panel::Party) => return self.use_party_line(self.row),
             Some(Panel::Still) => {

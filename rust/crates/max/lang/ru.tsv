@@ -1,0 +1,467 @@
+Home	Главная
+Search	Поиск
+Live TV	Прямой эфир
+Music	Музыка
+Library	Библиотека
+Downloads	Загрузки
+Add-ons	Дополнения
+Settings	Настройки
+Sign in	Войти
+Sign out	Выйти
+Friends	Друзья
+Account	Аккаунт
+Look	Внешний вид
+Playback	Воспроизведение
+Streams	Источники
+Sound and subtitles	Звук и субтитры
+Services	Сервисы
+Privacy	Конфиденциальность
+About	О приложении
+Back	Назад
+Close	Закрыть
+Cancel	Отмена
+Clear	Очистить
+Add	Добавить
+Open	Открыть
+Save	Сохранить
+Saved	Сохранено
+Delete	Удалить
+Remove	Убрать
+Send	Отправить
+Join	Присоединиться
+Leave	Покинуть
+Later	Позже
+Now	Сейчас
+New	Новое
+More	Ещё
+On	Вкл.
+Off	Выкл.
+None	Нет
+Loading…	Загрузка…
+Searching…	Поиск…
+Waiting…	Ожидание…
+One moment…	Секунду…
+Try again	Повторить
+Press again	Нажмите ещё раз
+Films	Фильмы
+Series	Сериалы
+films	фильмы
+series	сериалы
+Episodes	Серии
+Genres	Жанры
+Popular	Популярное
+Recent	Недавнее
+All	Все
+See all	Показать все
+Details	Подробнее
+Play	Смотреть
+Play {}	Смотреть {}
+Resume {} from {}	Продолжить {} с {}
+Resume from {}	Продолжить с {}
+Start over	С начала
+Trailer	Трейлер
+Watched	Просмотрено
+Mark watched	Отметить просмотренным
+Watch together	Смотреть вместе
+Surprise me	Удиви меня
+Shuffle episodes	Случайные серии
+Where was I?	На чём я остановился?
+Download	Скачать
+Download season	Скачать сезон
+Downloaded	Скачано
+Downloading	Скачивается
+Season {}	Сезон {}
+Specials	Спецвыпуски
+Cast	В ролях
+Directed by	Режиссёр
+Written by	Сценарий
+Released	Премьера
+Country	Страна
+For parents	Для родителей
+Continue	Продолжить
+Up next	Далее
+New and coming up	Новое и скоро
+Next: {}	Далее: {}
+Next episode	Следующая серия
+Yes, play {}	Да, смотреть {}
+No, stop here	Нет, остановиться
+Are you still watching?	Вы ещё смотрите?
+Search films and series	Поиск фильмов и сериалов
+Search channels	Поиск каналов
+Search music	Поиск музыки
+Results for "{}"	Результаты по запросу «{}»
+There is nothing in this list	Этот список пуст
+This list couldn't be loaded. Check your connection and try again.	Не удалось загрузить список. Проверьте соединение и повторите попытку.
+Loading your catalogs…	Загрузка ваших каталогов…
+Loading episodes…	Загрузка серий…
+No history yet. What you finish shows here, day by day.	Истории пока нет. Досмотренное появляется здесь, день за днём.
+Nothing saved yet. Open a title and choose Save to keep it here.	Пока ничего не сохранено. Откройте фильм или сериал и нажмите «Сохранить», чтобы он остался здесь.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Пока ничего не просмотрено. Начатое появляется здесь, чтобы к нему можно было вернуться.
+Today	Сегодня
+Yesterday	Вчера
+Tomorrow	Завтра
+Days in a row	Дней подряд
+Watched each month	Просмотрено по месяцам
+{} episodes	Серий: {}
+{} left	Осталось {}
+{} min	{} мин
+{} h {} min	{} ч {} мин
+Remove from Continue watching	Убрать из «Продолжить просмотр»
+Save to library	Сохранить в библиотеку
+Saved to your library	Сохранено в вашей библиотеке
+Removed from your library	Удалено из вашей библиотеки
+Add to favourites	Добавить в избранное
+In your favourites	В вашем избранном
+Marked as watched	Отмечено как просмотренное
+Not watched any more	Больше не отмечено как просмотренное
+Choose a stream	Выберите источник
+Best match	Лучший выбор
+All add-ons	Все дополнения
+Any quality	Любое качество
+Best first	Сначала лучшие
+Download instead	Лучше скачать
+Play instead	Лучше смотреть
+Type to search {} streams	Введите текст для поиска по источникам ({})
+No stream fits. Choose another quality, or clear the search.	Подходящих источников нет. Выберите другое качество или очистите поиск.
+Your add-ons have no streams for this.	В ваших дополнениях нет источников для этого.
+None of your add-ons bring streams. Add one that does in Add-ons.	Ни одно из ваших дополнений не даёт источников. Добавьте такое в разделе «Дополнения».
+Asking your add-ons…	Запрос к дополнениям…
+That stream stopped working. Trying the next one…	Этот источник перестал работать. Пробуем следующий…
+Paused	Пауза
+Pause	Пауза
+Audio	Аудио
+Subtitles	Субтитры
+Speed	Скорость
+Volume	Громкость
+Chapters	Главы
+Chapter {}	Глава {}
+Full screen	Во весь экран
+Leave full screen	Выйти из полноэкранного режима
+Small window	Маленькое окно
+Other streams	Другие источники
+Another stream	Другой источник
+Channels	Каналы
+Next channel	Следующий канал
+Picture, sound and more	Изображение, звук и другое
+Sleep timer	Таймер сна
+Picture	Изображение
+Fit	Вписать
+Fill the screen	Заполнить экран
+Stretch	Растянуть
+Smooth motion	Плавное движение
+Subtitles at the top	Субтитры сверху
+Subtitle size	Размер субтитров
+Subtitle colour	Цвет субтитров
+Subtitle background	Фон субтитров
+Subtitle position	Положение субтитров
+At the bottom	Внизу
+{}% higher	На {}% выше
+Subtitle delay	Задержка субтитров
+Audio delay	Задержка звука
+Volume normalization	Выравнивание громкости
+Night mode	Ночной режим
+About this video	Об этом видео
+Open in another player	Открыть в другом плеере
+Keys	Клавиши
+Skip intro	Пропустить заставку
+Skip recap	Пропустить пересказ
+In {} minutes	Через {} мин
+When this ends	Когда это закончится
+Ends at {}	Закончится в {}
+Translate to	Перевести на
+Another language	Другой язык
+Volume {}%	Громкость {}%
+Sound off	Звук выключен
+Sound on	Звук включён
+Live	Прямой эфир
+Guide	Программа
+Side by side	Рядом
+Add a playlist	Добавить плейлист
+This playlist has no guide for this channel.	В этом плейлисте нет программы для этого канала.
+You will be reminded	Вы получите напоминание
+Playing live TV	Идёт прямой эфир
+Songs	Песни
+Albums	Альбомы
+Artists	Исполнители
+Podcasts	Подкасты
+Audiobooks	Аудиокниги
+Radio	Радио
+Stations	Станции
+Your music	Ваша музыка
+Videos & live	Видео и трансляции
+On this device	На этом устройстве
+In your cloud	В вашем облаке
+Free songs	Бесплатные песни
+Concerts	Концерты
+Recently	Недавно
+1 song	1 песня
+{} songs	Песен: {}
+Queue	Очередь
+Shuffle	Вперемешку
+Repeat	Повтор
+Lyrics	Текст песни
+No lyrics for this song	Для этой песни нет текста
+Previous	Предыдущая
+Next	Следующая
+Play next	Играть следующей
+Add to the queue	Добавить в очередь
+Add to a playlist	Добавить в плейлист
+A new playlist	Новый плейлист
+Remove from the queue	Убрать из очереди
+Remove the download	Удалить загрузку
+Stop the download	Остановить загрузку
+Stop playing	Остановить воспроизведение
+Ready to hear offline	Можно слушать без сети
+Open in your browser	Открыть в вашем браузере
+Open in browser	Открыть в браузере
+Search songs, artists, podcasts, books and stations.	Ищите песни, исполнителей, подкасты, книги и станции.
+Nothing here yet. Add songs from their menu.	Здесь пока пусто. Добавляйте песни из их меню.
+There is nothing to play here.	Здесь нечего воспроизводить.
+Nothing downloaded yet	Пока ничего не скачано
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Откройте фильм или сериал и нажмите «Скачать». Он останется на этом компьютере для просмотра без сети.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Откройте фильм или сериал и нажмите «Скачать». Он останется на этом устройстве для просмотра без сети.
+No add-ons yet	Дополнений пока нет
+They bring the catalogs, details and streams, and you choose which ones to use.	Они дают каталоги, описания и источники, а вы решаете, какими пользоваться.
+Paste an add-on or TV playlist link	Вставьте ссылку на дополнение или ТВ-плейлист
+Add-on or TV playlist link	Ссылка на дополнение или ТВ-плейлист
+Sign in to a server	Войти на сервер
+Add them from your phone	Добавьте их с телефона
+Or use your phone	Или используйте телефон
+Welcome to NUVIO MAX	Добро пожаловать в NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Фильмы и сериалы из выбранных вами дополнений. С чего хотите начать?
+Start with catalogs	Начать с каталогов
+Add my own add-ons	Добавить свои дополнения
+Sign in to Nuvio	Войти в Nuvio
+Who	Кто
+is watching?	смотрит?
+Welcome	Здравствуйте
+Not now	Не сейчас
+Everyone has their own library and progress.	У каждого своя библиотека и свой прогресс.
+Themes	Темы
+Theme	Тема
+In use	Используется
+Your own theme	Ваша собственная тема
+Colours, letters, navigation and Home	Цвета, буквы, навигация и Главная
+Living background	Живой фон
+The theme's moving wallpaper behind the screens	Движущиеся обои темы позади экранов
+Silent previews	Тихие превью
+After a moment a title's trailer moves behind it. It comes from YouTube	Через мгновение за названием включается трейлер. Он берётся с YouTube
+Resting screen	Экран отдыха
+Large art and a clock when nobody touches the app for a while	Крупные изображения и часы, когда приложение какое-то время не трогают
+Reduce motion	Меньше движения
+Change screens without sliding or zooming	Смена экранов без сдвигов и масштабирования
+Clock	Часы
+Shows the time beside the navigation	Показывают время рядом с навигацией
+App language	Язык приложения
+Menus, buttons and settings	Меню, кнопки и настройки
+Like this device	Как на устройстве
+Ray tracing	Трассировка лучей
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Стекло преломляет и отражает всё вокруг, а постеры отбрасывают тени и отражаются на странице
+Global illumination	Глобальное освещение
+Posters light the page and each other	Постеры освещают страницу и друг друга
+Loading animation	Анимация загрузки
+What moves while a video loads	Что движется, пока загружается видео
+Size of everything	Размер всего
+Also Ctrl and + or -	Также Ctrl и + или -
+Also F11	Также F11
+Immersive	Погружение
+No window frame, and menus fade away while you only look	Без рамки окна, а меню исчезают, пока вы просто смотрите
+The menu fades away while you only look	Меню исчезает, пока вы просто смотрите
+Ratings on posters	Оценки на постерах
+The IMDb score in the corner	Оценка IMDb в углу
+Rows made for you	Подборки для вас
+From what you watched and saved. They change every day	Из просмотренного и сохранённого. Меняются каждый день
+Posters that tell more	Постеры, которые говорят больше
+Row on Home	Ряд на Главной
+Play the best match	Включать лучший выбор
+Start the first stream in the list without asking	Запускает первый источник из списка без вопросов
+Try another stream	Пробовать другой источник
+When the one it chose doesn't start or breaks off, go on with the next best	Если выбранный не запускается или обрывается, продолжает со следующим лучшим
+Play the next episode	Включать следующую серию
+Continue when an episode ends	Продолжает, когда серия заканчивается
+Ask if you are still watching	Спрашивать, смотрите ли вы ещё
+After three episodes without a button pressed	После трёх серий без нажатия кнопок
+Suggest a film	Предлагать фильм
+A similar one you haven't seen, during the credits, or after the film	Похожий, который вы не видели, во время титров или после фильма
+Skip intros by themselves	Пропускать заставки автоматически
+Off shows a button instead	Если выключено, показывает кнопку
+Look up intros and credits	Искать заставки и титры
+Asks IntroDB and AniSkip which part to skip	Спрашивает у IntroDB и AniSkip, какую часть пропустить
+Skip forward and back	Перемотка вперёд и назад
+What the arrow keys jump	На сколько перематывают стрелки
+{} seconds	{} с
+Counts as watched	Считать просмотренным
+How much of a video has to be seen	Какую часть видео нужно посмотреть
+AI upscaling	Улучшение с ИИ
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Делает чётче видео ниже разрешения экрана. «Максимум» точнее всего и расходует больше всего энергии
+Sharpness	Чёткость
+Automatic	Автоматически
+Finest picture	Лучшее изображение
+Sharper edges and smoother skies, as far as the graphics card keeps up	Чётче края и ровнее небо, пока справляется видеокарта
+Match colours to the screen	Подстроить цвета под экран
+Suits films and the app to what your screen can show	Подстраивает фильмы и приложение под возможности экрана
+Films glide evenly, or get new pictures between their frames	Фильмы идут ровно или получают новые кадры между своими
+Pause scene	Сцена паузы
+A paused film shows its title, its story and when it ends	Фильм на паузе показывает название, сюжет и время окончания
+Preferred quality	Предпочтительное качество
+Streams above it go lower in the list	Источники выше него опускаются в списке
+Best available	Лучшее доступное
+Up to {}	До {}
+Largest stream	Самый большой источник
+Bigger ones are left out	Более крупные не показываются
+Any size	Любой размер
+Fit streams to your connection	Подстроить источники под соединение
+Prefers ones that play without waiting, once it has seen how fast yours come in	Предпочитает те, что идут без ожидания, когда известно, насколько быстры ваши
+Biggest first	Сначала самые большие
+Sort by file size instead of by the best match	Сортировать по размеру файла, а не по лучшему выбору
+Hide cinema recordings	Скрыть записи из кинотеатра
+Leaves out CAM, TS and similar early copies	Убирает CAM, TS и похожие ранние копии
+Torrents	Торренты
+Other people sharing a torrent can see your IP address	Другие участники раздачи могут видеть ваш IP-адрес
+Audio language	Язык аудио
+Used when a video has it	Используется, если есть в видео
+Original	Оригинальный
+Second audio language	Второй язык аудио
+When the first is missing	Если нет первого
+Brings films and channels to about the same loudness while they play	Держит фильмы и каналы примерно на одной громкости
+Makes quiet voices louder and loud scenes quieter	Делает тихие голоса громче, а громкие сцены тише
+Surround for a receiver	Объёмный звук для ресивера
+Loudest volume	Максимальная громкость
+Above 100% is louder than the video itself	Выше 100% громче самого видео
+Turned on when a video has them, or when they can be translated	Включаются, если есть в видео или если их можно перевести
+Second subtitle language	Второй язык субтитров
+A second language at the same time, for learning one or watching with someone	Второй язык одновременно, для учёбы или совместного просмотра
+Subtitles after going back	Субтитры после перемотки назад
+If you skip back to hear a line again, it is shown too, until you are where you were	Если вы отмотали назад, чтобы переслушать реплику, она ещё и покажется, пока вы не вернётесь на прежнее место
+Translate missing subtitles	Переводить недостающие субтитры
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	ИИ на этом устройстве пишет их на вашем языке. Один раз загружает от 15 до 80 МБ на язык
+Subtitles in step with the speech	Подгонять субтитры под речь
+AI on this device listens, and moves an add-on's subtitles that come early or late	ИИ на этом устройстве слушает и сдвигает субтитры из дополнений, если они спешат или отстают
+A dark box behind the words	Тёмная плашка за словами
+Your own free key adds cast photos, studios, decades and franchises	Ваш бесплатный ключ добавляет фото актёров, студии, десятилетия и франшизы
+Your own free key adds what critics and other sites say	Ваш бесплатный ключ добавляет мнения критиков и других сайтов
+Your own account there makes torrents start at once	С вашим аккаунтом там торренты запускаются сразу
+Add key	Добавить ключ
+Keeps what you watch, and brings your watchlist and history	Запоминает, что вы смотрите, и переносит ваш список и историю
+Profile	Профиль
+Who is watching	Кто смотрит
+Sync now	Синхронизировать сейчас
+It also happens by itself	Это происходит и само
+Keeps your library, add-ons and progress the same on every device	Библиотека, дополнения и прогресс одинаковы на всех устройствах
+See what they watch, and invite them to watch together	Смотрите, что они смотрят, и приглашайте их смотреть вместе
+The same video at the same time as others, each on their own device	Одно видео в один момент с другими, каждый на своём устройстве
+What is only on this device stays here	То, что есть только на этом устройстве, остаётся здесь
+Save a backup	Сохранить резервную копию
+Your settings, library and history in one file. It holds no sign-ins or keys	Настройки, библиотека и история в одном файле. Без входов и ключей
+Bring back a backup	Восстановить резервную копию
+Adds to what is here, and replaces the settings	Добавляет к тому, что есть здесь, и заменяет настройки
+Private viewing	Приватный просмотр
+Nothing you play now is remembered	Ничего из того, что вы сейчас включаете, не запоминается
+Clear watch history	Очистить историю просмотра
+Removes Continue Watching and episode progress	Удаляет «Продолжить просмотр» и прогресс серий
+Clear searches	Очистить поисковые запросы
+Clear saved pictures	Очистить сохранённые изображения
+Empty	Пусто
+Version {}	Версия {}
+Updates	Обновления
+Tell me about new versions	Сообщать о новых версиях
+Source code	Исходный код
+Made with	Сделано с помощью
+White	Белый
+Yellow	Жёлтый
+Green	Зелёный
+Grey	Серый
+Join with a code	Присоединиться по коду
+Your code	Ваш код
+Invite friends	Пригласить друзей
+Connecting…	Подключение…
+{} online	{} онлайн
+Drama	Драма
+Comedy	Комедия
+Thriller	Триллер
+Action	Боевик
+Adventure	Приключения
+Animation	Мультфильм
+Crime	Криминал
+Documentary	Документальный
+Family	Семейный
+Fantasy	Фэнтези
+History	Исторический
+Horror	Ужасы
+Mystery	Детектив
+Romance	Мелодрама
+Sci-Fi	Фантастика
+War	Военный
+Western	Вестерн
+Continue watching	Продолжить просмотр
+Popular films	Популярные фильмы
+Popular series	Популярные сериалы
+Popular in your catalogs	Популярное в ваших каталогах
+Trending now	Сейчас в тренде
+New films	Новые фильмы
+Highest rated	С высшими оценками
+Something to start with	С чего начать
+Something to take along	Взять с собой
+More like this	Похожее
+In the mood for	Под настроение
+Calendar	Календарь
+Pick for me	Выбери за меня
+Nothing saved yet	Пока ничего не сохранено
+Open a title and choose Save to keep it here.	Откройте фильм или сериал и нажмите «Сохранить», чтобы он остался здесь.
+Bring your own channels	Добавьте свои каналы
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	В NUVIO MAX их нет. Добавьте ссылку M3U от провайдера или бесплатный список, и каналы с программой появятся здесь.
+Maximum	Максимум
+Suits the theme	Под тему
+Glass	Стекло
+Corners	Углы
+Letters	Буквы
+Navigation	Навигация
+Background	Фон
+Main colour	Основной цвет
+Second colour	Второй цвет
+Links in the backup	Ссылки в резервной копии
+Free songs from their artists	Бесплатные песни от исполнителей
+Free albums from small labels	Бесплатные альбомы небольших лейблов
+Concerts recorded live	Концерты, записанные вживую
+Albums by this artist	Альбомы этого исполнителя
+Posters	Постеры
+Check again	Проверить ещё раз
+This is the newest version	Это последняя версия
+Open page	Открыть страницу
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Отсканируйте в той же сети Wi-Fi, чтобы вставить ссылки, войти в Jellyfin, Emby, Plex или к ТВ-провайдеру либо сохранить резервную копию.
+Standard	Стандартное
+Speak	Говорить
+Stop	Остановить
+Whole screen	Весь экран
+Forward	Вперёд
+In 1 minute	Через 1 минуту
+Yes, play the next episode	Да, включить следующую серию
+Good night	Спокойной ночи
+Load again	Загрузить снова
+Opening {}…	Открывается {}…
+This TV can't play this kind of sound	Этот телевизор не воспроизводит такой звук
+This TV can't play this many at once	Этот телевизор не может показывать столько сразу
+This channel doesn't play now	Этот канал сейчас не работает
+Press OK to try again	Нажмите OK, чтобы повторить
+{} seconds back	На {} с назад
+{} seconds on	На {} с вперёд
+New code	Новый код
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Библиотека, дополнения, прогресс, ключи и прямой эфир будут такими же, как на телефоне.
+Scan this with your phone, or open {} and type	Отсканируйте телефоном или откройте {} и введите
+This screen moves on by itself once you agree there.	Этот экран продолжит сам, как только вы согласитесь там.
+Awards	Награды
+Look up a word	Найти слово
+Meaning	Значение
+Look up	Найти
+The dictionary doesn't have this word	В словаре нет этого слова
+No subtitles were shown yet	Субтитров ещё не было
+The dictionary can't be reached	Словарь недоступен
+Play on a TV	Смотреть на телевизоре
+Play on this computer	Смотреть на этом компьютере
+Looking for TVs…	Поиск телевизоров…
+On the same Wi-Fi, with Google Cast	В той же сети Wi-Fi, с Google Cast
+Playing on {}	Воспроизводится на {}
+Connecting to {}	Подключение к {}
+{} can't be reached. It plays here again	Нет связи с {}. Снова воспроизводится здесь
+The TV can't play this file. Another stream may work	Телевизор не может воспроизвести этот файл. Попробуйте другой источник
+Stopped on {}	Остановлено на {}

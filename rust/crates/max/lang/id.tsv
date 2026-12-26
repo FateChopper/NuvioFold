@@ -1,0 +1,467 @@
+Home	Beranda
+Search	Cari
+Live TV	TV langsung
+Music	Musik
+Library	Pustaka
+Downloads	Unduhan
+Add-ons	Add-on
+Settings	Setelan
+Sign in	Masuk
+Sign out	Keluar
+Friends	Teman
+Account	Akun
+Look	Tampilan
+Playback	Pemutaran
+Streams	Sumber
+Sound and subtitles	Suara dan subtitle
+Services	Layanan
+Privacy	Privasi
+About	Tentang
+Back	Kembali
+Close	Tutup
+Cancel	Batal
+Clear	Bersihkan
+Add	Tambah
+Open	Buka
+Save	Simpan
+Saved	Tersimpan
+Delete	Hapus
+Remove	Singkirkan
+Send	Kirim
+Join	Gabung
+Leave	Keluar
+Later	Nanti
+Now	Sekarang
+New	Baru
+More	Lainnya
+On	Aktif
+Off	Nonaktif
+None	Tidak ada
+Loading…	Memuat…
+Searching…	Mencari…
+Waiting…	Menunggu…
+One moment…	Sebentar…
+Try again	Coba lagi
+Press again	Tekan lagi
+Films	Film
+Series	Serial
+films	film
+series	serial
+Episodes	Episode
+Genres	Genre
+Popular	Populer
+Recent	Terbaru
+All	Semua
+See all	Lihat semua
+Details	Detail
+Play	Putar
+Play {}	Putar {}
+Resume {} from {}	Lanjutkan {} dari {}
+Resume from {}	Lanjutkan dari {}
+Start over	Dari awal
+Trailer	Trailer
+Watched	Ditonton
+Mark watched	Tandai sudah ditonton
+Watch together	Nonton bareng
+Surprise me	Beri kejutan
+Shuffle episodes	Episode acak
+Where was I?	Sampai mana tadi?
+Download	Unduh
+Download season	Unduh musim
+Downloaded	Terunduh
+Downloading	Mengunduh
+Season {}	Musim {}
+Specials	Spesial
+Cast	Pemeran
+Directed by	Sutradara
+Written by	Penulis
+Released	Rilis
+Country	Negara
+For parents	Untuk orang tua
+Continue	Lanjutkan
+Up next	Berikutnya
+New and coming up	Baru dan segera hadir
+Next: {}	Berikutnya: {}
+Next episode	Episode berikutnya
+Yes, play {}	Ya, putar {}
+No, stop here	Tidak, berhenti di sini
+Are you still watching?	Masih menonton?
+Search films and series	Cari film dan serial
+Search channels	Cari saluran
+Search music	Cari musik
+Results for "{}"	Hasil untuk “{}”
+There is nothing in this list	Daftar ini kosong
+This list couldn't be loaded. Check your connection and try again.	Daftar tidak dapat dimuat. Periksa koneksi lalu coba lagi.
+Loading your catalogs…	Memuat katalog Anda…
+Loading episodes…	Memuat episode…
+No history yet. What you finish shows here, day by day.	Belum ada riwayat. Yang selesai Anda tonton muncul di sini, hari demi hari.
+Nothing saved yet. Open a title and choose Save to keep it here.	Belum ada yang disimpan. Buka judul dan pilih Simpan agar tetap di sini.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Belum ada yang ditonton. Judul yang Anda mulai muncul di sini agar bisa dilanjutkan.
+Today	Hari ini
+Yesterday	Kemarin
+Tomorrow	Besok
+Days in a row	Hari berturut-turut
+Watched each month	Ditonton per bulan
+{} episodes	{} episode
+{} left	Sisa {}
+{} min	{} mnt
+{} h {} min	{} j {} mnt
+Remove from Continue watching	Singkirkan dari Lanjut menonton
+Save to library	Simpan ke pustaka
+Saved to your library	Tersimpan di pustaka Anda
+Removed from your library	Disingkirkan dari pustaka Anda
+Add to favourites	Tambah ke favorit
+In your favourites	Di favorit Anda
+Marked as watched	Ditandai sudah ditonton
+Not watched any more	Tidak lagi ditandai sudah ditonton
+Choose a stream	Pilih sumber
+Best match	Pilihan terbaik
+All add-ons	Semua add-on
+Any quality	Kualitas apa pun
+Best first	Terbaik dulu
+Download instead	Unduh saja
+Play instead	Putar saja
+Type to search {} streams	Ketik untuk mencari di {} sumber
+No stream fits. Choose another quality, or clear the search.	Tidak ada sumber yang cocok. Pilih kualitas lain atau bersihkan pencarian.
+Your add-ons have no streams for this.	Add-on Anda tidak punya sumber untuk ini.
+None of your add-ons bring streams. Add one that does in Add-ons.	Tidak ada add-on Anda yang menyediakan sumber. Tambahkan di Add-on.
+Asking your add-ons…	Menanyakan add-on Anda…
+That stream stopped working. Trying the next one…	Sumber itu berhenti berfungsi. Mencoba berikutnya…
+Paused	Dijeda
+Pause	Jeda
+Audio	Audio
+Subtitles	Subtitle
+Speed	Kecepatan
+Volume	Volume
+Chapters	Bab
+Chapter {}	Bab {}
+Full screen	Layar penuh
+Leave full screen	Keluar dari layar penuh
+Small window	Jendela kecil
+Other streams	Sumber lain
+Another stream	Sumber lain
+Channels	Saluran
+Next channel	Saluran berikutnya
+Picture, sound and more	Gambar, suara, dan lainnya
+Sleep timer	Timer tidur
+Picture	Gambar
+Fit	Paskan
+Fill the screen	Penuhi layar
+Stretch	Regangkan
+Smooth motion	Gerakan halus
+Subtitles at the top	Subtitle di atas
+Subtitle size	Ukuran subtitle
+Subtitle colour	Warna subtitle
+Subtitle background	Latar subtitle
+Subtitle position	Posisi subtitle
+At the bottom	Di bawah
+{}% higher	{}% lebih tinggi
+Subtitle delay	Jeda subtitle
+Audio delay	Jeda suara
+Volume normalization	Perataan volume
+Night mode	Mode malam
+About this video	Tentang video ini
+Open in another player	Buka di pemutar lain
+Keys	Tombol
+Skip intro	Lewati intro
+Skip recap	Lewati rekap
+In {} minutes	Dalam {} menit
+When this ends	Saat ini berakhir
+Ends at {}	Berakhir pukul {}
+Translate to	Terjemahkan ke
+Another language	Bahasa lain
+Volume {}%	Volume {}%
+Sound off	Suara mati
+Sound on	Suara nyala
+Live	Langsung
+Guide	Panduan
+Side by side	Berdampingan
+Add a playlist	Tambah playlist
+This playlist has no guide for this channel.	Playlist ini tidak punya panduan untuk saluran ini.
+You will be reminded	Anda akan diingatkan
+Playing live TV	Memutar TV langsung
+Songs	Lagu
+Albums	Album
+Artists	Artis
+Podcasts	Podcast
+Audiobooks	Buku audio
+Radio	Radio
+Stations	Stasiun
+Your music	Musik Anda
+Videos & live	Video dan siaran langsung
+On this device	Di perangkat ini
+In your cloud	Di cloud Anda
+Free songs	Lagu gratis
+Concerts	Konser
+Recently	Baru-baru ini
+1 song	1 lagu
+{} songs	{} lagu
+Queue	Antrean
+Shuffle	Acak
+Repeat	Ulangi
+Lyrics	Lirik
+No lyrics for this song	Tidak ada lirik untuk lagu ini
+Previous	Sebelumnya
+Next	Berikutnya
+Play next	Putar berikutnya
+Add to the queue	Tambah ke antrean
+Add to a playlist	Tambah ke playlist
+A new playlist	Playlist baru
+Remove from the queue	Singkirkan dari antrean
+Remove the download	Hapus unduhan
+Stop the download	Hentikan unduhan
+Stop playing	Hentikan pemutaran
+Ready to hear offline	Siap didengar tanpa koneksi
+Open in your browser	Buka di browser Anda
+Open in browser	Buka di browser
+Search songs, artists, podcasts, books and stations.	Cari lagu, artis, podcast, buku, dan stasiun.
+Nothing here yet. Add songs from their menu.	Belum ada apa-apa di sini. Tambahkan lagu dari menunya.
+There is nothing to play here.	Tidak ada yang bisa diputar di sini.
+Nothing downloaded yet	Belum ada unduhan
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Buka film atau serial dan pilih Unduh. Tersimpan di komputer ini untuk ditonton tanpa koneksi.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Buka film atau serial dan pilih Unduh. Tersimpan di perangkat ini untuk ditonton tanpa koneksi.
+No add-ons yet	Belum ada add-on
+They bring the catalogs, details and streams, and you choose which ones to use.	Add-on membawa katalog, detail, dan sumber, dan Anda memilih yang dipakai.
+Paste an add-on or TV playlist link	Tempel tautan add-on atau playlist TV
+Add-on or TV playlist link	Tautan add-on atau playlist TV
+Sign in to a server	Masuk ke server
+Add them from your phone	Tambahkan dari ponsel Anda
+Or use your phone	Atau gunakan ponsel Anda
+Welcome to NUVIO MAX	Selamat datang di NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Film dan serial dari add-on pilihan Anda. Bagaimana Anda ingin memulai?
+Start with catalogs	Mulai dengan katalog
+Add my own add-ons	Tambah add-on saya sendiri
+Sign in to Nuvio	Masuk ke Nuvio
+Who	Siapa
+is watching?	yang menonton?
+Welcome	Selamat datang
+Not now	Jangan sekarang
+Everyone has their own library and progress.	Setiap orang punya pustaka dan progres sendiri.
+Themes	Tema
+Theme	Tema
+In use	Dipakai
+Your own theme	Tema Anda sendiri
+Colours, letters, navigation and Home	Warna, huruf, navigasi, dan Beranda
+Living background	Latar hidup
+The theme's moving wallpaper behind the screens	Wallpaper bergerak tema di balik layar
+Silent previews	Pratinjau senyap
+After a moment a title's trailer moves behind it. It comes from YouTube	Sesaat kemudian trailer bergerak di balik judul. Sumbernya YouTube
+Resting screen	Layar istirahat
+Large art and a clock when nobody touches the app for a while	Gambar besar dan jam saat aplikasi tidak disentuh beberapa lama
+Reduce motion	Kurangi gerakan
+Change screens without sliding or zooming	Ganti layar tanpa geser atau zoom
+Clock	Jam
+Shows the time beside the navigation	Menampilkan waktu di samping navigasi
+App language	Bahasa aplikasi
+Menus, buttons and settings	Menu, tombol, dan setelan
+Like this device	Seperti perangkat ini
+Ray tracing	Ray tracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Kaca membiaskan dan memantulkan sekitarnya, dan poster membentuk bayangan serta tercermin di halaman
+Global illumination	Pencahayaan global
+Posters light the page and each other	Poster menerangi halaman dan satu sama lain
+Loading animation	Animasi pemuatan
+What moves while a video loads	Yang bergerak saat video dimuat
+Size of everything	Ukuran semuanya
+Also Ctrl and + or -	Juga Ctrl dan + atau -
+Also F11	Juga F11
+Immersive	Imersif
+No window frame, and menus fade away while you only look	Tanpa bingkai jendela, dan menu memudar saat Anda hanya melihat
+The menu fades away while you only look	Menu memudar saat Anda hanya melihat
+Ratings on posters	Nilai di poster
+The IMDb score in the corner	Skor IMDb di sudut
+Rows made for you	Baris yang dibuat untuk Anda
+From what you watched and saved. They change every day	Dari yang Anda tonton dan simpan. Berubah setiap hari
+Posters that tell more	Poster yang bercerita lebih
+Row on Home	Baris di Beranda
+Play the best match	Putar pilihan terbaik
+Start the first stream in the list without asking	Memulai sumber pertama di daftar tanpa bertanya
+Try another stream	Coba sumber lain
+When the one it chose doesn't start or breaks off, go on with the next best	Jika yang dipilih tidak mulai atau terputus, lanjut dengan terbaik berikutnya
+Play the next episode	Putar episode berikutnya
+Continue when an episode ends	Lanjut saat episode berakhir
+Ask if you are still watching	Tanya apakah masih menonton
+After three episodes without a button pressed	Setelah tiga episode tanpa menekan tombol
+Suggest a film	Sarankan film
+A similar one you haven't seen, during the credits, or after the film	Film serupa yang belum Anda lihat, saat kredit atau setelah film
+Skip intros by themselves	Lewati intro secara otomatis
+Off shows a button instead	Jika nonaktif, tombol ditampilkan
+Look up intros and credits	Cari intro dan kredit
+Asks IntroDB and AniSkip which part to skip	Bertanya ke IntroDB dan AniSkip bagian mana yang dilewati
+Skip forward and back	Lompat maju dan mundur
+What the arrow keys jump	Seberapa jauh tombol panah melompat
+{} seconds	{} detik
+Counts as watched	Dihitung sudah ditonton
+How much of a video has to be seen	Seberapa banyak video harus dilihat
+AI upscaling	Peningkatan gambar AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Mempertajam video di bawah resolusi layar Anda. Maksimum paling halus dan paling banyak memakai daya
+Sharpness	Ketajaman
+Automatic	Otomatis
+Finest picture	Gambar terhalus
+Sharper edges and smoother skies, as far as the graphics card keeps up	Tepi lebih tajam dan langit lebih halus, selama kartu grafis sanggup
+Match colours to the screen	Cocokkan warna dengan layar
+Suits films and the app to what your screen can show	Menyesuaikan film dan aplikasi dengan kemampuan layar Anda
+Films glide evenly, or get new pictures between their frames	Film mengalir merata, atau mendapat gambar baru di antara bingkainya
+Pause scene	Adegan jeda
+A paused film shows its title, its story and when it ends	Film yang dijeda menampilkan judul, cerita, dan waktu berakhir
+Preferred quality	Kualitas yang disukai
+Streams above it go lower in the list	Sumber di atasnya turun dalam daftar
+Best available	Terbaik yang tersedia
+Up to {}	Hingga {}
+Largest stream	Sumber terbesar
+Bigger ones are left out	Yang lebih besar tidak ditampilkan
+Any size	Ukuran apa pun
+Fit streams to your connection	Cocokkan sumber dengan koneksi
+Prefers ones that play without waiting, once it has seen how fast yours come in	Mengutamakan yang diputar tanpa menunggu, setelah tahu secepat apa sumber Anda
+Biggest first	Terbesar dulu
+Sort by file size instead of by the best match	Urutkan menurut ukuran file, bukan pilihan terbaik
+Hide cinema recordings	Sembunyikan rekaman bioskop
+Leaves out CAM, TS and similar early copies	Tidak menampilkan CAM, TS, dan salinan awal serupa
+Torrents	Torrent
+Other people sharing a torrent can see your IP address	Orang lain yang berbagi torrent dapat melihat alamat IP Anda
+Audio language	Bahasa audio
+Used when a video has it	Dipakai saat video memilikinya
+Original	Asli
+Second audio language	Bahasa audio kedua
+When the first is missing	Saat yang pertama tidak ada
+Brings films and channels to about the same loudness while they play	Menjaga volume film dan saluran kurang lebih sama saat diputar
+Makes quiet voices louder and loud scenes quieter	Menguatkan suara pelan dan meredam adegan keras
+Surround for a receiver	Suara surround untuk receiver
+Loudest volume	Volume maksimum
+Above 100% is louder than the video itself	Di atas 100% lebih keras dari videonya sendiri
+Turned on when a video has them, or when they can be translated	Menyala saat video memilikinya, atau saat bisa diterjemahkan
+Second subtitle language	Bahasa subtitle kedua
+A second language at the same time, for learning one or watching with someone	Bahasa kedua sekaligus, untuk belajar atau menonton bersama
+Subtitles after going back	Subtitle setelah mundur
+If you skip back to hear a line again, it is shown too, until you are where you were	Jika Anda mundur untuk mendengar lagi, teksnya juga ditampilkan, sampai posisi semula
+Translate missing subtitles	Terjemahkan subtitle yang tidak ada
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI di perangkat ini menulisnya dalam bahasa Anda. Memuat 15 sampai 80 MB sekali per bahasa
+Subtitles in step with the speech	Sesuaikan subtitle dengan ucapan
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI di perangkat ini mendengarkan dan menggeser subtitle add-on yang terlalu cepat atau lambat
+A dark box behind the words	Kotak gelap di balik kata
+Your own free key adds cast photos, studios, decades and franchises	Kunci gratis Anda sendiri menambah foto pemeran, studio, dekade, dan waralaba
+Your own free key adds what critics and other sites say	Kunci gratis Anda sendiri menambah pendapat kritikus dan situs lain
+Your own account there makes torrents start at once	Dengan akun Anda sendiri di sana, torrent langsung mulai
+Add key	Tambah kunci
+Keeps what you watch, and brings your watchlist and history	Menyimpan yang Anda tonton, serta membawa daftar tonton dan riwayat
+Profile	Profil
+Who is watching	Siapa yang menonton
+Sync now	Sinkronkan sekarang
+It also happens by itself	Ini juga terjadi dengan sendirinya
+Keeps your library, add-ons and progress the same on every device	Menjaga pustaka, add-on, dan progres tetap sama di setiap perangkat
+See what they watch, and invite them to watch together	Lihat yang mereka tonton dan ajak mereka nonton bareng
+The same video at the same time as others, each on their own device	Video yang sama di saat yang sama, masing-masing di perangkatnya
+What is only on this device stays here	Yang hanya ada di perangkat ini tetap di sini
+Save a backup	Simpan cadangan
+Your settings, library and history in one file. It holds no sign-ins or keys	Setelan, pustaka, dan riwayat dalam satu file. Tanpa data masuk atau kunci
+Bring back a backup	Pulihkan cadangan
+Adds to what is here, and replaces the settings	Menambah yang ada di sini dan mengganti setelan
+Private viewing	Menonton privat
+Nothing you play now is remembered	Yang Anda putar sekarang tidak diingat
+Clear watch history	Bersihkan riwayat tontonan
+Removes Continue Watching and episode progress	Menghapus Lanjut menonton dan progres episode
+Clear searches	Bersihkan pencarian
+Clear saved pictures	Bersihkan gambar tersimpan
+Empty	Kosong
+Version {}	Versi {}
+Updates	Pembaruan
+Tell me about new versions	Beri tahu versi baru
+Source code	Kode sumber
+Made with	Dibuat dengan
+White	Putih
+Yellow	Kuning
+Green	Hijau
+Grey	Abu-abu
+Join with a code	Gabung dengan kode
+Your code	Kode Anda
+Invite friends	Undang teman
+Connecting…	Menghubungkan…
+{} online	{} online
+Drama	Drama
+Comedy	Komedi
+Thriller	Thriller
+Action	Aksi
+Adventure	Petualangan
+Animation	Animasi
+Crime	Kriminal
+Documentary	Dokumenter
+Family	Keluarga
+Fantasy	Fantasi
+History	Sejarah
+Horror	Horor
+Mystery	Misteri
+Romance	Romantis
+Sci-Fi	Fiksi ilmiah
+War	Perang
+Western	Western
+Continue watching	Lanjut menonton
+Popular films	Film populer
+Popular series	Serial populer
+Popular in your catalogs	Populer di katalog Anda
+Trending now	Sedang tren
+New films	Film baru
+Highest rated	Nilai tertinggi
+Something to start with	Untuk memulai
+Something to take along	Untuk dibawa pergi
+More like this	Mirip dengan ini
+In the mood for	Sedang ingin
+Calendar	Kalender
+Pick for me	Pilihkan untuk saya
+Nothing saved yet	Belum ada yang disimpan
+Open a title and choose Save to keep it here.	Buka judul dan pilih Simpan agar tetap di sini.
+Bring your own channels	Bawa saluran Anda sendiri
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX tidak menyertakan saluran. Tambahkan tautan M3U dari penyedia Anda atau daftar gratis, lalu saluran dan panduannya muncul di sini.
+Maximum	Maksimum
+Suits the theme	Sesuai tema
+Glass	Kaca
+Corners	Sudut
+Letters	Huruf
+Navigation	Navigasi
+Background	Latar
+Main colour	Warna utama
+Second colour	Warna kedua
+Links in the backup	Tautan di cadangan
+Free songs from their artists	Lagu gratis dari artisnya
+Free albums from small labels	Album gratis dari label kecil
+Concerts recorded live	Konser yang direkam langsung
+Albums by this artist	Album artis ini
+Posters	Poster
+Check again	Periksa lagi
+This is the newest version	Ini versi terbaru
+Open page	Buka halaman
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Pindai di Wi-Fi yang sama untuk menempel tautan, masuk ke Jellyfin, Emby, Plex, atau penyedia TV, atau menyimpan cadangan.
+Standard	Standar
+Speak	Bicara
+Stop	Berhenti
+Whole screen	Seluruh layar
+Forward	Maju
+In 1 minute	Dalam 1 menit
+Yes, play the next episode	Ya, putar episode berikutnya
+Good night	Selamat malam
+Load again	Muat lagi
+Opening {}…	Membuka {}…
+This TV can't play this kind of sound	TV ini tidak dapat memutar jenis suara ini
+This TV can't play this many at once	TV ini tidak dapat memutar sebanyak ini sekaligus
+This channel doesn't play now	Saluran ini sedang tidak berfungsi
+Press OK to try again	Tekan OK untuk mencoba lagi
+{} seconds back	{} detik mundur
+{} seconds on	{} detik maju
+New code	Kode baru
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Pustaka, add-on, progres, kunci, dan TV langsung akan sama seperti di ponsel Anda.
+Scan this with your phone, or open {} and type	Pindai dengan ponsel, atau buka {} dan ketik
+This screen moves on by itself once you agree there.	Layar ini berlanjut sendiri setelah Anda setuju di sana.
+Awards	Penghargaan
+Look up a word	Cari arti kata
+Meaning	Arti
+Look up	Cari
+The dictionary doesn't have this word	Kamus tidak memiliki kata ini
+No subtitles were shown yet	Belum ada subtitel yang tampil
+The dictionary can't be reached	Kamus tidak dapat dijangkau
+Play on a TV	Putar di TV
+Play on this computer	Putar di komputer ini
+Looking for TVs…	Mencari TV…
+On the same Wi-Fi, with Google Cast	Di Wi-Fi yang sama, dengan Google Cast
+Playing on {}	Diputar di {}
+Connecting to {}	Menghubungkan ke {}
+{} can't be reached. It plays here again	{} tidak dapat dijangkau. Diputar di sini lagi
+The TV can't play this file. Another stream may work	TV tidak dapat memutar file ini. Sumber lain mungkin bisa
+Stopped on {}	Dihentikan di {}

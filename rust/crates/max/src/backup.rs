@@ -35,6 +35,7 @@ pub struct Backup {
     names: Vec<Title>,
     recent: Vec<String>,
     favourite_channels: Vec<String>,
+    wall: Vec<String>,
     live_guide: bool,
     addons: Vec<Addon>,
     playlists: Vec<Playlist>,
@@ -113,6 +114,7 @@ impl Backup {
             names: data.names.iter().cloned().map(plain).collect(),
             recent: data.recent.clone(),
             favourite_channels: data.favourite_channels.clone(),
+            wall: data.wall.clone(),
             live_guide: data.live_guide,
             addons: data.addons.iter().filter(|addon| link(&addon.url)).cloned().collect(),
             playlists: if links { data.playlists.clone() } else { Vec::new() },
@@ -182,6 +184,9 @@ impl Backup {
         };
         add(&mut data.recent, self.recent);
         add(&mut data.favourite_channels, self.favourite_channels);
+        if data.wall.is_empty() {
+            data.wall = self.wall;
+        }
         data.live_guide = self.live_guide;
         for addon in self.addons {
             if !data.addons.iter().any(|mine| mine.url == addon.url) {

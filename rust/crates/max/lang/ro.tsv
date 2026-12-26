@@ -1,0 +1,467 @@
+Home	Acasă
+Search	Căutare
+Live TV	TV în direct
+Music	Muzică
+Library	Bibliotecă
+Downloads	Descărcări
+Add-ons	Suplimente
+Settings	Setări
+Sign in	Conectare
+Sign out	Deconectare
+Friends	Prieteni
+Account	Cont
+Look	Aspect
+Playback	Redare
+Streams	Surse
+Sound and subtitles	Sunet și subtitrări
+Services	Servicii
+Privacy	Confidențialitate
+About	Despre
+Back	Înapoi
+Close	Închide
+Cancel	Anulează
+Clear	Golește
+Add	Adaugă
+Open	Deschide
+Save	Salvează
+Saved	Salvat
+Delete	Șterge
+Remove	Elimină
+Send	Trimite
+Join	Alătură-te
+Leave	Ieși
+Later	Mai târziu
+Now	Acum
+New	Nou
+More	Mai mult
+On	Pornit
+Off	Oprit
+None	Niciuna
+Loading…	Se încarcă…
+Searching…	Se caută…
+Waiting…	Se așteaptă…
+One moment…	Un moment…
+Try again	Încearcă din nou
+Press again	Apasă din nou
+Films	Filme
+Series	Seriale
+films	filme
+series	seriale
+Episodes	Episoade
+Genres	Genuri
+Popular	Populare
+Recent	Recente
+All	Toate
+See all	Vezi tot
+Details	Detalii
+Play	Redă
+Play {}	Redă {}
+Resume {} from {}	Continuă {} de la {}
+Resume from {}	Continuă de la {}
+Start over	De la început
+Trailer	Trailer
+Watched	Vizionat
+Mark watched	Marchează ca vizionat
+Watch together	Vizionați împreună
+Surprise me	Surprinde-mă
+Shuffle episodes	Episoade la întâmplare
+Where was I?	Unde am rămas?
+Download	Descarcă
+Download season	Descarcă sezonul
+Downloaded	Descărcat
+Downloading	Se descarcă
+Season {}	Sezonul {}
+Specials	Ediții speciale
+Cast	Distribuție
+Directed by	Regia
+Written by	Scenariul
+Released	Lansare
+Country	Țară
+For parents	Pentru părinți
+Continue	Continuă
+Up next	Urmează
+New and coming up	Noutăți și în curând
+Next: {}	Urmează: {}
+Next episode	Episodul următor
+Yes, play {}	Da, redă {}
+No, stop here	Nu, oprește aici
+Are you still watching?	Încă te uiți?
+Search films and series	Caută filme și seriale
+Search channels	Caută canale
+Search music	Caută muzică
+Results for "{}"	Rezultate pentru „{}”
+There is nothing in this list	Lista este goală
+This list couldn't be loaded. Check your connection and try again.	Lista nu a putut fi încărcată. Verifică conexiunea și încearcă din nou.
+Loading your catalogs…	Se încarcă cataloagele tale…
+Loading episodes…	Se încarcă episoadele…
+No history yet. What you finish shows here, day by day.	Încă nu există istoric. Ce termini apare aici, zi după zi.
+Nothing saved yet. Open a title and choose Save to keep it here.	Nimic salvat încă. Deschide un titlu și alege Salvează ca să rămână aici.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Nimic vizionat încă. Titlurile începute apar aici, ca să poți reveni la ele.
+Today	Azi
+Yesterday	Ieri
+Tomorrow	Mâine
+Days in a row	Zile la rând
+Watched each month	Vizionate pe lună
+{} episodes	Episoade: {}
+{} left	Au rămas {}
+{} min	{} min
+{} h {} min	{} h {} min
+Remove from Continue watching	Elimină din Continuă vizionarea
+Save to library	Salvează în bibliotecă
+Saved to your library	Salvat în biblioteca ta
+Removed from your library	Eliminat din biblioteca ta
+Add to favourites	Adaugă la favorite
+In your favourites	În favoritele tale
+Marked as watched	Marcat ca vizionat
+Not watched any more	Nu mai este marcat ca vizionat
+Choose a stream	Alege o sursă
+Best match	Cea mai bună alegere
+All add-ons	Toate suplimentele
+Any quality	Orice calitate
+Best first	Cele mai bune întâi
+Download instead	Descarcă în schimb
+Play instead	Redă în schimb
+Type to search {} streams	Scrie ca să cauți în surse ({})
+No stream fits. Choose another quality, or clear the search.	Nicio sursă nu se potrivește. Alege altă calitate sau golește căutarea.
+Your add-ons have no streams for this.	Suplimentele tale nu au surse pentru acest titlu.
+None of your add-ons bring streams. Add one that does in Add-ons.	Niciun supliment nu oferă surse. Adaugă unul care oferă, în Suplimente.
+Asking your add-ons…	Se întreabă suplimentele…
+That stream stopped working. Trying the next one…	Sursa aceea nu mai funcționează. Se încearcă următoarea…
+Paused	În pauză
+Pause	Pauză
+Audio	Audio
+Subtitles	Subtitrări
+Speed	Viteză
+Volume	Volum
+Chapters	Capitole
+Chapter {}	Capitolul {}
+Full screen	Ecran complet
+Leave full screen	Ieși din ecran complet
+Small window	Fereastră mică
+Other streams	Alte surse
+Another stream	Altă sursă
+Channels	Canale
+Next channel	Canalul următor
+Picture, sound and more	Imagine, sunet și altele
+Sleep timer	Temporizator de somn
+Picture	Imagine
+Fit	Potrivește
+Fill the screen	Umple ecranul
+Stretch	Întinde
+Smooth motion	Mișcare fluidă
+Subtitles at the top	Subtitrări sus
+Subtitle size	Mărimea subtitrărilor
+Subtitle colour	Culoarea subtitrărilor
+Subtitle background	Fundalul subtitrărilor
+Subtitle position	Poziția subtitrărilor
+At the bottom	Jos
+{}% higher	cu {}% mai sus
+Subtitle delay	Întârzierea subtitrărilor
+Audio delay	Întârzierea sunetului
+Volume normalization	Egalizarea volumului
+Night mode	Mod de noapte
+About this video	Despre acest video
+Open in another player	Deschide în alt player
+Keys	Taste
+Skip intro	Sari peste introducere
+Skip recap	Sari peste rezumat
+In {} minutes	Peste {} min
+When this ends	Când se termină
+Ends at {}	Se termină la {}
+Translate to	Tradu în
+Another language	Altă limbă
+Volume {}%	Volum {}%
+Sound off	Sunet oprit
+Sound on	Sunet pornit
+Live	În direct
+Guide	Program
+Side by side	Unul lângă altul
+Add a playlist	Adaugă o listă
+This playlist has no guide for this channel.	Lista nu are program pentru acest canal.
+You will be reminded	Vei primi un memento
+Playing live TV	Se redă TV în direct
+Songs	Piese
+Albums	Albume
+Artists	Artiști
+Podcasts	Podcasturi
+Audiobooks	Cărți audio
+Radio	Radio
+Stations	Posturi
+Your music	Muzica ta
+Videos & live	Videoclipuri și transmisii
+On this device	Pe acest dispozitiv
+In your cloud	În cloudul tău
+Free songs	Piese gratuite
+Concerts	Concerte
+Recently	Recent
+1 song	1 piesă
+{} songs	Piese: {}
+Queue	Coadă
+Shuffle	Aleatoriu
+Repeat	Repetă
+Lyrics	Versuri
+No lyrics for this song	Nu există versuri pentru această piesă
+Previous	Anterior
+Next	Următor
+Play next	Redă în continuare
+Add to the queue	Adaugă la coadă
+Add to a playlist	Adaugă la o listă de redare
+A new playlist	Listă de redare nouă
+Remove from the queue	Elimină din coadă
+Remove the download	Elimină descărcarea
+Stop the download	Oprește descărcarea
+Stop playing	Oprește redarea
+Ready to hear offline	Gata de ascultat fără conexiune
+Open in your browser	Deschide în browserul tău
+Open in browser	Deschide în browser
+Search songs, artists, podcasts, books and stations.	Caută piese, artiști, podcasturi, cărți și posturi.
+Nothing here yet. Add songs from their menu.	Încă nu e nimic aici. Adaugă piese din meniul lor.
+There is nothing to play here.	Nu e nimic de redat aici.
+Nothing downloaded yet	Nimic descărcat încă
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Deschide un film sau un serial și alege Descarcă. Rămâne pe acest computer, pentru vizionare fără conexiune.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Deschide un film sau un serial și alege Descarcă. Rămâne pe acest dispozitiv, pentru vizionare fără conexiune.
+No add-ons yet	Încă nu există suplimente
+They bring the catalogs, details and streams, and you choose which ones to use.	Ele aduc cataloagele, detaliile și sursele, iar tu alegi pe care le folosești.
+Paste an add-on or TV playlist link	Lipește linkul unui supliment sau al unei liste TV
+Add-on or TV playlist link	Link de supliment sau listă TV
+Sign in to a server	Conectare la un server
+Add them from your phone	Adaugă-le de pe telefon
+Or use your phone	Sau folosește telefonul
+Welcome to NUVIO MAX	Bun venit în NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Filme și seriale din suplimentele pe care le alegi. Cum vrei să începi?
+Start with catalogs	Începe cu cataloage
+Add my own add-ons	Adaugă propriile suplimente
+Sign in to Nuvio	Conectare la Nuvio
+Who	Cine
+is watching?	se uită?
+Welcome	Bun venit
+Not now	Nu acum
+Everyone has their own library and progress.	Fiecare are propria bibliotecă și propriul progres.
+Themes	Teme
+Theme	Temă
+In use	În uz
+Your own theme	Tema ta proprie
+Colours, letters, navigation and Home	Culori, litere, navigare și Acasă
+Living background	Fundal viu
+The theme's moving wallpaper behind the screens	Imaginea de fundal animată a temei, în spatele ecranelor
+Silent previews	Previzualizări fără sunet
+After a moment a title's trailer moves behind it. It comes from YouTube	După o clipă, trailerul rulează în spatele titlului. Vine de pe YouTube
+Resting screen	Ecran de repaus
+Large art and a clock when nobody touches the app for a while	Imagini mari și un ceas când nimeni nu atinge aplicația o vreme
+Reduce motion	Redu mișcarea
+Change screens without sliding or zooming	Schimbă ecranele fără glisare sau zoom
+Clock	Ceas
+Shows the time beside the navigation	Arată ora lângă navigare
+App language	Limba aplicației
+Menus, buttons and settings	Meniuri, butoane și setări
+Like this device	Ca pe acest dispozitiv
+Ray tracing	Ray tracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Sticla îndoaie și oglindește ce o înconjoară, iar posterele lasă umbre și se reflectă în pagină
+Global illumination	Iluminare globală
+Posters light the page and each other	Posterele luminează pagina și unul pe altul
+Loading animation	Animație de încărcare
+What moves while a video loads	Ce se mișcă în timp ce se încarcă un video
+Size of everything	Mărimea tuturor elementelor
+Also Ctrl and + or -	Și Ctrl cu + sau -
+Also F11	Și F11
+Immersive	Imersiv
+No window frame, and menus fade away while you only look	Fără cadru de fereastră, iar meniurile dispar când doar privești
+The menu fades away while you only look	Meniul dispare când doar privești
+Ratings on posters	Note pe postere
+The IMDb score in the corner	Scorul IMDb în colț
+Rows made for you	Rânduri făcute pentru tine
+From what you watched and saved. They change every day	Din ce ai vizionat și salvat. Se schimbă zilnic
+Posters that tell more	Postere care spun mai mult
+Row on Home	Rând în Acasă
+Play the best match	Redă cea mai bună alegere
+Start the first stream in the list without asking	Pornește prima sursă din listă fără să întrebe
+Try another stream	Încearcă altă sursă
+When the one it chose doesn't start or breaks off, go on with the next best	Când cea aleasă nu pornește sau se întrerupe, continuă cu următoarea cea mai bună
+Play the next episode	Redă episodul următor
+Continue when an episode ends	Continuă când se termină un episod
+Ask if you are still watching	Întreabă dacă încă te uiți
+After three episodes without a button pressed	După trei episoade fără apăsarea unui buton
+Suggest a film	Sugerează un film
+A similar one you haven't seen, during the credits, or after the film	Unul asemănător pe care nu l-ai văzut, în timpul genericului sau după film
+Skip intros by themselves	Sari automat peste introduceri
+Off shows a button instead	Oprit, arată în schimb un buton
+Look up intros and credits	Caută introduceri și genericuri
+Asks IntroDB and AniSkip which part to skip	Întreabă IntroDB și AniSkip ce parte să sară
+Skip forward and back	Salt înainte și înapoi
+What the arrow keys jump	Cât sar tastele săgeți
+{} seconds	{} s
+Counts as watched	Se consideră vizionat
+How much of a video has to be seen	Cât dintr-un video trebuie văzut
+AI upscaling	Mărire cu IA
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Clarifică videoclipurile sub rezoluția ecranului tău. Maxim este cel mai fin și consumă cel mai mult
+Sharpness	Claritate
+Automatic	Automat
+Finest picture	Cea mai fină imagine
+Sharper edges and smoother skies, as far as the graphics card keeps up	Margini mai clare și cer mai neted, cât timp placa grafică face față
+Match colours to the screen	Potrivește culorile cu ecranul
+Suits films and the app to what your screen can show	Adaptează filmele și aplicația la ce poate arăta ecranul tău
+Films glide evenly, or get new pictures between their frames	Filmele curg uniform sau primesc imagini noi între cadre
+Pause scene	Scenă de pauză
+A paused film shows its title, its story and when it ends	Un film în pauză arată titlul, povestea și când se termină
+Preferred quality	Calitate preferată
+Streams above it go lower in the list	Sursele de peste ea coboară în listă
+Best available	Cea mai bună disponibilă
+Up to {}	Până la {}
+Largest stream	Cea mai mare sursă
+Bigger ones are left out	Cele mai mari sunt lăsate deoparte
+Any size	Orice mărime
+Fit streams to your connection	Potrivește sursele cu conexiunea
+Prefers ones that play without waiting, once it has seen how fast yours come in	Preferă pe cele care pornesc fără așteptare, după ce a văzut cât de rapide sunt ale tale
+Biggest first	Cele mai mari întâi
+Sort by file size instead of by the best match	Sortează după mărimea fișierului în locul celei mai bune alegeri
+Hide cinema recordings	Ascunde înregistrările din cinema
+Leaves out CAM, TS and similar early copies	Lasă deoparte CAM, TS și copii timpurii similare
+Torrents	Torrente
+Other people sharing a torrent can see your IP address	Cei care partajează un torrent îți pot vedea adresa IP
+Audio language	Limba audio
+Used when a video has it	Folosită când videoclipul o are
+Original	Originală
+Second audio language	A doua limbă audio
+When the first is missing	Când lipsește prima
+Brings films and channels to about the same loudness while they play	Ține filmele și canalele la aproximativ același volum în timpul redării
+Makes quiet voices louder and loud scenes quieter	Întărește vocile slabe și domolește scenele puternice
+Surround for a receiver	Surround pentru un receiver
+Loudest volume	Volum maxim
+Above 100% is louder than the video itself	Peste 100% este mai tare decât videoclipul însuși
+Turned on when a video has them, or when they can be translated	Se activează când videoclipul le are sau când pot fi traduse
+Second subtitle language	A doua limbă a subtitrărilor
+A second language at the same time, for learning one or watching with someone	O a doua limbă în același timp, pentru învățat sau vizionat cu cineva
+Subtitles after going back	Subtitrări după un salt înapoi
+If you skip back to hear a line again, it is shown too, until you are where you were	Dacă sari înapoi ca să auzi din nou o replică, este și afișată, până ajungi unde erai
+Translate missing subtitles	Traduce subtitrările lipsă
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	IA de pe acest dispozitiv le scrie în limba ta. Descarcă o singură dată 15–80 MB pe limbă
+Subtitles in step with the speech	Potrivește subtitrările cu vorbirea
+AI on this device listens, and moves an add-on's subtitles that come early or late	IA de pe acest dispozitiv ascultă și mută subtitrările suplimentelor care vin prea devreme sau prea târziu
+A dark box behind the words	O casetă întunecată în spatele cuvintelor
+Your own free key adds cast photos, studios, decades and franchises	Cheia ta gratuită adaugă fotografii ale actorilor, studiouri, decenii și francize
+Your own free key adds what critics and other sites say	Cheia ta gratuită adaugă ce spun criticii și alte site-uri
+Your own account there makes torrents start at once	Cu propriul cont acolo, torrentele pornesc imediat
+Add key	Adaugă cheia
+Keeps what you watch, and brings your watchlist and history	Ține minte ce vizionezi și îți aduce lista și istoricul
+Profile	Profil
+Who is watching	Cine se uită
+Sync now	Sincronizează acum
+It also happens by itself	Se întâmplă și de la sine
+Keeps your library, add-ons and progress the same on every device	Păstrează biblioteca, suplimentele și progresul la fel pe fiecare dispozitiv
+See what they watch, and invite them to watch together	Vezi la ce se uită și invită-i să vizionați împreună
+The same video at the same time as others, each on their own device	Același video în același moment, fiecare pe dispozitivul său
+What is only on this device stays here	Ce este doar pe acest dispozitiv rămâne aici
+Save a backup	Salvează o copie de rezervă
+Your settings, library and history in one file. It holds no sign-ins or keys	Setările, biblioteca și istoricul într-un fișier. Nu conține conectări sau chei
+Bring back a backup	Restabilește o copie de rezervă
+Adds to what is here, and replaces the settings	Adaugă la ce este aici și înlocuiește setările
+Private viewing	Vizionare privată
+Nothing you play now is remembered	Nimic din ce redai acum nu este ținut minte
+Clear watch history	Golește istoricul de vizionare
+Removes Continue Watching and episode progress	Elimină Continuă vizionarea și progresul episoadelor
+Clear searches	Golește căutările
+Clear saved pictures	Golește imaginile salvate
+Empty	Gol
+Version {}	Versiunea {}
+Updates	Actualizări
+Tell me about new versions	Anunță versiunile noi
+Source code	Cod sursă
+Made with	Creat cu
+White	Alb
+Yellow	Galben
+Green	Verde
+Grey	Gri
+Join with a code	Alătură-te cu un cod
+Your code	Codul tău
+Invite friends	Invită prieteni
+Connecting…	Se conectează…
+{} online	{} online
+Drama	Dramă
+Comedy	Comedie
+Thriller	Thriller
+Action	Acțiune
+Adventure	Aventură
+Animation	Animație
+Crime	Crimă
+Documentary	Documentar
+Family	Familie
+Fantasy	Fantezie
+History	Istoric
+Horror	Groază
+Mystery	Mister
+Romance	Romantic
+Sci-Fi	Science-fiction
+War	Război
+Western	Western
+Continue watching	Continuă vizionarea
+Popular films	Filme populare
+Popular series	Seriale populare
+Popular in your catalogs	Populare în cataloagele tale
+Trending now	În tendințe acum
+New films	Filme noi
+Highest rated	Cele mai apreciate
+Something to start with	Ceva pentru început
+Something to take along	Ceva de luat cu tine
+More like this	Mai multe ca acesta
+In the mood for	Dispoziție pentru
+Calendar	Calendar
+Pick for me	Alege pentru mine
+Nothing saved yet	Nimic salvat încă
+Open a title and choose Save to keep it here.	Deschide un titlu și alege Salvează ca să rămână aici.
+Bring your own channels	Adu propriile canale
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX nu include niciunul. Adaugă un link M3U de la furnizor sau o listă gratuită, iar canalele și programul apar aici.
+Maximum	Maxim
+Suits the theme	Potrivit cu tema
+Glass	Sticlă
+Corners	Colțuri
+Letters	Litere
+Navigation	Navigare
+Background	Fundal
+Main colour	Culoare principală
+Second colour	A doua culoare
+Links in the backup	Linkuri în copia de rezervă
+Free songs from their artists	Piese gratuite de la artiștii lor
+Free albums from small labels	Albume gratuite de la case mici
+Concerts recorded live	Concerte înregistrate live
+Albums by this artist	Albume ale acestui artist
+Posters	Postere
+Check again	Verifică din nou
+This is the newest version	Aceasta este cea mai nouă versiune
+Open page	Deschide pagina
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Scanează pe același Wi-Fi ca să lipești linkuri, să te conectezi la Jellyfin, Emby, Plex sau la un furnizor TV, ori să păstrezi o copie de rezervă.
+Standard	Standard
+Speak	Vorbește
+Stop	Oprește
+Whole screen	Tot ecranul
+Forward	Înainte
+In 1 minute	Peste 1 minut
+Yes, play the next episode	Da, redă episodul următor
+Good night	Noapte bună
+Load again	Reîncarcă
+Opening {}…	Se deschide {}…
+This TV can't play this kind of sound	Acest televizor nu poate reda acest tip de sunet
+This TV can't play this many at once	Acest televizor nu poate reda atâtea deodată
+This channel doesn't play now	Acest canal nu funcționează acum
+Press OK to try again	Apasă OK ca să încerci din nou
+{} seconds back	{} secunde înapoi
+{} seconds on	{} secunde înainte
+New code	Cod nou
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Biblioteca, suplimentele, progresul, cheile și TV în direct vor fi la fel ca pe telefon.
+Scan this with your phone, or open {} and type	Scanează cu telefonul sau deschide {} și scrie
+This screen moves on by itself once you agree there.	Acest ecran continuă singur după ce accepți acolo.
+Awards	Premii
+Look up a word	Caută un cuvânt
+Meaning	Sens
+Look up	Caută
+The dictionary doesn't have this word	Dicționarul nu are acest cuvânt
+No subtitles were shown yet	Nu s-au afișat încă subtitrări
+The dictionary can't be reached	Dicționarul nu poate fi accesat
+Play on a TV	Redă pe un televizor
+Play on this computer	Redă pe acest computer
+Looking for TVs…	Se caută televizoare…
+On the same Wi-Fi, with Google Cast	În aceeași rețea Wi-Fi, cu Google Cast
+Playing on {}	Se redă pe {}
+Connecting to {}	Conectare la {}
+{} can't be reached. It plays here again	{} nu poate fi accesat. Se redă din nou aici
+The TV can't play this file. Another stream may work	Televizorul nu poate reda acest fișier. Altă sursă ar putea merge
+Stopped on {}	Oprit pe {}

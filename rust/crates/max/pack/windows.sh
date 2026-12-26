@@ -24,6 +24,10 @@ x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
 # With function names, for finding out where the app stopped.
 [ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
 cp "$MPV_DLL" "$app/libmpv-2.dll"
+# It opens the web view of Windows, for the pages of YouTube, Twitch and Kick. The program doesn't start without it.
+loader=$(find "$(dirname "$exe")/build" -path '*webview2-com-sys*/x64/WebView2Loader.dll' | head -1)
+cp "$loader" "$app/WebView2Loader.dll"
+cp "$here/pack/webview2-license.txt" "$app/WebView2 license.txt"
 # libmpv opens only where vulkan-1.dll is. Its stand-in has to know every function that libmpv names.
 mkdir -p "$app/spare"
 x86_64-w64-mingw32-gcc -O2 -Wall -Werror -shared -nostdlib -s -Wl,-e,0 -o "$app/spare/vulkan-1.dll" "$here/pack/no-vulkan.c"

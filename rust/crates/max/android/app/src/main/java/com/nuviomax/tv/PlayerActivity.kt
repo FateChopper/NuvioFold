@@ -2,6 +2,7 @@ package com.nuviomax.tv
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -221,6 +222,10 @@ class PlayerActivity : Activity(), Stage {
 
     override fun accept() = (intro() ?: marked()?.end)?.let(::seek) ?: next()
 
+    override fun answered() {
+        if (choices.answered() && player?.playWhenReady == false) toggle()
+    }
+
     override fun toggle() {
         player?.let { if (steer(paused = it.playWhenReady)) it.playWhenReady = !it.playWhenReady }
     }
@@ -237,6 +242,30 @@ class PlayerActivity : Activity(), Stage {
         if (!steer(speed = speed)) return false
         player?.setPlaybackSpeed(speed)
         return true
+    }
+
+    /** Other apps can't read this one's files, and it sleeps behind them with the addresses it serves itself. */
+    override val outside: (() -> Boolean)?
+        get() {
+            val url = request.optString("url")
+            val near = !url.startsWith("http") || Uri.parse(url).host in listOf("127.0.0.1", "localhost")
+            return if (near) null else ({ openOutside(url) })
+        }
+
+    /** Players agree on these extras: the title, where to start, and what the server wants to be told. */
+    private fun openOutside(url: String): Boolean {
+        val headers = request.optJSONObject("headers") ?: JSONObject()
+        val video = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*")
+            .putExtra("title", request.optString("title"))
+            .putExtra("headers", headers.keys().asSequence().flatMap { listOf(it, headers.getString(it)) }.toList().toTypedArray())
+        if (!live) video.putExtra("position", position.toInt()).putExtra("from_start", false)
+        return try {
+            startActivity(video)
+            player?.pause()
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     override val company: String? get() = if (live) null else party.optString("summary")
@@ -679,7 +708,7 @@ class PlayerActivity : Activity(), Stage {
 
         /** How many seconds a stream may take to start while there are others to try, as in playback.rs. */
         private const val SLOWEST = 30
-        private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+        val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {
             System.loadLibrary("nuvio_max")

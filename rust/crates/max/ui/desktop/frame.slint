@@ -12,7 +12,7 @@ component FrameButton inherits Rectangle {
     background: area.has-hover ? (root.closes ? #e5484d : Ink.veil(0.2)) : root.closes ? #e5484d00 : Ink.veil(0);
     animate background { duration: 120ms; }
     accessible-role: button;
-    accessible-label: root.name;
+    accessible-label: Ui.say(root.name);
     accessible-action-default => { root.clicked(); }
     Image { transform-scale: area.squash; width: 14 * Ui.u; height: 14 * Ui.u; source: root.icon; colorize: root.closes && area.has-hover ? #ffffff : Ink.text; }
     area := Touch { depth: 0.8; clicked => { root.clicked(); } changed has-hover => { Ui.pointer(); } }

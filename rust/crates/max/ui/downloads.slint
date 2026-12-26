@@ -36,7 +36,7 @@ export component Downloads inherits Arriving {
     Label {
         x: Look.left * Ui.u;
         y: Look.heading * Ui.u;
-        text: "Downloads";
+        text: Ui.say("Downloads");
         font-size: 56 * Ui.u;
         font-weight: 700;
         letter-spacing: -1.5 * Ui.u;
@@ -74,7 +74,7 @@ export component Downloads inherits Arriving {
                 alignment: center;
                 spacing: 6 * Ui.u;
                 Label { text: row.title; font-size: 21 * Ui.u; font-weight: 600; }
-                Label { text: row.detail; font-size: 15 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(row.detail); font-size: 15 * Ui.u; color: Ink.soft; }
                 if !row.done: Meter { share: row.share; failed: row.failed; }
             }
             HorizontalLayout {

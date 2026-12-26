@@ -151,7 +151,7 @@ class PauseScene(private val controls: Controls) {
             color = controls.accent
             this.alpha = (255 * part(0)).toInt()
         }
-        canvas.drawText("Paused", 0f, (y + lift(0) - 6) * u, small)
+        canvas.drawText(Tongue.say("Paused"), 0f, (y + lift(0) - 6) * u, small)
         canvas.restore()
     }
 }

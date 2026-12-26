@@ -1,7 +1,7 @@
 //! Music, podcasts, audiobooks and radio.
 //!
 //! `catalogue`, `feed`, `cloud` and `addons` know what there is, `find` turns a name into sound, `queue` and `play`
-//! play it, `lyrics` has the words, and `page` and `keys` are the screen.
+//! play it, `lyrics` has the words, `offline` keeps it on this device, and `page` and `keys` are the screen.
 
 pub mod addons;
 pub mod catalogue;
@@ -11,6 +11,7 @@ mod find;
 mod keys;
 mod lyrics;
 mod menu;
+mod offline;
 mod page;
 pub mod play;
 mod queue;
@@ -33,6 +34,7 @@ use song::{Entry, Kept};
 
 pub struct Music {
     pub kept: Kept,
+    pub offline: offline::Offline,
     pub queue: queue::Queue,
     pub sound: play::Playing,
     /// The id of the song that the screens show.
@@ -42,6 +44,8 @@ pub struct Music {
     /// The volume before the sound was taken away.
     loud: u32,
     tab: usize,
+    /// The search was opened from the page of the sites.
+    sites_first: bool,
     shelves: Vec<page::Row>,
     scroll: usize,
     /// Lists that were loaded, and those on their way.
@@ -68,12 +72,14 @@ impl Music {
     pub fn open(data: &Path) -> Self {
         Self {
             kept: Kept::open(data),
+            offline: offline::Offline::open(data),
             queue: Default::default(),
             sound: Default::default(),
             shown: String::new(),
             words: Default::default(),
             loud: 100,
             tab: 0,
+            sites_first: false,
             shelves: Vec::new(),
             scroll: 0,
             lists: HashMap::new(),

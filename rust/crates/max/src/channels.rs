@@ -38,12 +38,18 @@ pub struct Rows {
     pub guide: RefCell<Rc<Guide>>,
     logos: RefCell<HashMap<usize, Image>>,
     favourites: RefCell<Vec<String>>,
+    pub wall: RefCell<Vec<String>>,
     on: Cell<Option<usize>>,
     now: Cell<i64>,
     notify: ModelNotify,
 }
 
 impl Rows {
+    /// Something about the channels changed.
+    pub fn tell(&self) {
+        self.notify.reset();
+    }
+
     pub fn row(&self, at: usize) -> Option<ChannelRow> {
         let channels = self.channels.borrow();
         let channel = channels.get(at)?;
@@ -58,6 +64,7 @@ impl Rows {
             has_logo: logo.is_some(),
             logo: logo.unwrap_or_default(),
             favourite: self.favourites.borrow().contains(&channel.id),
+            wall: self.wall.borrow().contains(&channel.id),
             playing: self.on.get() == Some(at),
         })
     }
@@ -406,6 +413,7 @@ impl App {
         let wanted = if self.live.group_name.is_empty() { "Favourites" } else { &self.live.group_name };
         self.live.group = self.live.groups.iter().position(|group| group.name == wanted).unwrap_or(0);
         self.show_group();
+        self.wall_changed();
     }
 
     fn show_group(&mut self) {
@@ -581,6 +589,11 @@ impl App {
         self.show_guide();
     }
 
+    /// Whether there is something to choose at the top.
+    fn has_head(&self) -> bool {
+        self.has_guide() || self.has_wall()
+    }
+
     fn has_guide(&self) -> bool {
         !self.live.rows.guide.borrow().is_empty()
     }
@@ -590,14 +603,17 @@ impl App {
         match (self.zone, press) {
             (6, _) => return self.guide_press(press),
             // The switch between the list and the guide.
-            (5, Press::Left) if self.col > 0 => self.col -= 1,
-            (5, Press::Right) => self.col = (self.col + 1).min(1),
+            (5, Press::Left) if self.col > 0 && self.has_guide() => self.col -= 1,
+            (5, Press::Right) => self.col = (self.col + 1).min(if self.has_wall() { 2 } else { 1 }),
             (5, Press::Down) if channels > 0 => {
                 (self.zone, self.row, self.col) = (self.channel_zone(), self.live.focus, 0)
             }
+            (5, Press::Ok) if self.col == 2 => return self.open_wall(),
             (5, Press::Ok) => return self.open_guide(self.col == 1),
             (5, _) => return self.press_from_dock(press),
-            (0, Press::Up) if self.row == 0 && self.has_guide() => (self.zone, self.row, self.col) = (5, 0, 0),
+            (0 | 1, Press::Up) if self.row == 0 && self.has_head() => {
+                (self.zone, self.row, self.col) = (5, 0, if self.has_guide() { 0 } else { 2 });
+            }
             (0, Press::Up | Press::Down) => {
                 let next = if press == Press::Down { self.row + 1 } else { self.row.wrapping_sub(1) };
                 if next >= groups {
@@ -610,7 +626,6 @@ impl App {
             }
             (0, Press::Left) => return self.press_from_dock(press),
             (0, Press::Right | Press::Ok) if channels > 0 => (self.zone, self.row, self.col) = (1, 0, 0),
-            (1, Press::Up) if self.row == 0 && self.has_guide() => (self.zone, self.row, self.col) = (5, 0, 0),
             (1, Press::Up) if self.row == 0 => return self.press_from_dock(press),
             (1, Press::Up) => self.row -= 1,
             (1, Press::Down) => self.row = (self.row + 1).min(channels.saturating_sub(1)),
@@ -618,12 +633,16 @@ impl App {
             (1, Press::Left) => return self.press_from_dock(press),
             (1, Press::Right) => (self.zone, self.row, self.col) = (2, 0, 0),
             (2, Press::Left) if self.col == 0 => (self.zone, self.row) = (1, self.live.focus),
-            (2, Press::Left) => self.col = 0,
-            (2, Press::Right) => self.col = 1,
+            (2, Press::Left) => self.col -= 1,
+            (2, Press::Right) => self.col = (self.col + 1).min(2),
             (1 | 2, Press::Ok) => {
                 let Some(at) = self.channel_now() else { return };
                 if self.zone == 1 || self.col == 0 {
                     return self.watch(at);
+                }
+                if self.col == 2 {
+                    self.toggle_wall(at);
+                    return self.live_moved();
                 }
                 return self.toggle_favourite(at);
             }

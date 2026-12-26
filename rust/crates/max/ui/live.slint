@@ -31,6 +31,7 @@ export component ChannelLine inherits Rectangle {
         alignment: start;
         Label { text: root.channel.name; font-size: 16.5 * Ui.u; font-weight: 600; color: root.ink; vertical-alignment: center; }
         if root.channel.favourite: VerticalLayout { alignment: center; Image { width: 14 * Ui.u; height: 14 * Ui.u; source: @image-url("icons/favourite-fill.svg"); colorize: root.lit ? root.ink : Look.accent; } }
+        if root.channel.wall: VerticalLayout { alignment: center; Image { width: 14 * Ui.u; height: 14 * Ui.u; source: @image-url("icons/wall.svg"); colorize: root.lit ? root.ink : Look.accent; } }
         if root.channel.playing: VerticalLayout { alignment: center; Rectangle { width: 8 * Ui.u; height: 8 * Ui.u; border-radius: 4 * Ui.u; background: root.lit ? root.ink : Look.accent; } }
     }
     Label {
@@ -83,7 +84,7 @@ export component ChannelStory inherits Rectangle {
             Label { width: root.width - 2 * root.pad - (Ui.channel.has-logo ? 106 * Ui.u : 0px); text: Ui.channel.name; font-size: 18 * Ui.u; font-weight: 600; color: Ink.soft; vertical-alignment: center; wrap: word-wrap; }
         }
         Rectangle { height: 4 * Ui.u; }
-        Label { text: Ui.channel-known ? Ui.channel.now : "Live"; font-size: 25 * Ui.u; font-weight: 700; wrap: word-wrap; min-height: 0px; max-height: 64 * Ui.u; }
+        Label { text: Ui.say(Ui.channel-known ? Ui.channel.now : "Live"); font-size: 25 * Ui.u; font-weight: 700; wrap: word-wrap; min-height: 0px; max-height: 64 * Ui.u; }
         if Ui.channel-time != "": Label { text: Ui.channel-time; font-size: 14 * Ui.u; color: Ink.soft; }
         if Ui.channel-known: Rectangle {
             height: 14 * Ui.u;
@@ -95,7 +96,7 @@ export component ChannelStory inherits Rectangle {
             }
         }
         if Ui.channel-about != "": Label { text: Ui.channel-about; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 78 * Ui.u; }
-        if !Ui.channel-known: Label { text: "This playlist has no guide for this channel."; font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if !Ui.channel-known: Label { text: Ui.say("This playlist has no guide for this channel."); font-size: 14 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     }
     if Ui.programmes.length > 0: VerticalLayout {
         x: root.pad;
@@ -103,14 +104,14 @@ export component ChannelStory inherits Rectangle {
         width: root.width - 2 * root.pad;
         height: self.preferred-height;
         spacing: 5 * Ui.u;
-        Label { text: "Later"; font-size: 15 * Ui.u; font-weight: 700; }
+        Label { text: Ui.say("Later"); font-size: 15 * Ui.u; font-weight: 700; }
         for item[i] in Ui.programmes: HorizontalLayout {
             property <bool> fits: i < (root.height - 420 * Ui.u) / (24 * Ui.u);
             visible: self.fits;
             height: self.fits ? 20 * Ui.u : 0px;
             spacing: 12 * Ui.u;
             Label { width: 44 * Ui.u; text: item.time; font-size: 14 * Ui.u; color: Ink.soft; }
-            Label { text: item.title; font-size: 14 * Ui.u; }
+            Label { text: Ui.say(item.title); font-size: 14 * Ui.u; }
         }
     }
 }
@@ -125,20 +126,21 @@ export component LiveTv inherits Arriving {
     private property <bool> active: !Ui.dock-focused;
     private property <length> corner: min(18, max(4, Look.card-corner)) * Ui.u;
     private property <bool> guide: Ui.guide-open && Ui.live-headline == "";
-    if !root.guide: Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    if Ui.guide-can: HorizontalLayout {
+    if !root.guide: Label { x: root.left; y: Look.heading * Ui.u; text: Ui.say("Live TV"); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    if Ui.guide-can || Ui.wall-count > 0: HorizontalLayout {
         x: root.width - self.preferred-width - 40 * Ui.u;
         y: (Look.heading + 8) * Ui.u;
         width: self.preferred-width;
         height: 50 * Ui.u;
         spacing: 12 * Ui.u;
-        Pill { height: 50 * Ui.u; text: "Channels"; icon: @image-url("icons/live.svg"); primary: !Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
-        Pill { height: 50 * Ui.u; text: "Guide"; icon: @image-url("icons/guide.svg"); primary: Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+        if Ui.guide-can: Pill { height: 50 * Ui.u; text: "Channels"; icon: @image-url("icons/live.svg"); primary: !Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 0; zone: 5; at-col: 0; }
+        if Ui.guide-can: Pill { height: 50 * Ui.u; text: "Guide"; icon: @image-url("icons/guide.svg"); primary: Ui.guide-open; focused: root.active && Ui.zone == 5 && Ui.col == 1; zone: 5; at-col: 1; }
+        if Ui.wall-count > 0: Pill { height: 50 * Ui.u; text: "Side by side"; icon: @image-url("icons/wall.svg"); focused: root.active && Ui.zone == 5 && Ui.col == 2; zone: 5; at-col: 2; }
     }
     if root.guide: GuideStory {
         x: root.left;
         y: Look.heading * Ui.u;
-        width: root.width - self.x - 400 * Ui.u;
+        width: root.width - self.x - (Ui.wall-count > 0 ? 590 : 400) * Ui.u;
         height: 138 * Ui.u;
     }
     if root.guide: GuideGrid {
@@ -169,8 +171,8 @@ export component LiveTv inherits Arriving {
             y: (i * 54 - roll.value) * Ui.u;
             height: 50 * Ui.u;
             if self.y > -60 * Ui.u && self.y < root.height: Rectangle {
-                Label { x: 18 * Ui.u; width: parent.width - 82 * Ui.u; text: group.title; font-size: 16 * Ui.u; font-weight: group.selected ? 700 : 400; color: lit ? Ink.ink : Ink.text; }
-                Label { x: parent.width - self.width - 16 * Ui.u; text: group.value; font-size: 13 * Ui.u; color: lit ? Ink.ink.with-alpha(0.7) : Ink.soft; }
+                Label { x: 18 * Ui.u; width: parent.width - 82 * Ui.u; text: Ui.say(group.title); font-size: 16 * Ui.u; font-weight: group.selected ? 700 : 400; color: lit ? Ink.ink : Ink.text; }
+                Label { x: parent.width - self.width - 16 * Ui.u; text: Ui.say(group.value); font-size: 13 * Ui.u; color: lit ? Ink.ink.with-alpha(0.7) : Ink.soft; }
                 Tap { here: lit; zone: 0; at-row: i; }
             }
         }
@@ -222,6 +224,7 @@ export component LiveTv inherits Arriving {
             spacing: 12 * Ui.u;
             Pill { height: 52 * Ui.u; text: "Watch"; icon: @image-url("icons/play.svg"); primary: true; focused: root.active && Ui.zone == 2 && Ui.col == 0; zone: 2; at-col: 0; }
             Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: Ui.channel.favourite ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"); focused: root.active && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
+            Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: @image-url("icons/wall.svg"); primary: Ui.channel.wall; focused: root.active && Ui.zone == 2 && Ui.col == 2; zone: 2; at-col: 2; }
         }
     }
     if Ui.live-headline != "": Empty {

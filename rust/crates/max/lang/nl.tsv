@@ -1,0 +1,467 @@
+Home	Start
+Search	Zoeken
+Live TV	Live-tv
+Music	Muziek
+Library	Bibliotheek
+Downloads	Downloads
+Add-ons	Add-ons
+Settings	Instellingen
+Sign in	Inloggen
+Sign out	Uitloggen
+Friends	Vrienden
+Account	Account
+Look	Uiterlijk
+Playback	Afspelen
+Streams	Streams
+Sound and subtitles	Geluid en ondertitels
+Services	Diensten
+Privacy	Privacy
+About	Over
+Back	Terug
+Close	Sluiten
+Cancel	Annuleren
+Clear	Wissen
+Add	Toevoegen
+Open	Openen
+Save	Bewaren
+Saved	Bewaard
+Delete	Verwijderen
+Remove	Verwijderen
+Send	Versturen
+Join	Meedoen
+Leave	Verlaten
+Later	Later
+Now	Nu
+New	Nieuw
+More	Meer
+On	Aan
+Off	Uit
+None	Geen
+Loading…	Laden…
+Searching…	Zoeken…
+Waiting…	Wachten…
+One moment…	Een moment…
+Try again	Opnieuw proberen
+Press again	Druk nogmaals
+Films	Films
+Series	Series
+films	films
+series	series
+Episodes	Afleveringen
+Genres	Genres
+Popular	Populair
+Recent	Recent
+All	Alles
+See all	Alles bekijken
+Details	Details
+Play	Afspelen
+Play {}	{} afspelen
+Resume {} from {}	{} hervatten vanaf {}
+Resume from {}	Hervatten vanaf {}
+Start over	Opnieuw beginnen
+Trailer	Trailer
+Watched	Gezien
+Mark watched	Markeren als gezien
+Watch together	Samen kijken
+Surprise me	Verras me
+Shuffle episodes	Willekeurige afleveringen
+Where was I?	Waar was ik?
+Download	Downloaden
+Download season	Seizoen downloaden
+Downloaded	Gedownload
+Downloading	Bezig met downloaden
+Season {}	Seizoen {}
+Specials	Specials
+Cast	Cast
+Directed by	Regie
+Written by	Scenario
+Released	Uitgebracht
+Country	Land
+For parents	Voor ouders
+Continue	Verder
+Up next	Hierna
+New and coming up	Nieuw en binnenkort
+Next: {}	Volgende: {}
+Next episode	Volgende aflevering
+Yes, play {}	Ja, {} afspelen
+No, stop here	Nee, hier stoppen
+Are you still watching?	Kijk je nog?
+Search films and series	Films en series zoeken
+Search channels	Zenders zoeken
+Search music	Muziek zoeken
+Results for "{}"	Resultaten voor "{}"
+There is nothing in this list	Deze lijst is leeg
+This list couldn't be loaded. Check your connection and try again.	De lijst kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.
+Loading your catalogs…	Je catalogi laden…
+Loading episodes…	Afleveringen laden…
+No history yet. What you finish shows here, day by day.	Nog geen geschiedenis. Wat je uitkijkt verschijnt hier, dag voor dag.
+Nothing saved yet. Open a title and choose Save to keep it here.	Nog niets bewaard. Open een titel en kies Bewaren om hem hier te houden.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Nog niets gezien. Titels die je begint verschijnen hier, zodat je ernaar terug kunt.
+Today	Vandaag
+Yesterday	Gisteren
+Tomorrow	Morgen
+Days in a row	Dagen op rij
+Watched each month	Per maand gezien
+{} episodes	{} afleveringen
+{} left	Nog {}
+{} min	{} min
+{} h {} min	{} u {} min
+Remove from Continue watching	Verwijderen uit Verder kijken
+Save to library	Bewaren in bibliotheek
+Saved to your library	Bewaard in je bibliotheek
+Removed from your library	Verwijderd uit je bibliotheek
+Add to favourites	Toevoegen aan favorieten
+In your favourites	In je favorieten
+Marked as watched	Gemarkeerd als gezien
+Not watched any more	Niet meer als gezien gemarkeerd
+Choose a stream	Kies een stream
+Best match	Beste keuze
+All add-ons	Alle add-ons
+Any quality	Elke kwaliteit
+Best first	Beste eerst
+Download instead	In plaats daarvan downloaden
+Play instead	In plaats daarvan afspelen
+Type to search {} streams	Typ om {} streams te doorzoeken
+No stream fits. Choose another quality, or clear the search.	Geen stream past. Kies een andere kwaliteit of wis de zoekopdracht.
+Your add-ons have no streams for this.	Je add-ons hebben hier geen streams voor.
+None of your add-ons bring streams. Add one that does in Add-ons.	Geen van je add-ons levert streams. Voeg er bij Add-ons een toe die dat wel doet.
+Asking your add-ons…	Je add-ons worden gevraagd…
+That stream stopped working. Trying the next one…	Die stream werkt niet meer. De volgende wordt geprobeerd…
+Paused	Gepauzeerd
+Pause	Pauze
+Audio	Audio
+Subtitles	Ondertitels
+Speed	Snelheid
+Volume	Volume
+Chapters	Hoofdstukken
+Chapter {}	Hoofdstuk {}
+Full screen	Volledig scherm
+Leave full screen	Volledig scherm verlaten
+Small window	Klein venster
+Other streams	Andere streams
+Another stream	Andere stream
+Channels	Zenders
+Next channel	Volgende zender
+Picture, sound and more	Beeld, geluid en meer
+Sleep timer	Slaaptimer
+Picture	Beeld
+Fit	Passend
+Fill the screen	Scherm vullen
+Stretch	Uitrekken
+Smooth motion	Vloeiende beweging
+Subtitles at the top	Ondertitels bovenaan
+Subtitle size	Grootte ondertitels
+Subtitle colour	Kleur ondertitels
+Subtitle background	Achtergrond ondertitels
+Subtitle position	Positie ondertitels
+At the bottom	Onderaan
+{}% higher	{}% hoger
+Subtitle delay	Vertraging ondertitels
+Audio delay	Vertraging geluid
+Volume normalization	Volume gelijk houden
+Night mode	Nachtmodus
+About this video	Over deze video
+Open in another player	Openen in andere speler
+Keys	Toetsen
+Skip intro	Intro overslaan
+Skip recap	Samenvatting overslaan
+In {} minutes	Over {} minuten
+When this ends	Als dit afloopt
+Ends at {}	Eindigt om {}
+Translate to	Vertalen naar
+Another language	Andere taal
+Volume {}%	Volume {}%
+Sound off	Geluid uit
+Sound on	Geluid aan
+Live	Live
+Guide	Gids
+Side by side	Naast elkaar
+Add a playlist	Afspeellijst toevoegen
+This playlist has no guide for this channel.	Deze afspeellijst heeft geen gids voor deze zender.
+You will be reminded	Je krijgt een herinnering
+Playing live TV	Live-tv speelt
+Songs	Nummers
+Albums	Albums
+Artists	Artiesten
+Podcasts	Podcasts
+Audiobooks	Luisterboeken
+Radio	Radio
+Stations	Zenders
+Your music	Jouw muziek
+Videos & live	Video's en live
+On this device	Op dit apparaat
+In your cloud	In je cloud
+Free songs	Gratis nummers
+Concerts	Concerten
+Recently	Onlangs
+1 song	1 nummer
+{} songs	{} nummers
+Queue	Wachtrij
+Shuffle	Shuffle
+Repeat	Herhalen
+Lyrics	Songtekst
+No lyrics for this song	Geen songtekst voor dit nummer
+Previous	Vorige
+Next	Volgende
+Play next	Hierna afspelen
+Add to the queue	Toevoegen aan wachtrij
+Add to a playlist	Toevoegen aan afspeellijst
+A new playlist	Nieuwe afspeellijst
+Remove from the queue	Verwijderen uit wachtrij
+Remove the download	Download verwijderen
+Stop the download	Download stoppen
+Stop playing	Stoppen met afspelen
+Ready to hear offline	Klaar om offline te luisteren
+Open in your browser	Openen in je browser
+Open in browser	Openen in browser
+Search songs, artists, podcasts, books and stations.	Zoek nummers, artiesten, podcasts, boeken en zenders.
+Nothing here yet. Add songs from their menu.	Nog niets hier. Voeg nummers toe via hun menu.
+There is nothing to play here.	Hier valt niets af te spelen.
+Nothing downloaded yet	Nog niets gedownload
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Open een film of serie en kies Downloaden. Hij blijft op deze computer, om zonder verbinding te kijken.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Open een film of serie en kies Downloaden. Hij blijft op dit apparaat, om zonder verbinding te kijken.
+No add-ons yet	Nog geen add-ons
+They bring the catalogs, details and streams, and you choose which ones to use.	Ze brengen de catalogi, details en streams, en jij kiest welke je gebruikt.
+Paste an add-on or TV playlist link	Plak een link naar een add-on of tv-lijst
+Add-on or TV playlist link	Link naar add-on of tv-lijst
+Sign in to a server	Inloggen op een server
+Add them from your phone	Voeg ze toe vanaf je telefoon
+Or use your phone	Of gebruik je telefoon
+Welcome to NUVIO MAX	Welkom bij NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Films en series uit de add-ons die jij kiest. Hoe wil je beginnen?
+Start with catalogs	Beginnen met catalogi
+Add my own add-ons	Mijn eigen add-ons toevoegen
+Sign in to Nuvio	Inloggen bij Nuvio
+Who	Wie
+is watching?	kijkt er?
+Welcome	Welkom
+Not now	Niet nu
+Everyone has their own library and progress.	Iedereen heeft een eigen bibliotheek en voortgang.
+Themes	Thema's
+Theme	Thema
+In use	In gebruik
+Your own theme	Je eigen thema
+Colours, letters, navigation and Home	Kleuren, letters, navigatie en Start
+Living background	Levende achtergrond
+The theme's moving wallpaper behind the screens	De bewegende achtergrond van het thema achter de schermen
+Silent previews	Stille voorproefjes
+After a moment a title's trailer moves behind it. It comes from YouTube	Na een moment beweegt de trailer achter de titel. Hij komt van YouTube
+Resting screen	Rustscherm
+Large art and a clock when nobody touches the app for a while	Grote beelden en een klok als niemand de app een tijdje aanraakt
+Reduce motion	Minder beweging
+Change screens without sliding or zooming	Van scherm wisselen zonder schuiven of zoomen
+Clock	Klok
+Shows the time beside the navigation	Toont de tijd naast de navigatie
+App language	Taal van de app
+Menus, buttons and settings	Menu's, knoppen en instellingen
+Like this device	Zoals dit apparaat
+Ray tracing	Raytracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Glas buigt en weerspiegelt wat eromheen is, en posters werpen schaduwen en spiegelen in de pagina
+Global illumination	Globale belichting
+Posters light the page and each other	Posters verlichten de pagina en elkaar
+Loading animation	Laadanimatie
+What moves while a video loads	Wat beweegt terwijl een video laadt
+Size of everything	Grootte van alles
+Also Ctrl and + or -	Ook Ctrl en + of -
+Also F11	Ook F11
+Immersive	Meeslepend
+No window frame, and menus fade away while you only look	Geen vensterrand, en menu's verdwijnen terwijl je alleen kijkt
+The menu fades away while you only look	Het menu verdwijnt terwijl je alleen kijkt
+Ratings on posters	Cijfers op posters
+The IMDb score in the corner	De IMDb-score in de hoek
+Rows made for you	Rijen voor jou gemaakt
+From what you watched and saved. They change every day	Uit wat je keek en bewaarde. Ze veranderen elke dag
+Posters that tell more	Posters die meer vertellen
+Row on Home	Rij op Start
+Play the best match	Beste keuze afspelen
+Start the first stream in the list without asking	Start de eerste stream in de lijst zonder te vragen
+Try another stream	Andere stream proberen
+When the one it chose doesn't start or breaks off, go on with the next best	Als de gekozen stream niet start of afbreekt, ga verder met de volgende beste
+Play the next episode	Volgende aflevering afspelen
+Continue when an episode ends	Doorgaan als een aflevering eindigt
+Ask if you are still watching	Vragen of je nog kijkt
+After three episodes without a button pressed	Na drie afleveringen zonder een knop in te drukken
+Suggest a film	Een film voorstellen
+A similar one you haven't seen, during the credits, or after the film	Een soortgelijke die je nog niet zag, tijdens de aftiteling of na de film
+Skip intros by themselves	Intro's vanzelf overslaan
+Off shows a button instead	Uit toont in plaats daarvan een knop
+Look up intros and credits	Intro's en aftiteling opzoeken
+Asks IntroDB and AniSkip which part to skip	Vraagt IntroDB en AniSkip welk deel over te slaan
+Skip forward and back	Vooruit en terug springen
+What the arrow keys jump	Hoe ver de pijltoetsen springen
+{} seconds	{} seconden
+Counts as watched	Telt als gezien
+How much of a video has to be seen	Hoeveel van een video gezien moet zijn
+AI upscaling	AI-opschaling
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Verscherpt video onder de resolutie van je scherm. Maximum is het fijnst en verbruikt het meest
+Sharpness	Scherpte
+Automatic	Automatisch
+Finest picture	Fijnste beeld
+Sharper edges and smoother skies, as far as the graphics card keeps up	Scherpere randen en gladdere luchten, zolang de grafische kaart het bijhoudt
+Match colours to the screen	Kleuren op het scherm afstemmen
+Suits films and the app to what your screen can show	Stemt films en de app af op wat je scherm kan tonen
+Films glide evenly, or get new pictures between their frames	Films glijden gelijkmatig of krijgen nieuwe beelden tussen hun frames
+Pause scene	Pauzescène
+A paused film shows its title, its story and when it ends	Een gepauzeerde film toont titel, verhaal en wanneer hij eindigt
+Preferred quality	Voorkeurskwaliteit
+Streams above it go lower in the list	Hogere streams komen lager in de lijst
+Best available	Beste beschikbare
+Up to {}	Tot {}
+Largest stream	Grootste stream
+Bigger ones are left out	Grotere worden weggelaten
+Any size	Elke grootte
+Fit streams to your connection	Streams op je verbinding afstemmen
+Prefers ones that play without waiting, once it has seen how fast yours come in	Verkiest streams die zonder wachten spelen, zodra bekend is hoe snel die van jou binnenkomen
+Biggest first	Grootste eerst
+Sort by file size instead of by the best match	Sorteren op bestandsgrootte in plaats van op beste keuze
+Hide cinema recordings	Bioscoopopnames verbergen
+Leaves out CAM, TS and similar early copies	Laat CAM, TS en vergelijkbare vroege kopieën weg
+Torrents	Torrents
+Other people sharing a torrent can see your IP address	Anderen die een torrent delen kunnen je IP-adres zien
+Audio language	Audiotaal
+Used when a video has it	Gebruikt als een video die heeft
+Original	Origineel
+Second audio language	Tweede audiotaal
+When the first is missing	Als de eerste ontbreekt
+Brings films and channels to about the same loudness while they play	Brengt films en zenders tijdens het afspelen op ongeveer hetzelfde volume
+Makes quiet voices louder and loud scenes quieter	Maakt zachte stemmen luider en luide scènes zachter
+Surround for a receiver	Surround voor een receiver
+Loudest volume	Hoogste volume
+Above 100% is louder than the video itself	Boven 100% is luider dan de video zelf
+Turned on when a video has them, or when they can be translated	Gaan aan als een video ze heeft of als ze vertaald kunnen worden
+Second subtitle language	Tweede ondertiteltaal
+A second language at the same time, for learning one or watching with someone	Een tweede taal tegelijk, om te leren of samen te kijken
+Subtitles after going back	Ondertitels na terugspringen
+If you skip back to hear a line again, it is shown too, until you are where you were	Als je terugspringt om iets nog eens te horen, zie je het ook, tot je weer bent waar je was
+Translate missing subtitles	Ontbrekende ondertitels vertalen
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI op dit apparaat schrijft ze in jouw taal. Laadt eenmalig 15 tot 80 MB per taal
+Subtitles in step with the speech	Ondertitels gelijk met de spraak
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI op dit apparaat luistert en verschuift ondertitels van add-ons die te vroeg of te laat komen
+A dark box behind the words	Een donker vak achter de woorden
+Your own free key adds cast photos, studios, decades and franchises	Je eigen gratis sleutel voegt castfoto's, studio's, decennia en filmreeksen toe
+Your own free key adds what critics and other sites say	Je eigen gratis sleutel voegt toe wat critici en andere sites zeggen
+Your own account there makes torrents start at once	Met je eigen account daar starten torrents meteen
+Add key	Sleutel toevoegen
+Keeps what you watch, and brings your watchlist and history	Onthoudt wat je kijkt en brengt je kijklijst en geschiedenis mee
+Profile	Profiel
+Who is watching	Wie kijkt
+Sync now	Nu synchroniseren
+It also happens by itself	Gebeurt ook vanzelf
+Keeps your library, add-ons and progress the same on every device	Houdt je bibliotheek, add-ons en voortgang op elk apparaat gelijk
+See what they watch, and invite them to watch together	Zie wat ze kijken en nodig ze uit om samen te kijken
+The same video at the same time as others, each on their own device	Dezelfde video op hetzelfde moment als anderen, ieder op het eigen apparaat
+What is only on this device stays here	Wat alleen op dit apparaat staat blijft hier
+Save a backup	Back-up bewaren
+Your settings, library and history in one file. It holds no sign-ins or keys	Je instellingen, bibliotheek en geschiedenis in één bestand. Zonder logins of sleutels
+Bring back a backup	Back-up terugzetten
+Adds to what is here, and replaces the settings	Vult aan wat hier is en vervangt de instellingen
+Private viewing	Privé kijken
+Nothing you play now is remembered	Niets wat je nu afspeelt wordt onthouden
+Clear watch history	Kijkgeschiedenis wissen
+Removes Continue Watching and episode progress	Verwijdert Verder kijken en de voortgang van afleveringen
+Clear searches	Zoekopdrachten wissen
+Clear saved pictures	Bewaarde beelden wissen
+Empty	Leeg
+Version {}	Versie {}
+Updates	Updates
+Tell me about new versions	Nieuwe versies melden
+Source code	Broncode
+Made with	Gemaakt met
+White	Wit
+Yellow	Geel
+Green	Groen
+Grey	Grijs
+Join with a code	Meedoen met een code
+Your code	Jouw code
+Invite friends	Vrienden uitnodigen
+Connecting…	Verbinden…
+{} online	{} online
+Drama	Drama
+Comedy	Komedie
+Thriller	Thriller
+Action	Actie
+Adventure	Avontuur
+Animation	Animatie
+Crime	Misdaad
+Documentary	Documentaire
+Family	Familie
+Fantasy	Fantasy
+History	Geschiedenis
+Horror	Horror
+Mystery	Mysterie
+Romance	Romantiek
+Sci-Fi	Sciencefiction
+War	Oorlog
+Western	Western
+Continue watching	Verder kijken
+Popular films	Populaire films
+Popular series	Populaire series
+Popular in your catalogs	Populair in je catalogi
+Trending now	Nu trending
+New films	Nieuwe films
+Highest rated	Hoogst gewaardeerd
+Something to start with	Iets om mee te beginnen
+Something to take along	Iets om mee te nemen
+More like this	Meer zoals dit
+In the mood for	In de stemming voor
+Calendar	Kalender
+Pick for me	Kies voor mij
+Nothing saved yet	Nog niets bewaard
+Open a title and choose Save to keep it here.	Open een titel en kies Bewaren om hem hier te houden.
+Bring your own channels	Neem je eigen zenders mee
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX heeft er zelf geen. Voeg een M3U-link van je aanbieder of een gratis lijst toe, dan verschijnen de zenders en de gids hier.
+Maximum	Maximum
+Suits the theme	Past bij het thema
+Glass	Glas
+Corners	Hoeken
+Letters	Letters
+Navigation	Navigatie
+Background	Achtergrond
+Main colour	Hoofdkleur
+Second colour	Tweede kleur
+Links in the backup	Links in de back-up
+Free songs from their artists	Gratis nummers van hun artiesten
+Free albums from small labels	Gratis albums van kleine labels
+Concerts recorded live	Live opgenomen concerten
+Albums by this artist	Albums van deze artiest
+Posters	Posters
+Check again	Opnieuw controleren
+This is the newest version	Dit is de nieuwste versie
+Open page	Pagina openen
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Scan dit op dezelfde wifi om links te plakken, in te loggen bij Jellyfin, Emby, Plex of een tv-aanbieder, of een back-up te bewaren.
+Standard	Standaard
+Speak	Spreken
+Stop	Stoppen
+Whole screen	Hele scherm
+Forward	Vooruit
+In 1 minute	Over 1 minuut
+Yes, play the next episode	Ja, volgende aflevering afspelen
+Good night	Welterusten
+Load again	Opnieuw laden
+Opening {}…	{} openen…
+This TV can't play this kind of sound	Deze tv kan dit soort geluid niet afspelen
+This TV can't play this many at once	Deze tv kan er niet zoveel tegelijk afspelen
+This channel doesn't play now	Deze zender speelt nu niet
+Press OK to try again	Druk op OK om het opnieuw te proberen
+{} seconds back	{} seconden terug
+{} seconds on	{} seconden vooruit
+New code	Nieuwe code
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Je bibliotheek, add-ons, voortgang, sleutels en live-tv zijn dan hetzelfde als op je telefoon.
+Scan this with your phone, or open {} and type	Scan dit met je telefoon, of open {} en typ
+This screen moves on by itself once you agree there.	Dit scherm gaat vanzelf verder zodra je daar akkoord gaat.
+Awards	Prijzen
+Look up a word	Woord opzoeken
+Meaning	Betekenis
+Look up	Opzoeken
+The dictionary doesn't have this word	Het woordenboek heeft dit woord niet
+No subtitles were shown yet	Er zijn nog geen ondertitels getoond
+The dictionary can't be reached	Het woordenboek is niet bereikbaar
+Play on a TV	Afspelen op een tv
+Play on this computer	Afspelen op deze computer
+Looking for TVs…	Tv’s zoeken…
+On the same Wi-Fi, with Google Cast	Op dezelfde wifi, met Google Cast
+Playing on {}	Speelt op {}
+Connecting to {}	Verbinden met {}
+{} can't be reached. It plays here again	{} is niet bereikbaar. Het speelt weer hier
+The TV can't play this file. Another stream may work	De tv kan dit bestand niet afspelen. Een andere bron werkt misschien
+Stopped on {}	Gestopt op {}

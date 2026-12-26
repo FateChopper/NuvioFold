@@ -1,0 +1,467 @@
+Home	Hjem
+Search	Søk
+Live TV	Direkte-TV
+Music	Musikk
+Library	Bibliotek
+Downloads	Nedlastinger
+Add-ons	Tillegg
+Settings	Innstillinger
+Sign in	Logg inn
+Sign out	Logg ut
+Friends	Venner
+Account	Konto
+Look	Utseende
+Playback	Avspilling
+Streams	Strømmer
+Sound and subtitles	Lyd og undertekster
+Services	Tjenester
+Privacy	Personvern
+About	Om
+Back	Tilbake
+Close	Lukk
+Cancel	Avbryt
+Clear	Tøm
+Add	Legg til
+Open	Åpne
+Save	Lagre
+Saved	Lagret
+Delete	Slett
+Remove	Fjern
+Send	Send
+Join	Bli med
+Leave	Forlat
+Later	Senere
+Now	Nå
+New	Ny
+More	Mer
+On	På
+Off	Av
+None	Ingen
+Loading…	Laster…
+Searching…	Søker…
+Waiting…	Venter…
+One moment…	Et øyeblikk…
+Try again	Prøv igjen
+Press again	Trykk igjen
+Films	Filmer
+Series	Serier
+films	filmer
+series	serier
+Episodes	Episoder
+Genres	Sjangre
+Popular	Populært
+Recent	Nylig
+All	Alt
+See all	Se alt
+Details	Detaljer
+Play	Spill av
+Play {}	Spill {}
+Resume {} from {}	Fortsett {} fra {}
+Resume from {}	Fortsett fra {}
+Start over	Fra starten
+Trailer	Trailer
+Watched	Sett
+Mark watched	Merk som sett
+Watch together	Se sammen
+Surprise me	Overrask meg
+Shuffle episodes	Tilfeldige episoder
+Where was I?	Hvor var jeg?
+Download	Last ned
+Download season	Last ned sesong
+Downloaded	Lastet ned
+Downloading	Laster ned
+Season {}	Sesong {}
+Specials	Spesialepisoder
+Cast	Skuespillere
+Directed by	Regi
+Written by	Manus
+Released	Utgitt
+Country	Land
+For parents	For foreldre
+Continue	Fortsett
+Up next	Neste
+New and coming up	Nytt og kommende
+Next: {}	Neste: {}
+Next episode	Neste episode
+Yes, play {}	Ja, spill {}
+No, stop here	Nei, stopp her
+Are you still watching?	Ser du fortsatt på?
+Search films and series	Søk etter filmer og serier
+Search channels	Søk etter kanaler
+Search music	Søk etter musikk
+Results for "{}"	Resultater for «{}»
+There is nothing in this list	Denne listen er tom
+This list couldn't be loaded. Check your connection and try again.	Listen kunne ikke lastes. Sjekk tilkoblingen og prøv igjen.
+Loading your catalogs…	Laster katalogene dine…
+Loading episodes…	Laster episoder…
+No history yet. What you finish shows here, day by day.	Ingen historikk ennå. Det du ser ferdig vises her, dag for dag.
+Nothing saved yet. Open a title and choose Save to keep it here.	Ingenting lagret ennå. Åpne en tittel og velg Lagre for å beholde den her.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Ingenting sett ennå. Titler du begynner på vises her, så du kan gå tilbake til dem.
+Today	I dag
+Yesterday	I går
+Tomorrow	I morgen
+Days in a row	Dager på rad
+Watched each month	Sett per måned
+{} episodes	{} episoder
+{} left	{} igjen
+{} min	{} min
+{} h {} min	{} t {} min
+Remove from Continue watching	Fjern fra Fortsett å se
+Save to library	Lagre i biblioteket
+Saved to your library	Lagret i biblioteket ditt
+Removed from your library	Fjernet fra biblioteket ditt
+Add to favourites	Legg til i favoritter
+In your favourites	Blant favorittene dine
+Marked as watched	Merket som sett
+Not watched any more	Ikke lenger merket som sett
+Choose a stream	Velg en strøm
+Best match	Beste valg
+All add-ons	Alle tillegg
+Any quality	Alle kvaliteter
+Best first	Beste først
+Download instead	Last ned i stedet
+Play instead	Spill av i stedet
+Type to search {} streams	Skriv for å søke i {} strømmer
+No stream fits. Choose another quality, or clear the search.	Ingen strømmer passer. Velg en annen kvalitet eller tøm søket.
+Your add-ons have no streams for this.	Tilleggene dine har ingen strømmer for denne.
+None of your add-ons bring streams. Add one that does in Add-ons.	Ingen av tilleggene dine har strømmer. Legg til et som har det under Tillegg.
+Asking your add-ons…	Spør tilleggene dine…
+That stream stopped working. Trying the next one…	Den strømmen sluttet å virke. Prøver den neste…
+Paused	Satt på pause
+Pause	Pause
+Audio	Lyd
+Subtitles	Undertekster
+Speed	Hastighet
+Volume	Volum
+Chapters	Kapitler
+Chapter {}	Kapittel {}
+Full screen	Fullskjerm
+Leave full screen	Avslutt fullskjerm
+Small window	Lite vindu
+Other streams	Andre strømmer
+Another stream	En annen strøm
+Channels	Kanaler
+Next channel	Neste kanal
+Picture, sound and more	Bilde, lyd og mer
+Sleep timer	Innsovningstimer
+Picture	Bilde
+Fit	Tilpass
+Fill the screen	Fyll skjermen
+Stretch	Strekk
+Smooth motion	Jevn bevegelse
+Subtitles at the top	Undertekster øverst
+Subtitle size	Undertekststørrelse
+Subtitle colour	Undertekstfarge
+Subtitle background	Undertekstbakgrunn
+Subtitle position	Undertekstplassering
+At the bottom	Nederst
+{}% higher	{} % høyere
+Subtitle delay	Undertekstforsinkelse
+Audio delay	Lydforsinkelse
+Volume normalization	Volumutjevning
+Night mode	Nattmodus
+About this video	Om denne videoen
+Open in another player	Åpne i en annen spiller
+Keys	Taster
+Skip intro	Hopp over introen
+Skip recap	Hopp over sammendraget
+In {} minutes	Om {} minutter
+When this ends	Når dette slutter
+Ends at {}	Slutter {}
+Translate to	Oversett til
+Another language	Et annet språk
+Volume {}%	Volum {} %
+Sound off	Lyd av
+Sound on	Lyd på
+Live	Direkte
+Guide	Programguide
+Side by side	Side om side
+Add a playlist	Legg til en spilleliste
+This playlist has no guide for this channel.	Denne spillelisten har ingen guide for denne kanalen.
+You will be reminded	Du får en påminnelse
+Playing live TV	Spiller direkte-TV
+Songs	Sanger
+Albums	Album
+Artists	Artister
+Podcasts	Podkaster
+Audiobooks	Lydbøker
+Radio	Radio
+Stations	Stasjoner
+Your music	Din musikk
+Videos & live	Videoer og direktesendinger
+On this device	På denne enheten
+In your cloud	I skyen din
+Free songs	Gratis sanger
+Concerts	Konserter
+Recently	Nylig
+1 song	1 sang
+{} songs	{} sanger
+Queue	Kø
+Shuffle	Tilfeldig
+Repeat	Gjenta
+Lyrics	Sangtekst
+No lyrics for this song	Ingen sangtekst for denne sangen
+Previous	Forrige
+Next	Neste
+Play next	Spill som neste
+Add to the queue	Legg til i kø
+Add to a playlist	Legg til i en spilleliste
+A new playlist	Ny spilleliste
+Remove from the queue	Fjern fra kø
+Remove the download	Fjern nedlastingen
+Stop the download	Stopp nedlastingen
+Stop playing	Stopp avspillingen
+Ready to hear offline	Klar til å høres uten nett
+Open in your browser	Åpne i nettleseren din
+Open in browser	Åpne i nettleser
+Search songs, artists, podcasts, books and stations.	Søk etter sanger, artister, podkaster, bøker og stasjoner.
+Nothing here yet. Add songs from their menu.	Ingenting her ennå. Legg til sanger fra menyen deres.
+There is nothing to play here.	Det er ingenting å spille her.
+Nothing downloaded yet	Ingenting lastet ned ennå
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Åpne en film eller serie og velg Last ned. Den blir på denne datamaskinen, så du kan se uten nett.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Åpne en film eller serie og velg Last ned. Den blir på denne enheten, så du kan se uten nett.
+No add-ons yet	Ingen tillegg ennå
+They bring the catalogs, details and streams, and you choose which ones to use.	De gir kataloger, detaljer og strømmer, og du velger hvilke du vil bruke.
+Paste an add-on or TV playlist link	Lim inn en lenke til et tillegg eller en TV-liste
+Add-on or TV playlist link	Lenke til tillegg eller TV-liste
+Sign in to a server	Logg inn på en server
+Add them from your phone	Legg dem til fra telefonen
+Or use your phone	Eller bruk telefonen
+Welcome to NUVIO MAX	Velkommen til NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Filmer og serier fra tilleggene du velger. Hvordan vil du begynne?
+Start with catalogs	Begynn med kataloger
+Add my own add-ons	Legg til mine egne tillegg
+Sign in to Nuvio	Logg inn på Nuvio
+Who	Hvem
+is watching?	ser på?
+Welcome	Velkommen
+Not now	Ikke nå
+Everyone has their own library and progress.	Alle har sitt eget bibliotek og sin egen fremdrift.
+Themes	Temaer
+Theme	Tema
+In use	I bruk
+Your own theme	Ditt eget tema
+Colours, letters, navigation and Home	Farger, bokstaver, navigasjon og Hjem
+Living background	Levende bakgrunn
+The theme's moving wallpaper behind the screens	Temaets bevegelige bakgrunn bak skjermbildene
+Silent previews	Stille forhåndsvisninger
+After a moment a title's trailer moves behind it. It comes from YouTube	Etter et øyeblikk beveger traileren seg bak tittelen. Den kommer fra YouTube
+Resting screen	Hvileskjerm
+Large art and a clock when nobody touches the app for a while	Store bilder og en klokke når ingen rører appen på en stund
+Reduce motion	Mindre bevegelse
+Change screens without sliding or zooming	Bytt skjermbilde uten å gli eller zoome
+Clock	Klokke
+Shows the time beside the navigation	Viser tiden ved navigasjonen
+App language	Appspråk
+Menus, buttons and settings	Menyer, knapper og innstillinger
+Like this device	Som denne enheten
+Ray tracing	Strålesporing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Glass bøyer og speiler det rundt seg, og plakater kaster skygger og speiles i siden
+Global illumination	Global belysning
+Posters light the page and each other	Plakater lyser opp siden og hverandre
+Loading animation	Lasteanimasjon
+What moves while a video loads	Hva som beveger seg mens en video laster
+Size of everything	Størrelse på alt
+Also Ctrl and + or -	Også Ctrl og + eller -
+Also F11	Også F11
+Immersive	Oppslukende
+No window frame, and menus fade away while you only look	Ingen vindusramme, og menyene forsvinner mens du bare ser
+The menu fades away while you only look	Menyen forsvinner mens du bare ser
+Ratings on posters	Karakterer på plakater
+The IMDb score in the corner	IMDb-karakteren i hjørnet
+Rows made for you	Rader laget for deg
+From what you watched and saved. They change every day	Fra det du har sett og lagret. De endres hver dag
+Posters that tell more	Plakater som forteller mer
+Row on Home	Rad på Hjem
+Play the best match	Spill det beste valget
+Start the first stream in the list without asking	Starter den første strømmen i listen uten å spørre
+Try another stream	Prøv en annen strøm
+When the one it chose doesn't start or breaks off, go on with the next best	Når den valgte ikke starter eller faller ut, fortsett med den nest beste
+Play the next episode	Spill neste episode
+Continue when an episode ends	Fortsett når en episode slutter
+Ask if you are still watching	Spør om du fortsatt ser på
+After three episodes without a button pressed	Etter tre episoder uten at en knapp er trykket
+Suggest a film	Foreslå en film
+A similar one you haven't seen, during the credits, or after the film	En lignende du ikke har sett, under rulleteksten eller etter filmen
+Skip intros by themselves	Hopp over introer automatisk
+Off shows a button instead	Av viser en knapp i stedet
+Look up intros and credits	Slå opp introer og rulletekster
+Asks IntroDB and AniSkip which part to skip	Spør IntroDB og AniSkip hvilken del som skal hoppes over
+Skip forward and back	Hopp frem og tilbake
+What the arrow keys jump	Hvor langt piltastene hopper
+{} seconds	{} sekunder
+Counts as watched	Regnes som sett
+How much of a video has to be seen	Hvor mye av en video som må ses
+AI upscaling	AI-oppskalering
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Gjør video under skjermens oppløsning skarpere. Maksimum er finest og bruker mest strøm
+Sharpness	Skarphet
+Automatic	Automatisk
+Finest picture	Fineste bilde
+Sharper edges and smoother skies, as far as the graphics card keeps up	Skarpere kanter og jevnere himmel, så lenge skjermkortet henger med
+Match colours to the screen	Tilpass farger til skjermen
+Suits films and the app to what your screen can show	Tilpasser filmer og appen til det skjermen din kan vise
+Films glide evenly, or get new pictures between their frames	Filmer glir jevnt, eller får nye bilder mellom rammene
+Pause scene	Pausescene
+A paused film shows its title, its story and when it ends	En film på pause viser tittelen, handlingen og når den slutter
+Preferred quality	Foretrukket kvalitet
+Streams above it go lower in the list	Strømmer over den flyttes ned i listen
+Best available	Beste tilgjengelige
+Up to {}	Opptil {}
+Largest stream	Største strøm
+Bigger ones are left out	Større utelates
+Any size	Alle størrelser
+Fit streams to your connection	Tilpass strømmer til tilkoblingen
+Prefers ones that play without waiting, once it has seen how fast yours come in	Foretrekker de som spilles uten venting, når den har sett hvor raske dine er
+Biggest first	Største først
+Sort by file size instead of by the best match	Sorter etter filstørrelse i stedet for beste valg
+Hide cinema recordings	Skjul kinoopptak
+Leaves out CAM, TS and similar early copies	Utelater CAM, TS og lignende tidlige kopier
+Torrents	Torrenter
+Other people sharing a torrent can see your IP address	Andre som deler en torrent kan se IP-adressen din
+Audio language	Lydspråk
+Used when a video has it	Brukes når videoen har det
+Original	Originalt
+Second audio language	Andre lydspråk
+When the first is missing	Når det første mangler
+Brings films and channels to about the same loudness while they play	Holder filmer og kanaler på omtrent samme volum mens de spilles
+Makes quiet voices louder and loud scenes quieter	Gjør lave stemmer høyere og høye scener lavere
+Surround for a receiver	Surround til en receiver
+Loudest volume	Høyeste volum
+Above 100% is louder than the video itself	Over 100 % er høyere enn selve videoen
+Turned on when a video has them, or when they can be translated	Slås på når videoen har dem, eller når de kan oversettes
+Second subtitle language	Andre undertekstspråk
+A second language at the same time, for learning one or watching with someone	Et ekstra språk samtidig, for å lære eller se sammen med noen
+Subtitles after going back	Undertekster etter tilbakehopp
+If you skip back to hear a line again, it is shown too, until you are where you were	Hvis du hopper tilbake for å høre en replikk igjen, vises den også, til du er der du var
+Translate missing subtitles	Oversett manglende undertekster
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI på denne enheten skriver dem på ditt språk. Den laster 15 til 80 MB én gang per språk
+Subtitles in step with the speech	Tilpass undertekster til talen
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI på denne enheten lytter og flytter undertekster fra tillegg som kommer tidlig eller sent
+A dark box behind the words	En mørk boks bak ordene
+Your own free key adds cast photos, studios, decades and franchises	Din egen gratis nøkkel gir bilder av skuespillere, studioer, tiår og filmserier
+Your own free key adds what critics and other sites say	Din egen gratis nøkkel gir det kritikere og andre nettsteder sier
+Your own account there makes torrents start at once	Med egen konto der starter torrenter med en gang
+Add key	Legg til nøkkel
+Keeps what you watch, and brings your watchlist and history	Husker det du ser, og henter listen og historikken din
+Profile	Profil
+Who is watching	Hvem ser på
+Sync now	Synkroniser nå
+It also happens by itself	Det skjer også av seg selv
+Keeps your library, add-ons and progress the same on every device	Holder bibliotek, tillegg og fremdrift like på alle enheter
+See what they watch, and invite them to watch together	Se hva de ser på, og inviter dem til å se sammen
+The same video at the same time as others, each on their own device	Samme video i samme øyeblikk som andre, hver på sin enhet
+What is only on this device stays here	Det som bare er på denne enheten blir her
+Save a backup	Lagre en sikkerhetskopi
+Your settings, library and history in one file. It holds no sign-ins or keys	Innstillinger, bibliotek og historikk i én fil. Den har ingen innlogginger eller nøkler
+Bring back a backup	Hent tilbake en sikkerhetskopi
+Adds to what is here, and replaces the settings	Legges til det som er her, og erstatter innstillingene
+Private viewing	Privat visning
+Nothing you play now is remembered	Ingenting du spiller nå blir husket
+Clear watch history	Tøm visningshistorikken
+Removes Continue Watching and episode progress	Fjerner Fortsett å se og fremdriften i episoder
+Clear searches	Tøm søk
+Clear saved pictures	Tøm lagrede bilder
+Empty	Tomt
+Version {}	Versjon {}
+Updates	Oppdateringer
+Tell me about new versions	Varsle om nye versjoner
+Source code	Kildekode
+Made with	Laget med
+White	Hvit
+Yellow	Gul
+Green	Grønn
+Grey	Grå
+Join with a code	Bli med med en kode
+Your code	Koden din
+Invite friends	Inviter venner
+Connecting…	Kobler til…
+{} online	{} på nett
+Drama	Drama
+Comedy	Komedie
+Thriller	Thriller
+Action	Action
+Adventure	Eventyr
+Animation	Animasjon
+Crime	Krim
+Documentary	Dokumentar
+Family	Familie
+Fantasy	Fantasy
+History	Historie
+Horror	Skrekk
+Mystery	Mysterium
+Romance	Romantikk
+Sci-Fi	Science fiction
+War	Krig
+Western	Western
+Continue watching	Fortsett å se
+Popular films	Populære filmer
+Popular series	Populære serier
+Popular in your catalogs	Populært i katalogene dine
+Trending now	Trender nå
+New films	Nye filmer
+Highest rated	Høyest rangert
+Something to start with	Noe å begynne med
+Something to take along	Noe å ta med
+More like this	Mer som dette
+In the mood for	I humør for
+Calendar	Kalender
+Pick for me	Velg for meg
+Nothing saved yet	Ingenting lagret ennå
+Open a title and choose Save to keep it here.	Åpne en tittel og velg Lagre for å beholde den her.
+Bring your own channels	Ta med dine egne kanaler
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX har ingen med seg. Legg til en M3U-lenke fra leverandøren din eller en gratis liste, så vises kanalene og guiden her.
+Maximum	Maksimum
+Suits the theme	Passer til temaet
+Glass	Glass
+Corners	Hjørner
+Letters	Bokstaver
+Navigation	Navigasjon
+Background	Bakgrunn
+Main colour	Hovedfarge
+Second colour	Andre farge
+Links in the backup	Lenker i sikkerhetskopien
+Free songs from their artists	Gratis sanger fra artistene selv
+Free albums from small labels	Gratis album fra små plateselskaper
+Concerts recorded live	Konserter tatt opp direkte
+Albums by this artist	Album av denne artisten
+Posters	Plakater
+Check again	Sjekk igjen
+This is the newest version	Dette er den nyeste versjonen
+Open page	Åpne siden
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Skann dette på samme Wi-Fi for å lime inn lenker, logge inn på Jellyfin, Emby, Plex eller en TV-leverandør, eller ta vare på en sikkerhetskopi.
+Standard	Standard
+Speak	Snakk
+Stop	Stopp
+Whole screen	Hele skjermen
+Forward	Fremover
+In 1 minute	Om 1 minutt
+Yes, play the next episode	Ja, spill neste episode
+Good night	God natt
+Load again	Last på nytt
+Opening {}…	Åpner {}…
+This TV can't play this kind of sound	Denne TV-en kan ikke spille denne typen lyd
+This TV can't play this many at once	Denne TV-en kan ikke spille så mange samtidig
+This channel doesn't play now	Denne kanalen virker ikke nå
+Press OK to try again	Trykk OK for å prøve igjen
+{} seconds back	{} sekunder tilbake
+{} seconds on	{} sekunder frem
+New code	Ny kode
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Bibliotek, tillegg, fremdrift, nøkler og direkte-TV blir som på telefonen din.
+Scan this with your phone, or open {} and type	Skann dette med telefonen, eller åpne {} og skriv
+This screen moves on by itself once you agree there.	Denne skjermen går videre av seg selv når du godtar der.
+Awards	Priser
+Look up a word	Slå opp et ord
+Meaning	Betydning
+Look up	Slå opp
+The dictionary doesn't have this word	Ordboken har ikke dette ordet
+No subtitles were shown yet	Ingen undertekster er vist ennå
+The dictionary can't be reached	Får ikke kontakt med ordboken
+Play on a TV	Spill på en TV
+Play on this computer	Spill på denne datamaskinen
+Looking for TVs…	Ser etter TV-er…
+On the same Wi-Fi, with Google Cast	På samme Wi-Fi, med Google Cast
+Playing on {}	Spiller på {}
+Connecting to {}	Kobler til {}
+{} can't be reached. It plays here again	Får ikke kontakt med {}. Det spilles her igjen
+The TV can't play this file. Another stream may work	TV-en kan ikke spille denne filen. En annen kilde virker kanskje
+Stopped on {}	Stoppet på {}

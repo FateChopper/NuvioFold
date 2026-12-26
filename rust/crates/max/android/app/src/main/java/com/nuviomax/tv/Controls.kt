@@ -47,6 +47,8 @@ enum class Panel(val title: String, val tool: Int) {
     Info("About this video", 9),
     Party("Watch together", 9),
     Languages("Translate to", 5),
+    Look("Look up a word", 5),
+    Meaning("Meaning", 5),
     Still("Are you still watching?", 1),
 }
 
@@ -67,9 +69,13 @@ interface Stage {
     /** Whether a pause shows [Controls.scene] once the controls are gone. */
     val tellsPause: Boolean
     fun toggle()
+    /** Goes on after a word was looked up. */
+    fun answered()
     fun seek(position: Long)
     /** Plays at another speed. False when that isn't allowed. */
     fun hurry(speed: Float): Boolean
+    /** Opens the video in another app and answers whether there is one. Null where others can't reach it. */
+    val outside: (() -> Boolean)?
     /** Who watches along, in a few words, or null where nobody can. */
     val company: String?
     fun people(): List<JSONObject>
@@ -252,7 +258,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
 
     /** A short message in the middle, such as when the sleep timer ran out. */
     fun say(text: String) {
-        note = text
+        note = Tongue.say(text)
         noteUntil = SystemClock.uptimeMillis() + 2500
         invalidate()
     }
@@ -289,6 +295,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             return scroll.jump(top.toFloat())
         }
         if (was == Panel.Languages) return open(Panel.Subtitles)
+        if (was == Panel.Meaning) return open(Panel.Look)
+        if (was == Panel.Look) stage.answered()
         panel = null
         zone = Zone.Tools
         tool = was.tool
@@ -340,9 +348,9 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         live && index == 3 -> "Next channel"
         live && index == 7 -> "Channels"
         else -> tools[index].name
-    }
+    }.let(Tongue::say)
 
-    private fun name(panel: Panel) = if (live && panel == Panel.Episodes) "Channels" else panel.title
+    private fun name(panel: Panel) = Tongue.say(if (live && panel == Panel.Episodes) "Channels" else panel.title)
 
     /** Answers the remote. Back is handled when the button comes up, or the screen behind gets it too. */
     fun key(event: KeyEvent): Boolean {
@@ -689,7 +697,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         text(canvas, clock.format(Date()), w - 48, 62f, 20f, Color.WHITE, free, true, Paint.Align.RIGHT)
         val left = stage.duration - stage.position
         if (stage.duration > 0) {
-            text(canvas, "Ends at " + clock.format(Date(System.currentTimeMillis() + left)), w - 48, 88f, 14f, 0xB0FFFFFF.toInt(), free, align = Paint.Align.RIGHT)
+            text(canvas, Tongue.say("Ends at " + clock.format(Date(System.currentTimeMillis() + left))), w - 48, 88f, 14f, 0xB0FFFFFF.toInt(), free, align = Paint.Align.RIGHT)
         }
         canvas.restore()
 
@@ -700,7 +708,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         val on = programme
         val (before, after) = when {
             on != null -> clock.format(Date(on.first)) to clock.format(Date(on.last))
-            live -> "Live" to ""
+            live -> Tongue.say("Live") to ""
             else -> time(at) to "-" + time(stage.duration - at)
         }
         text(canvas, before, 48f, y + 6, 16f, Color.WHITE, alpha, true)
@@ -786,7 +794,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     }
 
     private fun drawOffer(canvas: Canvas, alpha: Float) {
-        val label = offered.ifEmpty { return }
+        val label = Tongue.say(offered.ifEmpty { return })
         val half = wide(label, 18f, true) / 2 + 28
         val x = width / u - 48 - half + (1 - alpha) * 30
         // Above the names of the buttons, or in the corner once those are gone.
@@ -837,12 +845,13 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             val tick = if (item.chosen) 34f else 0f
             var room = wide - 60 - tick
             if (item.value.isNotEmpty()) {
+                val own = Tongue.say(item.value)
                 val arrows = item.step != null && dark
-                val value = if (arrows) "‹  ${item.value}  ›" else item.value
+                val value = if (arrows) "‹  $own  ›" else own
                 text(canvas, value, left + wide - 30 - tick, y, 15.5f, if (dark) INK else 0xB8FFFFFF.toInt(), alpha, dark, Paint.Align.RIGHT)
                 room -= wide(value, 15.5f, dark) + 14
             }
-            text(canvas, item.title, left + 30, y, 16.5f, if (dark) INK else Color.WHITE, alpha, item.chosen || dark, room = room)
+            text(canvas, if (panel == Panel.Look) item.title else Tongue.say(item.title), left + 30, y, 16.5f, if (dark) INK else Color.WHITE, alpha, item.chosen || dark, room = room)
             if (item.chosen) {
                 glyphs.color = if (dark) INK else accent
                 glyphs.alpha = (255 * alpha).toInt()

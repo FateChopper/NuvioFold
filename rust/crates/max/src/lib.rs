@@ -9,6 +9,10 @@ mod art;
 mod backup;
 mod boot;
 mod browse;
+#[cfg(not(target_os = "android"))]
+mod canvas;
+#[cfg(not(target_os = "android"))]
+mod cast;
 mod channels;
 #[cfg(any(target_os = "android", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -21,6 +25,7 @@ mod coming;
 mod covers;
 mod debrid;
 mod desktop;
+mod dictionary;
 mod downloads;
 #[cfg(not(target_os = "android"))]
 mod film_glass;
@@ -46,10 +51,13 @@ mod models;
 mod motion;
 mod music;
 mod nuvio;
+#[cfg(not(target_os = "android"))]
+mod outside;
 mod own_theme;
 mod pace;
 mod page;
 mod panels;
+mod parents;
 mod party;
 mod people;
 mod personal;
@@ -76,6 +84,8 @@ mod screen;
 mod servers;
 mod settings;
 mod setup;
+mod shuffle;
+mod sites;
 mod sources;
 #[cfg(not(target_os = "android"))]
 mod speakers;
@@ -88,6 +98,7 @@ mod tint;
 mod titles;
 mod tmdb;
 mod together;
+mod tongues;
 mod torrents;
 #[cfg(not(target_os = "android"))]
 mod touch;
@@ -102,6 +113,7 @@ mod upscale;
 mod android;
 #[cfg(target_os = "android")]
 mod tv_window;
+mod wall;
 mod wallpaper;
 
 use std::path::PathBuf;

@@ -42,7 +42,7 @@ export component PauseScene inherits Rectangle {
         height: Ui.win-h - 84 * root.m;
         alignment: end;
         spacing: 14 * root.m;
-        Label { text: "Paused"; font-size: 16 * root.m; font-weight: 600; color: Look.accent; opacity: root.names; }
+        Label { text: Ui.say("Paused"); font-size: 16 * root.m; font-weight: 600; color: Look.accent; opacity: root.names; }
         if root.has-logo: HorizontalLayout {
             alignment: start;
             opacity: root.names;
@@ -64,7 +64,7 @@ export component PauseScene inherits Rectangle {
             max-height: 136 * root.m;
         }
         if Ui.player-subtitle != "" || Ui.player-facts != "": Label {
-            text: Ui.player-subtitle != "" ? Ui.player-subtitle : Ui.player-facts;
+            text: Ui.say(Ui.player-subtitle != "" ? Ui.player-subtitle : Ui.player-facts);
             font-size: 20 * root.m;
             font-weight: 600;
             opacity: root.names;
@@ -88,7 +88,7 @@ export component PauseScene inherits Rectangle {
                 background: #ffffff38;
                 Rectangle { x: 0; width: parent.width * max(0, min(1, Ui.player-position)); border-radius: self.height / 2; background: Look.accent; }
             }
-            Label { text: Ui.player-remains; font-size: 16 * root.m; font-weight: 600; color: Ink.soft; }
+            Label { text: Ui.say(Ui.player-remains); font-size: 16 * root.m; font-weight: 600; color: Ink.soft; }
         }
     }
     Label { x: Ui.win-w - self.width - 72 * root.m; y: 56 * root.m; text: Ui.player-clock; font-size: 34 * root.m; font-weight: 600; }
@@ -133,7 +133,7 @@ export component Loading inherits Rectangle {
         width: Ui.win-w * 0.8;
         y: Ui.win-h * 0.50;
         horizontal-alignment: center;
-        text: Ui.loading-line;
+        text: Ui.say(Ui.loading-line);
         font-size: 19 * Ui.u;
         color: #ffffffcc;
     }

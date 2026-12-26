@@ -152,6 +152,7 @@ impl App {
                 self.scene_of(None, false);
             }
             Setting::Zoom => self.apply_zoom(),
+            Setting::AppLanguage => self.apply_language(),
             Setting::RatedPosters => crate::posters::want(self.store.data.settings.rated_posters),
             Setting::Immersive => self.apply_immersion(),
             Setting::Fullscreen => self.set_fullscreen(self.store.data.settings.fullscreen),

@@ -417,6 +417,7 @@ impl App {
         match self.music_entry(self.zone, self.row, self.col) {
             Some(Entry::Song(song)) => self.play_entry(&song),
             Some(Entry::Album(album)) => self.play_album(album, false),
+            Some(Entry::Link(link)) => self.open_site(&link.url),
             _ if self.zone == 2 => self.use_page_act(0),
             _ => return false,
         }

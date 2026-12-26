@@ -31,6 +31,8 @@ pub struct Data {
     /// The media servers. Each also has an entry in `addons`.
     pub servers: Vec<crate::servers::Server>,
     pub favourite_channels: Vec<String>,
+    /// The channels that are watched side by side.
+    pub wall: Vec<String>,
     /// Live TV opens with the guide.
     pub live_guide: bool,
     pub reminders: Vec<crate::guide::Reminder>,
@@ -99,6 +101,8 @@ pub struct Settings {
     /// A silent piece of the trailer behind a title, on a computer.
     pub previews: bool,
     pub clock: bool,
+    /// The language of the app, or empty for the device's.
+    pub app_language: String,
     /// Glass that bends and reflects what lies behind it, traced ray by ray.
     pub rays: bool,
     /// Posters and lights colour what is around them.
@@ -199,6 +203,7 @@ impl Default for Settings {
             moving: None,
             previews: true,
             clock: true,
+            app_language: String::new(),
             rays: true,
             bounce: true,
             zoom: 100,

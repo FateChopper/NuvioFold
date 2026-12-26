@@ -2,10 +2,12 @@
 
 use std::time::{Duration, Instant};
 
+use super::offline::Stand;
 use super::play::{SPEEDS, Sleep};
 use super::song::{Album, Entry, Group, Kind, Song};
 use crate::app::App;
 use crate::desktop::Pick;
+use crate::sites::Site;
 
 const SLEEPS: [u32; 4] = [15, 30, 45, 60];
 
@@ -26,6 +28,10 @@ pub enum Choice {
     Out,
     DeleteList,
     Artist,
+    /// Keeps it on this device.
+    Download,
+    /// Takes it off this device.
+    Undownload,
     /// Forgets how far it was heard.
     Forget,
     /// Takes the song out of the queue.
@@ -33,6 +39,8 @@ pub enum Choice {
     SleepIn(u32),
     SleepAtEnd,
     Awake,
+    /// Opens a page in the browser.
+    Outside,
     Speed(u32),
 }
 
@@ -67,6 +75,14 @@ impl App {
                 if self.open_playlist().is_some() {
                     lines.push(line(Choice::Out, "Remove from this playlist", false));
                 }
+                match self.music.offline.stand(&song.id) {
+                    Stand::Here => lines.push(line(Choice::Undownload, "Remove the download", false)),
+                    Stand::Coming(_) => lines.push(line(Choice::Undownload, "Stop the download", false)),
+                    Stand::Away if self.may_keep_offline(song) => {
+                        lines.push(line(Choice::Download, "Download", false));
+                    }
+                    Stand::Away => {}
+                }
                 if kept.places.contains_key(&song.id) {
                     lines.push(line(Choice::Forget, "Forget where I was", false));
                 }
@@ -87,6 +103,18 @@ impl App {
                     lines.push(line(Choice::Artist, format!("More by {}", album.artist), false));
                 }
                 album.title.clone()
+            }
+            Entry::Link(link) => {
+                lines.push(line(Choice::Play, "Open", false));
+                // A search or a category is not worth keeping, and `kept` says so.
+                if Site::of(&link.url).is_some_and(|site| site.saveable(&link.url).is_some()) {
+                    let saved = kept.has_site(link);
+                    lines.push(line(Choice::Keep, if saved { "Saved" } else { "Save" }, saved));
+                }
+                if !self.tv {
+                    lines.push(line(Choice::Outside, "Open in your browser", false));
+                }
+                link.title.clone()
             }
         };
         self.music.subject = Some(entry);
@@ -163,6 +191,8 @@ impl App {
         match (choice, subject) {
             (Choice::Play, Entry::Song(song)) => self.play_entry(&song),
             (Choice::Play, Entry::Album(album)) => self.play_album(album, false),
+            (Choice::Play, Entry::Link(link)) => self.open_site(&link.url),
+            (Choice::Outside, Entry::Link(link)) => crate::playback::open_outside(&link.url),
             (Choice::Shuffle, Entry::Album(album)) => self.play_album(album, true),
             (Choice::Next | Choice::Add, Entry::Song(song)) => {
                 let next = choice == Choice::Next;
@@ -171,6 +201,11 @@ impl App {
                 self.toast(text);
                 self.show_queue();
             }
+            (Choice::Download, Entry::Song(song)) => {
+                let from = self.open_album_of(&song);
+                self.keep_offline(&[song], from);
+            }
+            (Choice::Undownload, Entry::Song(song)) => self.drop_offline(&[song.id]),
             (Choice::Keep, entry) => self.toggle_kept(&entry),
             (Choice::Playlists, _) => self.open_playlists_menu(),
             (Choice::NewList, Entry::Song(song)) => {
@@ -220,9 +255,16 @@ impl App {
         let saved = match entry {
             Entry::Song(song) => self.music.kept.toggle(song),
             Entry::Album(album) => self.music.kept.toggle_album(album),
+            Entry::Link(link) => self.music.kept.toggle_site(link),
         };
         self.music.kept.save();
-        self.toast(if saved { "Saved to your music" } else { "Removed from your music" });
+        let page = matches!(entry, Entry::Link(_));
+        self.toast(match (saved, page) {
+            (true, false) => "Saved to your music",
+            (false, false) => "Removed from your music",
+            (true, true) => "Saved",
+            (false, true) => "Removed",
+        });
         self.show_song();
         self.music_changed();
     }

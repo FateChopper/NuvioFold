@@ -1,0 +1,467 @@
+Home	ホーム
+Search	検索
+Live TV	ライブTV
+Music	音楽
+Library	ライブラリ
+Downloads	ダウンロード
+Add-ons	アドオン
+Settings	設定
+Sign in	サインイン
+Sign out	サインアウト
+Friends	フレンド
+Account	アカウント
+Look	外観
+Playback	再生
+Streams	ストリーム
+Sound and subtitles	音声と字幕
+Services	サービス
+Privacy	プライバシー
+About	情報
+Back	戻る
+Close	閉じる
+Cancel	キャンセル
+Clear	消去
+Add	追加
+Open	開く
+Save	保存
+Saved	保存済み
+Delete	削除
+Remove	外す
+Send	送信
+Join	参加
+Leave	退出
+Later	後で
+Now	今
+New	新規
+More	その他
+On	オン
+Off	オフ
+None	なし
+Loading…	読み込み中…
+Searching…	検索中…
+Waiting…	待機中…
+One moment…	お待ちください…
+Try again	再試行
+Press again	もう一度押してください
+Films	映画
+Series	シリーズ
+films	映画
+series	シリーズ
+Episodes	エピソード
+Genres	ジャンル
+Popular	人気
+Recent	最近
+All	すべて
+See all	すべて表示
+Details	詳細
+Play	再生
+Play {}	{}を再生
+Resume {} from {}	{}を{}から再開
+Resume from {}	{}から再開
+Start over	最初から
+Trailer	予告編
+Watched	視聴済み
+Mark watched	視聴済みにする
+Watch together	一緒に見る
+Surprise me	おまかせ
+Shuffle episodes	エピソードをシャッフル
+Where was I?	どこまで見た？
+Download	ダウンロード
+Download season	シーズンをダウンロード
+Downloaded	ダウンロード済み
+Downloading	ダウンロード中
+Season {}	シーズン{}
+Specials	スペシャル
+Cast	出演者
+Directed by	監督
+Written by	脚本
+Released	公開
+Country	国
+For parents	保護者の方へ
+Continue	続ける
+Up next	次に再生
+New and coming up	新着と近日公開
+Next: {}	次: {}
+Next episode	次のエピソード
+Yes, play {}	はい、{}を再生
+No, stop here	いいえ、ここで終了
+Are you still watching?	まだ見ていますか？
+Search films and series	映画とシリーズを検索
+Search channels	チャンネルを検索
+Search music	音楽を検索
+Results for "{}"	「{}」の検索結果
+There is nothing in this list	このリストは空です
+This list couldn't be loaded. Check your connection and try again.	リストを読み込めませんでした。接続を確認して、もう一度お試しください。
+Loading your catalogs…	カタログを読み込み中…
+Loading episodes…	エピソードを読み込み中…
+No history yet. What you finish shows here, day by day.	履歴はまだありません。見終わったものが日ごとにここに表示されます。
+Nothing saved yet. Open a title and choose Save to keep it here.	保存したものはまだありません。タイトルを開いて「保存」を選ぶと、ここに残ります。
+Nothing watched yet. Titles you start show here, so you can go back to them.	まだ何も見ていません。見始めたタイトルがここに表示され、続きから見られます。
+Today	今日
+Yesterday	昨日
+Tomorrow	明日
+Days in a row	連続日数
+Watched each month	月ごとの視聴
+{} episodes	{}エピソード
+{} left	残り{}
+{} min	{}分
+{} h {} min	{}時間{}分
+Remove from Continue watching	「続きを見る」から外す
+Save to library	ライブラリに保存
+Saved to your library	ライブラリに保存しました
+Removed from your library	ライブラリから外しました
+Add to favourites	お気に入りに追加
+In your favourites	お気に入りに登録済み
+Marked as watched	視聴済みにしました
+Not watched any more	視聴済みを解除しました
+Choose a stream	ストリームを選択
+Best match	おすすめ
+All add-ons	すべてのアドオン
+Any quality	すべての画質
+Best first	おすすめ順
+Download instead	代わりにダウンロード
+Play instead	代わりに再生
+Type to search {} streams	{}件のストリームを検索
+No stream fits. Choose another quality, or clear the search.	該当するストリームがありません。別の画質を選ぶか、検索を消去してください。
+Your add-ons have no streams for this.	アドオンにこの作品のストリームがありません。
+None of your add-ons bring streams. Add one that does in Add-ons.	ストリームを提供するアドオンがありません。「アドオン」で追加してください。
+Asking your add-ons…	アドオンに問い合わせ中…
+That stream stopped working. Trying the next one…	そのストリームは停止しました。次を試しています…
+Paused	一時停止中
+Pause	一時停止
+Audio	音声
+Subtitles	字幕
+Speed	速度
+Volume	音量
+Chapters	チャプター
+Chapter {}	チャプター{}
+Full screen	全画面
+Leave full screen	全画面を終了
+Small window	小さいウィンドウ
+Other streams	他のストリーム
+Another stream	別のストリーム
+Channels	チャンネル
+Next channel	次のチャンネル
+Picture, sound and more	映像、音声など
+Sleep timer	スリープタイマー
+Picture	映像
+Fit	画面に合わせる
+Fill the screen	画面いっぱいに表示
+Stretch	引き伸ばす
+Smooth motion	なめらかな動き
+Subtitles at the top	字幕を上に表示
+Subtitle size	字幕のサイズ
+Subtitle colour	字幕の色
+Subtitle background	字幕の背景
+Subtitle position	字幕の位置
+At the bottom	一番下
+{}% higher	{}%上
+Subtitle delay	字幕の遅延
+Audio delay	音声の遅延
+Volume normalization	音量をそろえる
+Night mode	ナイトモード
+About this video	この動画について
+Open in another player	別のプレーヤーで開く
+Keys	キー
+Skip intro	イントロをスキップ
+Skip recap	あらすじをスキップ
+In {} minutes	{}分後
+When this ends	これが終わったら
+Ends at {}	{}に終了
+Translate to	翻訳先
+Another language	別の言語
+Volume {}%	音量{}%
+Sound off	消音中
+Sound on	音声オン
+Live	ライブ
+Guide	番組表
+Side by side	並べて表示
+Add a playlist	プレイリストを追加
+This playlist has no guide for this channel.	このプレイリストには、このチャンネルの番組表がありません。
+You will be reminded	お知らせします
+Playing live TV	ライブTVを再生中
+Songs	曲
+Albums	アルバム
+Artists	アーティスト
+Podcasts	ポッドキャスト
+Audiobooks	オーディオブック
+Radio	ラジオ
+Stations	放送局
+Your music	マイミュージック
+Videos & live	動画とライブ配信
+On this device	このデバイス内
+In your cloud	クラウド内
+Free songs	無料の曲
+Concerts	コンサート
+Recently	最近
+1 song	1曲
+{} songs	{}曲
+Queue	再生待ち
+Shuffle	シャッフル
+Repeat	リピート
+Lyrics	歌詞
+No lyrics for this song	この曲の歌詞はありません
+Previous	前へ
+Next	次へ
+Play next	次に再生する
+Add to the queue	再生待ちに追加
+Add to a playlist	プレイリストに追加
+A new playlist	新しいプレイリスト
+Remove from the queue	再生待ちから外す
+Remove the download	ダウンロードを削除
+Stop the download	ダウンロードを中止
+Stop playing	再生を停止
+Ready to hear offline	オフラインで聴けます
+Open in your browser	お使いのブラウザで開く
+Open in browser	ブラウザで開く
+Search songs, artists, podcasts, books and stations.	曲、アーティスト、ポッドキャスト、本、放送局を検索できます。
+Nothing here yet. Add songs from their menu.	まだ何もありません。曲のメニューから追加してください。
+There is nothing to play here.	ここには再生できるものがありません。
+Nothing downloaded yet	ダウンロードはまだありません
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	映画やシリーズを開いて「ダウンロード」を選ぶと、このコンピューターに保存され、オフラインで見られます。
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	映画やシリーズを開いて「ダウンロード」を選ぶと、このデバイスに保存され、オフラインで見られます。
+No add-ons yet	アドオンはまだありません
+They bring the catalogs, details and streams, and you choose which ones to use.	アドオンはカタログ、詳細、ストリームを提供します。どれを使うかは自由に選べます。
+Paste an add-on or TV playlist link	アドオンまたはTVプレイリストのリンクを貼り付け
+Add-on or TV playlist link	アドオンまたはTVプレイリストのリンク
+Sign in to a server	サーバーにサインイン
+Add them from your phone	スマートフォンから追加
+Or use your phone	またはスマートフォンを使う
+Welcome to NUVIO MAX	NUVIO MAXへようこそ
+Films and series from the add-ons you choose. How would you like to start?	選んだアドオンの映画とシリーズを楽しめます。どのように始めますか？
+Start with catalogs	カタログから始める
+Add my own add-ons	自分のアドオンを追加
+Sign in to Nuvio	Nuvioにサインイン
+Who	誰が
+is watching?	見ていますか？
+Welcome	ようこそ
+Not now	今はしない
+Everyone has their own library and progress.	ライブラリと進行状況は一人ひとり別々です。
+Themes	テーマ
+Theme	テーマ
+In use	使用中
+Your own theme	オリジナルテーマ
+Colours, letters, navigation and Home	色、文字、ナビゲーション、ホーム
+Living background	動く背景
+The theme's moving wallpaper behind the screens	画面の背後にテーマの動く壁紙を表示
+Silent previews	無音プレビュー
+After a moment a title's trailer moves behind it. It comes from YouTube	少し待つとタイトルの背後で予告編が流れます。YouTubeの映像です
+Resting screen	休憩画面
+Large art and a clock when nobody touches the app for a while	しばらく操作がないと、大きな画像と時計を表示
+Reduce motion	動きを減らす
+Change screens without sliding or zooming	スライドやズームなしで画面を切り替え
+Clock	時計
+Shows the time beside the navigation	ナビゲーションの横に時刻を表示
+App language	アプリの言語
+Menus, buttons and settings	メニュー、ボタン、設定
+Like this device	このデバイスと同じ
+Ray tracing	レイトレーシング
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	ガラスが周囲を屈折、反射し、ポスターが影を落としてページに映り込みます
+Global illumination	グローバルイルミネーション
+Posters light the page and each other	ポスターがページと互いを照らします
+Loading animation	読み込みアニメーション
+What moves while a video loads	動画の読み込み中に動くもの
+Size of everything	全体のサイズ
+Also Ctrl and + or -	Ctrlと+または-でも変更可
+Also F11	F11でも切り替え可
+Immersive	没入表示
+No window frame, and menus fade away while you only look	ウィンドウ枠を消し、見ているだけのときはメニューも消えます
+The menu fades away while you only look	見ているだけのときはメニューが消えます
+Ratings on posters	ポスターに評価を表示
+The IMDb score in the corner	IMDbのスコアを隅に表示
+Rows made for you	あなた向けの列
+From what you watched and saved. They change every day	見た作品と保存した作品から作成。毎日変わります
+Posters that tell more	情報の多いポスター
+Row on Home	ホームの列
+Play the best match	おすすめを自動再生
+Start the first stream in the list without asking	確認せずにリストの最初のストリームを開始
+Try another stream	別のストリームを試す
+When the one it chose doesn't start or breaks off, go on with the next best	選んだストリームが始まらない、または途切れたとき、次の候補で続行
+Play the next episode	次のエピソードを再生
+Continue when an episode ends	エピソードが終わると続けて再生
+Ask if you are still watching	まだ見ているか確認
+After three episodes without a button pressed	ボタン操作なしで3話続いたとき
+Suggest a film	映画を提案
+A similar one you haven't seen, during the credits, or after the film	未視聴の似た映画を、エンドロール中か本編の後に表示
+Skip intros by themselves	イントロを自動でスキップ
+Off shows a button instead	オフのときは代わりにボタンを表示
+Look up intros and credits	イントロとエンドロールを調べる
+Asks IntroDB and AniSkip which part to skip	スキップする部分をIntroDBとAniSkipに問い合わせます
+Skip forward and back	前後へのジャンプ
+What the arrow keys jump	矢印キーで移動する長さ
+{} seconds	{}秒
+Counts as watched	視聴済みとみなす割合
+How much of a video has to be seen	動画のどこまで見れば視聴済みにするか
+AI upscaling	AIアップスケーリング
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	画面の解像度より低い動画を鮮明にします。「最大」が最も精細で、電力も最も使います
+Sharpness	シャープネス
+Automatic	自動
+Finest picture	最高画質
+Sharper edges and smoother skies, as far as the graphics card keeps up	グラフィックカードが対応できる範囲で、輪郭をくっきり、空をなめらかに
+Match colours to the screen	色を画面に合わせる
+Suits films and the app to what your screen can show	映画とアプリを画面の性能に合わせます
+Films glide evenly, or get new pictures between their frames	映画を均一に動かすか、コマの間に新しい画像を加えます
+Pause scene	一時停止の画面
+A paused film shows its title, its story and when it ends	一時停止中にタイトル、あらすじ、終了時刻を表示
+Preferred quality	希望の画質
+Streams above it go lower in the list	それより高いストリームは下に並びます
+Best available	利用できる最高
+Up to {}	最大{}
+Largest stream	最大のストリームサイズ
+Bigger ones are left out	それより大きいものは表示しません
+Any size	制限なし
+Fit streams to your connection	ストリームを接続に合わせる
+Prefers ones that play without waiting, once it has seen how fast yours come in	速度が分かると、待たずに再生できるものを優先します
+Biggest first	大きい順
+Sort by file size instead of by the best match	おすすめ順ではなくファイルサイズ順に並べ替え
+Hide cinema recordings	映画館での録画を隠す
+Leaves out CAM, TS and similar early copies	CAM、TSなどの早期コピーを除外
+Torrents	トレント
+Other people sharing a torrent can see your IP address	トレントを共有する他の人にあなたのIPアドレスが見えることがあります
+Audio language	音声の言語
+Used when a video has it	動画に含まれているときに使用
+Original	オリジナル
+Second audio language	第2音声言語
+When the first is missing	第1言語がないとき
+Brings films and channels to about the same loudness while they play	再生中、映画とチャンネルの音量をほぼ同じに保ちます
+Makes quiet voices louder and loud scenes quieter	小さな声を大きく、大きな音の場面を小さくします
+Surround for a receiver	AVレシーバー用サラウンド
+Loudest volume	最大音量
+Above 100% is louder than the video itself	100%を超えると動画本来の音より大きくなります
+Turned on when a video has them, or when they can be translated	動画に含まれているとき、または翻訳できるときに表示
+Second subtitle language	第2字幕言語
+A second language at the same time, for learning one or watching with someone	学習や誰かと見るときに、2つ目の言語を同時に表示
+Subtitles after going back	巻き戻し後の字幕
+If you skip back to hear a line again, it is shown too, until you are where you were	聞き直すために戻ると、元の位置まで字幕も表示します
+Translate missing subtitles	ない字幕を翻訳
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	このデバイスのAIがあなたの言語で作成します。言語ごとに一度だけ15〜80 MBを読み込みます
+Subtitles in step with the speech	字幕を話し声に合わせる
+AI on this device listens, and moves an add-on's subtitles that come early or late	このデバイスのAIが音声を聞き、早すぎる、または遅すぎるアドオンの字幕をずらします
+A dark box behind the words	文字の後ろに暗い枠
+Your own free key adds cast photos, studios, decades and franchises	自分の無料キーで、出演者の写真、スタジオ、年代、シリーズ作品を追加
+Your own free key adds what critics and other sites say	自分の無料キーで、批評家や他サイトの評価を追加
+Your own account there makes torrents start at once	そこに自分のアカウントがあれば、トレントがすぐに始まります
+Add key	キーを追加
+Keeps what you watch, and brings your watchlist and history	見たものを記録し、ウォッチリストと履歴を取り込みます
+Profile	プロフィール
+Who is watching	視聴者
+Sync now	今すぐ同期
+It also happens by itself	自動でも行われます
+Keeps your library, add-ons and progress the same on every device	ライブラリ、アドオン、進行状況をすべてのデバイスで同じに保ちます
+See what they watch, and invite them to watch together	フレンドが見ているものを確認し、一緒に見るよう招待できます
+The same video at the same time as others, each on their own device	同じ動画を同じ瞬間に、それぞれのデバイスで
+What is only on this device stays here	このデバイスだけにあるものはここに残ります
+Save a backup	バックアップを保存
+Your settings, library and history in one file. It holds no sign-ins or keys	設定、ライブラリ、履歴を1つのファイルに。サインイン情報やキーは含みません
+Bring back a backup	バックアップを復元
+Adds to what is here, and replaces the settings	今あるものに追加し、設定は置き換えます
+Private viewing	プライベート視聴
+Nothing you play now is remembered	今再生するものは記録されません
+Clear watch history	視聴履歴を消去
+Removes Continue Watching and episode progress	「続きを見る」とエピソードの進行状況を削除します
+Clear searches	検索履歴を消去
+Clear saved pictures	保存した画像を消去
+Empty	空
+Version {}	バージョン{}
+Updates	アップデート
+Tell me about new versions	新しいバージョンを通知
+Source code	ソースコード
+Made with	使用しているもの
+White	白
+Yellow	黄
+Green	緑
+Grey	灰色
+Join with a code	コードで参加
+Your code	あなたのコード
+Invite friends	フレンドを招待
+Connecting…	接続中…
+{} online	{}人オンライン
+Drama	ドラマ
+Comedy	コメディ
+Thriller	スリラー
+Action	アクション
+Adventure	アドベンチャー
+Animation	アニメーション
+Crime	犯罪
+Documentary	ドキュメンタリー
+Family	ファミリー
+Fantasy	ファンタジー
+History	歴史
+Horror	ホラー
+Mystery	ミステリー
+Romance	ロマンス
+Sci-Fi	SF
+War	戦争
+Western	西部劇
+Continue watching	続きを見る
+Popular films	人気の映画
+Popular series	人気のシリーズ
+Popular in your catalogs	カタログで人気
+Trending now	今話題
+New films	新しい映画
+Highest rated	高評価
+Something to start with	まずはこの作品から
+Something to take along	持ち出して楽しむ作品
+More like this	似た作品
+In the mood for	今の気分
+Calendar	カレンダー
+Pick for me	選んでもらう
+Nothing saved yet	保存したものはまだありません
+Open a title and choose Save to keep it here.	タイトルを開いて「保存」を選ぶと、ここに残ります。
+Bring your own channels	自分のチャンネルを追加
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAXにチャンネルは含まれていません。プロバイダーのM3Uリンクか無料リストを追加すると、チャンネルと番組表がここに表示されます。
+Maximum	最大
+Suits the theme	テーマに合わせる
+Glass	ガラス
+Corners	角
+Letters	文字
+Navigation	ナビゲーション
+Background	背景
+Main colour	メインカラー
+Second colour	サブカラー
+Links in the backup	バックアップ内のリンク
+Free songs from their artists	アーティスト本人が公開する無料の曲
+Free albums from small labels	小さなレーベルの無料アルバム
+Concerts recorded live	ライブ録音のコンサート
+Albums by this artist	このアーティストのアルバム
+Posters	ポスター
+Check again	もう一度確認
+This is the newest version	最新バージョンです
+Open page	ページを開く
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	同じWi-Fiでスキャンすると、リンクの貼り付け、Jellyfin、Emby、Plex、TVプロバイダーへのサインイン、バックアップの保存ができます。
+Standard	標準
+Speak	話す
+Stop	停止
+Whole screen	画面全体
+Forward	進む
+In 1 minute	1分後
+Yes, play the next episode	はい、次のエピソードを再生
+Good night	おやすみなさい
+Load again	再読み込み
+Opening {}…	{}を開いています…
+This TV can't play this kind of sound	このテレビはこの種類の音声を再生できません
+This TV can't play this many at once	このテレビは同時にこれほど多く再生できません
+This channel doesn't play now	このチャンネルは現在再生できません
+Press OK to try again	OKを押すと再試行します
+{} seconds back	{}秒戻る
+{} seconds on	{}秒進む
+New code	新しいコード
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	ライブラリ、アドオン、進行状況、キー、ライブTVがスマートフォンと同じになります。
+Scan this with your phone, or open {} and type	スマートフォンでスキャンするか、{}を開いて入力
+This screen moves on by itself once you agree there.	そちらで承認すると、この画面は自動で進みます。
+Awards	受賞
+Look up a word	単語を調べる
+Meaning	意味
+Look up	調べる
+The dictionary doesn't have this word	この単語は辞書にありません
+No subtitles were shown yet	字幕はまだ表示されていません
+The dictionary can't be reached	辞書に接続できません
+Play on a TV	テレビで再生
+Play on this computer	このパソコンで再生
+Looking for TVs…	テレビを探しています…
+On the same Wi-Fi, with Google Cast	同じWi-FiにあるGoogle Cast対応テレビ
+Playing on {}	{}で再生中
+Connecting to {}	{}に接続しています
+{} can't be reached. It plays here again	{}に接続できません。こちらで再生を続けます
+The TV can't play this file. Another stream may work	このファイルはテレビで再生できません。別のソースなら再生できるかもしれません
+Stopped on {}	{}で停止しました

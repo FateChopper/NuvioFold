@@ -2,13 +2,13 @@
 //! Only on computers: mpv draws it into a picture of its own, and the window lays it over the title's art.
 
 use std::cell::Cell;
-use std::ffi::{CStr, c_int, c_void};
+use std::ffi::{CStr, c_void};
 use std::time::{Duration, Instant};
 
-use slint::{BorrowedOpenGLTextureBuilder, ComponentHandle, TimerMode};
+use slint::{ComponentHandle, TimerMode};
 
 use crate::app::{App, post, with};
-use crate::boot::gl;
+use crate::canvas::Canvas;
 use crate::player::{PlayRequest, Player};
 use crate::titles::Title;
 use crate::{MainWindow, Screen, Ui};
@@ -203,8 +203,8 @@ impl App {
             if preview.painter.is_none() {
                 preview.painter = Some(Painter::new(loader)?);
             }
-            let painter = preview.painter.as_mut().expect("it was made above");
-            painter.paint(player, window)
+            preview.painter.as_mut().expect("it was made above").paint(player, window);
+            Ok(())
         });
         if let Err(reason) = drawn {
             eprintln!("Previews aren't possible here: {reason}");
@@ -215,7 +215,7 @@ impl App {
     /// Frees what lives in the window's OpenGL context, which must be current.
     pub fn free_preview(&mut self) {
         if let Some(painter) = self.preview.painter.take() {
-            painter.delete();
+            painter.canvas.delete();
         }
         if let Some(player) = &mut self.preview.player {
             player.detach();
@@ -224,32 +224,13 @@ impl App {
     }
 }
 
-gl! {
-    gen_framebuffers = c"glGenFramebuffers"(c_int, *mut u32);
-    delete_framebuffers = c"glDeleteFramebuffers"(c_int, *const u32);
-    bind_framebuffer = c"glBindFramebuffer"(u32, u32);
-    framebuffer_texture = c"glFramebufferTexture2D"(u32, u32, u32, u32, c_int);
-    check_framebuffer = c"glCheckFramebufferStatus"(u32) -> u32;
-    gen_textures = c"glGenTextures"(c_int, *mut u32);
-    delete_textures = c"glDeleteTextures"(c_int, *const u32);
-    bind_texture = c"glBindTexture"(u32, u32);
-    texture_parameter = c"glTexParameteri"(u32, u32, c_int);
-    texture_image = c"glTexImage2D"(u32, c_int, c_int, c_int, c_int, c_int, u32, u32, *const c_void);
-    read_pixels = c"glReadPixels"(c_int, c_int, c_int, c_int, u32, u32, *mut c_void);
-    viewport = c"glViewport"(c_int, c_int, c_int, c_int);
-}
-
-const TEXTURE: u32 = 0x0DE1;
-const FRAMEBUFFER: u32 = 0x8D40;
 /// The size of the picture. YouTube's playlists go no higher.
 const SIZE: (i32, i32) = (1920, 1080);
 /// Pictures between two looks for black bars.
 const LOOK_EVERY: u32 = 20;
 
 struct Painter {
-    gl: Gl,
-    framebuffer: u32,
-    texture: u32,
+    canvas: Canvas,
     drawn: u32,
     given: bool,
     bar: f32,
@@ -257,78 +238,31 @@ struct Painter {
 
 impl Painter {
     fn new(loader: &dyn Fn(&CStr) -> *const c_void) -> Result<Self, String> {
-        let gl = Gl::read(loader).ok_or("OpenGL is too old")?;
-        let (mut framebuffer, mut texture) = (0, 0);
-        // SAFETY: the context is current, and every pointer outlives its call.
-        let ready = unsafe {
-            (gl.gen_textures)(1, &mut texture);
-            (gl.bind_texture)(TEXTURE, texture);
-            for (name, value) in [(0x2801, 0x2601), (0x2800, 0x2601), (0x2802, 0x812F), (0x2803, 0x812F)] {
-                (gl.texture_parameter)(TEXTURE, name, value);
-            }
-            (gl.texture_image)(TEXTURE, 0, 0x8058, SIZE.0, SIZE.1, 0, 0x1908, 0x1401, std::ptr::null());
-            (gl.bind_texture)(TEXTURE, 0);
-            (gl.gen_framebuffers)(1, &mut framebuffer);
-            (gl.bind_framebuffer)(FRAMEBUFFER, framebuffer);
-            (gl.framebuffer_texture)(FRAMEBUFFER, 0x8CE0, TEXTURE, texture, 0);
-            let ready = (gl.check_framebuffer)(FRAMEBUFFER) == 0x8CD5;
-            (gl.bind_framebuffer)(FRAMEBUFFER, 0);
-            ready
-        };
-        let painter = Self { gl, framebuffer, texture, drawn: 0, given: false, bar: 0.5 };
-        if ready { Ok(painter) } else { Err("the graphics card can't draw into its picture".into()) }
+        Ok(Self { canvas: Canvas::new(loader, SIZE)?, drawn: 0, given: false, bar: 0.5 })
     }
 
-    fn paint(&mut self, player: &Player, window: &MainWindow) -> Result<(), String> {
-        let (new, ui) = (player.draw_into(self.framebuffer as c_int, SIZE.0, SIZE.1), window.global::<Ui>());
+    fn paint(&mut self, player: &Player, window: &MainWindow) {
+        let (new, ui) = (self.canvas.paint(player, window), window.global::<Ui>());
         if new {
             self.drawn += 1;
             if self.drawn % LOOK_EVERY == 1
-                && let Some(bar) = self.look()
+                && let Some(bar) = self.look(window)
                 && bar < self.bar
             {
                 self.bar = bar;
                 ui.set_preview_zoom(1.0 / (1.0 - 2.0 * bar));
             }
         }
-        // SAFETY: the context is current.
-        unsafe {
-            (self.gl.bind_framebuffer)(FRAMEBUFFER, 0);
-            let full = window.window().size();
-            (self.gl.viewport)(0, 0, full.width as i32, full.height as i32);
-        }
         if !self.given {
             self.given = true;
-            let id = std::num::NonZeroU32::new(self.texture).ok_or("there is no picture")?;
-            // SAFETY: it lives as long as the context.
-            let picture = unsafe {
-                BorrowedOpenGLTextureBuilder::new_gl_2d_rgba_texture(id, (SIZE.0 as u32, SIZE.1 as u32).into())
-            };
-            ui.set_preview(picture.build());
+            ui.set_preview(self.canvas.picture());
         }
-        Ok(())
     }
 
     /// The share of the height that black bars take at the top and at the bottom.
-    fn look(&self) -> Option<f32> {
-        let mut column = vec![0u8; SIZE.1 as usize * 4];
-        let columns = [SIZE.0 / 4, SIZE.0 / 2, SIZE.0 * 3 / 4].map(|x| {
-            // SAFETY: the context is current, and the buffer holds one column of four bytes a pixel.
-            unsafe {
-                (self.gl.bind_framebuffer)(FRAMEBUFFER, self.framebuffer);
-                (self.gl.read_pixels)(x, 0, 1, SIZE.1, 0x1908, 0x1401, column.as_mut_ptr().cast());
-            }
-            bar(&column)
-        });
+    fn look(&self, window: &MainWindow) -> Option<f32> {
+        let columns = [SIZE.0 / 4, SIZE.0 / 2, SIZE.0 * 3 / 4].map(|x| bar(&self.canvas.column(x, window)));
         columns.into_iter().flatten().reduce(f32::min)
-    }
-
-    fn delete(self) {
-        // SAFETY: the context is current, and nothing uses these any more.
-        unsafe {
-            (self.gl.delete_framebuffers)(1, &self.framebuffer);
-            (self.gl.delete_textures)(1, &self.texture);
-        }
     }
 }
 

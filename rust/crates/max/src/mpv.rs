@@ -208,6 +208,8 @@ impl Gl {
 static FRAME_DUE: AtomicBool = AtomicBool::new(false);
 
 pub struct Player {
+    /// The TV that plays instead.
+    cast: Option<crate::cast::Session>,
     api: Api,
     handle: Handle,
     render: Render,
@@ -445,6 +447,20 @@ impl Player {
         Self::open(redraw, &options, false)
     }
 
+    /// One of several channels side by side, with less in memory than one alone.
+    pub fn for_wall(redraw: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+        let options = [
+            ("vo", "libmpv"),
+            ("hwdec", "auto-safe"),
+            ("sid", "no"),
+            ("hls-bitrate", "5000000"),
+            ("demuxer-max-bytes", "32MiB"),
+            ("demuxer-max-back-bytes", "4MiB"),
+            ("audio-client-name", "NUVIO MAX"),
+        ];
+        Self::open(redraw, &options, false)
+    }
+
     /// One for music, which never opens a picture and needs no window.
     pub fn for_sound() -> Result<Self> {
         let options = [
@@ -469,6 +485,7 @@ impl Player {
             bail!("The video player can't start");
         }
         let player = Self {
+            cast: None,
             api,
             handle,
             render: null_mut(),
@@ -705,7 +722,22 @@ impl Player {
         }
     }
 
+    pub fn cast(&self) -> Option<&crate::cast::Session> {
+        self.cast.as_ref()
+    }
+
+    /// From the next video on, a TV plays instead, or not any more.
+    pub fn set_cast(&mut self, cast: Option<crate::cast::Session>) {
+        self.cast = cast;
+    }
+
     pub fn play(&mut self, request: &PlayRequest) {
+        if let Some(cast) = &self.cast {
+            self.pending = None;
+            self.failed = None;
+            self.command(&["stop"]);
+            return cast.play(request);
+        }
         self.failed = None;
         self.started = false;
         if let Some(filler) = &mut *self.filler.borrow_mut() {
@@ -740,6 +772,9 @@ impl Player {
 
     /// Adds subtitles from add-ons once the video is open. mpv drops them if added earlier.
     pub fn add_subtitles(&self, request: &PlayRequest) {
+        if self.cast.is_some() {
+            return;
+        }
         for subtitle in &request.subtitles {
             let wanted = !request.subtitle_language.is_empty()
                 && request.subtitle_language.split(',').any(|language| language == subtitle.language);
@@ -754,16 +789,23 @@ impl Player {
     }
 
     pub fn stop(&mut self) {
+        self.cast = None;
         self.pending = None;
         self.command(&["stop"]);
         self.started = false;
     }
 
     pub fn set_paused(&self, paused: bool) {
+        if let Some(cast) = &self.cast {
+            return cast.set_paused(paused);
+        }
         self.set("pause", if paused { "yes" } else { "no" });
     }
 
     pub fn seek(&self, position: f64) {
+        if let Some(cast) = &self.cast {
+            return cast.seek(position);
+        }
         self.command(&["seek", &format!("{position:.2}"), "absolute"]);
     }
 
@@ -799,20 +841,33 @@ impl Player {
 
     /// Changes the volume, up to `most` percent.
     pub fn change_volume(&self, by: f64, most: u32) -> f64 {
+        if let Some(cast) = &self.cast {
+            return cast.set_volume(cast.volume() + by);
+        }
         let volume = (self.number("volume") + by).clamp(0.0, f64::from(most));
         self.set("volume", &volume.to_string());
         volume
     }
 
     pub fn set_volume(&self, percent: u32) {
+        if let Some(cast) = &self.cast {
+            cast.set_volume(f64::from(percent));
+            return;
+        }
         self.set("volume", &percent.to_string());
     }
 
     pub fn volume(&self) -> f64 {
+        if let Some(cast) = &self.cast {
+            return cast.volume();
+        }
         self.number("volume")
     }
 
     pub fn is_muted(&self) -> bool {
+        if let Some(cast) = &self.cast {
+            return cast.is_muted();
+        }
         self.get("mute").as_deref() == Some("yes")
     }
 
@@ -833,17 +888,31 @@ impl Player {
         (0..count.min(200)).filter_map(named).find_map(|at| self.get(&format!("metadata/list/{at}/value")))
     }
 
+    pub fn silence(&self, on: bool) {
+        self.set("mute", if on { "yes" } else { "no" });
+    }
+
     pub fn toggle_mute(&self) -> bool {
         let muted = !self.is_muted();
+        if let Some(cast) = &self.cast {
+            cast.mute(muted);
+            return muted;
+        }
         self.set("mute", if muted { "yes" } else { "no" });
         muted
     }
 
     pub fn set_speed(&self, speed: f64) {
+        if let Some(cast) = &self.cast {
+            return cast.set_speed(speed);
+        }
         self.set("speed", &speed.to_string());
     }
 
     pub fn speed(&self) -> f64 {
+        if let Some(cast) = &self.cast {
+            return cast.speed();
+        }
         self.number("speed")
     }
 
@@ -1204,6 +1273,11 @@ impl Player {
         cues
     }
 
+    /// The line under the picture now, as text.
+    pub fn line(&self) -> Option<String> {
+        self.get("sub-text").filter(|line| !line.trim().is_empty())
+    }
+
     fn second_line(&self) -> Option<Cue> {
         let text = self.get("secondary-sub-text").filter(|text| !text.trim().is_empty())?;
         let time = |name: &str| Some((self.get(name)?.parse::<f64>().ok()? * 1000.0) as i64);
@@ -1265,6 +1339,12 @@ impl Player {
 
     /// Selects a track, or turns subtitles off with `None`.
     pub fn select(&self, audio: bool, track: Option<i64>) {
+        if let Some(cast) = &self.cast {
+            if !audio {
+                cast.select_subtitles(track);
+            }
+            return;
+        }
         let id = track.map_or_else(|| "no".to_owned(), |id| id.to_string());
         self.set(if audio { "aid" } else { "sid" }, &id);
     }
@@ -1359,6 +1439,9 @@ impl Player {
 
     /// What of this video mpv couldn't open: its picture and its sound. Covers of music don't count.
     pub fn lost(&self) -> (bool, bool) {
+        if self.cast.is_some() {
+            return (false, false);
+        }
         let tracks: Value =
             self.get("track-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
         let is = |track: &Value, name: &str| track.get(name).and_then(Value::as_bool) == Some(true);
@@ -1402,6 +1485,10 @@ impl Player {
 
     pub fn state(&mut self) -> State {
         self.read_events();
+        if let Some(cast) = &self.cast {
+            self.failed = None;
+            return cast.state();
+        }
         self.follow_output();
         let position = self.number("time-pos");
         let duration = self.number("duration");
@@ -1420,6 +1507,9 @@ impl Player {
     }
 
     pub fn tracks(&self) -> Vec<Track> {
+        if let Some(cast) = &self.cast {
+            return cast.tracks();
+        }
         let tracks: Value =
             self.get("track-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
         let text = |track: &Value, name: &str| track.get(name).and_then(Value::as_str).map(str::to_owned);
@@ -1471,6 +1561,9 @@ impl Player {
     }
 
     pub fn chapters(&self) -> Vec<Chapter> {
+        if let Some(cast) = &self.cast {
+            return cast.chapters();
+        }
         let chapters: Value =
             self.get("chapter-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
         chapters
@@ -1604,7 +1697,7 @@ fn sound_filters(settings: &Settings) -> String {
     filters.join(",")
 }
 
-fn language_name(code: &str) -> String {
+pub fn language_name(code: &str) -> String {
     crate::settings::LANGUAGES
         .iter()
         .find(|(_, codes)| codes.split(',').any(|known| known.eq_ignore_ascii_case(code)))

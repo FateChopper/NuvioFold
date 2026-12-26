@@ -108,6 +108,9 @@ pub struct App {
     pub stage: Timer,
     #[cfg(not(target_os = "android"))]
     pub preview: crate::preview::Preview,
+    pub wall: crate::wall::Wall,
+    #[cfg(any(windows, target_os = "macos"))]
+    pub site: crate::sites::window::Window,
     /// The card that the background follows, and the rest it waits for.
     pub followed: Option<(usize, usize, usize)>,
     pub over: Timer,
@@ -139,6 +142,8 @@ pub struct App {
     pub cloud: crate::cloud::Cloud,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
+    /// The series whose episodes play in no order.
+    pub shuffle: Option<crate::shuffle::Shuffle>,
     pub folder: Option<Folder>,
     pub folder_turn: u64,
 
@@ -165,6 +170,9 @@ pub struct App {
     pub playing: Option<Playing>,
     pub player: Option<crate::player::Player>,
     pub sleep: Option<crate::panels::Sleep>,
+    /// The TVs that can play instead of this window.
+    #[cfg(not(target_os = "android"))]
+    pub screens: crate::cast::Screens,
     /// Episodes that started by themselves since the last button.
     pub unattended: u32,
     #[cfg(not(target_os = "android"))]
@@ -327,6 +335,9 @@ pub fn start(window: &MainWindow, platform: Platform) {
         stage: Timer::default(),
         #[cfg(not(target_os = "android"))]
         preview: Default::default(),
+        wall: Default::default(),
+        #[cfg(any(windows, target_os = "macos"))]
+        site: Default::default(),
         followed: None,
         over: Timer::default(),
         past_top: false,
@@ -352,6 +363,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         arrival: Default::default(),
         home_opens: true,
         recap_open: false,
+        shuffle: None,
         folder: None,
         folder_turn: 0,
         known: HashMap::new(),
@@ -374,6 +386,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         playing: None,
         player: None,
         sleep: None,
+        #[cfg(not(target_os = "android"))]
+        screens: Default::default(),
         unattended: 0,
         #[cfg(not(target_os = "android"))]
         upscaler: crate::upscale::Upscaler::default(),
@@ -429,6 +443,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     with(|app| {
         app.wear();
         app.apply_zoom();
+        app.apply_language();
         app.apply_light();
         app.live();
         app.scene_of(None, false);
@@ -437,6 +452,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.open_account();
         app.open_trackers();
         app.run_downloads();
+        app.run_offline();
         app.look_for_updates_soon();
         app.look_for_models_soon();
         app.watch_reminders();
@@ -447,7 +463,16 @@ pub fn start(window: &MainWindow, platform: Platform) {
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
-        return Timer::single_shot(Duration::from_millis(100), move || with(|app| app.play_link(link)));
+        return Timer::single_shot(Duration::from_millis(100), move || {
+            with(|app| {
+                if crate::sites::Site::of(&link).is_some() {
+                    app.open(Screen::Home);
+                    app.open_site(&link);
+                } else {
+                    app.play_link(link);
+                }
+            });
+        });
     }
     // The animation ends the start screen. This is for a window that isn't drawn, such as a hidden one.
     let longest = if reduce_motion { 0.4 } else { crate::boot::LONGEST + 1.0 };
@@ -565,6 +590,10 @@ impl App {
         if screen != Screen::Account {
             self.stop_tracker_sign_in();
         }
+        #[cfg(not(target_os = "android"))]
+        self.end_wall();
+        #[cfg(any(windows, target_os = "macos"))]
+        self.end_site();
         self.screen = screen;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);
@@ -589,6 +618,8 @@ impl App {
                 self.show_library();
             }
             Screen::Live => self.show_live(),
+            #[cfg(not(target_os = "android"))]
+            Screen::Wall => self.show_wall(),
             Screen::Music => self.show_music(),
             Screen::Song => self.show_now_playing(),
             Screen::Addons => self.show_addons(),
@@ -601,16 +632,23 @@ impl App {
             Screen::Welcome => self.scene_of(None, false),
             _ => {}
         }
+        // Showing one can lead on to another.
+        let screen = self.screen;
         self.ui(|ui| ui.set_screen(screen));
         self.show_focus();
+    }
+
+    /// Whether a video takes the whole screen.
+    pub fn plays_video(&self) -> bool {
+        matches!(self.screen, Screen::Player | Screen::Wall | Screen::Site)
     }
 
     /// Starts or stops what moves by itself: the lights behind the screens, and the clock.
     pub fn live(&mut self) {
         let settings = &self.store.data.settings;
         let resting = self.ui(|ui| ui.get_resting()).unwrap_or(false);
-        let alive = crate::settings::moving(settings) && self.screen != Screen::Player && !resting;
-        let clock = settings.clock && self.screen != Screen::Player;
+        let alive = crate::settings::moving(settings) && !self.plays_video() && !resting;
+        let clock = settings.clock && !self.plays_video();
         let tell = move |app: &App| {
             if crate::pace::now() == crate::pace::Pace::Still {
                 return;

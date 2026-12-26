@@ -113,6 +113,8 @@ pub struct Playing {
     top_chosen: bool,
     #[cfg(not(target_os = "android"))]
     pub words: crate::subtitles::Words,
+    #[cfg(not(target_os = "android"))]
+    pub asked: crate::dictionary::Asked,
     /// The most bytes that arrived in a second.
     pub fastest: f64,
     /// When the upscaler last looked at the picture.
@@ -171,9 +173,16 @@ fn shader_files(data: &std::path::Path) -> Vec<std::path::PathBuf> {
     files
 }
 
+/// Whether an address leads to a stream on a network. Others would open files or devices on this machine.
+pub fn is_stream(url: &str, live: bool) -> bool {
+    let scheme = url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
+    matches!(scheme.as_str(), "http" | "https" | "rtmp" | "rtmps" | "rtsp")
+        || live && matches!(scheme.as_str(), "udp" | "rtp")
+}
+
 impl App {
     /// Covers the screen with the title's art and the loading animation.
-    fn show_loading(&self, line: String) {
+    pub fn show_loading(&self, line: String) {
         let settings = &self.store.data.settings;
         let kind = settings.loading.number(&settings.theme);
         let name = &self.title.name;
@@ -236,13 +245,16 @@ impl App {
         let media = media_of(&self.title, episode.as_ref(), Some(&stream));
         let resume = party::position(&media).unwrap_or(resume);
         let today = today();
+        let shuffled = self.shuffled_after(episode.as_ref());
         let next = episode
             .as_ref()
+            .filter(|_| self.shuffle.is_none())
             .and_then(|episode| self.details.as_ref()?.after(&episode.id))
             .filter(|next| !next.is_coming(&today))
             .cloned()
             // Without a connection the next one is among the downloads.
-            .or_else(|| self.downloads.after(&self.title, episode.as_ref()?));
+            .or_else(|| self.downloads.after(&self.title, episode.as_ref().filter(|_| self.shuffle.is_none())?))
+            .or(shuffled);
         let suggestion = self.suggestion().filter(|_| episode.is_none());
         #[cfg(target_os = "android")]
         if let Some(player) = &mut self.player {
@@ -279,6 +291,10 @@ impl App {
             subtitle_language: languages(&settings.subtitle_language, &settings.subtitle_language_2),
             settings: settings.clone(),
             anime: is_anime(&self.title),
+            #[cfg(not(target_os = "android"))]
+            art: self.title.backdrop.clone().or_else(|| self.title.poster.clone()),
+            #[cfg(not(target_os = "android"))]
+            live: self.is_live(),
             #[cfg(target_os = "android")]
             models: self.models.folder.as_ref().map(|folder| folder.to_string_lossy().into_owned()),
             #[cfg(target_os = "android")]
@@ -318,6 +334,8 @@ impl App {
             top_chosen: false,
             #[cfg(not(target_os = "android"))]
             words: Default::default(),
+            #[cfg(not(target_os = "android"))]
+            asked: Default::default(),
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
@@ -418,6 +436,8 @@ impl App {
         let (about, facts) = (playing.request.about.clone(), playing.request.facts.clone());
         let live = self.is_live();
         let (next, episodes) = (live || playing.next.is_some(), live || playing.episode.is_some());
+        #[cfg(not(target_os = "android"))]
+        self.end_wall();
         self.show_loading(subtitle.clone());
         self.screen = Screen::Player;
         (self.zone, self.row, self.col) = (1, 0, 1);
@@ -454,17 +474,9 @@ impl App {
 
     fn play(&mut self, request: PlayRequest) {
         self.pause_music(true);
-        let scheme = request.url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
-        // Add-ons name web streams only. Other schemes would open files or devices on this machine.
-        let mut known = vec!["http", "https", "rtmp", "rtmps", "rtsp"];
-        if self.is_live() {
-            known.extend(["udp", "rtp"]);
-        }
         // The files of downloads are named by the app itself.
-        if self.downloads.list.iter().any(|download| download.link().as_deref() == Some(request.url.as_str())) {
-            known.push("file");
-        }
-        if !known.contains(&scheme.as_str()) {
+        let ours = self.downloads.list.iter().any(|download| download.link().as_deref() == Some(request.url.as_str()));
+        if !is_stream(&request.url, self.is_live()) && !(ours && request.url.starts_with("file://")) {
             return self.play_failed("The add-on sent an address that can't be played");
         }
         if self.player.is_none() {
@@ -544,6 +556,10 @@ impl App {
         if playing.request.url.is_empty() || playing.finished {
             return self.show_player();
         }
+        #[cfg(not(target_os = "android"))]
+        if let Some(problem) = player.cast().and_then(crate::cast::Session::problem) {
+            return self.end_cast(Some(problem));
+        }
         let last = playing.state.position;
         playing.state = player.state();
         if playing.state.error.is_some() && playing.state.position <= 0.0 {
@@ -573,7 +589,11 @@ impl App {
             return self.play_failed(&error);
         }
         // Android's player looks at the clock itself, because it alone knows when its first picture is there.
-        let slow = !playing.started && playing.opening.is_some_and(|since| since.elapsed() > SLOWEST);
+        #[cfg(not(target_os = "android"))]
+        let waits = player.cast().is_none();
+        #[cfg(target_os = "android")]
+        let waits = true;
+        let slow = waits && !playing.started && playing.opening.is_some_and(|since| since.elapsed() > SLOWEST);
         if slow && self.may_give_up() && self.another_stream() {
             return;
         }
@@ -619,6 +639,10 @@ impl App {
                 self.store.save();
             }
         }
+        #[cfg(not(target_os = "android"))]
+        if let Some(line) = player.line().filter(|_| playing.panel.is_none()) {
+            playing.asked.line = line;
+        }
         if !playing.started && !playing.state.waiting {
             playing.started = true;
             playing.active = Instant::now();
@@ -656,7 +680,7 @@ impl App {
         #[cfg(not(target_os = "android"))]
         self.keep_words();
         #[cfg(not(target_os = "android"))]
-        let held = self.bar_is_held();
+        let held = self.bar_is_held() || self.casts_to().is_some();
         #[cfg(target_os = "android")]
         let held = false;
         let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
@@ -712,7 +736,7 @@ impl App {
 
     /// Opens the same stream once more.
     #[cfg(not(target_os = "android"))]
-    fn play_again(&mut self, start: f64) {
+    pub fn play_again(&mut self, start: f64) {
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
             playing.opened = false;
             playing.started = false;
@@ -789,7 +813,7 @@ impl App {
     }
 
     #[cfg(not(target_os = "android"))]
-    fn stop_upscaling(&mut self) {
+    pub fn stop_upscaling(&mut self) {
         let sharpened = self.playing.as_mut().is_some_and(|playing| std::mem::take(&mut playing.sharpened) > 0);
         if self.upscaler.on() || sharpened {
             self.upscaler.restart();
@@ -884,10 +908,14 @@ impl App {
         };
         let now = crate::clock::now();
         #[cfg(not(target_os = "android"))]
+        let cast = self.casts_to().filter(|_| !loading).unwrap_or_default().to_owned();
+        #[cfg(not(target_os = "android"))]
         if let Some(player) = &self.player {
             player.hide_subtitles(scene);
         }
         self.ui(|ui| {
+            #[cfg(not(target_os = "android"))]
+            ui.set_player_cast(cast.into());
             ui.set_player_status(status.into());
             ui.set_party_line(party::line().into());
             ui.set_opening(loading);
@@ -1123,6 +1151,7 @@ impl App {
         let last = self.playing.take().and_then(|playing| playing.episode);
         #[cfg(not(target_os = "android"))]
         {
+            self.end_search();
             self.desktop = None;
             if self.large.is_some() {
                 self.toggle_mini();
@@ -1136,6 +1165,9 @@ impl App {
         });
         if self.is_live() {
             self.sheet_turn += 1;
+            if self.back_to_wall() {
+                return;
+            }
             return self.open(Screen::Live);
         }
         if self.title.id.is_empty() {

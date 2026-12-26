@@ -31,6 +31,7 @@ fun JSONArray?.objects(): List<JSONObject> = (0 until (this?.length() ?: 0)).map
 class Choices(private val view: PlayerView, private val delays: Delays, private val words: Words, private val change: (String, Any) -> Unit) {
     class Chapter(val title: String, val start: Long, val kind: String)
 
+    private val dictionary = Dictionary()
     private var settings = JSONObject()
     private var lists = JSONObject()
     private var night: DynamicsProcessing? = null
@@ -53,6 +54,8 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         lists = request.optJSONObject("lists") ?: JSONObject()
         episodes = request.optJSONArray("episodes").objects()
         chapters = emptyList()
+        words.last = ""
+        dictionary.waits = false
         speed = 1f
         frames = 0
         missedUntil = 0
@@ -183,6 +186,15 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
                     listOfNotNull(
                         translation?.let { Row(it, chosen = true) { controls.close() } },
                         Row("Another language", "By AI") { controls.open(Panel.Languages) }.takeIf { words.offers },
+                        Row("Look up a word") {
+                            dictionary.open(words.last)
+                            // A party goes on without the one who looks something up.
+                            if (controls.party.isEmpty() && player.playWhenReady) {
+                                stage.toggle()
+                                dictionary.waits = true
+                            }
+                            controls.open(Panel.Look)
+                        }.takeIf { words.last.isNotEmpty() },
                     )
             }
             Panel.Languages -> words.all().map { (code, name, own) ->
@@ -191,6 +203,10 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
                     controls.dismiss()
                 }
             }
+            Panel.Look -> dictionary.words.map { word -> Row(word, chosen = word == dictionary.word) { look(word, player, controls) } }
+            Panel.Meaning -> dictionary.found?.map { line ->
+                Row(line.text, line.value, press = { look(line.word, player, controls) }.takeIf { line.word.isNotEmpty() })
+            }?.ifEmpty { listOf(Row("The dictionary doesn't have this word", "")) } ?: listOf(Row("Searching…", ""))
             Panel.Speed -> SPEEDS.map { value ->
                 Row("${value.toString().removeSuffix(".0")}×", chosen = abs(value - speed) < 0.01f) {
                     if (stage.hurry(value)) speed = value
@@ -223,6 +239,16 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             }
         }
     }
+
+    private fun look(word: String, player: ExoPlayer, controls: Controls) {
+        val track = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+        val spoken = track?.let { group -> (0 until group.length).firstOrNull(group::isTrackSelected)?.let { group.getTrackFormat(it).language } }
+        dictionary.look(word, words.language ?: spoken.orEmpty(), controls::refresh)
+        controls.open(Panel.Meaning)
+    }
+
+    /** Whether the video waited only for the meaning of a word. */
+    fun answered() = dictionary.waits.also { dictionary.waits = false }
 
     private fun Row(title: String, value: String = "", chosen: Boolean = false, press: () -> Unit) = Row(title, value, chosen, null, press)
 
@@ -325,6 +351,12 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             stage.company?.let { Row("Watch together", it) { controls.open(Panel.Party) } },
             Row("Chapters", "${chapters.size}") { controls.open(Panel.Chapters) }.takeIf { chapters.size > 1 },
             Row("About this video") { controls.open(Panel.Info) },
+            stage.outside?.let { open ->
+                Row("Open in another player") {
+                    controls.close()
+                    if (!open()) controls.say("This TV has no other app that plays videos")
+                }
+            },
         )
     }
 

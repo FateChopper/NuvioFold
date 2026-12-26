@@ -236,6 +236,7 @@ fn stations(answer: &Value) -> Vec<Entry> {
     let mut seen = std::collections::HashSet::new();
     let name = |entry: &Entry| match entry {
         Entry::Song(song) => song.title.to_lowercase(),
+        Entry::Link(link) => link.title.to_lowercase(),
         _ => String::new(),
     };
     rows(answer).filter_map(read).filter(|entry| seen.insert(name(entry))).collect()

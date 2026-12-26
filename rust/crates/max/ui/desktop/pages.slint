@@ -150,7 +150,7 @@ export component DeskGrid inherits Arriving {
             x: Desk.left;
             y: Desk.top + 10 * Ui.u;
             width: root.wide;
-            text: !root.search ? Ui.grid-title : Ui.query == "" ? "Search" : "Results for \"" + Ui.query + "\"";
+            text: Ui.say(!root.search ? Ui.grid-title : Ui.query == "" ? "Search" : "Results for \"" + Ui.query + "\"");
             font-size: 36 * Ui.u;
             font-weight: 700;
             letter-spacing: -0.8 * Ui.u;
@@ -180,7 +180,7 @@ export component DeskGrid inherits Arriving {
                 spacing: 10 * Ui.u;
                 alignment: center;
                 Label { text: Ui.picked.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 80 * Ui.u; }
-                if Ui.picked.facts != "": Label { text: Ui.picked.facts; font-size: 14 * Ui.u; font-weight: 600; color: Ink.soft; }
+                if Ui.picked.facts != "": Label { text: Ui.say(Ui.picked.facts); font-size: 14 * Ui.u; font-weight: 600; color: Ink.soft; }
                 Label { text: Ui.picked.overview; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; min-height: 0px; max-height: 82 * Ui.u; }
                 HorizontalLayout {
                     padding-top: 6 * Ui.u;
@@ -195,7 +195,7 @@ export component DeskGrid inherits Arriving {
                         at-col: i;
                     }
                 }
-                if Ui.picked.note != "": Label { text: Ui.picked.note; font-size: 13 * Ui.u; color: Ink.soft; }
+                if Ui.picked.note != "": Label { text: Ui.say(Ui.picked.note); font-size: 13 * Ui.u; color: Ink.soft; }
             }
             for line in 2: HorizontalLayout {
                 x: 0;
@@ -229,7 +229,7 @@ export component DeskGrid inherits Arriving {
                 height: 66 * Ui.u;
                 total: total;
             }
-            Label { x: parent.split; y: 20 * Ui.u; text: "Watched each month"; font-size: 15 * Ui.u; color: Ink.soft; }
+            Label { x: parent.split; y: 20 * Ui.u; text: Ui.say("Watched each month"); font-size: 15 * Ui.u; color: Ink.soft; }
             Months { x: parent.split - 6 * Ui.u; y: 40 * Ui.u; width: parent.width - self.x - 20 * Ui.u; height: parent.height - self.y - 14 * Ui.u; }
         }
         if Ui.grid-headline != "": Empty {
@@ -255,8 +255,8 @@ export component DeskGrid inherits Arriving {
             height: 30 * Ui.u;
             spacing: 8 * Ui.u;
             alignment: start;
-            Label { text: "Genres"; font-size: 21 * Ui.u; font-weight: 700; }
-            Label { text: "to explore"; font-size: 21 * Ui.u; color: Ink.soft; }
+            Label { text: Ui.say("Genres"); font-size: 21 * Ui.u; font-weight: 700; }
+            if Ui.tongue == "": Label { text: "to explore"; font-size: 21 * Ui.u; color: Ink.soft; }
         }
         for card[i] in Ui.grid: Rectangle {
             property <int> r: floor(i / root.columns);
@@ -309,8 +309,13 @@ export component DeskTitle inherits Arriving {
             title-size: max(40, min(62, root.stage / Ui.u * 0.12));
             overview-lines: 5;
         }
-        HorizontalLayout {
-            x: Desk.left;
+        buttons := HorizontalLayout {
+            // What doesn't fit comes in with the button at the end, or once the arrows are past the middle.
+            property <length> over: max(0px, self.preferred-width + Desk.left + Desk.right + 54 * Ui.u - root.width);
+            property <bool> slid;
+            x: Desk.left - (self.over > 0px && (Ui.by-keys ? Ui.zone == 0 && Ui.col * 2 >= Ui.actions.length : self.slid) ? self.over : 0px);
+            animate x { duration: Ui.move; easing: ease-out; }
+            width: self.preferred-width;
             y: root.stage - 44 * Ui.u;
             height: 44 * Ui.u;
             spacing: 10 * Ui.u;
@@ -325,7 +330,22 @@ export component DeskTitle inherits Arriving {
                 at-col: i;
             }
         }
-        if Ui.episode-note != "": Label { x: Desk.left; y: root.seasons-y + 6 * Ui.u; text: Ui.episode-note; color: Ink.soft; font-size: 15 * Ui.u; }
+        if buttons.over > 0px && !Ui.by-keys: Rectangle {
+            x: root.width - Desk.right - self.width;
+            y: root.stage - 44 * Ui.u;
+            width: 44 * Ui.u;
+            height: 44 * Ui.u;
+            border-radius: self.height / 2;
+            background: Look.light ? #ffffffe0 : more.has-hover ? #4a4a5af0 : #30303cf0;
+            border-width: max(1px, 1 * Ui.u);
+            border-color: Ink.veil(0.2);
+            accessible-role: button;
+            accessible-label: Ui.say(buttons.slid ? "The first buttons" : "More buttons");
+            accessible-action-default => { buttons.slid = !buttons.slid; }
+            Image { source: buttons.slid ? @image-url("../icons/left.svg") : @image-url("../icons/chevron.svg"); width: 20 * Ui.u; height: 20 * Ui.u; colorize: Ink.text; }
+            more := TouchArea { mouse-cursor: pointer; clicked => { buttons.slid = !buttons.slid; } }
+        }
+        if Ui.episode-note != "": Label { x: Desk.left; y: root.seasons-y + 6 * Ui.u; text: Ui.say(Ui.episode-note); color: Ink.soft; font-size: 15 * Ui.u; }
         if Ui.seasons.length > 1: Strip {
             x: Desk.left;
             y: root.seasons-y;
@@ -374,8 +394,8 @@ export component DeskTitle inherits Arriving {
                 alignment: start;
                 spacing: 2 * Ui.u;
                 max-width: 260 * Ui.u;
-                Label { text: fact.name; font-size: 12.5 * Ui.u; color: Ink.soft; }
-                Label { text: fact.value; font-size: 14.5 * Ui.u; font-weight: 600; }
+                Label { text: Ui.say(fact.name); font-size: 12.5 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(fact.value); font-size: 14.5 * Ui.u; font-weight: 600; }
             }
         }
     }
@@ -406,7 +426,7 @@ export component DeskStreams inherits Rectangle {
         animate in { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
         animate come { duration: Ui.move / 2; }
         TouchArea { scroll-event(e) => { accept } }
-        Label { x: 26 * Ui.u; y: 22 * Ui.u; width: parent.width - 100 * Ui.u; text: Ui.sheet-title; font-size: 21 * Ui.u; font-weight: 700; }
+        Label { x: 26 * Ui.u; y: 22 * Ui.u; width: parent.width - 100 * Ui.u; text: Ui.say(Ui.sheet-title); font-size: 21 * Ui.u; font-weight: 700; }
         close := Button { x: parent.width - self.width - 18 * Ui.u; y: 16 * Ui.u; quiet: true; icon: @image-url("../icons/close.svg"); zone: 12; }
         // Letters go here from anywhere in the list, so it needs no click.
         Rectangle {
@@ -422,12 +442,12 @@ export component DeskStreams inherits Rectangle {
             typed := Label {
                 x: 40 * Ui.u;
                 width: min(self.preferred-width, parent.width - 90 * Ui.u);
-                text: Ui.sheet-query == "" ? "Type to search " + Ui.sheet-count + (Ui.sheet-count == 1 ? " stream" : " streams") : Ui.sheet-query;
+                text: Ui.say(Ui.sheet-query == "" ? "Type to search " + Ui.sheet-count + (Ui.sheet-count == 1 ? " stream" : " streams") : Ui.sheet-query);
                 font-size: 14 * Ui.u;
                 color: Ui.sheet-query == "" ? Ink.soft : Ink.text;
             }
             if Ui.sheet-query != "": Rectangle { x: typed.x + typed.width + 2 * Ui.u; width: 1.6 * Ui.u; height: 18 * Ui.u; background: Ink.ring; }
-            if Ui.sheet-query != "": Label { x: parent.width - self.width - 16 * Ui.u; text: Ui.streams.length + " of " + Ui.sheet-count; font-size: 12.5 * Ui.u; color: Ink.soft; }
+            if Ui.sheet-query != "": Label { x: parent.width - self.width - 16 * Ui.u; text: Ui.say(Ui.streams.length + " of " + Ui.sheet-count); font-size: 12.5 * Ui.u; color: Ink.soft; }
         }
         Strip {
             x: 24 * Ui.u;
@@ -437,7 +457,7 @@ export component DeskStreams inherits Rectangle {
             chosen: Ui.sheet-filter;
             zone: 10;
         }
-        if Ui.sheet-note != "": Label { x: 26 * Ui.u; y: 168 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.sheet-note; font-size: 15 * Ui.u; wrap: word-wrap; color: Ink.soft; }
+        if Ui.sheet-note != "": Label { x: 26 * Ui.u; y: 168 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.say(Ui.sheet-note); font-size: 15 * Ui.u; wrap: word-wrap; color: Ink.soft; }
         list := Page {
             tells: false;
             y: 156 * Ui.u;
@@ -467,8 +487,8 @@ export component DeskStreams inherits Rectangle {
                         alignment: center;
                         spacing: 2 * Ui.u;
                         Label { text: stream.name; font-weight: 600; font-size: 14 * Ui.u; }
-                        Label { text: stream.detail; font-size: 12.5 * Ui.u; color: Ink.soft; }
-                        if stream.tags != "": Label { text: stream.tags; font-size: 12 * Ui.u; font-weight: 600; color: Ink.soft; }
+                        Label { text: Ui.say(stream.detail); font-size: 12.5 * Ui.u; color: Ink.soft; }
+                        if stream.tags != "": Label { text: Ui.say(stream.tags); font-size: 12 * Ui.u; font-weight: 600; color: Ink.soft; }
                     }
                     VerticalLayout {
                         x: parent.width - 94 * Ui.u;
@@ -476,7 +496,7 @@ export component DeskStreams inherits Rectangle {
                         alignment: center;
                         spacing: 3 * Ui.u;
                         Label { text: stream.size; font-size: 13 * Ui.u; horizontal-alignment: right; }
-                        if stream.best: Label { text: "Best match"; font-size: 12 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
+                        if stream.best: Label { text: Ui.say("Best match"); font-size: 12 * Ui.u; font-weight: 600; color: Ink.accent; horizontal-alignment: right; }
                     }
                     tap1 := Click { depth: 0.98; here: parent.focused; zone: 11; at-row: i; }
                 }

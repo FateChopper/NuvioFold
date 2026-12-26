@@ -52,5 +52,15 @@ for try in 1 2 3 4 5; do
   grep -q 'first video frame' "$log"
   if grep -iE 'lavfi.*(fail|not found|error)|filter.*failed' "$log"; then echo "START $try: the sound filters don't work"; exit 1; fi
 done
+# A page of a site, in the web view of macOS.
+NUVIO_MAX_SMALL=1 NUVIO_MAX_HOME=/tmp/nuvio-home "$app/Contents/MacOS/nuvio-max" https://www.youtube.com/@YouTube >"$2/mac-site-log.txt" 2>&1 &
+process=$!
+sleep 45
+screencapture -x "$2/mac-site.png" || true
+cat "$2/mac-site-log.txt"
+sips -Z 800 -s format jpeg -s formatOptions 40 "$2/mac-site.png" --out /tmp/small.jpg >/dev/null && echo "PICTURE $(base64 -i /tmp/small.jpg | tr -d '\n')"
+kill -0 $process
+kill $process
+if grep "The page doesn't open" "$2/mac-site-log.txt"; then exit 1; fi
 kill $server
 hdiutil detach -quiet /tmp/nuvio-max || true

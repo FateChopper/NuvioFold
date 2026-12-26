@@ -23,7 +23,7 @@ export component NavTap inherits Touch {
         Ui.dock-click(root.index);
     }
     accessible-role: button;
-    accessible-label: root.name;
+    accessible-label: Ui.say(root.name);
     accessible-action-default => { Ui.dock-click(root.index); }
 }
 
@@ -62,7 +62,7 @@ export component Navigation inherits Rectangle {
             height: (self.on ? 84 : 64) * Ui.u;
             animate y { duration: Ui.move; easing: ease-out; }
             NavIcon { y: (parent.height - self.height) / 2 - (parent.on ? 9 * Ui.u : 0px); index: i; on: parent.on; colorize: parent.ink; transform-scale: tap1.squash; }
-            if self.on: Label { y: parent.height - 32 * Ui.u; text: name; font-size: (name == "Downloads" ? 10.5 : 12) * Ui.u; font-weight: 600; color: parent.ink; }
+            if self.on: Label { y: parent.height - 32 * Ui.u; text: Ui.say(name); font-size: (name == "Downloads" ? 10.5 : 12) * Ui.u; font-weight: 600; color: parent.ink; }
             tap1 := NavTap { index: i; name: name; }
         }
     }
@@ -88,7 +88,7 @@ export component Navigation inherits Rectangle {
             width: 80 * Ui.u;
             height: 72 * Ui.u;
             NavIcon { y: 12 * Ui.u; index: i; on: parent.on; colorize: parent.ink; transform-scale: tap2.squash; }
-            Label { y: 45 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
+            Label { y: 45 * Ui.u; text: Ui.say(name); font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
             tap2 := NavTap { index: i; name: name; }
         }
     }
@@ -112,7 +112,7 @@ export component Navigation inherits Rectangle {
                     background: self.on && Ui.dock-focused ? Ink.focus : Ink.focus.with-alpha(0);
                     animate background { duration: Feel.glow; }
                     transform-scale: tap3.squash;
-                    tab := Label { text: name; font-size: 18 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.on && Ui.dock-focused ? Ink.ink : parent.on ? Ink.text : Ink.soft; }
+                    tab := Label { text: Ui.say(name); font-size: 18 * Ui.u; font-weight: parent.on ? 700 : 400; color: parent.on && Ui.dock-focused ? Ink.ink : parent.on ? Ink.text : Ink.soft; }
                     Rectangle { y: parent.height - 5 * Ui.u; width: parent.on && !Ui.dock-focused ? tab.preferred-width : 0px; animate width { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); } height: 3 * Ui.u; border-radius: 2 * Ui.u; background: Look.accent; }
                     tap3 := NavTap { depth: 0.94; index: i; name: name; }
                 }
@@ -136,7 +136,7 @@ export component Navigation inherits Rectangle {
             property <bool> on: root.marked == i;
             x: 8 * Ui.u + i * 112 * Ui.u;
             width: 112 * Ui.u;
-            Label { text: name; font-size: 16 * Ui.u; font-weight: 600; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } transform-scale: tap4.squash; }
+            Label { text: Ui.say(name); font-size: 16 * Ui.u; font-weight: 600; color: parent.on && Ui.dock-focused ? Ink.ink : Ink.text; animate color { duration: Feel.glow; } transform-scale: tap4.squash; }
             tap4 := NavTap { depth: 0.94; index: i; name: name; }
         }
     }
