@@ -107,6 +107,8 @@ class Linux:
 
 class Mac:
     device = "macos"
+    # GitHub's Macs draw slowly, so the opening animation lasts longer.
+    opening = 18
     # Where the keys are on a US keyboard.
     codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126} | {
         letter: code
@@ -173,13 +175,24 @@ class Mac:
     def key(self, name, control=False):
         import Quartz
 
-        shifted = {":": ";"}
-        for down in (True, False):
-            event = Quartz.CGEventCreateKeyboardEvent(None, self.codes[shifted.get(name, name)], down)
-            flags = Quartz.kCGEventFlagMaskCommand if control else Quartz.kCGEventFlagMaskShift if name in shifted else 0
+        def press(code, down, flags):
+            event = Quartz.CGEventCreateKeyboardEvent(None, code, down)
             Quartz.CGEventSetFlags(event, flags)
             Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
             time.sleep(0.04)
+
+        # A real keyboard tells of the held key itself too, and the app listens for that.
+        code, held, flags = self.codes.get(name), None, 0
+        if control:
+            held, flags = 55, Quartz.kCGEventFlagMaskCommand
+        elif name == ":":
+            code, held, flags = self.codes[";"], 56, Quartz.kCGEventFlagMaskShift
+        if held:
+            press(held, True, flags)
+        press(code, True, flags)
+        press(code, False, flags)
+        if held:
+            press(held, False, 0)
 
     def write(self, text):
         for letter in text:
@@ -342,17 +355,18 @@ class App:
         return self.process.poll() is None
 
     def last_words(self):
+        """The code it ended with, if it has, and what it wrote last."""
         lines = self.words.read_text(errors="replace").strip().splitlines()
-        return " ".join(lines[-3:])[:400]
+        code = self.process.poll()
+        ended = f"Its code is {code & 0xFFFFFFFF:#x}. " if code is not None else ""
+        return ended + " ".join(lines[-3:])[:400]
 
     def open(self, seconds):
         """Waits for the window and its first real picture."""
         try:
             until(lambda: self.system.window(self.process), seconds, "No window came", self.alive)
         except Problem as problem:
-            code = self.process.poll()
-            ended = f" Its code is {code & 0xFFFFFFFF:#x}." if code is not None else ""
-            raise Problem(f"{problem}.{ended} {self.last_words()}") from None
+            raise Problem(f"{problem}. {self.last_words()}") from None
         self.system.front(self.process)
         return until(lambda: (lambda image: None if blank(image) else image)(self.system.screen()), 30, "The window stayed empty", self.alive)
 
@@ -394,7 +408,7 @@ def use(tester, system, folder):
             app.open(90)
             note["text"] = f"Window after {time.time() - began:.0f} seconds"
             # Its opening animation.
-            look("start", 6)
+            look("start", getattr(system, "opening", 6))
 
         with tester.step("The window fits the screen") as note:
             wide, high = system.size(app.process)

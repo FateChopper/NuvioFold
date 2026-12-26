@@ -81,6 +81,9 @@ class Device:
             self.write(text)
             time.sleep(1)
             if self.find(re.escape(text)):
+                # Without a keyboard, Back would leave the page.
+                if "mInputShown=true" in shell("dumpsys input_method"):
+                    self.key("BACK")
                 return
         self.look("field", 0)
         raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
@@ -125,7 +128,7 @@ class Device:
         if place := self.find(words):
             return place
         wide, high = self.screen().size
-        shell(f"input swipe {wide // 2} {high * 2 // 3} {wide // 2} {high // 3} 400")
+        shell(f"input swipe {wide // 2} {high * 4 // 5} {wide // 2} {high // 4} 1200")
         time.sleep(1)
         return self.find(words)
 
@@ -186,9 +189,8 @@ def use_tv(device):
 
     def go(page):
         """Opens a page from the navigation at the left. Pressing up often enough always ends at Home."""
-        device.key("BACK", "BACK")
-        if page != "Home":
-            device.key(*["DPAD_LEFT"] * 2, *["DPAD_UP"] * len(pages), *["DPAD_DOWN"] * pages.index(page), "DPAD_CENTER")
+        # Not with Back, because Back on Home closes the app.
+        device.key(*["DPAD_LEFT"] * 4, *["DPAD_UP"] * len(pages), *["DPAD_DOWN"] * pages.index(page), "DPAD_CENTER")
 
     with tester.step("Add an add-on by typing its link", needed=True):
         # The third card of the first screen.
@@ -256,8 +258,7 @@ def use_phone(device, folds):
             device.tap("Add Profile")
             device.look("new-profile")
             device.fill("Tester")
-            device.key("BACK")
-            device.tap("Create|Save|Done|Create Profile|Save Profile", below=True)
+            device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
             device.look("profile")
             device.tap("Tester")
         device.look("home", 6)
@@ -266,7 +267,6 @@ def use_phone(device, folds):
         device.tap("Open Addons")
         device.look("add-ons")
         device.fill(ADDON)
-        device.key("BACK")
         device.look("link")
         device.tap("Install Addon")
         until(lambda: asked("/manifest.json"), 20, "The app never asked for the add-on", device.alive)
@@ -296,7 +296,6 @@ def use_phone(device, folds):
         device.tap("Search")
         device.fill("halfway")
         until(lambda: asked("search=halfway"), 20, "The search never reached the add-on", device.alive)
-        device.key("BACK")
         device.look("found", 3)
 
     with tester.step("Open a film and play it"):

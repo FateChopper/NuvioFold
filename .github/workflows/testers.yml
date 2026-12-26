@@ -85,7 +85,7 @@ jobs:
         include:
           - { name: Windows Server 2022 (like Windows 10), system: windows-2022 }
           - { name: Windows Server 2025 (like Windows 11), system: windows-2025 }
-          - { name: Windows 11 on ARM, system: windows-11-arm }
+          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe }
     runs-on: ${{ matrix.system }}
     timeout-minutes: 25
     defaults:
@@ -105,7 +105,8 @@ jobs:
           curl -sSfL -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
           7z x -y -omesa mesa.7z >/dev/null
           echo "TEST_DRIVER=$PWD/mesa/x64" >>"$GITHUB_ENV"
-          echo "GALLIUM_DRIVER=llvmpipe" >>"$GITHUB_ENV"
+          # llvmpipe is faster, but writes machine code as it goes, which Windows on ARM would have to translate.
+          echo "GALLIUM_DRIVER=${{ matrix.driver || 'llvmpipe' }}" >>"$GITHUB_ENV"
       - name: Get the files of run ${{ inputs.run }}
         if: inputs.run
         run: |
@@ -197,6 +198,8 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: false
+          cores: 4
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: /tmp/python/bin/python tools/testers/android.py ${{ matrix.kind }} '${{ matrix.name }}' seen ${{ matrix.folds }}
       - uses: actions/upload-artifact@v6
