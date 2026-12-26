@@ -24,7 +24,7 @@ import { Details, StreamSheet, Recap } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Party } from "party.slint";
 import { Friends } from "friends.slint";
-import { Player, Loading } from "player.slint";
+import { Loading } from "player.slint";
 import { Film, Pane, FilmPlayer } from "desktop/film.slint";
 import { DragArea, WindowButtons } from "desktop/frame.slint";
 import { DeskHome, DeskGrid, DeskTitle, DeskStreams } from "desktop/pages.slint";
@@ -201,8 +201,7 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.welcome: Welcome { }
         if Ui.screen == Screen.song: NowPlaying { }
         if Ui.screen == Screen.song && !Ui.tv: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
-        if Ui.screen == Screen.player && Ui.tv: Player { }
-        if Ui.screen == Screen.player && !Ui.tv: FilmPlayer { }
+        if Ui.screen == Screen.player: FilmPlayer { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
         if !Ui.tv && !root.shell && Ui.screen != Screen.splash: DragArea { x: 0; y: 0; height: 38 * Ui.u; }
         if Ui.frameless && !Ui.mac && !Ui.mini && !Ui.sheet-open && Ui.screen != Screen.splash: WindowButtons {

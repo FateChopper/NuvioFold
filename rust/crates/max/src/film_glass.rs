@@ -88,7 +88,7 @@ impl FilmGlass {
     /// Call when the film's picture is drawn and nothing else is. The window's OpenGL context must be current.
     pub fn draw(&mut self, window: &MainWindow, loader: &dyn Fn(&CStr) -> *const c_void) {
         let (ui, film) = (window.global::<Ui>(), window.global::<Film>());
-        if self.failed || ui.get_tv() || ui.get_screen() != Screen::Player || ui.get_opening() {
+        if self.failed || ui.get_screen() != Screen::Player || ui.get_opening() {
             return;
         }
         let shown: Vec<_> = film
@@ -105,7 +105,7 @@ impl FilmGlass {
             self.panes = Panes::new(loader);
         }
         let scale = window.window().scale_factor();
-        let unit = ui.get_u() * scale;
+        let unit = film.get_u() * scale;
         let reach = REACH * unit;
         let spans = shown.iter().map(|pane| (pane.y * scale - reach, (pane.y + pane.height) * scale + reach));
         let rows = rows(spans, size.1);

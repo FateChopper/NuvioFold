@@ -1,4 +1,5 @@
-// What lies over a film on a computer: a line for the time, and round glass islands for what the mouse does.
+// What lies over a film on a computer, also one that is connected to a TV: a line for the time, and round glass
+// islands for what the mouse or the remote does.
 // The film's own picture shows through the glass. `film_glass.rs` draws the panes under the buttons.
 import { Ui, Look, Mark, TrackRow } from "../state.slint";
 import { Ink, Label, Tap } from "../widgets.slint";
@@ -18,6 +19,10 @@ export global Film {
     // The graphics card draws the glass. Otherwise the panes are plain dark shapes.
     in property <bool> frosted: true;
 
+    // A TV is far away: everything is larger, and white marks where the remote is.
+    out property <length> u: Ui.tv ? 1.2 * Ui.u : Ui.u;
+    out property <bool> keys: Ui.by-keys || Ui.tv;
+
     out property <bool> large: Ui.player-controls && !Ui.mini;
     out property <bool> small: Ui.player-controls && Ui.mini;
     // They come one after the other and leave together.
@@ -30,34 +35,34 @@ export global Film {
     out property <float> tiny-goal: root.small ? 1 : 0;
     in-out property <float> tiny;
 
-    out property <length> edge: 32 * Ui.u;
-    out property <length> tall: 60 * Ui.u;
-    out property <length> tool: 44 * Ui.u;
-    property <length> drop: 36 * Ui.u;
-    out property <length> bar-y: Ui.win-h - root.tall - 26 * Ui.u;
+    out property <length> edge: (Ui.tv ? 44 : 32) * root.u;
+    out property <length> tall: 60 * root.u;
+    out property <length> tool: 44 * root.u;
+    property <length> drop: 36 * root.u;
+    out property <length> bar-y: Ui.win-h - root.tall - (Ui.tv ? 36 : 26) * root.u;
     // The middle of the line.
-    out property <length> line-y: root.bar-y - 26 * Ui.u + (1 - root.first) * 22 * Ui.u;
+    out property <length> line-y: root.bar-y - 26 * root.u + (1 - root.first) * 22 * root.u;
 
     // The buttons that play, with Play in the middle of the window where there is room.
-    out property <length> play-size: 48 * Ui.u;
-    property <length> before: 6 * Ui.u + (Ui.player-live ? 0px : root.tool + 6 * Ui.u);
-    out property <length> play-w: root.before + root.play-size + 6 * Ui.u + (Ui.player-live ? 0px : root.tool + 6 * Ui.u) + (Ui.player-has-next ? root.tool + (Ui.player-live ? 6 : 0) * Ui.u : 0px);
-    out property <length> play-x: max(root.sound-x + 60 * Ui.u + 12 * Ui.u, min(Ui.win-w / 2 - root.before - root.play-size / 2, root.tools-x - root.play-w - 12 * Ui.u));
+    out property <length> play-size: 48 * root.u;
+    property <length> before: 6 * root.u + (Ui.player-live ? 0px : root.tool + 6 * root.u);
+    out property <length> play-w: root.before + root.play-size + 6 * root.u + (Ui.player-live ? 0px : root.tool + 6 * root.u) + (Ui.player-has-next ? root.tool + (Ui.player-live ? 6 : 0) * root.u : 0px);
+    out property <length> play-x: max(root.sound-x + (Ui.tv ? 0 : 72) * root.u, min(Ui.win-w / 2 - root.before - root.play-size / 2, root.tools-x - root.play-w - 12 * root.u));
     out property <length> play-y: root.bar-y + (1 - root.second) * root.drop;
 
     in-out property <bool> loud;
     out property <length> sound-x: root.edge;
-    out property <length> sound-w-goal: root.loud || Ui.fingers ? min(208 * Ui.u, root.play-x - root.sound-x - 10 * Ui.u) : root.tall;
+    out property <length> sound-w-goal: root.loud || Ui.fingers ? min(208 * root.u, root.play-x - root.sound-x - 10 * root.u) : root.tall;
     in-out property <length> sound-w;
     out property <length> sound-y: root.bar-y + (1 - root.third) * root.drop;
 
-    out property <int> tool-count: 5 + (Ui.player-live ? 0 : 2) + (Ui.player-has-episodes ? 1 : 0);
-    out property <length> tools-w: root.tool-count * root.tool + 16 * Ui.u;
+    out property <int> tool-count: (Ui.tv ? 3 : 5) + (Ui.player-live ? 0 : 2) + (Ui.player-has-episodes ? 1 : 0);
+    out property <length> tools-w: root.tool-count * root.tool + 16 * root.u;
     out property <length> tools-x: Ui.win-w - root.edge - root.tools-w;
     out property <length> tools-y: root.bar-y + (1 - root.third) * root.drop;
 
     // A Mac's own buttons are at the top left.
-    out property <length> top-y: (Ui.mac && Ui.frameless && !Ui.full ? 48 : 28) * Ui.u - (1 - root.first) * 24 * Ui.u;
+    out property <length> top-y: (Ui.tv ? 38 : Ui.mac && Ui.frameless && !Ui.full ? 48 : 28) * root.u - (1 - root.first) * 24 * root.u;
 
     // The list of a button, which grows out of it.
     in-out property <length> anchor: Ui.win-w / 2;
@@ -66,31 +71,31 @@ export global Film {
     in-out property <float> open;
     in-out property <int> panel-rows: 4;
     // Eight rows fit into the lowest window too.
-    out property <length> panel-line: min(46 * Ui.u, (root.bar-y - 46 * Ui.u - 74 * Ui.u - 12 * Ui.u) / 8);
-    out property <length> panel-h: root.panel-rows * root.panel-line + 74 * Ui.u;
-    out property <length> panel-w: 420 * Ui.u;
+    out property <length> panel-line: min(46 * root.u, (root.bar-y - 46 * root.u - 74 * root.u - 12 * root.u) / 8);
+    out property <length> panel-h: root.panel-rows * root.panel-line + 74 * root.u;
+    out property <length> panel-w: 420 * root.u;
     out property <length> panel-x: max(root.edge, min(Ui.win-w - root.edge - root.panel-w, root.anchor - root.panel-w / 2));
-    out property <length> panel-y: root.bar-y - 46 * Ui.u - root.panel-h;
+    out property <length> panel-y: root.bar-y - 46 * root.u - root.panel-h;
     out property <float> grown: 0.9 + 0.1 * root.open;
 
     // The button that skips or goes on.
-    in-out property <length> skip-w: 160 * Ui.u;
+    in-out property <length> skip-w: 160 * root.u;
     out property <bool> skips: Ui.player-skip != "" && !Ui.mini && !root.panel;
     out property <float> skip-goal: root.skips ? 1 : 0;
     in-out property <float> skip;
-    out property <length> skip-x: Ui.win-w - root.edge - root.skip-w + (1 - root.skip) * 40 * Ui.u;
-    // It sinks to the corner once the controls are gone.
-    out property <length> skip-y: Ui.win-h - 84 * Ui.u - root.first * 98 * Ui.u;
+    out property <length> skip-x: Ui.win-w - root.edge - root.skip-w + (1 - root.skip) * 40 * root.u;
+    // It leaves room for the names of the buttons, and sinks to the corner once the controls are gone.
+    out property <length> skip-y: Ui.win-h - 84 * root.u - root.first * 146 * root.u;
 
     // A few words at the top, or how loud it is.
-    in-out property <length> say-w: 200 * Ui.u;
+    in-out property <length> say-w: 200 * root.u;
     out property <bool> says: Ui.player-status != "";
     out property <float> say-goal: root.says ? 1 : 0;
     in-out property <float> say;
-    out property <length> say-h: (Ui.mini ? 38 : 52) * Ui.u;
-    out property <length> say-y: (Ui.mini ? 14 : 34) * Ui.u - (1 - root.say) * 14 * Ui.u;
+    out property <length> say-h: (Ui.mini ? 38 : 52) * root.u;
+    out property <length> say-y: (Ui.mini ? 14 : 34) * root.u - (1 - root.say) * 14 * root.u;
 
-    in-out property <length> party-w: 200 * Ui.u;
+    in-out property <length> party-w: 200 * root.u;
     out property <float> party-goal: Ui.party-line != "" && !Ui.opening && !Ui.mini && !root.says ? 1 : 0;
     in-out property <float> party;
 
@@ -101,21 +106,21 @@ export global Film {
     in-out property <bool> tip-on;
     // It follows the mouse along the line at once.
     in-out property <bool> tip-quick;
-    in-out property <length> tip-w: 80 * Ui.u;
+    in-out property <length> tip-w: 80 * root.u;
     out property <float> tip-shown-goal: root.tip-on && root.large && !root.panel ? 1 : 0;
     in-out property <float> tip-shown;
     out property <length> tip-goal: max(root.edge, min(Ui.win-w - root.edge - root.tip-w, root.tip-at - root.tip-w / 2));
     in-out property <length> tip-x;
-    out property <length> tip-h: 34 * Ui.u;
-    out property <length> tip-y: root.line-y - root.tip-h - 13 * Ui.u + (1 - root.tip-shown) * 6 * Ui.u;
+    out property <length> tip-h: 34 * root.u;
+    out property <length> tip-y: root.line-y - root.tip-h - 13 * root.u + (1 - root.tip-shown) * 6 * root.u;
 
     out property <[Pane]> panes: [
-        { x: root.edge, y: root.top-y, width: 48 * Ui.u, height: 48 * Ui.u, radius: 24 * Ui.u, shown: root.first },
-        { x: root.sound-x, y: root.sound-y, width: root.sound-w, height: root.tall, radius: root.tall / 2, shown: root.third },
+        { x: root.edge, y: root.top-y, width: 48 * root.u, height: 48 * root.u, radius: 24 * root.u, shown: Ui.tv ? 0 : root.first },
+        { x: root.sound-x, y: root.sound-y, width: root.sound-w, height: root.tall, radius: root.tall / 2, shown: Ui.tv ? 0 : root.third },
         { x: root.play-x, y: root.play-y, width: root.play-w, height: root.tall, radius: root.tall / 2, shown: root.second },
         { x: root.tools-x, y: root.tools-y, width: root.tools-w, height: root.tall, radius: root.tall / 2, shown: root.third },
-        { x: root.skip-x, y: root.skip-y, width: root.skip-w, height: 52 * Ui.u, radius: 26 * Ui.u, shown: root.skip },
-        { x: (Ui.win-w - root.party-w) / 2, y: 34 * Ui.u, width: root.party-w, height: 52 * Ui.u, radius: 26 * Ui.u, shown: root.party },
+        { x: root.skip-x, y: root.skip-y, width: root.skip-w, height: 52 * root.u, radius: 26 * root.u, shown: root.skip },
+        { x: (Ui.win-w - root.party-w) / 2, y: 34 * root.u, width: root.party-w, height: 52 * root.u, radius: 26 * root.u, shown: root.party },
         { x: (Ui.win-w - root.say-w) / 2, y: root.say-y, width: root.say-w, height: root.say-h, radius: root.say-h / 2, shown: root.say },
         { x: root.tip-x, y: root.tip-y, width: root.tip-w, height: root.tip-h, radius: root.tip-h / 2, shown: root.tip-shown },
         {
@@ -123,12 +128,12 @@ export global Film {
             y: root.panel-y + root.panel-h * (1 - root.grown),
             width: root.panel-w * root.grown,
             height: root.panel-h * root.grown,
-            radius: 26 * Ui.u * root.grown,
+            radius: 26 * root.u * root.grown,
             shown: root.open,
         },
-        { x: Ui.win-w / 2 - 28 * Ui.u, y: Ui.win-h / 2 - 28 * Ui.u, width: 56 * Ui.u, height: 56 * Ui.u, radius: 28 * Ui.u, shown: root.tiny },
-        { x: Ui.win-w - 48 * Ui.u, y: 12 * Ui.u, width: 36 * Ui.u, height: 36 * Ui.u, radius: 18 * Ui.u, shown: root.tiny },
-        { x: 12 * Ui.u, y: 12 * Ui.u, width: 36 * Ui.u, height: 36 * Ui.u, radius: 18 * Ui.u, shown: root.tiny },
+        { x: Ui.win-w / 2 - 28 * root.u, y: Ui.win-h / 2 - 28 * root.u, width: 56 * root.u, height: 56 * root.u, radius: 28 * root.u, shown: root.tiny },
+        { x: Ui.win-w - 48 * root.u, y: 12 * root.u, width: 36 * root.u, height: 36 * root.u, radius: 18 * root.u, shown: root.tiny },
+        { x: 12 * root.u, y: 12 * root.u, width: 36 * root.u, height: 36 * root.u, radius: 18 * root.u, shown: root.tiny },
     ];
 
     pure function two(number: int) -> string { return number < 10 ? "0" + number : "" + number; }
@@ -238,8 +243,10 @@ component FilmTool inherits Rectangle {
     // 1 turns ahead and -1 back with every press.
     in property <int> turns;
     out property <bool> over: area.has-hover;
-    out property <bool> aimed: root.over || (Ui.by-keys && Ui.zone == 1 && Ui.col == root.index);
+    out property <bool> aimed: root.over || (Film.keys && Ui.zone == 1 && Ui.col == root.index);
     private property <bool> open: Ui.player-panel-tool == root.index && Film.panel;
+    private property <color> ink: Ui.tv && root.aimed && !Film.panel ? #0c0a12 : root.open ? Look.accent : #ffffff;
+    animate ink { duration: 120ms; }
     private property <length> middle: root.absolute-position.x + root.width / 2;
     callback aim(length);
     width: Film.tool;
@@ -248,23 +255,23 @@ component FilmTool inherits Rectangle {
     accessible-label: root.name;
     accessible-action-default => { Ui.click(1, 0, root.index); }
     changed aimed => {
-        if (root.aimed) { root.aim(root.x); Film.tell(root.name, root.key, root.middle, false); } else { Film.hush(root.name); }
+        if (root.aimed) { root.aim(root.x); Film.tell(root.name, Ui.tv ? "" : root.key, root.middle, false); } else { Film.hush(root.name); }
     }
     changed open => { if (root.open) { Film.anchor = root.middle; } }
     Rectangle {
         transform-scale: area.pressed ? 0.84 : root.aimed || root.open ? 1.08 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : area.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
         if root.word == "": Image {
-            width: (root.turns != 0 ? 29 : 24) * Ui.u;
+            width: (root.turns != 0 ? 29 : 24) * Film.u;
             height: self.width;
             source: root.icon;
-            colorize: root.open ? Look.accent : #ffffff;
+            colorize: root.ink;
             private property <float> count: root.turns > 0 ? Ui.player-jumps-on : root.turns < 0 ? Ui.player-jumps-back : 0;
             animate count { duration: Ui.reduce-motion ? 0ms : 620ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
             transform-rotation: self.count * root.turns * 360deg;
         }
-        if root.word != "": Label { text: root.word; font-size: 14.5 * Ui.u; font-weight: 700; color: root.open ? Look.accent : #ffffff; }
-        if root.turns != 0: Label { y: (parent.height - self.height) / 2 + 0.5 * Ui.u; text: Ui.player-step; font-size: 10 * Ui.u; font-weight: 700; color: #ffffff; }
+        if root.word != "": Label { text: root.word; font-size: 14.5 * Film.u; font-weight: 700; color: root.ink; }
+        if root.turns != 0: Label { y: (parent.height - self.height) / 2 + 0.5 * Film.u; text: Ui.player-step; font-size: 10 * Film.u; font-weight: 700; color: root.ink; }
     }
     area := TouchArea {
         mouse-cursor: pointer;
@@ -282,8 +289,8 @@ component Bead inherits Rectangle {
     width: Film.tool;
     height: Film.tool;
     border-radius: self.width / 2;
-    background: Ui.by-keys ? #ffffff52 : #ffffff29;
-    border-width: Ui.by-keys ? 2 * Ui.u : 0px;
+    background: Ui.tv ? #ffffff : Film.keys ? #ffffff52 : #ffffff29;
+    border-width: Film.keys ? 2 * Film.u : 0px;
     border-color: #ffffff;
     opacity: root.on ? 1 : 0;
     // Where it wasn't seen before it doesn't slide in from elsewhere.
@@ -294,11 +301,11 @@ component Bead inherits Rectangle {
 component PlayIsland inherits Rectangle {
     out property <bool> over: pad.has-hover || play.has-hover || back.over || ahead.over || next.over;
     private property <length> at;
-    private property <bool> main: play.has-hover || (Ui.by-keys && Ui.zone == 1 && Ui.col == 1);
+    private property <bool> main: play.has-hover || (Film.keys && Ui.zone == 1 && Ui.col == 1);
     pad := TouchArea { }
     Bead { on: back.aimed || ahead.aimed || next.aimed; at: root.at; }
     back := FilmTool {
-        x: 6 * Ui.u;
+        x: 6 * Film.u;
         visible: !Ui.player-live;
         index: 0;
         turns: -1;
@@ -308,26 +315,28 @@ component PlayIsland inherits Rectangle {
         aim(at) => { root.at = at; }
     }
     disc := Rectangle {
-        x: 6 * Ui.u + (Ui.player-live ? 0px : Film.tool + 6 * Ui.u);
+        x: 6 * Film.u + (Ui.player-live ? 0px : Film.tool + 6 * Film.u);
         width: Film.play-size;
         height: self.width;
         border-radius: self.width / 2;
-        background: #ffffff;
+        private property <bool> lit: !Ui.tv || (root.main && !Film.panel);
+        background: self.lit ? #ffffff : #ffffff2e;
+        animate background { duration: 120ms; }
         transform-scale: play.pressed ? 0.9 : root.main ? 1.07 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : play.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.7, 0.4, 1); }
         accessible-role: button;
         accessible-label: Ui.player-paused ? "Play" : "Pause";
         accessible-action-default => { Ui.click(1, 0, 1); }
-        if Ui.by-keys && Ui.zone == 1 && Ui.col == 1: Rectangle {
-            x: -3.5 * Ui.u;
+        if Film.keys && !Ui.tv && Ui.zone == 1 && Ui.col == 1: Rectangle {
+            x: -3.5 * Film.u;
             y: self.x;
-            width: parent.width + 7 * Ui.u;
+            width: parent.width + 7 * Film.u;
             height: self.width;
             border-radius: self.width / 2;
-            border-width: 2 * Ui.u;
+            border-width: 2 * Film.u;
             border-color: Look.accent;
         }
-        PlayMark { width: 27 * Ui.u; height: self.width; paused: Ui.player-paused; ink: #0c0a12; }
+        PlayMark { width: 27 * Film.u; height: self.width; paused: Ui.player-paused; ink: disc.lit ? #0c0a12 : #ffffff; }
         play := TouchArea {
             mouse-cursor: pointer;
             changed mouse-x => { Ui.pointer-moved(); }
@@ -335,7 +344,7 @@ component PlayIsland inherits Rectangle {
         }
     }
     ahead := FilmTool {
-        x: disc.x + disc.width + 6 * Ui.u;
+        x: disc.x + disc.width + 6 * Film.u;
         visible: !Ui.player-live;
         index: 2;
         turns: 1;
@@ -345,7 +354,7 @@ component PlayIsland inherits Rectangle {
         aim(at) => { root.at = at; }
     }
     next := FilmTool {
-        x: root.width - self.width - 6 * Ui.u;
+        x: root.width - self.width - 6 * Film.u;
         visible: Ui.player-has-next;
         index: 3;
         icon: @image-url("../icons/next.svg");
@@ -360,15 +369,15 @@ component SoundIsland inherits Rectangle {
     private property <float> most: max(100, Ui.player-loudest);
     private property <float> level: slide.pressed ? root.at(slide.mouse-x) : Ui.player-volume;
     private property <float> glide: Ui.player-muted ? 0 : root.level;
-    private property <bool> open: root.width > 110 * Ui.u;
+    private property <bool> open: root.width > 110 * Film.u;
     animate glide { duration: slide.pressed || Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; }
     pure function at(x: length) -> float { return max(0, min(1, x / slide.width)) * root.most; }
     changed over => { Film.loud = root.over; if (!root.over) { Film.hush("Volume"); } }
     clip: true;
     pad := TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
     Image {
-        x: 18 * Ui.u;
-        width: 24 * Ui.u;
+        x: 18 * Film.u;
+        width: 24 * Film.u;
         height: self.width;
         source: Ui.player-muted || Ui.player-volume < 1 ? @image-url("../icons/mute.svg") : @image-url("../icons/sound.svg");
         colorize: #ffffff;
@@ -377,7 +386,7 @@ component SoundIsland inherits Rectangle {
     }
     mute := TouchArea {
         x: 0;
-        width: 54 * Ui.u;
+        width: 54 * Film.u;
         mouse-cursor: pointer;
         clicked => { Ui.player-mute(); }
         scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept }
@@ -386,21 +395,21 @@ component SoundIsland inherits Rectangle {
         accessible-action-default => { Ui.player-mute(); }
     }
     Rectangle {
-        x: 58 * Ui.u;
-        width: max(0px, root.width - self.x - 24 * Ui.u);
-        opacity: max(0, min(1, (root.width - 96 * Ui.u) / (70 * Ui.u)));
+        x: 58 * Film.u;
+        width: max(0px, root.width - self.x - 24 * Film.u);
+        opacity: max(0, min(1, (root.width - 96 * Film.u) / (70 * Film.u)));
         Rectangle {
-            height: (slide.has-hover || slide.pressed ? 6 : 4) * Ui.u;
+            height: (slide.has-hover || slide.pressed ? 6 : 4) * Film.u;
             border-radius: self.height / 2;
             background: #ffffff47;
             animate height { duration: 140ms; }
             Rectangle { x: 0; width: parent.width * min(1, root.glide / root.most); border-radius: self.height / 2; background: root.glide > 100.5 ? Look.accent : #ffffff; animate background { duration: 160ms; } }
             // As loud as the film itself. More is possible.
-            if root.most > 100: Rectangle { x: parent.width * 100 / root.most - 1 * Ui.u; width: 2 * Ui.u; height: parent.height + 6 * Ui.u; border-radius: 1 * Ui.u; background: #ffffffb0; }
+            if root.most > 100: Rectangle { x: parent.width * 100 / root.most - 1 * Film.u; width: 2 * Film.u; height: parent.height + 6 * Film.u; border-radius: 1 * Film.u; background: #ffffffb0; }
         }
         Rectangle {
             x: parent.width * min(1, root.glide / root.most) - self.width / 2;
-            width: (slide.pressed ? 17 : 14) * Ui.u;
+            width: (slide.pressed ? 17 : 14) * Film.u;
             height: self.width;
             border-radius: self.width / 2;
             background: #ffffff;
@@ -425,9 +434,9 @@ component ToolIsland inherits Rectangle {
     function aim(index: int, at: length) { root.which = index; root.at = at; root.on = true; }
     function leave(index: int) { if (root.which == index) { root.on = false; } }
     pad := TouchArea { }
-    Bead { on: root.on; at: root.at + 8 * Ui.u; }
+    Bead { on: root.on; at: root.at + 8 * Film.u; }
     HorizontalLayout {
-        x: 8 * Ui.u;
+        x: 8 * Film.u;
         width: self.preferred-width;
         y: (root.height - self.height) / 2;
         height: Film.tool;
@@ -437,8 +446,8 @@ component ToolIsland inherits Rectangle {
         if Ui.player-has-episodes: FilmTool { index: 7; icon: @image-url("../icons/episodes.svg"); name: Ui.player-live ? "Channels" : "Episodes"; key: "E"; aim(x) => { root.aim(7, x); } changed aimed => { if (!self.aimed) { root.leave(7); } } }
         if !Ui.player-live: FilmTool { index: 8; icon: @image-url("../icons/streams.svg"); name: "Another stream"; aim(x) => { root.aim(8, x); } changed aimed => { if (!self.aimed) { root.leave(8); } } }
         FilmTool { index: 9; icon: @image-url("../icons/settings.svg"); name: "Picture, sound and more"; aim(x) => { root.aim(9, x); } changed aimed => { if (!self.aimed) { root.leave(9); } } }
-        FilmTool { index: 10; icon: @image-url("../icons/mini.svg"); name: "Small window"; key: "P"; aim(x) => { root.aim(10, x); } changed aimed => { if (!self.aimed) { root.leave(10); } } }
-        FilmTool { index: 11; icon: Ui.full ? @image-url("../icons/full-end.svg") : @image-url("../icons/full.svg"); name: Ui.full ? "Leave full screen" : "Full screen"; key: "F"; aim(x) => { root.aim(11, x); } changed aimed => { if (!self.aimed) { root.leave(11); } } }
+        if !Ui.tv: FilmTool { index: 10; icon: @image-url("../icons/mini.svg"); name: "Small window"; key: "P"; aim(x) => { root.aim(10, x); } changed aimed => { if (!self.aimed) { root.leave(10); } } }
+        if !Ui.tv: FilmTool { index: 11; icon: Ui.full ? @image-url("../icons/full-end.svg") : @image-url("../icons/full.svg"); name: Ui.full ? "Leave full screen" : "Full screen"; key: "F"; aim(x) => { root.aim(11, x); } changed aimed => { if (!self.aimed) { root.leave(11); } } }
     }
 }
 
@@ -449,9 +458,9 @@ component Line inherits Rectangle {
     out property <bool> over: area.has-hover || area.pressed;
     out property <float> shown: area.pressed ? root.mouse : root.glide;
     private property <float> mouse: max(0, min(1, area.mouse-x / max(1px, root.width)));
-    private property <bool> focused: Ui.by-keys && Ui.zone == 0 && !Film.panel;
+    private property <bool> focused: Film.keys && Ui.zone == 0 && !Film.panel;
     private property <bool> lively: (root.over || root.focused) && !Ui.player-live;
-    private property <length> unit: root.size * Ui.u;
+    private property <length> unit: root.size * Film.u;
     // A jump glides. The small steps of playing would only cost frames.
     private property <float> glide;
     private property <duration> takes;
@@ -463,7 +472,14 @@ component Line inherits Rectangle {
         root.glide = root.place;
     }
     private property <string> chapter;
+    // With a remote the bubble goes where the film will.
+    private property <bool> winding: root.telling && Ui.tv && root.focused && Film.large;
+    private property <float> pointed: root.winding ? root.place : root.mouse;
+    changed winding => { if (root.winding) { root.tell(); } else if (Ui.tv) { Film.hush(""); } }
+    changed place-told => { if (root.winding) { root.tell(); } }
+    private property <int> place-told: root.winding ? round(root.place * Ui.player-duration) : -1;
     function tell() {
+        if (root.winding && Ui.player-duration > 0) { Film.tell(Film.clock(root.place * Ui.player-duration), root.chapter, root.absolute-position.x + root.place * root.width, true); return; }
         if (root.telling && root.over && !Ui.player-live && Ui.player-duration > 0) { Film.tell(Film.clock(root.mouse * Ui.player-duration), root.chapter, root.absolute-position.x + root.mouse * root.width, true); }
     }
     changed over => { if (root.over) { root.tell(); } else if (root.telling) { Film.hush(""); } }
@@ -471,7 +487,7 @@ component Line inherits Rectangle {
     changed chapter => { root.tell(); }
     for mark[i] in Ui.player-marks: Rectangle {
         property <length> gap: i > 0 ? min(3 * root.unit, (mark.end - mark.start) * root.width * 0.4) : 0px;
-        property <bool> here: root.over && root.mouse >= mark.start && (root.mouse < mark.end || mark.end >= 1) && !Ui.player-live;
+        property <bool> here: (root.over || root.winding) && root.pointed >= mark.start && (root.pointed < mark.end || mark.end >= 1) && !Ui.player-live;
         pure function part(share: float) -> float { return max(0, min(1, (share - mark.start) / max(0.00001, mark.end - mark.start))); }
         changed here => { if (self.here) { root.chapter = mark.title; } }
         x: mark.start * root.width + self.gap;
@@ -548,9 +564,9 @@ component Panel inherits Rectangle {
     transform-origin: { x: Film.anchor - root.x, y: root.height };
     transform-scale: Film.grown;
     pad := TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
-    Label { x: 24 * Ui.u; y: 19 * Ui.u; width: parent.width - 48 * Ui.u; text: root.title; font-size: 19 * Ui.u; font-weight: 700; color: #ffffff; }
+    Label { x: 24 * Film.u; y: 19 * Film.u; width: parent.width - 48 * Film.u; text: root.title; font-size: 19 * Film.u; font-weight: 700; color: #ffffff; }
     Rectangle {
-        y: 60 * Ui.u;
+        y: 60 * Film.u;
         height: root.room * root.line;
         clip: true;
         property <float> top: root.scroll;
@@ -559,34 +575,36 @@ component Panel inherits Rectangle {
         Rectangle {
             property <float> at: Ui.row;
             animate at { duration: Film.open < 0.9 || Ui.reduce-motion ? 0ms : 160ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-            x: 10 * Ui.u;
-            y: (self.at - parent.top) * root.line + 1 * Ui.u;
-            width: parent.width - 20 * Ui.u;
-            height: root.line - 2 * Ui.u;
-            border-radius: 15 * Ui.u;
-            background: #ffffff2e;
-            border-width: Ui.by-keys ? 2 * Ui.u : 0px;
+            x: 10 * Film.u;
+            y: (self.at - parent.top) * root.line + 1 * Film.u;
+            width: parent.width - 20 * Film.u;
+            height: root.line - 2 * Film.u;
+            border-radius: 15 * Film.u;
+            background: Ui.tv ? #ffffff : #ffffff2e;
+            border-width: Film.keys ? 2 * Film.u : 0px;
             border-color: #ffffff;
             visible: Ui.zone == 2;
         }
         for track[i] in root.rows: Rectangle {
+            property <color> ink: Ui.tv && Ui.zone == 2 && Ui.row == i ? #0c0a12 : #ffffff;
+            animate ink { duration: 120ms; }
             y: (i - parent.top) * root.line;
             height: root.line;
             visible: self.y > -root.line && self.y < parent.height;
             Rectangle {
-                x: 24 * Ui.u;
-                width: 20 * Ui.u;
-                Image { width: 20 * Ui.u; height: self.width; source: @image-url("../icons/check.svg"); colorize: Look.accent; opacity: track.selected ? 1 : 0; transform-scale: track.selected ? 1 : 0.4; animate opacity, transform-scale { duration: Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; } }
+                x: 24 * Film.u;
+                width: 20 * Film.u;
+                Image { width: 20 * Film.u; height: self.width; source: @image-url("../icons/check.svg"); colorize: self.over-white ? #0c0a12 : Look.accent; property <bool> over-white: Ui.tv && Ui.zone == 2 && Ui.row == i; opacity: track.selected ? 1 : 0; transform-scale: track.selected ? 1 : 0.4; animate opacity, transform-scale { duration: Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; } }
             }
             Label {
-                x: (root.checks ? 54 : 24) * Ui.u;
-                width: parent.width - self.x - 26 * Ui.u - (track.value == "" ? 0px : value.preferred-width + 14 * Ui.u);
+                x: (root.checks ? 54 : 24) * Film.u;
+                width: parent.width - self.x - 26 * Film.u - (track.value == "" ? 0px : value.preferred-width + 14 * Film.u);
                 text: track.title;
-                font-size: 15.5 * Ui.u;
+                font-size: 15.5 * Film.u;
                 font-weight: track.selected ? 600 : 400;
-                color: #ffffff;
+                color: parent.ink;
             }
-            value := Label { x: parent.width - self.width - 26 * Ui.u; text: track.value; font-size: 14.5 * Ui.u; color: #ffffffc4; }
+            value := Label { x: parent.width - self.width - 26 * Film.u; text: track.value; font-size: 14.5 * Film.u; color: parent.ink.with-alpha(0.77); }
             Tap { zone: 2; at-row: i; }
         }
     }
@@ -596,29 +614,29 @@ component Panel inherits Rectangle {
 component Tiny inherits Rectangle {
     opacity: Film.tiny;
     visible: self.opacity > 0;
-    Rectangle { y: parent.height - self.height; height: 84 * Ui.u; background: @linear-gradient(0deg, #000000b8, #00000000); }
+    Rectangle { y: parent.height - self.height; height: 84 * Film.u; background: @linear-gradient(0deg, #000000b8, #00000000); }
     Rectangle {
-        width: 56 * Ui.u;
+        width: 56 * Film.u;
         height: self.width;
-        PlayMark { width: 30 * Ui.u; height: self.width; paused: Ui.player-paused; }
+        PlayMark { width: 30 * Film.u; height: self.width; paused: Ui.player-paused; }
         transform-scale: mid.pressed ? 0.88 : mid.has-hover ? 1.08 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : mid.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
         mid := TouchArea { mouse-cursor: pointer; changed mouse-x => { Ui.pointer-moved(); } clicked => { Ui.click(1, 0, 1); } }
     }
     for corner in [{ right: true }, { right: false }]: Rectangle {
-        x: corner.right ? Ui.win-w - 48 * Ui.u : 12 * Ui.u;
-        y: 12 * Ui.u;
-        width: 36 * Ui.u;
-        height: 36 * Ui.u;
-        Image { width: 18 * Ui.u; height: self.width; source: corner.right ? @image-url("../icons/full.svg") : @image-url("../icons/close.svg"); colorize: #ffffff; }
+        x: corner.right ? Ui.win-w - 48 * Film.u : 12 * Film.u;
+        y: 12 * Film.u;
+        width: 36 * Film.u;
+        height: 36 * Film.u;
+        Image { width: 18 * Film.u; height: self.width; source: corner.right ? @image-url("../icons/full.svg") : @image-url("../icons/close.svg"); colorize: #ffffff; }
         transform-scale: press.pressed ? 0.88 : press.has-hover ? 1.1 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : press.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
         accessible-role: button;
         accessible-label: corner.right ? "Large window" : "Stop";
         press := TouchArea { mouse-cursor: pointer; changed mouse-x => { Ui.pointer-moved(); } clicked => { if (corner.right) { Ui.click(1, 0, 10); } else { Ui.leave-film(); } } }
     }
-    Label { x: 14 * Ui.u; y: parent.height - 46 * Ui.u; width: parent.width - 28 * Ui.u; text: Ui.player-title; font-size: 13.5 * Ui.u; font-weight: 600; color: #ffffff; }
-    if !Ui.player-live: Line { x: 14 * Ui.u; y: parent.height - 24 * Ui.u; width: parent.width - 28 * Ui.u; height: 20 * Ui.u; size: 0.8; telling: false; }
+    Label { x: 14 * Film.u; y: parent.height - 46 * Film.u; width: parent.width - 28 * Film.u; text: Ui.player-title; font-size: 13.5 * Film.u; font-weight: 600; color: #ffffff; }
+    if !Ui.player-live: Line { x: 14 * Film.u; y: parent.height - 24 * Film.u; width: parent.width - 28 * Film.u; height: 20 * Film.u; size: 0.8; telling: false; }
 }
 
 export component FilmPlayer inherits Rectangle {
@@ -637,8 +655,8 @@ export component FilmPlayer inherits Rectangle {
     PauseScene { }
     if Ui.buffering && Ui.loading-plain: Dots { }
     // Just enough shade for white words on a white picture.
-    Rectangle { y: 0; height: 190 * Ui.u; opacity: Film.first; background: @linear-gradient(180deg, #00000099 0%, #0000004d 45%, #00000000 100%); }
-    Rectangle { y: parent.height - self.height; height: 230 * Ui.u; opacity: Film.first; background: @linear-gradient(0deg, #000000a6 0%, #0000006b 48%, #00000000 100%); }
+    Rectangle { y: 0; height: 190 * Film.u; opacity: Film.first; background: @linear-gradient(180deg, #00000099 0%, #0000004d 45%, #00000000 100%); }
+    Rectangle { y: parent.height - self.height; height: 230 * Film.u; opacity: Film.first; background: @linear-gradient(0deg, #000000a6 0%, #0000006b 48%, #00000000 100%); }
     if !Film.frosted: Rectangle {
         for pane in Film.panes: Rectangle {
             x: pane.x;
@@ -647,7 +665,7 @@ export component FilmPlayer inherits Rectangle {
             height: pane.height;
             border-radius: pane.radius;
             background: #17151ee6;
-            border-width: max(1px, 1 * Ui.u);
+            border-width: max(1px, 1 * Film.u);
             border-color: #ffffff33;
             opacity: pane.shown;
         }
@@ -656,47 +674,47 @@ export component FilmPlayer inherits Rectangle {
     Rectangle {
         x: Film.edge;
         y: Film.top-y;
-        width: 48 * Ui.u;
-        height: 48 * Ui.u;
+        width: 48 * Film.u;
+        height: 48 * Film.u;
         opacity: Film.first;
-        visible: Film.first > 0;
+        visible: Film.first > 0 && !Ui.tv;
         accessible-role: button;
         accessible-label: "Back";
         accessible-action-default => { Ui.leave-film(); }
-        Rectangle { width: 40 * Ui.u; height: self.width; border-radius: self.width / 2; background: #ffffff29; opacity: leave.has-hover ? 1 : 0; animate opacity { duration: 150ms; } }
+        Rectangle { width: 40 * Film.u; height: self.width; border-radius: self.width / 2; background: #ffffff29; opacity: leave.has-hover ? 1 : 0; animate opacity { duration: 150ms; } }
         Image {
-            width: 24 * Ui.u;
+            width: 24 * Film.u;
             height: self.width;
             source: @image-url("../icons/back.svg");
             colorize: #ffffff;
-            x: (parent.width - self.width) / 2 - (leave.has-hover ? 2.5 * Ui.u : 0px);
+            x: (parent.width - self.width) / 2 - (leave.has-hover ? 2.5 * Film.u : 0px);
             animate x { duration: Ui.reduce-motion ? 0ms : 220ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
         }
         leave := TouchArea { mouse-cursor: pointer; changed mouse-x => { Ui.pointer-moved(); } clicked => { Ui.leave-film(); } }
     }
     VerticalLayout {
-        x: Film.edge + 64 * Ui.u;
-        y: Film.top-y - 4 * Ui.u;
-        height: 56 * Ui.u;
-        width: max(0px, Ui.win-w - self.x - 230 * Ui.u);
+        x: Film.edge + (Ui.tv ? 0 : 64) * Film.u;
+        y: Film.top-y - 4 * Film.u;
+        height: 56 * Film.u;
+        width: max(0px, Ui.win-w - self.x - 230 * Film.u);
         alignment: center;
-        spacing: 1 * Ui.u;
+        spacing: 1 * Film.u;
         opacity: Film.first;
-        Label { text: Ui.player-title; font-size: 21 * Ui.u; font-weight: 700; color: #ffffff; }
-        if Ui.player-subtitle != "": Label { text: Ui.player-subtitle; font-size: 14.5 * Ui.u; color: #ffffffd6; }
+        Label { text: Ui.player-title; font-size: 21 * Film.u; font-weight: 700; color: #ffffff; }
+        if Ui.player-subtitle != "": Label { text: Ui.player-subtitle; font-size: 14.5 * Film.u; color: #ffffffd6; }
     }
     // Below the window's own buttons, where it has them.
     VerticalLayout {
         x: Ui.win-w - Film.edge - self.width;
-        y: Film.top-y + (Ui.frameless && !Ui.mac ? 24 : 0) * Ui.u;
+        y: Film.top-y + (Ui.frameless && !Ui.mac ? 24 : 0) * Film.u;
         width: self.preferred-width;
-        height: 48 * Ui.u;
+        height: 48 * Film.u;
         alignment: center;
-        spacing: 1 * Ui.u;
+        spacing: 1 * Film.u;
         // A tall list in a low window reaches up here.
         opacity: Film.first * (Film.panel-y < self.y + self.height ? 1 - Film.open : 1);
-        Label { text: Ui.player-clock; font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; horizontal-alignment: right; }
-        if Ui.player-ends != "": Label { text: Ui.player-ends; font-size: 13.5 * Ui.u; color: #ffffffd6; horizontal-alignment: right; }
+        Label { text: Ui.player-clock; font-size: 16 * Film.u; font-weight: 600; color: #ffffff; horizontal-alignment: right; }
+        if Ui.player-ends != "": Label { text: Ui.player-ends; font-size: 13.5 * Film.u; color: #ffffffd6; horizontal-alignment: right; }
     }
 
     Rectangle {
@@ -704,42 +722,42 @@ export component FilmPlayer inherits Rectangle {
         height: parent.height;
         opacity: Film.first;
         visible: Film.first > 0;
-        property <length> side: (Ui.player-duration >= 3600 ? 72 : 56) * Ui.u;
-        Label { x: Film.edge; y: Film.line-y - self.height / 2; width: parent.side; text: line.over && line.shown != Ui.player-position ? Film.clock(line.shown * Ui.player-duration) : Ui.player-time; font-size: 14 * Ui.u; font-weight: 600; color: #ffffff; }
-        Label { x: Ui.win-w - Film.edge - self.width; y: Film.line-y - self.height / 2; width: parent.side; text: Ui.player-left; font-size: 14 * Ui.u; font-weight: 600; color: #ffffff; horizontal-alignment: right; }
+        property <length> side: (Ui.player-duration >= 3600 ? 72 : 56) * Film.u;
+        Label { x: Film.edge; y: Film.line-y - self.height / 2; width: parent.side; text: line.over && line.shown != Ui.player-position ? Film.clock(line.shown * Ui.player-duration) : Ui.player-time; font-size: 14 * Film.u; font-weight: 600; color: #ffffff; }
+        Label { x: Ui.win-w - Film.edge - self.width; y: Film.line-y - self.height / 2; width: parent.side; text: Ui.player-left; font-size: 14 * Film.u; font-weight: 600; color: #ffffff; horizontal-alignment: right; }
         line := Line {
             x: Film.edge + parent.side;
             y: Film.line-y - self.height / 2;
             width: Ui.win-w - 2 * self.x;
-            height: 28 * Ui.u;
+            height: 28 * Film.u;
         }
     }
-    sound := SoundIsland { x: Film.sound-x; y: Film.sound-y; width: Film.sound-w; height: Film.tall; opacity: Film.third; visible: Film.third > 0; }
+    sound := SoundIsland { x: Film.sound-x; y: Film.sound-y; width: Film.sound-w; height: Film.tall; opacity: Film.third; visible: Film.third > 0 && !Ui.tv; }
     play := PlayIsland { x: Film.play-x; y: Film.play-y; width: Film.play-w; height: Film.tall; opacity: Film.second; visible: Film.second > 0; }
     tools := ToolIsland { x: Film.tools-x; y: Film.tools-y; width: Film.tools-w; height: Film.tall; opacity: Film.third; visible: Film.third > 0; }
 
     Rectangle {
         private property <string> kept: Ui.player-skip;
         private property <string> now: Ui.player-skip;
-        private property <bool> aimed: tap.has-hover || (Ui.by-keys && Ui.zone == 3);
-        private property <length> wide: words.preferred-width + 78 * Ui.u;
+        private property <bool> aimed: tap.has-hover || (Film.keys && Ui.zone == 3);
+        private property <length> wide: words.preferred-width + 78 * Film.u;
         init => { self.kept = Ui.player-skip; Film.skip-w = self.wide; }
         changed now => { if (self.now != "") { self.kept = self.now; } }
         changed wide => { Film.skip-w = self.wide; }
         x: Film.skip-x;
         y: Film.skip-y;
         width: Film.skip-w;
-        height: 52 * Ui.u;
+        height: 52 * Film.u;
         opacity: Film.skip;
         visible: Film.skip > 0;
         accessible-role: button;
         accessible-label: self.kept;
         accessible-action-default => { Ui.click(3, 0, 0); }
-        Rectangle { x: 5 * Ui.u; y: 5 * Ui.u; width: parent.width - 10 * Ui.u; height: parent.height - 10 * Ui.u; border-radius: self.height / 2; background: #ffffff; opacity: parent.aimed ? 1 : 0; animate opacity { duration: 160ms; } }
-        words := Label { x: 24 * Ui.u; text: parent.kept; font-size: 15.5 * Ui.u; font-weight: 600; color: parent.aimed ? #0c0a12 : #ffffff; animate color { duration: 160ms; } }
+        Rectangle { x: 5 * Film.u; y: 5 * Film.u; width: parent.width - 10 * Film.u; height: parent.height - 10 * Film.u; border-radius: self.height / 2; background: #ffffff; opacity: parent.aimed ? 1 : 0; animate opacity { duration: 160ms; } }
+        words := Label { x: 24 * Film.u; text: parent.kept; font-size: 15.5 * Film.u; font-weight: 600; color: parent.aimed ? #0c0a12 : #ffffff; animate color { duration: 160ms; } }
         Image {
-            x: parent.width - 42 * Ui.u + (parent.aimed ? 3 * Ui.u : 0px);
-            width: 20 * Ui.u;
+            x: parent.width - 42 * Film.u + (parent.aimed ? 3 * Film.u : 0px);
+            width: 20 * Film.u;
             height: self.width;
             source: @image-url("../icons/next.svg");
             colorize: parent.aimed ? #0c0a12 : #ffffff;
@@ -749,23 +767,23 @@ export component FilmPlayer inherits Rectangle {
     }
 
     Rectangle {
-        private property <length> wide: party.preferred-width + 84 * Ui.u;
+        private property <length> wide: party.preferred-width + 84 * Film.u;
         init => { Film.party-w = self.wide; }
         changed wide => { if (Ui.party-line != "") { Film.party-w = self.wide; } }
         x: (Ui.win-w - self.width) / 2;
-        y: 34 * Ui.u;
+        y: 34 * Film.u;
         width: Film.party-w;
-        height: 52 * Ui.u;
+        height: 52 * Film.u;
         opacity: Film.party;
-        Image { x: 22 * Ui.u; width: 22 * Ui.u; height: self.width; source: @image-url("../icons/together.svg"); colorize: #ffffff; }
-        party := Label { x: 58 * Ui.u; text: Ui.party-line; font-size: 15.5 * Ui.u; font-weight: 600; color: #ffffff; }
+        Image { x: 22 * Film.u; width: 22 * Film.u; height: self.width; source: @image-url("../icons/together.svg"); colorize: #ffffff; }
+        party := Label { x: 58 * Film.u; text: Ui.party-line; font-size: 15.5 * Film.u; font-weight: 600; color: #ffffff; }
     }
 
     Rectangle {
         private property <string> kept;
         private property <string> now: Ui.player-status;
         private property <bool> volume: self.kept.starts-with("Volume");
-        private property <length> wide: self.volume ? (Ui.mini ? 200 : 250) * Ui.u : said.preferred-width + 48 * Ui.u;
+        private property <length> wide: self.volume ? (Ui.mini ? 200 : 250) * Film.u : said.preferred-width + 48 * Film.u;
         init => { self.kept = Ui.player-status; Film.say-w = self.wide; }
         changed now => { if (self.now != "") { self.kept = self.now; } }
         changed wide => { Film.say-w = self.wide; }
@@ -775,13 +793,13 @@ export component FilmPlayer inherits Rectangle {
         height: Film.say-h;
         opacity: Film.say;
         visible: Film.say > 0;
-        said := Label { visible: !parent.volume; text: parent.kept; font-size: 15.5 * Ui.u; font-weight: 600; color: #ffffff; }
+        said := Label { visible: !parent.volume; text: parent.kept; font-size: 15.5 * Film.u; font-weight: 600; color: #ffffff; }
         if self.volume: Rectangle {
-            Image { x: 18 * Ui.u; width: 22 * Ui.u; height: self.width; source: Ui.player-volume < 1 ? @image-url("../icons/mute.svg") : @image-url("../icons/sound.svg"); colorize: #ffffff; }
+            Image { x: 18 * Film.u; width: 22 * Film.u; height: self.width; source: Ui.player-volume < 1 ? @image-url("../icons/mute.svg") : @image-url("../icons/sound.svg"); colorize: #ffffff; }
             Rectangle {
-                x: 52 * Ui.u;
-                width: parent.width - 116 * Ui.u;
-                height: 5 * Ui.u;
+                x: 52 * Film.u;
+                width: parent.width - 116 * Film.u;
+                height: 5 * Film.u;
                 border-radius: self.height / 2;
                 background: #ffffff47;
                 Rectangle {
@@ -792,12 +810,12 @@ export component FilmPlayer inherits Rectangle {
                     animate width { duration: Ui.reduce-motion ? 0ms : 140ms; easing: ease-out; }
                 }
             }
-            Label { x: parent.width - self.width - 18 * Ui.u; text: round(Ui.player-volume) + "%"; font-size: 14 * Ui.u; font-weight: 600; color: #ffffff; }
+            Label { x: parent.width - self.width - 18 * Film.u; text: round(Ui.player-volume) + "%"; font-size: 14 * Film.u; font-weight: 600; color: #ffffff; }
         }
     }
 
     Rectangle {
-        private property <length> wide: tip.preferred-width + 28 * Ui.u + (Film.tip-note == "" ? 0px : note.preferred-width + 10 * Ui.u);
+        private property <length> wide: tip.preferred-width + 28 * Film.u + (Film.tip-note == "" ? 0px : note.preferred-width + 10 * Film.u);
         init => { Film.tip-w = self.wide; }
         changed wide => { Film.tip-w = self.wide; }
         x: Film.tip-x;
@@ -805,8 +823,8 @@ export component FilmPlayer inherits Rectangle {
         width: Film.tip-w;
         height: Film.tip-h;
         opacity: Film.tip-shown;
-        tip := Label { x: 14 * Ui.u; text: Film.tip; font-size: 14 * Ui.u; font-weight: 600; color: #ffffff; }
-        note := Label { x: 14 * Ui.u + tip.preferred-width + 10 * Ui.u; text: Film.tip-note; font-size: 14 * Ui.u; color: #ffffffb8; }
+        tip := Label { x: 14 * Film.u; text: Film.tip; font-size: 14 * Film.u; font-weight: 600; color: #ffffff; }
+        note := Label { x: 14 * Film.u + tip.preferred-width + 10 * Film.u; text: Film.tip-note; font-size: 14 * Film.u; color: #ffffffb8; }
     }
     panel := Panel { }
     Tiny { }

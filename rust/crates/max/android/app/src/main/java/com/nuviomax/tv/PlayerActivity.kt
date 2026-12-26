@@ -118,6 +118,7 @@ class PlayerActivity : Activity(), Stage {
         view = findViewById(R.id.video)
         controls = findViewById(R.id.controls)
         controls.stage = this
+        controls.light = FilmLight { view.videoSurfaceView as? SurfaceView }
         delays = Delays(this)
         delays.setEnableDecoderFallback(true)
         repairs = Repairs(getSharedPreferences("repairs", MODE_PRIVATE))
@@ -181,6 +182,8 @@ class PlayerActivity : Activity(), Stage {
     override val running get() = player?.playWhenReady == true
     override val jump get() = choices.number("seek", 10) * 1000L
     override val marks get() = choices.chapters.map { it.start }
+
+    override fun chapter(at: Long) = choices.chapters.lastOrNull { it.start <= at }?.title.orEmpty()
 
     private fun chapter() = choices.chapters.indexOfLast { it.start <= position + 200 }
 
