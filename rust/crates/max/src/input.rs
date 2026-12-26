@@ -133,11 +133,13 @@ pub fn connect(window: &MainWindow) {
     ui.on_edited(|text| with(|app| app.typed_in_bar(text.into())));
     #[cfg(not(target_os = "android"))]
     {
+        crate::playback::bar::connect(window);
         ui.on_seek(|share| with(|app| app.seek_to_share(f64::from(share))));
         // A finger's tap also moves the pointer, and then says itself what it wants.
         ui.on_pointer_moved(|| {
             with(|app| {
                 if !app.ui(|ui| ui.get_fingers()).unwrap_or(false) {
+                    app.by_keys(false);
                     app.show_controls();
                 }
             });

@@ -160,6 +160,13 @@ export struct SettingRow {
     swatch: color,
 }
 
+// A chapter of the film, from 0 to 1.
+export struct Mark {
+    start: float,
+    end: float,
+    title: string,
+}
+
 export struct TrackRow {
     title: string,
     // At the right of the row.
@@ -532,6 +539,27 @@ export global Ui {
     in property <string> player-panel-title;
     in property <[TrackRow]> player-tracks;
     in property <int> track-scroll;
+    // Only on computers. How long the film is in seconds, and its chapters, of which there is at least one.
+    in property <float> player-duration;
+    in property <[Mark]> player-marks;
+    // The button whose list is open, or -1.
+    in property <int> player-panel-tool: -1;
+    // What the arrows jump in seconds, and how often they did.
+    in property <int> player-step: 10;
+    in property <int> player-jumps-back;
+    in property <int> player-jumps-on;
+    // In percent. More than 100 is louder than the film itself.
+    in property <float> player-volume: 100;
+    in property <float> player-loudest: 100;
+    in property <bool> player-muted;
+    // Such as "1.5×", or nothing at the usual speed.
+    in property <string> player-speed;
+    // The mouse is on the controls, so they stay.
+    in-out property <bool> player-held;
+    callback player-loud(float);
+    callback player-mute();
+    callback seek-now();
+    callback leave-film();
     in property <string> toast;
 
     // Desktop only. The mouse has its own highlights, so the ring shows only while arrows are used.

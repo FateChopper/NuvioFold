@@ -1,6 +1,8 @@
 //! Playing a video, from the chosen stream to the end.
 
 mod ahead;
+#[cfg(not(target_os = "android"))]
+pub mod bar;
 mod keys;
 mod sheet;
 #[cfg(not(target_os = "android"))]
@@ -424,6 +426,7 @@ impl App {
             ui.set_player_has_next(next);
             ui.set_player_has_episodes(episodes);
             ui.set_player_controls(false);
+            ui.set_player_held(false);
             ui.set_player_position(0.0);
             ui.set_player_buffered(0.0);
             ui.set_player_time("".into());
@@ -641,6 +644,10 @@ impl App {
         self.ask_ahead();
         #[cfg(not(target_os = "android"))]
         self.keep_words();
+        #[cfg(not(target_os = "android"))]
+        let held = self.bar_is_held();
+        #[cfg(target_os = "android")]
+        let held = false;
         let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
         if self.store.data.settings.skip_intros
             && leads
@@ -655,7 +662,7 @@ impl App {
         let idle = playing.active.elapsed() > HIDE_AFTER;
         // Paused, the scene takes the place of the controls.
         let gives_way = !playing.state.paused || self.store.data.settings.pause_scene;
-        if playing.controls && idle && gives_way && playing.panel.is_none() && playing.started {
+        if playing.controls && idle && gives_way && playing.panel.is_none() && playing.started && !held {
             playing.controls = false;
         }
         if let Some(Sleep::At(when)) = self.sleep
@@ -871,6 +878,8 @@ impl App {
                 ui.set_player_tracks(model(rows));
             }
         });
+        #[cfg(not(target_os = "android"))]
+        self.show_bar();
         if none && self.zone == 3 {
             (self.zone, self.col) = (1, 1);
             self.show_focus();
