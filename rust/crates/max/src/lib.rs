@@ -76,6 +76,8 @@ mod servers;
 mod settings;
 mod setup;
 mod sources;
+#[cfg(not(target_os = "android"))]
+mod speakers;
 mod store;
 #[cfg(not(target_os = "android"))]
 mod subtitles;

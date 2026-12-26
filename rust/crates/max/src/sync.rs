@@ -13,6 +13,7 @@ use crate::store::{Addon, Data, MAX_HISTORY, Progress, mark, place_in};
 use crate::titles::Title;
 
 pub mod keys;
+pub mod live;
 
 /// What this device and the account had in common after the last sync.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -29,6 +30,8 @@ pub struct Common {
     pub addons: Option<Vec<(String, bool)>>,
     /// A mark of the key for each service. None while keys aren't synced.
     pub keys: Option<BTreeMap<String, String>>,
+    /// The same for each Live TV login and playlist link, by a mark of which one it is.
+    pub live: Option<BTreeMap<String, String>>,
     pub library_cursor: Option<i64>,
     pub progress_cursor: Option<i64>,
     pub marks_cursor: Option<i64>,
@@ -53,6 +56,8 @@ pub struct Remote {
     pub names: Vec<Title>,
     pub addons: Option<Vec<RemoteAddon>>,
     pub keys: Option<Vec<keys::RemoteKey>>,
+    /// The settings that hold the Live TV logins. Empty when the account has none yet.
+    pub live: Option<serde_json::Map<String, Value>>,
     /// Manifests read for add-ons this device didn't have.
     pub manifests: BTreeMap<String, String>,
     pub library_cursor: Option<i64>,
@@ -92,6 +97,7 @@ pub struct Send {
     pub marks_gone: Vec<Value>,
     pub addons: Option<Vec<Value>>,
     pub keys: Option<Value>,
+    pub live: Option<Value>,
 }
 
 pub fn key(title: &Title) -> String {
@@ -145,6 +151,9 @@ pub fn merge(data: &mut Data, common: &Common, remote: &Remote, now: u64) -> Sen
     merge_addons(data, common, remote, &mut send);
     if let Some(theirs) = &remote.keys {
         send.keys = keys::merge(&mut data.settings, common, theirs);
+    }
+    if let Some(theirs) = &remote.live {
+        send.live = live::merge(&mut data.playlists, common, theirs);
     }
     send
 }
@@ -377,6 +386,9 @@ pub fn agreed(data: &Data, common: &Common, remote: &Remote) -> Common {
     if remote.keys.is_some() {
         next.keys = Some(keys::agreed(&data.settings));
     }
+    if remote.live.is_some() {
+        next.live = Some(live::agreed(&data.playlists));
+    }
     next
 }
 
@@ -398,6 +410,9 @@ impl Common {
         if !sent.keys {
             self.keys = before.keys.clone();
         }
+        if !sent.live {
+            self.live = before.live.clone();
+        }
         self
     }
 }
@@ -410,6 +425,7 @@ pub struct Sent {
     pub marks: bool,
     pub addons: bool,
     pub keys: bool,
+    pub live: bool,
 }
 
 /// Takes away what is safe in the account, before another person uses the app.
@@ -424,6 +440,7 @@ pub fn forget(data: &mut Data, common: &Common) {
         data.addons.retain(|addon| !known.iter().any(|(url, _)| *url == link(&addon.url)));
     }
     keys::forget(&mut data.settings, common);
+    live::forget(&mut data.playlists, common);
     data.synced = None;
 }
 

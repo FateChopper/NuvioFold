@@ -391,7 +391,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::SyncNow => value("Sync now", "It also happens by itself", "Sync"),
         Setting::SyncKeys => toggle(
             "Keys in the account",
-            "TMDB, MDBList and debrid, for this profile on all your devices. Nuvio could read them",
+            "TMDB, MDBList, debrid and Live TV logins, for all your devices. Nuvio could read them",
             settings.sync_keys,
         ),
         Setting::Friends => value("Friends", "See what they watch, and invite them to watch together", around.friends),

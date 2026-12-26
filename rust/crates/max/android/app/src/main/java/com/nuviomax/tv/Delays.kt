@@ -31,13 +31,20 @@ class Delays(context: Context) : DefaultRenderersFactory(context) {
     @Volatile var hears: (Long, ByteArray, Int, Int, Boolean) -> Unit = { _, _, _, _, _ -> }
 
     override fun buildAudioSink(context: Context, floatOutput: Boolean, outputParameters: Boolean): AudioSink {
+        val outputLayout = OutputLayout()
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(floatOutput)
             .setEnableAudioOutputPlaybackParameters(outputParameters)
-            .setAudioProcessors(arrayOf(VolumeNormalizationProcessor(LoudnessLeveler.Pace.VIDEO) { evenVolume }))
+            // Mixed down first, so that the volume is that of what is heard.
+            .setAudioProcessors(
+                arrayOf(
+                    DownmixProcessor(outputLayout::layout),
+                    VolumeNormalizationProcessor(LoudnessLeveler.Pace.VIDEO) { evenVolume },
+                ),
+            )
             .build()
         // The picture follows the clock of the sound.
-        return object : ForwardingAudioSink(sink) {
+        return object : ForwardingAudioSink(SpeakerSink(sink, outputLayout, look = context::outputLayout)) {
             override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
                 val at = super.getCurrentPositionUs(sourceEnded)
                 return if (at == AudioSink.CURRENT_POSITION_NOT_SET) at else at + sound

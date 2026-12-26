@@ -128,7 +128,7 @@ impl App {
             Setting::SyncKeys if !self.store.data.settings.sync_keys => {
                 // They stay on this device from now on, whoever is watching.
                 if let Some(common) = &mut self.store.data.synced {
-                    common.keys = None;
+                    (common.keys, common.live) = (None, None);
                 }
                 self.store.save();
             }

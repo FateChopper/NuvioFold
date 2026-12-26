@@ -4,13 +4,14 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use reqwest::Client;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 
 use crate::nuvio::{Nuvio, PAGE, Problem, word};
 use crate::sources::{self, Source};
 use crate::store::{Addon, Progress};
 use crate::sync::keys::RemoteKey;
+use crate::sync::live::PLATFORM;
 use crate::sync::{self, Common, Remote, RemoteAddon, Send, Sent, Watched};
 use crate::titles::{Details, Episode, Title, today};
 
@@ -25,7 +26,7 @@ pub(super) struct Here {
     pub(super) addons: Vec<Addon>,
     pub(super) progress: HashSet<String>,
     pub(super) titles: BTreeMap<String, Title>,
-    /// Whether the keys for other services are synced too.
+    /// Whether the keys for other services and the Live TV logins are synced too.
     pub(super) keys: bool,
 }
 
@@ -97,6 +98,12 @@ pub(super) async fn pull(server: &Nuvio, client: &Client, common: &Common, here:
         match server.call("sync_pull_provider_credentials", json!({ "p_profile_id": profile })).await {
             Ok(answer) => remote.keys = keys(answer),
             // Not every server version keeps them.
+            Err(Problem::Refused(_)) => {}
+            Err(problem) => return Err(problem),
+        }
+        let body = json!({ "p_profile_id": profile, "p_platform": PLATFORM });
+        match server.call("sync_pull_profile_settings_blob", body).await {
+            Ok(answer) => remote.live = own_settings(answer),
             Err(Problem::Refused(_)) => {}
             Err(problem) => return Err(problem),
         }
@@ -184,6 +191,16 @@ fn keys(answer: Value) -> Option<Vec<RemoteKey>> {
         Some(RemoteKey { provider: row.get("provider")?.as_str()?.to_owned(), content })
     };
     rows.iter().map(key).collect()
+}
+
+/// None when the answer isn't what it should be, for the same reason.
+fn own_settings(answer: Value) -> Option<Map<String, Value>> {
+    let Value::Array(rows) = answer else { return None };
+    match rows.first().map(|row| row.get("settings_json")) {
+        None | Some(Some(Value::Null)) => Some(Map::new()),
+        Some(Some(Value::Object(settings))) => Some(settings.clone()),
+        Some(_) => None,
+    }
 }
 
 fn library_title(item: &Value) -> Title {
@@ -295,7 +312,7 @@ fn fill(entry: &mut Watched, details: &Details, today: &str) {
 /// Sends what the account doesn't have. Tells which lists arrived, and the first problem.
 pub(super) async fn push(server: &Nuvio, profile: i64, send: Send) -> (Sent, Option<Problem>) {
     let mut problem = None;
-    let mut sent = Sent { library: true, progress: true, marks: true, addons: true, keys: true };
+    let mut sent = Sent { library: true, progress: true, marks: true, addons: true, keys: true, live: true };
     let mut arrived = |answer: Result<Value, Problem>| match answer {
         Ok(_) => true,
         Err(why) => {
@@ -344,6 +361,14 @@ pub(super) async fn push(server: &Nuvio, profile: i64, send: Send) -> (Sent, Opt
     if let Some(keys) = send.keys {
         let body = json!({ "p_profile_id": profile, "p_credentials": keys });
         sent.keys = arrived(server.change_there("sync_push_provider_credentials", body).await);
+    }
+    if let Some(settings) = send.live {
+        let body = json!({ "p_profile_id": profile, "p_platform": PLATFORM, "p_settings_json": settings });
+        sent.live = match server.change_there("sync_push_profile_settings_blob", body).await {
+            // A server that keeps no settings of ours is no reason to call the whole sync a failure.
+            Err(Problem::Refused(_)) => false,
+            answer => arrived(answer),
+        };
     }
     (sent, problem)
 }
