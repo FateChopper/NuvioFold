@@ -1,15 +1,16 @@
 // Which icon stands for what, for the TV's and the desktop's screens.
 export global Icons {
     // The screens in the navigation, in the order of `DOCK` in input.rs.
-    out property <[string]> screens: ["Home", "Search", "Live TV", "Library", "Downloads", "Add-ons", "Settings"];
+    out property <[string]> screens: ["Home", "Search", "Live TV", "Music", "Library", "Downloads", "Add-ons", "Settings"];
 
     public pure function of-screen(index: int, on: bool) -> image {
         index == 0 ? (on ? @image-url("icons/home-fill.svg") : @image-url("icons/home.svg"))
             : index == 1 ? @image-url("icons/search.svg")
             : index == 2 ? (on ? @image-url("icons/live-fill.svg") : @image-url("icons/live.svg"))
-            : index == 3 ? (on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
-            : index == 4 ? (on ? @image-url("icons/download-fill.svg") : @image-url("icons/download.svg"))
-            : index == 5 ? (on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
+            : index == 3 ? (on ? @image-url("icons/music-fill.svg") : @image-url("icons/music.svg"))
+            : index == 4 ? (on ? @image-url("icons/library-fill.svg") : @image-url("icons/library.svg"))
+            : index == 5 ? (on ? @image-url("icons/download-fill.svg") : @image-url("icons/download.svg"))
+            : index == 6 ? (on ? @image-url("icons/addons-fill.svg") : @image-url("icons/addons.svg"))
             : @image-url("icons/settings.svg")
     }
 

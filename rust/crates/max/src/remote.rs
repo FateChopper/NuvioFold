@@ -48,14 +48,23 @@ impl App {
             }
             Remote::Play => self.play_here(),
             Remote::Search if self.screen == Screen::Search => self.listen(),
+            Remote::Search if self.screen == Screen::Music => self.search_music_for(""),
             Remote::Search => self.open_root(Screen::Search),
             Remote::Page(down) => {
                 let rows = match self.screen {
+                    Screen::Music if self.zone == 1 => 1,
                     Screen::Search | Screen::Library | Screen::Folder => 2,
                     Screen::Home | Screen::Details => 1,
                     _ => 7,
                 };
                 self.jump(if down { Press::Down } else { Press::Up }, rows);
+            }
+            Remote::Skip(on) if self.screen == Screen::Song => {
+                if on {
+                    self.next_song()
+                } else {
+                    self.previous_song()
+                }
             }
             Remote::Skip(on) => self.jump(if on { Press::Right } else { Press::Left }, 5),
         }
@@ -70,15 +79,22 @@ impl App {
 
     /// Plays what is highlighted without opening its page first.
     fn play_here(&mut self) {
-        if self.dock_focused {
-            return;
+        if self.dock_focused || self.screen == Screen::Song {
+            return self.toggle_music();
         }
         match (self.screen, self.zone) {
+            (Screen::Music, _) => {
+                if !self.play_tune_here() {
+                    self.toggle_music();
+                }
+            }
             (Screen::Live, 1 | 2) | (Screen::Details, 2) | (Screen::Downloads, _) => self.press(Press::Ok, false),
             (Screen::Details, 0..=3) => self.play_title(false),
             _ => {
                 if let Some(title) = self.title_at(self.zone, self.row, self.col) {
                     self.play_now(title);
+                } else {
+                    self.toggle_music();
                 }
             }
         }
@@ -129,6 +145,9 @@ impl App {
     /// Searches for what was said, and goes to the first result.
     #[cfg(target_os = "android")]
     pub fn heard(&mut self, words: String) {
+        if self.screen == Screen::Music {
+            return self.search_music_for(&words);
+        }
         if self.screen != Screen::Search {
             self.open_root(Screen::Search);
         }

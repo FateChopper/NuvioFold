@@ -191,6 +191,7 @@ pub struct App {
     pub together: crate::together::Together,
     pub people: crate::people::People,
     pub resting: crate::resting::Resting,
+    pub music: crate::music::Music,
 }
 
 /// A screen to return to, as it was left.
@@ -377,6 +378,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         together: Default::default(),
         people: crate::people::People::open(&platform.data),
         resting: crate::resting::Resting::new(platform.tv),
+        music: crate::music::Music::open(&platform.data),
     };
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
@@ -386,6 +388,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     APP.with(|slot| *slot.borrow_mut() = Some(app));
     crate::input::connect(window);
     crate::desktop::connect(window);
+    crate::music::connect(window);
     crate::light::connect(window);
     crate::frames::connect(window, &platform.data, platform.tv);
     with(|app| {
@@ -417,7 +420,9 @@ pub fn finish() {
     let app = APP.with(|app| app.borrow_mut().take());
     if let Some(mut app) = app {
         app.keep_position();
+        app.keep_place();
         app.player = None;
+        app.music.sound.speaker = None;
         let torrents = app.torrents.clone();
         app.runtime.block_on(async move {
             let _ = tokio::time::timeout(Duration::from_secs(3), torrents.stop()).await;
@@ -459,6 +464,7 @@ impl App {
     /// Opens a screen from the navigation, where Back has nowhere else to go.
     pub fn open_root(&mut self, screen: Screen) {
         self.trail.clear();
+        self.reset_music();
         if !self.tv && screen != Screen::Search {
             self.leave_search_field();
             self.query.clear();
@@ -528,6 +534,8 @@ impl App {
                 self.show_library();
             }
             Screen::Live => self.show_live(),
+            Screen::Music => self.show_music(),
+            Screen::Song => self.show_now_playing(),
             Screen::Addons => self.show_addons(),
             Screen::Downloads => self.show_downloads(),
             Screen::Settings => self.show_settings(),
@@ -633,7 +641,7 @@ impl App {
 
 /// Screens whose focus is worth restoring, besides the ones with a grid.
 fn screen_keeps_row(screen: Screen) -> bool {
-    matches!(screen, Screen::Settings | Screen::Addons | Screen::Downloads | Screen::Friends)
+    matches!(screen, Screen::Settings | Screen::Addons | Screen::Downloads | Screen::Friends | Screen::Music)
 }
 
 pub fn qr(link: &str) -> Image {

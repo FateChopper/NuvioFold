@@ -28,8 +28,16 @@ const CODE_COLUMNS: usize = 13;
 const PIN_KEYS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9", "Del", "0", "OK"];
 const SEARCH_COLUMNS: usize = 6;
 const LINK_COLUMNS: usize = 12;
-pub const DOCK: [Screen; 7] =
-    [Screen::Home, Screen::Search, Screen::Live, Screen::Library, Screen::Downloads, Screen::Addons, Screen::Settings];
+pub const DOCK: [Screen; 8] = [
+    Screen::Home,
+    Screen::Search,
+    Screen::Live,
+    Screen::Music,
+    Screen::Library,
+    Screen::Downloads,
+    Screen::Addons,
+    Screen::Settings,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Press {
@@ -171,6 +179,11 @@ impl App {
                     self.show_focus();
                     return true;
                 }
+                if press != Press::Back && self.screen == Screen::Music {
+                    (self.zone, self.col) = (0, 0);
+                    self.press(Press::Down, false);
+                    return true;
+                }
                 if press == Press::Back || self.screen != Screen::Search {
                     return true;
                 }
@@ -239,6 +252,10 @@ impl App {
             self.press(Press::Back, repeat);
             return true;
         }
+        if text == " " && !self.tv && self.has_music() {
+            self.toggle_music();
+            return true;
+        }
         if text == "/" && self.sheet.is_none() && self.screen != Screen::Account {
             if self.tv {
                 self.open_root(Screen::Search);
@@ -250,7 +267,7 @@ impl App {
         false
     }
 
-    fn type_key(&mut self, key: &str) -> bool {
+    pub fn type_key(&mut self, key: &str) -> bool {
         if key == crate::remote::SPEAK {
             self.listen();
             return true;
@@ -268,6 +285,11 @@ impl App {
             Screen::Search => {
                 let text = edit(self.query.clone());
                 self.search(text);
+                true
+            }
+            Screen::Music if self.music_search_open() => {
+                let text = edit(self.music.query.clone());
+                self.search_music(text);
                 true
             }
             Screen::Addons => {
@@ -336,6 +358,13 @@ impl App {
                     return;
                 }
             }
+            Screen::Song => return self.now_playing_press(press),
+            Screen::Music => {
+                self.music_press(press);
+                if self.screen != Screen::Music {
+                    return;
+                }
+            }
             _ if press == Press::Back => self.leave(),
             Screen::Home => self.home_press(press),
             Screen::Search | Screen::Library | Screen::Folder => self.grid_press(press),
@@ -374,7 +403,7 @@ impl App {
             Press::Back => {
                 // Back on Home's dock leaves the app, as Android TV expects. Desktops have a window button.
                 if self.tv {
-                    let _ = slint::quit_event_loop();
+                    self.leave_app();
                 }
             }
             Press::Left => {}
@@ -395,7 +424,7 @@ impl App {
         self.dock_index = DOCK.iter().position(|screen| *screen == self.screen).unwrap_or(0);
     }
 
-    fn leave(&mut self) {
+    pub fn leave(&mut self) {
         if !self.trail.is_empty() {
             self.step_back();
         } else if self.back_to_start() {
@@ -742,7 +771,7 @@ impl App {
     }
 
     fn addons_press(&mut self, press: Press) {
-        let count = self.store.data.addons.len() + self.store.data.playlists.len();
+        let count = self.addon_count();
         match (self.zone, press) {
             (0, Press::Up | Press::Down) => {
                 if !step(&mut self.row, press == Press::Down, count) {

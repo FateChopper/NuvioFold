@@ -426,6 +426,7 @@ impl App {
     }
 
     fn play(&mut self, request: PlayRequest) {
+        self.pause_music(true);
         let scheme = request.url.split_once("://").map(|(scheme, _)| scheme.to_ascii_lowercase()).unwrap_or_default();
         // Add-ons name web streams only. Other schemes would open files or devices on this machine.
         let mut known = vec!["http", "https", "rtmp", "rtmps", "rtsp"];

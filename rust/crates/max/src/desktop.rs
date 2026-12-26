@@ -33,6 +33,7 @@ pub enum Pick {
     Streams(usize),
     Seen(usize),
     SeenUpTo(usize),
+    Music(crate::music::Choice),
 }
 
 pub struct Menu {
@@ -49,7 +50,10 @@ pub fn connect(window: &MainWindow) {
     ui.on_menu_pick(|index| with(|app| app.menu_pick(usize::try_from(index).ok())));
     ui.on_quick(|zone, row, col, _| {
         with(|app| {
-            if let Some(title) = app.title_at(zone as usize, row as usize, col as usize) {
+            if app.screen == Screen::Music {
+                (app.zone, app.row, app.col) = (zone as usize, row as usize, col as usize);
+                app.play_tune_here();
+            } else if let Some(title) = app.title_at(zone as usize, row as usize, col as usize) {
                 app.play_now(title);
             }
         });
@@ -112,6 +116,12 @@ impl App {
             return self.channel_seen(row);
         }
         self.in_view.insert((zone, row, col));
+        if self.screen == Screen::Music || zone == 12 {
+            if let Some((key, place)) = self.music_picture(zone, row, col) {
+                self.picture(key, place, true);
+            }
+            return;
+        }
         let (place, shape) = match (self.screen, zone) {
             (Screen::Home, 0) => {
                 (Place::Shelf(row, col), self.shelves.get(row).map_or(Shape::Poster, |shelf| shelf.shape))
@@ -224,6 +234,9 @@ impl App {
     // Menus
 
     pub fn open_menu(&mut self, zone: usize, row: usize, col: usize, x: f32, y: f32) {
+        if self.music_menu(zone, row, col, x, y) {
+            return;
+        }
         if self.screen == Screen::Settings {
             (self.zone, self.row) = (zone, row);
             return self.open_choices(x, y);
@@ -317,7 +330,7 @@ impl App {
         self.show_menu(rows, None, String::new(), x, y);
     }
 
-    fn show_menu(&mut self, rows: Vec<(Pick, String, bool)>, title: Option<Title>, video: String, x: f32, y: f32) {
+    pub fn show_menu(&mut self, rows: Vec<(Pick, String, bool)>, title: Option<Title>, video: String, x: f32, y: f32) {
         let picks = rows.iter().map(|row| row.0).collect();
         let heading = self.menu_heading(title.as_ref());
         self.menu = Some(Menu { picks, title, video });
@@ -372,6 +385,10 @@ impl App {
                 self.toast(if watched { "Not watched any more" } else { "Marked as watched" });
             }
             (Pick::Forget, _) => self.store.data.progress.retain(|progress| progress.video != menu.video),
+            (Pick::Music(choice), _) => {
+                self.music_choice(*choice);
+                return self.show_focus();
+            }
             (Pick::Watch(at), _) => return self.watch(*at),
             (Pick::Favourite(at), _) => return self.toggle_favourite(*at),
             (Pick::Episode(at), _) => {
@@ -416,6 +433,9 @@ impl App {
     pub fn typed_in_bar(&mut self, text: String) {
         if self.screen == Screen::Live {
             return self.filter_live(text);
+        }
+        if self.screen == Screen::Music {
+            return self.search_music(text);
         }
         if self.screen != Screen::Search {
             if text.trim().is_empty() {
@@ -512,6 +532,14 @@ impl App {
         if !control || self.screen == Screen::Player {
             return false;
         }
+        if self.has_music() && (is(Key::LeftArrow) || is(Key::RightArrow)) {
+            if is(Key::RightArrow) {
+                self.next_song()
+            } else {
+                self.previous_song()
+            }
+            return true;
+        }
         match text {
             "f" | "k" => self.focus_search(),
             "+" | "=" => self.zoom(true),
@@ -521,7 +549,7 @@ impl App {
                 self.store.save();
                 self.apply_zoom();
             }
-            "1" | "2" | "3" | "4" | "5" | "6" | "7" => {
+            "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" => {
                 self.open_root(crate::input::DOCK[usize::from(text.as_bytes()[0] - b'1')]);
             }
             "," => self.open_root(Screen::Settings),

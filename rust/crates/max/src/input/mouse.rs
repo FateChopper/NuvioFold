@@ -95,6 +95,10 @@ impl App {
                 self.pick_group(row);
                 self.show_focus();
             }
+            (Screen::Music, 0) if col < crate::music::TABS.len() => {
+                self.pick_music_tab(col);
+                self.show_focus();
+            }
             (Screen::Settings, 0) => {
                 self.show_section(row);
                 self.show_focus();
@@ -175,6 +179,7 @@ impl App {
                     ui.set_similar_scroll(similar);
                 });
             }
+            Screen::Music | Screen::Song => return self.music_wheel(x, y),
             Screen::Themes => {
                 self.theme_scroll = shift(self.theme_scroll, y.signum(), crate::look::count().div_ceil(4), 2);
                 self.show_theme_place();

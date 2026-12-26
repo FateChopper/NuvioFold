@@ -14,7 +14,7 @@ import "fonts/skin_rounded_bold.ttf";
 import "fonts/skin_source_regular.ttf";
 import "fonts/skin_source_bold.ttf";
 import { Ui, Screen, Look, Top } from "state.slint";
-import { Label } from "widgets.slint";
+import { Label, BackButton } from "widgets.slint";
 import { Navigation } from "navigation.slint";
 import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
@@ -32,7 +32,12 @@ import { Downloads } from "downloads.slint";
 import { DeskDownloads } from "desktop/downloads.slint";
 import { Menu } from "desktop/parts.slint";
 import { RemoteMenu } from "remote.slint";
+import { Desk } from "desktop/parts.slint";
+import { Tunes, SongRow } from "music-state.slint";
+import { Music, NowPlaying } from "music.slint";
+import { DeskMusic, PlayerBar, QueuePanel } from "desktop/music.slint";
 export * from "state.slint";
+export { Tunes, SongRow }
 
 // Slow lights and a little dust behind everything. Still pictures on their own feel dead on a big screen.
 component Living inherits Rectangle {
@@ -124,28 +129,47 @@ export component MainWindow inherits Window {
         if Ui.tv && Ui.screen == Screen.search: Search { }
         if Ui.tv && (Ui.screen == Screen.library || Ui.screen == Screen.folder): Library { }
         if Ui.tv && Ui.screen == Screen.live: LiveTv { }
+        if Ui.tv && Ui.screen == Screen.music: Music { }
         if Ui.tv && Ui.screen == Screen.addons: Addons { }
         if Ui.tv && Ui.screen == Screen.downloads: Downloads { }
         if Ui.tv && Ui.screen == Screen.settings: Settings { }
         if Ui.tv && Ui.screen == Screen.themes: Themes { }
         if Ui.tv && Ui.screen == Screen.details: Details { }
         if Ui.tv && Ui.screen == Screen.details: StreamSheet { }
-        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings): Navigation { }
+        if Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings): Navigation { }
         if !Ui.tv && Ui.screen == Screen.home: DeskHome { }
         if !Ui.tv && (Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder): DeskGrid { }
         if !Ui.tv && Ui.screen == Screen.details: DeskTitle { }
-        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { }
-        if !Ui.tv && Ui.screen == Screen.live: DeskLive { }
+        if !Ui.tv && Ui.screen == Screen.settings: DeskSettings { y: 0; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.live: DeskLive { y: 0; height: parent.height - Desk.foot; }
+        if !Ui.tv && Ui.screen == Screen.music: DeskMusic { }
         if !Ui.tv && Ui.screen == Screen.addons: DeskAddons { }
         if !Ui.tv && Ui.screen == Screen.downloads: DeskDownloads { }
         if !Ui.tv && Ui.screen == Screen.themes: DeskThemes { }
-        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        if !Ui.tv && (Ui.screen == Screen.home || Ui.screen == Screen.search || Ui.screen == Screen.library || Ui.screen == Screen.folder || Ui.screen == Screen.live || Ui.screen == Screen.music || Ui.screen == Screen.addons || Ui.screen == Screen.downloads || Ui.screen == Screen.settings || Ui.screen == Screen.details): DeskShell { }
+        if Desk.foot > 0 && !Ui.tv && Ui.screen != Screen.song && Ui.screen != Screen.player && Ui.screen != Screen.splash: Rectangle {
+            property <length> edge: 12 * Ui.u;
+            if Tunes.listing: QueuePanel {
+                rest: parent.width - self.width - parent.edge;
+                y: 72 * Ui.u;
+                width: min(360 * Ui.u, parent.width - 2 * parent.edge);
+                height: parent.height - self.y - 92 * Ui.u;
+            }
+            PlayerBar {
+                x: Desk.bar + parent.edge;
+                y: parent.height - self.height - parent.edge;
+                width: parent.width - self.x - parent.edge;
+                height: 72 * Ui.u;
+            }
+        }
         if !Ui.tv && Ui.screen == Screen.details: DeskStreams { }
         if Ui.screen == Screen.details && Ui.recap.length > 0: Recap { }
         if Ui.screen == Screen.account: Account { }
         if Ui.screen == Screen.party: Party { }
         if Ui.screen == Screen.friends: Friends { }
         if Ui.screen == Screen.welcome: Welcome { }
+        if Ui.screen == Screen.song: NowPlaying { }
+        if Ui.screen == Screen.song && !Ui.tv: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
         if Ui.screen == Screen.player: Player { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
         if !Ui.tv && Ui.menu.length > 0: Menu { }

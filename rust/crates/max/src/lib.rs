@@ -34,6 +34,7 @@ mod mdblist;
 #[cfg(not(target_os = "android"))]
 mod media_keys;
 mod models;
+mod music;
 mod nuvio;
 mod own_theme;
 mod page;

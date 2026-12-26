@@ -28,6 +28,8 @@ pub enum Shape {
     Mark,
     /// A person's face, cut to a circle.
     Face,
+    /// A large square, for the album that is open and the song that plays.
+    Cover,
 }
 
 /// What the theme wants of every picture.
@@ -60,6 +62,7 @@ impl Shape {
             Self::Logo => (440.0, 220.0),
             Self::Mark => (150.0, 90.0),
             Self::Face => (116.0, 116.0),
+            Self::Cover => (400.0, 400.0),
         }
     }
 }

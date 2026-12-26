@@ -29,7 +29,7 @@ export component Navigation inherits Rectangle {
         x: 24 * Ui.u;
         y: (Ui.win-h - self.height) / 2;
         width: 76 * Ui.u;
-        height: 7 * root.slot + 34 * Ui.u;
+        height: root.names.length * root.slot + 34 * Ui.u;
         Glass { radius: 38 * Ui.u; }
         Bead {
             x: 7 * Ui.u;
@@ -61,13 +61,13 @@ export component Navigation inherits Rectangle {
         for name[i] in root.names: Rectangle {
             property <bool> on: root.marked == i;
             property <color> ink: self.on && Ui.dock-focused ? Ink.ink : self.on ? Look.accent : Ink.soft;
-            y: (Ui.win-h - 7 * 84 * Ui.u) / 2 + i * 84 * Ui.u;
+            y: max(92 * Ui.u, (Ui.win-h - root.names.length * 76 * Ui.u) / 2) + i * 76 * Ui.u;
             width: 80 * Ui.u;
-            height: 76 * Ui.u;
+            height: 72 * Ui.u;
             border-radius: min(22, Look.button-corner) * Ui.u;
             background: self.on && Ui.dock-focused ? Ink.focus : self.on ? Look.accent.with-alpha(0.16) : transparent;
-            NavIcon { y: 14 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
-            Label { y: 47 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
+            NavIcon { y: 12 * Ui.u; index: i; on: parent.on; colorize: parent.ink; }
+            Label { y: 45 * Ui.u; text: name; font-size: 12 * Ui.u; font-weight: parent.on ? 600 : 400; color: parent.ink; }
             NavTap { index: i; name: name; }
         }
     }
@@ -98,7 +98,7 @@ export component Navigation inherits Rectangle {
     }
     if Look.nav == Nav.capsule: Rectangle {
         y: 22 * Ui.u;
-        width: 7 * 112 * Ui.u + 16 * Ui.u;
+        width: root.names.length * 112 * Ui.u + 16 * Ui.u;
         height: 62 * Ui.u;
         Glass { radius: self.height / 2; depth: 0.42; }
         Bead {

@@ -55,6 +55,23 @@ pub fn play(request: &str) -> Result<()> {
     })
 }
 
+/// Tells `MusicService.kt` what to do.
+pub fn music(order: &str) -> Result<()> {
+    with_activity(|env, activity| {
+        let order = env.new_string(order)?;
+        env.call_method(activity, jni_str!("music"), jni_sig!((java.lang.String) -> void), &[JValue::Object(&order)])?;
+        Ok(())
+    })
+}
+
+/// Leaves the app open behind whatever the TV shows next.
+pub fn hide() -> Result<()> {
+    with_activity(|env, activity| {
+        env.call_method(activity, jni_str!("hide"), jni_sig!(() -> void), &[])?;
+        Ok(())
+    })
+}
+
 /// Hands an app file to Android, which asks the user before it installs anything.
 pub fn install(file: &str) -> Result<()> {
     let started = with_activity(|env, activity| {

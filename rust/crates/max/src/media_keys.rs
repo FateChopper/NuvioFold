@@ -46,6 +46,9 @@ fn send(command: Command) {
 
 impl App {
     fn media_command(&mut self, command: Command) {
+        if self.playing.is_none() && self.has_music() {
+            return self.music_command(command);
+        }
         let paused = self.playing.as_ref().map(|playing| playing.state.paused);
         match command {
             Command::Raise => self.raise(),
@@ -62,21 +65,54 @@ impl App {
         }
     }
 
-    /// Tells the desktop what plays. Called a few times each second while something does.
-    pub fn tell_desktop(&mut self) {
-        let live = self.is_live();
-        let Some(playing) = &self.playing else {
-            self.desktop = None;
-            return;
-        };
-        let now = Now {
+    fn music_command(&mut self, command: Command) {
+        match command {
+            Command::Raise => self.raise(),
+            Command::Play => self.pause_music(false),
+            Command::Pause => self.pause_music(true),
+            Command::Toggle => self.toggle_music(),
+            Command::Next => self.next_song(),
+            Command::Previous => self.previous_song(),
+            Command::Stop => self.stop_music(),
+            Command::By(seconds) => self.seek_music_by(seconds),
+            Command::To(seconds) => self.seek_music(seconds),
+        }
+    }
+
+    /// The song that plays, when no video does.
+    fn song_now(&self) -> Option<Now> {
+        let song = self.music.queue.now()?;
+        let sound = &self.music.sound;
+        Some(Now {
+            title: song.title.clone(),
+            detail: song.artist.clone(),
+            art: song.art.clone().unwrap_or_default(),
+            paused: sound.paused,
+            live: self.on_station(),
+            position: sound.state.position,
+            duration: sound.state.duration,
+        })
+    }
+
+    /// The video that plays.
+    fn video_now(&self) -> Option<Now> {
+        let playing = self.playing.as_ref()?;
+        Some(Now {
             title: playing.title.name.clone(),
             detail: playing.subtitle().to_owned(),
             art: playing.title.poster.clone().unwrap_or_default(),
             paused: playing.state.paused,
-            live,
+            live: self.is_live(),
             position: playing.state.position,
             duration: playing.state.duration,
+        })
+    }
+
+    /// Tells the desktop what plays. Called a few times each second while something does.
+    pub fn tell_desktop(&mut self) {
+        let Some(now) = self.video_now().or_else(|| self.song_now()) else {
+            self.desktop = None;
+            return;
         };
         match &mut self.desktop {
             Some(desktop) if !now.differs(&desktop.told) => desktop.told.position = now.position,

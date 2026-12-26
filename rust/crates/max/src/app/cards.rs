@@ -25,6 +25,13 @@ pub enum Place {
     Logo,
     /// What the library picked.
     Pick,
+    // Music: a cover in a row, a song of an album, the album's own cover, an artist's albums, the queue, what plays.
+    Tune(usize, usize),
+    TuneRow(usize),
+    PageArt,
+    PageAlbum(usize),
+    Queued(usize),
+    Cover,
 }
 
 impl App {
@@ -64,6 +71,7 @@ impl App {
                 Shape::Large => 560.0,
                 Shape::Square => 192.0,
                 Shape::Face => 124.0,
+                Shape::Cover => 420.0,
                 Shape::Logo => 440.0,
                 Shape::Mark => 150.0,
             } * unit.clamp(0.8, 2.6);
@@ -120,7 +128,35 @@ impl App {
                 cards.set_row_data(index, card);
             }
         };
+        let set_song = |rows: &VecModel<crate::SongRow>, index: usize| {
+            if let Some(mut row) = rows.row_data(index) {
+                row.has_art = image.is_some();
+                row.art = image.clone().unwrap_or_default();
+                rows.set_row_data(index, row);
+            }
+        };
         match place {
+            Place::Tune(row, col) => {
+                if let Some(cards) = self.music.shelf_cards.get(row) {
+                    set_card(cards, col);
+                }
+            }
+            Place::PageAlbum(col) => set_card(&self.music.page_cards, col),
+            Place::TuneRow(at) => set_song(&self.music.rows, at),
+            Place::Queued(at) => set_song(&self.music.queue_rows, at),
+            Place::Cover | Place::PageArt => {
+                self.ui_tunes(|tunes| {
+                    let there = image.is_some();
+                    let image = image.unwrap_or_default();
+                    if place == Place::Cover {
+                        tunes.set_has_cover(there);
+                        tunes.set_cover(image);
+                    } else {
+                        tunes.set_page_has_art(there);
+                        tunes.set_page_art(image);
+                    }
+                });
+            }
             Place::Shelf(row, col) => {
                 if let Some(cards) = self.shelf_cards.get(row) {
                     set_card(cards, col);
@@ -169,7 +205,7 @@ impl App {
     /// Asks for the pictures in and just around the window.
     pub fn load_visible(&mut self) {
         // The desktop's cards ask for their pictures themselves.
-        if !self.tv && self.screen != Screen::Friends {
+        if !self.tv && !matches!(self.screen, Screen::Friends | Screen::Song) {
             return;
         }
         let mut wanted: Vec<(Key, Place)> = Vec::new();
@@ -214,6 +250,7 @@ impl App {
                     }));
                 }
             }
+            Screen::Music | Screen::Song => wanted = self.music_in_view(),
             _ => {}
         }
         for (key, place) in wanted {

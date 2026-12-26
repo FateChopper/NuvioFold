@@ -15,7 +15,7 @@ component SearchField inherits Rectangle {
     animate border-color, background { duration: 140ms; }
     Image { x: 14 * Ui.u; width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
     over := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
-    if Ui.query == "": Label { x: 42 * Ui.u; text: Ui.screen == Screen.live ? "Search channels" : "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
+    if Ui.query == "": Label { x: 42 * Ui.u; text: Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
     input := TextInput {
         x: 42 * Ui.u;
         width: parent.width - 78 * Ui.u;
@@ -47,6 +47,8 @@ component SearchField inherits Rectangle {
 
 export component DeskShell inherits Rectangle {
     private property <[string]> names: Icons.screens;
+    // The places stand closer together in a low window, so that the profile still fits below them.
+    private property <float> step: min(48, (Ui.win-h / Ui.u - 176) / root.names.length);
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
     // What scrolls under the bar fades into the background there.
     Rectangle {
@@ -69,12 +71,12 @@ export component DeskShell inherits Rectangle {
             Glass { radius: Look.nav == Nav.dock ? max(18, min(30, Look.card-corner)) * Ui.u : min(16, Look.card-corner) * Ui.u; depth: 0.26; }
             Image { x: Desk.slim ? (parent.width - self.width) / 2 : 18 * Ui.u; y: 20 * Ui.u; width: 32 * Ui.u; height: 32 * Ui.u; source: @image-url("../icons/mark.svg"); }
             if !Desk.slim: Label { x: 62 * Ui.u; y: 26 * Ui.u; text: "NUVIO MAX"; font-size: 16 * Ui.u; font-weight: 700; letter-spacing: 0.2 * Ui.u; }
-            bead := Spring { target: root.marked * 48; speed: 22; }
+            bead := Spring { target: root.marked * root.step; speed: 22; }
             Bead {
                 x: 9 * Ui.u;
                 y: (82 + bead.value) * Ui.u;
                 width: parent.width - 18 * Ui.u;
-                height: 44 * Ui.u;
+                height: (root.step - 4) * Ui.u;
                 border-radius: min(16, Look.button-corner) * Ui.u;
                 focused: Ui.dock-focused;
             }
@@ -82,9 +84,9 @@ export component DeskShell inherits Rectangle {
                 property <bool> on: root.marked == i;
                 property <color> ink: self.on && Ui.dock-focused ? Ink.ink : Ink.text;
                 x: 9 * Ui.u;
-                y: (82 + i * 48) * Ui.u;
+                y: (82 + i * root.step) * Ui.u;
                 width: parent.width - 18 * Ui.u;
-                height: 44 * Ui.u;
+                height: (root.step - 4) * Ui.u;
                 border-radius: min(16, Look.button-corner) * Ui.u;
                 background: tap1.has-hover && !self.on ? Ink.veil(0.10) : transparent;
                 animate background { duration: 120ms; }
@@ -117,7 +119,7 @@ export component DeskShell inherits Rectangle {
         for name[i] in root.names: Rectangle {
             property <bool> on: root.marked == i;
             // The field in the bar is the way to search here.
-            width: i == 1 ? 0px : word.preferred-width + (Desk.slim ? 22 : 32) * Ui.u;
+            width: i == 1 ? 0px : word.preferred-width + (Desk.slim ? 16 : 32) * Ui.u;
             visible: i != 1;
             border-radius: min(self.height / 2, Look.button-corner * Ui.u);
             background: self.on && Ui.dock-focused ? Ink.focus : self.on && Look.nav == Nav.capsule ? Ink.veil(0.18) : tap2.has-hover ? Ink.veil(0.10) : transparent;

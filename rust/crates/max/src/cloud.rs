@@ -27,8 +27,8 @@ pub const KIND: &str = "cloud";
 pub const TAB: usize = 5;
 /// How long what was listed counts as fresh.
 const FRESH: Duration = Duration::from_secs(60);
-const TORBOX: [&str; 3] = ["torrents", "usenet", "webdl"];
-const LINKS: &str = "https://real-debrid.com/d/";
+pub const TORBOX: [&str; 3] = ["torrents", "usenet", "webdl"];
+pub const LINKS: &str = "https://real-debrid.com/d/";
 
 /// A download in an account, with its videos.
 #[derive(Debug, Clone, PartialEq)]
@@ -317,6 +317,16 @@ impl Account {
         }
         bail!("Real-Debrid couldn't read this torrent")
     }
+}
+
+/// A link to a file of the cloud, such as "TorBox:torrents/7/3".
+pub async fn link_to(client: &Client, accounts: &[Account], place: &str) -> Result<String> {
+    let id = format!("{KIND}:{place}");
+    let Some((service, place)) = place_of(&id) else { bail!("This file is gone") };
+    let Some(account) = accounts.iter().find(|account| account.service == service) else {
+        bail!("Add your {} account in Settings to play this", service.name())
+    };
+    account.open(client, place).await
 }
 
 /// Puts a torrent into the first account that takes it, and says which. After one that didn't answer no

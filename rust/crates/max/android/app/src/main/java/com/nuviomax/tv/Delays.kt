@@ -25,7 +25,7 @@ class Delays(context: Context) : DefaultRenderersFactory(context) {
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(floatOutput)
             .setEnableAudioOutputPlaybackParameters(outputParameters)
-            .setAudioProcessors(arrayOf(VolumeNormalizationProcessor { evenVolume }))
+            .setAudioProcessors(arrayOf(VolumeNormalizationProcessor(LoudnessLeveler.Pace.VIDEO) { evenVolume }))
             .build()
         // The picture follows the clock of the sound.
         return object : ForwardingAudioSink(sink) {

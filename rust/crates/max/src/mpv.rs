@@ -200,6 +200,7 @@ pub struct Player {
     stepped_back: Cell<bool>,
     /// What the sound goes through now.
     sound_filters: RefCell<String>,
+    sound_only: bool,
 }
 
 fn libraries() -> Vec<PathBuf> {
@@ -257,6 +258,34 @@ extern "C" fn proc_address(context: *mut c_void, name: *const c_char) -> *mut c_
 impl Player {
     /// `redraw` is called from another thread whenever a new frame should be drawn.
     pub fn new(redraw: impl Fn() + Send + Sync + 'static) -> Result<Self> {
+        let options = [
+            ("vo", "libmpv"),
+            ("hwdec", "auto-safe"),
+            ("demuxer-max-bytes", "192MiB"),
+            ("demuxer-max-back-bytes", "64MiB"),
+            ("volume-max", "200"),
+            ("sub-auto", "no"),
+        ];
+        Self::open(redraw, &options, false)
+    }
+
+    /// One for music, which never opens a picture and needs no window.
+    pub fn for_sound() -> Result<Self> {
+        let options = [
+            ("vo", "null"),
+            ("vid", "no"),
+            ("sid", "no"),
+            ("audio-display", "no"),
+            ("audio-client-name", "NUVIO MAX"),
+            // Songs that say how loud they are play about as loud as each other.
+            ("replaygain", "track"),
+            ("demuxer-max-bytes", "48MiB"),
+            ("demuxer-max-back-bytes", "16MiB"),
+        ];
+        Self::open(|| {}, &options, true)
+    }
+
+    fn open(redraw: impl Fn() + Send + Sync + 'static, options: &[(&str, &str)], sound_only: bool) -> Result<Self> {
         let mut library = Err(anyhow::anyhow!("mpv isn't installed"));
         for path in libraries() {
             // SAFETY: libmpv's start-up code has no requirements of its own.
@@ -291,10 +320,9 @@ impl Player {
             scaling: Cell::new(None),
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
+            sound_only,
         };
-        for (name, value) in [
-            ("vo", "libmpv"),
-            ("hwdec", "auto-safe"),
+        let shared = [
             // A video without sound is better than none, and `lost` notices what is missing.
             ("stop-playback-on-init-failure", "no"),
             ("keep-open", "yes"),
@@ -309,11 +337,8 @@ impl Player {
             ("load-unsafe-playlists", "no"),
             ("network-timeout", "30"),
             ("cache", "yes"),
-            ("demuxer-max-bytes", "192MiB"),
-            ("demuxer-max-back-bytes", "64MiB"),
-            ("volume-max", "200"),
-            ("sub-auto", "no"),
-        ] {
+        ];
+        for (name, value) in shared.iter().chain(options) {
             // Options that an older mpv doesn't know are skipped.
             // SAFETY: the handle is valid and both strings end with a zero.
             unsafe { (player.api.mpv_set_option_string)(player.handle, c(name).as_ptr(), c(value).as_ptr()) };
@@ -422,7 +447,7 @@ impl Player {
     pub fn play(&mut self, request: &PlayRequest) {
         self.failed = None;
         self.started = false;
-        if self.render.is_null() {
+        if self.render.is_null() && !self.sound_only {
             self.pending = Some(request.clone());
             (self.redraw)();
             return;
@@ -513,6 +538,17 @@ impl Player {
         volume
     }
 
+    pub fn set_volume(&self, percent: u32) {
+        self.set("volume", &percent.to_string());
+    }
+
+    /// The song that a radio station plays now, when it says so.
+    pub fn now_on_air(&self) -> Option<String> {
+        let said = self.get("metadata/by-key/icy-title")?;
+        let said = said.trim().trim_matches('-').trim();
+        (!said.is_empty()).then(|| said.to_owned())
+    }
+
     pub fn toggle_mute(&self) -> bool {
         let muted = self.get("mute").as_deref() != Some("yes");
         self.set("mute", if muted { "yes" } else { "no" });
@@ -542,6 +578,10 @@ impl Player {
         );
         self.set("sub-back-color", if settings.subtitle_box { "#B0000000" } else { "#00000000" });
         self.set("sub-border-style", if settings.subtitle_box { "background-box" } else { "outline-and-shadow" });
+        self.tune_sound(settings);
+    }
+
+    pub fn tune_sound(&self, settings: &Settings) {
         // Setting the same filters again would interrupt the sound.
         let filters = sound_filters(settings);
         if *self.sound_filters.borrow() != filters {

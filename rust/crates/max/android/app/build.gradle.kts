@@ -53,6 +53,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-exoplayer-rtsp:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.media3:media3-session:$media3")
     // Sound that many TVs have no decoder for, such as DTS and TrueHD. Jellyfin builds it from Media3's own source, and
     // the newest build works with the Media3 above.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")

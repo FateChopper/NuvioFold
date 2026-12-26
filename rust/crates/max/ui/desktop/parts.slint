@@ -1,5 +1,6 @@
 // The pieces of the desktop's own screens: made for a mouse, a keyboard and windows of any size.
 import { Ui, Card, Look, Nav } from "../state.slint";
+import { Tunes } from "../music-state.slint";
 import { Ink, Label, Glass } from "../widgets.slint";
 import { Spring } from "../motion.slint";
 
@@ -11,6 +12,8 @@ export global Desk {
     out property <length> left: root.side ? root.bar + 30 * Ui.u : max(32 * Ui.u, min(64 * Ui.u, Ui.win-w * 0.045));
     out property <length> right: root.side ? 32 * Ui.u : root.left;
     out property <length> top: 76 * Ui.u;
+    // What the music that plays takes at the bottom.
+    out property <length> foot: Tunes.on ? 92 * Ui.u : 0px;
     // How far the open page is scrolled, for the veil under the top bar.
     in-out property <float> offset;
 }
@@ -88,7 +91,9 @@ export component Page inherits Rectangle {
     in-out property <float> aim;
     in property <bool> tells: true;
     out property <length> offset: slide.value * 1px;
-    private property <float> most: max(0, (root.content-height - root.height) / 1px);
+    // Whole pages end above the music that plays.
+    private property <length> foot: root.tells ? Desk.foot : 0px;
+    private property <float> most: max(0, (root.content-height + root.foot - root.height) / 1px);
     private property <float> goal: max(0, min(root.most, root.aim));
     clip: true;
     slide := Spring { target: root.goal; speed: 17; }
@@ -100,8 +105,8 @@ export component Page inherits Rectangle {
     public function reveal(top: length, bottom: length) {
         if (top - root.margin-top < root.goal * 1px) {
             root.aim = (top - root.margin-top) / 1px;
-        } else if (bottom + root.margin-bottom - root.height > root.goal * 1px) {
-            root.aim = (bottom + root.margin-bottom - root.height) / 1px;
+        } else if (bottom + root.margin-bottom + root.foot - root.height > root.goal * 1px) {
+            root.aim = (bottom + root.margin-bottom + root.foot - root.height) / 1px;
         }
     }
     public function to-top() { root.aim = 0; slide.jump(0); }

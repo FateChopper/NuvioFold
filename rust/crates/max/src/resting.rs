@@ -22,6 +22,8 @@ pub struct Resting {
     beat: Timer,
     /// The last button, click or move.
     stirred: Instant,
+    /// The same, but not put off by screens that never rest.
+    touched: Instant,
     since: Option<Instant>,
     titles: Vec<Title>,
     at: usize,
@@ -37,12 +39,18 @@ impl Resting {
         Self {
             beat: Timer::default(),
             stirred: Instant::now(),
+            touched: Instant::now(),
             since: None,
             titles: Vec::new(),
             at: 0,
             turn: 0,
             waits: asked.map_or(usual, Duration::from_secs),
         }
+    }
+
+    /// How long nobody has touched anything.
+    pub fn untouched(&self) -> Duration {
+        self.touched.elapsed()
     }
 
     pub fn on(&self) -> bool {
@@ -70,7 +78,13 @@ impl App {
         // Someone reads a code, types, or waits for these.
         let busy = matches!(
             self.screen,
-            Screen::Player | Screen::Splash | Screen::Welcome | Screen::Account | Screen::Party | Screen::Addons
+            Screen::Player
+                | Screen::Splash
+                | Screen::Welcome
+                | Screen::Account
+                | Screen::Party
+                | Screen::Addons
+                | Screen::Song
         ) || self.typing_key;
         if busy || !self.store.data.settings.resting {
             self.resting.stirred = Instant::now();
@@ -172,6 +186,7 @@ impl App {
     /// Someone is there. True when the app was resting, so that the button that woke it does nothing else.
     pub fn stir(&mut self) -> bool {
         self.resting.stirred = Instant::now();
+        self.resting.touched = Instant::now();
         crate::wallpaper::hands_on();
         if self.resting.since.take().is_none() {
             return false;

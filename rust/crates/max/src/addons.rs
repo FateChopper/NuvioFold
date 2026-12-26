@@ -34,6 +34,15 @@ impl App {
             return self.add_plex(reply);
         }
         self.spawn(async move {
+            // The two kinds of add-on look alike from outside. One for music says so.
+            if let Ok(addon) = crate::music::addons::read(&client, &typed).await {
+                return post(move |app| {
+                    let text = app.add_music_addon(addon);
+                    if let Some(reply) = reply {
+                        let _ = reply.send(text);
+                    }
+                });
+            }
             let result = sources::install(&client, &typed).await;
             post(move |app| {
                 let text = match result {
@@ -170,10 +179,14 @@ impl App {
 
     /// The button of the add-on or playlist with the focus: on or off, up, or away.
     pub fn change_addon(&mut self) {
-        let addons = &mut self.store.data.addons;
-        if self.row >= addons.len() {
-            return self.change_playlist(self.row - self.store.data.addons.len());
+        let (addons, playlists) = (self.store.data.addons.len(), self.store.data.playlists.len());
+        if self.row >= addons + playlists {
+            return self.change_music_addon(self.row - addons - playlists);
         }
+        if self.row >= addons {
+            return self.change_playlist(self.row - addons);
+        }
+        let addons = &mut self.store.data.addons;
         match self.col {
             0 => addons[self.row].enabled = !addons[self.row].enabled,
             1 if self.row > 0 => {
@@ -187,7 +200,7 @@ impl App {
             2 => {
                 self.confirm = false;
                 addons.remove(self.row);
-                if addons.is_empty() && self.store.data.playlists.is_empty() {
+                if self.addon_count() == 0 {
                     (self.zone, self.row, self.col) = (1, 0, 0);
                 }
             }
@@ -218,7 +231,7 @@ impl App {
             2 => {
                 self.confirm = false;
                 playlists.remove(at);
-                if playlists.is_empty() && self.store.data.addons.is_empty() {
+                if self.addon_count() == 0 {
                     (self.zone, self.row, self.col) = (1, 0, 0);
                 }
             }
@@ -229,12 +242,64 @@ impl App {
         self.addon_moved();
     }
 
+    fn add_music_addon(&mut self, addon: crate::music::addons::AddOn) -> String {
+        let text = format!("Added {}. It is on under Music", addon.name);
+        let known = &mut self.music.kept.addons;
+        known.retain(|old| old.id != addon.id);
+        known.push(addon);
+        self.music.kept.save();
+        self.ui(|ui| {
+            ui.set_addon_url("".into());
+            ui.set_addon_note(text.as_str().into());
+        });
+        if self.screen == Screen::Addons {
+            self.show_addon_rows();
+        }
+        text
+    }
+
+    /// The buttons of an add-on for music. They stand below the playlists.
+    fn change_music_addon(&mut self, at: usize) {
+        let addons = &mut self.music.kept.addons;
+        if at >= addons.len() {
+            return;
+        }
+        match self.col {
+            0 => addons[at].enabled = !addons[at].enabled,
+            1 if at > 0 => {
+                // The first one is asked first.
+                addons.swap(at, at - 1);
+                self.row -= 1;
+            }
+            2 if !self.confirm => {
+                self.confirm = true;
+                return self.toast("Press again to remove this add-on");
+            }
+            2 => {
+                self.confirm = false;
+                addons.remove(at);
+                if self.addon_count() == 0 {
+                    (self.zone, self.row, self.col) = (1, 0, 0);
+                }
+            }
+            _ => return,
+        }
+        self.music.kept.save();
+        self.show_addon_rows();
+        self.addon_moved();
+    }
+
+    /// The rows of the Add-ons screen.
+    pub fn addon_count(&self) -> usize {
+        self.store.data.addons.len() + self.store.data.playlists.len() + self.music.kept.addons.len()
+    }
+
     pub fn show_addons(&mut self) {
         self.leave_hero();
         self.scene_of(None, false);
         self.show_addon_rows();
         // With nothing to manage yet, start at the link field.
-        self.zone = usize::from(self.store.data.addons.is_empty() && self.store.data.playlists.is_empty());
+        self.zone = usize::from(self.addon_count() == 0);
         self.load_live();
         self.ui(|ui| {
             ui.set_keys(texts(crate::input::LINK_KEYS));
@@ -310,6 +375,15 @@ impl App {
                 playlist: true,
                 ..AddonRow::default()
             });
+        }
+        for addon in &self.music.kept.addons {
+            let detail = if addon.about.is_empty() {
+                if addon.books { "Brings audiobooks" } else { "Brings music" }
+            } else {
+                &addon.about
+            };
+            let (name, detail) = (addon.name.as_str().into(), detail.into());
+            rows.push(AddonRow { name, detail, enabled: addon.enabled, ..AddonRow::default() });
         }
         self.row = self.row.min(rows.len().saturating_sub(1));
         self.addon_rows.set_vec(rows);

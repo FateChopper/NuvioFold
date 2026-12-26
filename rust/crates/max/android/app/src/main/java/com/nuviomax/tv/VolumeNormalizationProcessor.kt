@@ -19,7 +19,10 @@ import kotlin.math.pow
  * It stays active for PCM while [isOn] is false, where it only copies, so the switch
  * works on what is playing. Encoded passthrough audio is left alone. It adds no delay.
  */
-internal class VolumeNormalizationProcessor(private val isOn: () -> Boolean) : BaseAudioProcessor() {
+internal class VolumeNormalizationProcessor(
+    private val pace: LoudnessLeveler.Pace,
+    private val isOn: () -> Boolean,
+) : BaseAudioProcessor() {
 
     private var leveler: LoudnessLeveler? = null
     private val limiter = PeakLimiter()
@@ -53,7 +56,7 @@ internal class VolumeNormalizationProcessor(private val isOn: () -> Boolean) : B
         gainDb = 0f
         limiter.configure(inputAudioFormat.sampleRate)
         limiter.reset()
-        return LoudnessLeveler(LoudnessLeveler.Pace.VIDEO, inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+        return LoudnessLeveler(pace, inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
     }
 
     private fun level(input: ByteBuffer, output: ByteBuffer, leveler: LoudnessLeveler) {

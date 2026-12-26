@@ -19,6 +19,12 @@ class MainActivity : NativeActivity() {
         startActivity(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.REQUEST, request))
     }
 
+    /** Called from Rust. `order` is the JSON that `speaker/android.rs` writes. */
+    fun music(order: String) = MusicService.order(applicationContext, order)
+
+    /** Called from Rust, to leave the app while its music goes on. */
+    fun hide() = runOnUiThread { moveTaskToBack(true) }
+
     /** Called from Rust with a web address. Returns whether something could open it. */
     fun openPage(url: String): Boolean = try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -82,5 +88,10 @@ class MainActivity : NativeActivity() {
 
     private companion object {
         const val LISTEN = 1
+
+        // Android starts the Rust app by itself, but finds `heard` only this way.
+        init {
+            System.loadLibrary("nuvio_max")
+        }
     }
 }
