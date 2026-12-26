@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::SystemTime;
 
 use anyhow::Result;
@@ -30,7 +30,23 @@ pub struct Pictures {
     /// How many to keep. A TV has far less memory than a computer.
     pub keep: usize,
     pub folder: PathBuf,
-    pub gate: Arc<Semaphore>,
+    pub gates: Arc<Gates>,
+}
+
+/// How many pictures one server is asked for at once. Each has its own turns, so that one that doesn't answer keeps no
+/// other's pictures waiting.
+#[derive(Default)]
+pub struct Gates(Mutex<HashMap<String, Arc<Semaphore>>>);
+
+impl Gates {
+    const AT_ONCE: usize = 8;
+
+    fn of(&self, url: &str) -> Arc<Semaphore> {
+        // The covers of the collections all come from the same place.
+        let server = url.split_once("://").map_or("", |(_, rest)| rest.split('/').next().unwrap_or(rest));
+        let mut gates = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        gates.entry(server.to_owned()).or_insert_with(|| Arc::new(Semaphore::new(Self::AT_ONCE))).clone()
+    }
 }
 
 /// Reading and resizing pictures takes the whole of a processor's core. Half of them stay free for what moves.
@@ -52,7 +68,7 @@ impl Pictures {
             clock: 0,
             keep,
             folder,
-            gate: Arc::new(Semaphore::new(8)),
+            gates: Arc::default(),
         }
     }
 
@@ -117,7 +133,8 @@ fn total(info: &str) -> Option<u64> {
     info.lines().find_map(|line| line.strip_prefix("MemTotal:"))?.split_whitespace().next()?.parse().ok()
 }
 
-pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
+pub async fn load(client: &Client, gates: &Gates, folder: &Path, key: &Key, width: u32) -> Result<Picture> {
+    let gate = gates.of(&key.0);
     let _turn = gate.acquire().await?;
     let shape = key.1;
     if let Some(id) = key.0.strip_prefix(COVER) {

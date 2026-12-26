@@ -83,11 +83,11 @@ impl App {
                 Shape::Logo => 440.0,
                 Shape::Mark => 150.0,
             } * unit.clamp(0.8, 2.6);
-            let (client, gate, folder) =
-                (self.client.clone(), self.pictures.gate.clone(), self.pictures.folder.clone());
+            let (client, gates, folder) =
+                (self.client.clone(), self.pictures.gates.clone(), self.pictures.folder.clone());
             let wanted = key.clone();
             self.spawn(async move {
-                let picture = pictures::load(&client, &gate, &folder, &wanted, width as u32).await.ok();
+                let picture = pictures::load(&client, &gates, &folder, &wanted, width as u32).await.ok();
                 post(move |app| app.picture_arrived(wanted, picture));
             });
         }

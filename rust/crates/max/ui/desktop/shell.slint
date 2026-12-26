@@ -8,15 +8,20 @@ import { Spring } from "../motion.slint";
 import { Desk, Page, Button, Click, ProfileFace } from "parts.slint";
 
 component SearchField inherits Rectangle {
+    // It lies over the names of the places, as there is no room beside them.
+    in property <bool> above;
+    out property <bool> used: input.has-focus || Ui.query != "";
+    private property <bool> small: self.width < 220 * Ui.u;
+    clip: true;
     height: 40 * Ui.u;
     border-radius: min(self.height / 2, Look.button-corner * Ui.u);
-    background: Look.light ? #ffffffb0 : input.has-focus ? #0000006b : #00000047;
+    background: root.above && root.used ? Look.background : Look.light ? #ffffffb0 : input.has-focus ? #0000006b : #00000047;
     border-width: (input.has-focus ? 1.8 : 1) * Ui.u;
     border-color: input.has-focus ? Ink.ring : Ink.veil(over.has-hover ? 0.4 : 0.22);
     animate border-color, background { duration: 140ms; }
-    Image { x: 14 * Ui.u; width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
+    Image { x: min(14 * Ui.u, (root.width - self.width) / 2); width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/search.svg"); colorize: Ink.soft; }
     over := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
-    if Ui.query == "": Label { x: 42 * Ui.u; text: Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
+    if Ui.query == "": Label { x: 42 * Ui.u; visible: root.width > 100 * Ui.u; text: root.small ? "Search" : Ui.screen == Screen.live ? "Search channels" : Ui.screen == Screen.music ? "Search music" : "Search films and series"; font-size: 14 * Ui.u; color: Ink.soft; }
     input := TextInput {
         x: 42 * Ui.u;
         width: parent.width - 78 * Ui.u;
@@ -53,6 +58,9 @@ export component DeskShell inherits Rectangle {
     // The places stand closer together in a low window, so that the profile still fits below them.
     private property <float> step: min(48, (Ui.win-h / Ui.u - 176) / root.names.length);
     private property <int> marked: Ui.dock-focused ? Ui.dock-index : Ui.dock-screen;
+    // Where the names in a bar at the top end. The field takes the room that they leave.
+    private property <length> names-end;
+    private property <length> field: min(320 * Ui.u, root.width - root.names-end - Desk.right - Desk.buttons - 66 * Ui.u);
     // What scrolls under the bar fades into the background there.
     Rectangle {
         x: Desk.bar;
@@ -112,6 +120,9 @@ export component DeskShell inherits Rectangle {
         }
     }
     if !Desk.side: HorizontalLayout {
+        init => { root.names-end = self.x + self.preferred-width; }
+        property <length> end: self.x + self.preferred-width;
+        changed end => { root.names-end = self.end; }
         x: Desk.left + Desk.mac;
         y: 18 * Ui.u;
         height: 40 * Ui.u;
@@ -134,7 +145,8 @@ export component DeskShell inherits Rectangle {
     SearchField {
         x: Desk.side ? Desk.left + (Ui.can-go-back ? 50 * Ui.u : 0px) : root.width - self.width - Desk.right - Desk.buttons - 50 * Ui.u;
         y: 18 * Ui.u;
-        width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - Desk.buttons - 50 * Ui.u) : max(170 * Ui.u, min(320 * Ui.u, root.width - 780 * Ui.u));
+        width: Desk.side ? min(420 * Ui.u, root.width - Desk.left - Desk.right - Desk.buttons - 50 * Ui.u) : root.field > 150 * Ui.u ? root.field : self.used ? 260 * Ui.u : 40 * Ui.u;
+        above: !Desk.side && root.field <= 150 * Ui.u;
         animate x { duration: Ui.move / 2; easing: ease-out; }
     }
     if !Desk.side: Rectangle {
