@@ -70,6 +70,9 @@ const EVENT_NONE: c_int = 0;
 const EVENT_LOG: c_int = 2;
 const EVENT_END_FILE: c_int = 7;
 const END_ERROR: c_int = 4;
+const GENERIC: c_int = -20;
+/// The link doesn't work, or isn't a video.
+const UNREADABLE: [c_int; 3] = [-13, -17, -18];
 
 const TIMED_FRAMES: usize = 5;
 const TIME_EVERY: Duration = Duration::from_millis(500);
@@ -179,6 +182,10 @@ pub struct Player {
     redraw: Box<Box<dyn Fn() + Send + Sync>>,
     failed: Option<String>,
     shaders_failed: bool,
+    /// It failed after it was read, so decoding it another way may help.
+    readable: bool,
+    /// The graphics card is left out.
+    processor: bool,
     started: bool,
     /// Waits for the window's OpenGL context. mpv gives up on the picture if it opens a video without one.
     pending: Option<PlayRequest>,
@@ -273,6 +280,8 @@ impl Player {
             redraw: Box::new(Box::new(redraw)),
             failed: None,
             shaders_failed: false,
+            readable: false,
+            processor: false,
             started: false,
             pending: None,
             frame_times: RefCell::default(),
@@ -286,6 +295,8 @@ impl Player {
         for (name, value) in [
             ("vo", "libmpv"),
             ("hwdec", "auto-safe"),
+            // A video without sound is better than none, and `lost` notices what is missing.
+            ("stop-playback-on-init-failure", "no"),
             ("keep-open", "yes"),
             // Otherwise the next video would start paused.
             ("keep-open-pause", "no"),
@@ -425,7 +436,8 @@ impl Player {
             })
             .collect();
         self.set("http-header-fields", &headers.join(","));
-        self.set("start", &format!("{:.1}", request.start.max(0.0)));
+        // Even a start at zero is a jump, which some servers don't allow.
+        self.set("start", &if request.start > 0.0 { format!("{:.1}", request.start) } else { "none".to_owned() });
         self.set("alang", &request.audio_language);
         self.set("slang", &request.subtitle_language);
         self.set("sid", if request.subtitle_language.is_empty() { "no" } else { "auto" });
@@ -640,7 +652,42 @@ impl Player {
 
     /// Picture shaders need frames they can read. Some systems decode straight to finished RGB.
     pub fn copy_frames(&self, copy: bool) {
-        self.set("hwdec", if copy { "auto-copy-safe" } else { "auto-safe" });
+        let how = if copy { "auto-copy-safe" } else { "auto-safe" };
+        self.set("hwdec", if self.processor { "no" } else { how });
+    }
+
+    /// Lets the processor decode, or the graphics card again. It works while a video plays, too.
+    pub fn use_processor(&mut self, processor: bool) {
+        if self.processor != processor {
+            self.processor = processor;
+            self.copy_frames(self.has_shaders.get());
+        }
+    }
+
+    /// Whether the video that failed could be read.
+    pub fn was_readable(&self) -> bool {
+        self.readable
+    }
+
+    /// What it takes to decode this video, such as "hevc 2160". Empty without a picture.
+    pub fn kind(&self) -> String {
+        let height = self.number("current-tracks/video/demux-h");
+        self.get("current-tracks/video/codec").map(|codec| format!("{codec} {height}")).unwrap_or_default()
+    }
+
+    /// What of this video mpv couldn't open: its picture and its sound. Covers of music don't count.
+    pub fn lost(&self) -> (bool, bool) {
+        let tracks: Value =
+            self.get("track-list").and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default();
+        let is = |track: &Value, name: &str| track.get(name).and_then(Value::as_bool) == Some(true);
+        let of = |kind: &str| {
+            let real = |track: &&Value| {
+                track.get("type").and_then(Value::as_str) == Some(kind) && !is(track, "albumart") && !is(track, "image")
+            };
+            tracks.as_array().into_iter().flatten().filter(real).map(|track| is(track, "selected")).collect::<Vec<_>>()
+        };
+        let sound = of("audio");
+        (!of("video").is_empty() && self.number("video-params/w") == 0.0, !sound.is_empty() && !sound.contains(&true))
     }
 
     /// The playing video and the space it is shown in, once both are known.
@@ -761,7 +808,12 @@ impl Player {
             }
             self.shaders_failed |= shader && self.has_shaders.get();
             if let Some((END_ERROR, error)) = end {
-                self.failed = Some(self.error_text(error));
+                self.failed = Some(match error {
+                    // mpv only calls it "something happened", mostly when nothing can decode the picture.
+                    GENERIC => "It can't be decoded here.".to_owned(),
+                    _ => self.error_text(error),
+                });
+                self.readable = !UNREADABLE.contains(&error);
             }
         }
     }

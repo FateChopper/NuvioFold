@@ -18,6 +18,8 @@ use crate::intros::{Span, in_credits};
 use crate::panels::{Panel, Sleep, Tuning, is_credits};
 use crate::party;
 use crate::player::{Chapter, PlayRequest, Player, State, Subtitle, Track, skip};
+#[cfg(not(target_os = "android"))]
+use crate::repairs::Step;
 use crate::settings::languages;
 use crate::sources;
 use crate::store::Progress;
@@ -108,6 +110,8 @@ pub struct Playing {
     /// When the upscaler last looked at the picture.
     #[cfg(not(target_os = "android"))]
     upscaled: Instant,
+    #[cfg(not(target_os = "android"))]
+    repair: crate::repairs::Repair,
     #[cfg(not(target_os = "android"))]
     _awake: Option<keepawake::KeepAwake>,
 }
@@ -293,6 +297,8 @@ impl App {
             fastest: 0.0,
             #[cfg(not(target_os = "android"))]
             upscaled: Instant::now(),
+            #[cfg(not(target_os = "android"))]
+            repair: Default::default(),
             episode: episode.clone(),
             request: request.clone(),
             stream: stream.clone(),
@@ -466,6 +472,11 @@ impl App {
             });
         }
         if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
+            #[cfg(not(target_os = "android"))]
+            {
+                player.use_processor(false);
+                playing.repair = Default::default();
+            }
             player.play(&request);
             playing.request = request;
             playing.opening = Some(Instant::now());
@@ -510,6 +521,21 @@ impl App {
             playing.fastest = playing.fastest.max(player.line_speed());
         }
         if let Some(error) = playing.state.error.clone() {
+            #[cfg(not(target_os = "android"))]
+            if player.was_readable() {
+                let played = playing.repair.position;
+                if played == 0.0 && playing.request.start > 0.0 {
+                    eprintln!("This server can't start in the middle, so the video starts over: {error}");
+                    return self.play_again(0.0);
+                }
+                if playing.repair.failed() {
+                    eprintln!("Playback failed, so the processor decodes now: {error}");
+                    player.use_processor(true);
+                    let live = self.title.kind == crate::channels::KIND;
+                    let start = if live { 0.0 } else { played.max(playing.request.start) };
+                    return self.play_again(start);
+                }
+            }
             return self.play_failed(&error);
         }
         // Android's player looks at the clock itself, because it alone knows when its first picture is there.
@@ -553,6 +579,11 @@ impl App {
             playing.opened = true;
             playing.chapters = player.chapters();
             player.add_subtitles(&playing.request);
+            #[cfg(not(target_os = "android"))]
+            if playing.repair.open(player.kind(), &mut self.store.data.repairs) {
+                player.use_processor(true);
+                self.store.save();
+            }
         }
         if !playing.started && !playing.state.waiting {
             playing.started = true;
@@ -632,8 +663,41 @@ impl App {
             return self.video_ended();
         }
         #[cfg(not(target_os = "android"))]
-        self.upscale();
+        {
+            self.repair();
+            self.upscale();
+        }
         self.show_player();
+    }
+
+    /// Opens the same stream once more.
+    #[cfg(not(target_os = "android"))]
+    fn play_again(&mut self, start: f64) {
+        if let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) {
+            playing.opened = false;
+            playing.started = false;
+            playing.request.start = start;
+            player.play(&playing.request);
+        }
+    }
+
+    /// Looks after a video that plays without its picture.
+    #[cfg(not(target_os = "android"))]
+    fn repair(&mut self) {
+        let (Some(player), Some(playing)) = (&mut self.player, &mut self.playing) else { return };
+        if !playing.opened || playing.state.paused || playing.state.waiting {
+            return;
+        }
+        let (blind, mute) = player.lost();
+        let mute = mute && !blind && !std::mem::replace(&mut playing.repair.told, mute);
+        match playing.repair.look(playing.state.position, !blind, &mut self.store.data.repairs) {
+            Some(Step::Processor) => player.use_processor(true),
+            Some(Step::GiveUp) => return self.play_failed("Its picture can't be shown."),
+            None => {}
+        }
+        if mute {
+            self.toast("The sound of this video can't be played here.");
+        }
     }
 
     /// Keeps the upscaler's model right for the video, the window and the computer's speed.

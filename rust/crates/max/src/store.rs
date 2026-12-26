@@ -38,6 +38,9 @@ pub struct Data {
     pub settings: Settings,
     /// How fast streams came in lately, in bytes each second.
     pub speed: f64,
+    /// What this computer's graphics card doesn't decode well. See `repairs.rs`.
+    #[cfg(not(target_os = "android"))]
+    pub repairs: crate::repairs::Known,
     /// What was the same in the Nuvio account last time.
     pub synced: Option<crate::sync::Common>,
 }

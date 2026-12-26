@@ -49,6 +49,8 @@ mod portal;
 mod ranking;
 mod recap;
 mod remote;
+#[cfg(not(target_os = "android"))]
+mod repairs;
 mod resting;
 #[cfg(not(target_os = "android"))]
 mod scaling;

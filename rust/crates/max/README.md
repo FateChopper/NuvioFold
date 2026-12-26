@@ -20,6 +20,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | "Where was I?" after a long break | `src/recap.rs` picks the last episodes that were seen and says where the next one was left |
 | Picking something to watch | `src/picker.rs` holds what can be offered, the wishes and the chance. Its page is the last one of the library |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl` |
+| Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
@@ -68,7 +69,6 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 - Trakt, which needs keys for this app.
 - Several channels side by side.
 - Usenet streams.
-- On Android TV: DTS or TrueHD sound on a TV or receiver that can't decode it.
 - Torrents on a system with IPv6 switched off in the kernel.
 
 ## Licence

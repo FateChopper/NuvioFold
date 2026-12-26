@@ -26,6 +26,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -49,6 +50,7 @@ class PlayerActivity : Activity(), Stage {
     private lateinit var controls: Controls
     private lateinit var choices: Choices
     private lateinit var delays: Delays
+    private lateinit var repairs: Repairs
     /** Whether to ask if someone still watches when this ends. */
     private var ask = false
     private var untouched = true
@@ -81,6 +83,7 @@ class PlayerActivity : Activity(), Stage {
             clock.postDelayed(this, 1000)
             if (loading.covers && request.optBoolean("others") && ++waited > SLOWEST) return leave(FAILED, "It took too long.")
             watch()
+            if (player?.isPlaying == true) repairs.onSecond()
             if (upscaler?.onTick() == true) rebuild()
         }
     }
@@ -107,6 +110,8 @@ class PlayerActivity : Activity(), Stage {
         controls = findViewById(R.id.controls)
         controls.stage = this
         delays = Delays(this)
+        delays.setEnableDecoderFallback(true)
+        repairs = Repairs(getSharedPreferences("repairs", MODE_PRIVATE))
         choices = Choices(view, delays) { name, value -> change(name, value.toString()) }
         controls.onShown = choices::style
         loading = Loading(findViewById(android.R.id.content))
@@ -306,6 +311,7 @@ class PlayerActivity : Activity(), Stage {
         live = request.optBoolean("live")
         spans = emptyList()
         asHls = false
+        repairs.reset()
         controls.live = live
         controls.programme = request.optJSONObject("programme")
             ?.let { it.optLong("start") * 1000..it.optLong("end") * 1000 }?.takeIf { it.last > it.first }
@@ -397,6 +403,11 @@ class PlayerActivity : Activity(), Stage {
             .setReadTimeoutMs(60_000)
             .setDefaultRequestProperties(headers.keys().asSequence().associateWith { headers.getString(it) })
         headers.keys().asSequence().firstOrNull { it.equals("User-Agent", ignoreCase = true) }?.let { http.setUserAgent(headers.getString(it)) }
+        // The app's sound decoders help out where the TV has none, or take over where the TV's fail.
+        delays.setExtensionRendererMode(
+            if (repairs.ownSound) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+            else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
+        )
         val exo = ExoPlayer.Builder(this, delays)
             .setBandwidthMeter(meter.also { guess })
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
@@ -425,6 +436,9 @@ class PlayerActivity : Activity(), Stage {
             override fun onRenderedFirstFrame() = begin()
 
             override fun onTracksChanged(tracks: Tracks) {
+                if (player !== exo) return
+                if (Repairs.lacks(tracks, C.TRACK_TYPE_VIDEO)) return leave(FAILED, "This TV can't show its kind of picture.")
+                if (repairs.onTracks(tracks)) return rebuild()
                 keepPace(tracks)
                 upscaleIfUseful(tracks)
             }
@@ -445,6 +459,10 @@ class PlayerActivity : Activity(), Stage {
                 }
                 upscaler?.giveUp() == true -> {
                     Log.w("VideoUpscaler", "Playing without upscaling", error)
+                    rebuild()
+                }
+                repairs.repair(exo, error) -> {
+                    Log.w("Repairs", "Trying another way", error)
                     rebuild()
                 }
                 else -> leave(FAILED, error.errorCodeName)
@@ -486,6 +504,7 @@ class PlayerActivity : Activity(), Stage {
         if (!loading.covers) return
         loading.close()
         controls.show()
+        if (player?.let { Repairs.lacks(it.currentTracks, C.TRACK_TYPE_AUDIO) } == true) controls.say("This TV can't play this kind of sound")
     }
 
     private fun ended() {
