@@ -1,0 +1,60 @@
+name: TV look
+on:
+  push:
+    paths: ['.github/workflows/tv-look.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN: '51935516660'
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  android:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The published apps are for ARM only. Android's own images for PCs run them from Android 11 on.
+        include:
+          - { name: Android TV 11, kind: tv, api: 30, profile: tv_1080p, newest: true }
+          - { name: Android TV 14, kind: tv, api: 34, profile: tv_1080p, newest: true }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow uiautomator2
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Only the builds here have the part for PCs, which is what an emulator is.
+      - name: Get the newest build for Android TV
+        if: matrix.newest
+        run: |
+          if [ -z "$RUN" ]; then
+            for RUN in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nuvio-max.yml/runs?per_page=50" --jq '.workflow_runs[].id'); do
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.expired | not) | .name' | grep -qx 'NUVIO MAX for Android TV' && break
+            done
+          fi
+          gh run download "$RUN" -n 'NUVIO MAX for Android TV' -D own
+          echo "TEST_FILE=$(ls own/*.apk)" >>"$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TEST_ABI: ${{ matrix.abi }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: false
+          # The newest emulator breaks down in the middle of the phone app on Android 14 and 15.
+          emulator-build: ${{ matrix.build }}
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /tmp/python/bin/python tools/testers/android.py ${{ matrix.kind }} '${{ matrix.name }}' seen ${{ matrix.how }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
