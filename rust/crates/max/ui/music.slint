@@ -342,7 +342,7 @@ export component NowPlaying inherits Rectangle {
         height: 50 * Ui.u;
         Seek { y: 0; focused: Ui.zone == 11 && !root.quiet; }
         Label { x: 0; y: 26 * Ui.u; text: Tunes.live ? "" : Tunes.time; font-size: 14 * Ui.u; color: Ink.soft; }
-        Label { x: parent.width - self.width; y: 26 * Ui.u; text: Tunes.waiting ? "Loading…" : Tunes.left; font-size: 14 * Ui.u; color: Ink.soft; }
+        Label { x: parent.width / 2; width: parent.width / 2; horizontal-alignment: right; y: 26 * Ui.u; text: Tunes.waiting ? "Loading…" : Tunes.left; font-size: 14 * Ui.u; color: Ink.soft; }
     }
     HorizontalLayout {
         x: root.left;

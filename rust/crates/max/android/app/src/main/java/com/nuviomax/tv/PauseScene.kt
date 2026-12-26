@@ -21,12 +21,16 @@ import kotlin.math.min
 private const val LEFT = 72f
 private const val ROOM = 620f
 
+/** How long a part takes to come, and how much later the next one starts, in milliseconds. */
+private const val RISE = 620f
+private const val STEP = 110f
+
 /**
  * What is playing, large enough to be read from the sofa, over the paused picture.
  * The same scene as `PauseScene` in `ui/player.slint`.
  */
 class PauseScene(private val controls: Controls) {
-    private class Line(val layout: StaticLayout, val color: Int, val gap: Float)
+    private class Line(val layout: StaticLayout, val color: Int, val gap: Float, val story: Boolean = false)
 
     private var logo: Bitmap? = null
     private var title = ""
@@ -64,7 +68,7 @@ class PauseScene(private val controls: Controls) {
             title.takeIf { logo == null && it.isNotEmpty() }
                 ?.let { Line(lay(it, if (it.length > 28) 40f else 56f, controls.bold, 2), Color.WHITE, 10f) },
             line.takeIf(String::isNotEmpty)?.let { Line(lay(it, 21f, controls.bold, 1), Color.WHITE, 12f) },
-            about.takeIf(String::isNotEmpty)?.let { Line(lay(it, 18.5f, controls.plain, 4), 0xD6FFFFFF.toInt(), 8f) },
+            about.takeIf(String::isNotEmpty)?.let { Line(lay(it, 18.5f, controls.plain, 4), 0xD6FFFFFF.toInt(), 8f, story = true) },
         )
         val (width, height) = controls.width.toFloat() to controls.height.toFloat()
         shadeLeft = LinearGradient(
@@ -97,51 +101,57 @@ class PauseScene(private val controls: Controls) {
 
         // From the bottom up, so that a long story pushes the title higher.
         canvas.save()
-        canvas.translate((LEFT - (1 - alpha) * 26) * u, 0f)
-        var y = 636f
+        canvas.translate(LEFT * u, 0f)
+        // The names, the story and the time come one after the other.
+        fun part(place: Int) = ((alpha * (RISE + 2 * STEP) - place * STEP) / RISE).coerceIn(0f, 1f)
+        fun lift(place: Int) = (1 - part(place)) * 26
+        var y = 636f + lift(2)
         if (stage.duration > 0) {
             val left = max(0, stage.duration - stage.position)
             val minutes = ceil(left / 60_000.0).toInt()
-            val amount = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+            val amount = if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
             val soft = words(16 * u, controls.bold).apply {
                 color = 0xD6FFFFFF.toInt()
-                this.alpha = (0xD6 * alpha).toInt()
+                this.alpha = (0xD6 * part(2)).toInt()
             }
-            canvas.drawText("$amount left  ·  Ends at ${clock.format(Date(now + left))}", 0f, y * u, soft)
+            canvas.drawText("$amount left, ends at ${clock.format(Date(now + left))} if you continue now", 0f, y * u, soft)
             y -= 32
             fun bar(share: Float, color: Int) {
                 box.set(0f, y * u, ROOM * share * u, (y + 4) * u)
                 paint.color = color
-                paint.alpha = (paint.alpha * alpha).toInt()
+                paint.alpha = (paint.alpha * part(2)).toInt()
                 canvas.drawRoundRect(box, 2 * u, 2 * u, paint)
             }
             bar(1f, 0x38FFFFFF)
             bar((stage.position.toFloat() / stage.duration).coerceIn(0f, 1f), controls.accent)
             y -= 24
         }
+        y -= lift(2)
         for (line in lines.asReversed()) {
             y -= line.layout.height / u
+            val place = if (line.story) 1 else 0
             line.layout.paint.color = line.color
-            line.layout.paint.alpha = (Color.alpha(line.color) * alpha).toInt()
+            line.layout.paint.alpha = (Color.alpha(line.color) * part(place)).toInt()
             canvas.save()
-            canvas.translate(0f, y * u)
+            canvas.translate(0f, (y + lift(place)) * u)
             line.layout.draw(canvas)
             canvas.restore()
             y -= line.gap
         }
         logo?.let {
+            val low = y + lift(0)
             val high = min(140f, 460f * it.height / it.width)
-            box.set(0f, (y - high) * u, high * it.width / it.height * u, y * u)
+            box.set(0f, (low - high) * u, high * it.width / it.height * u, low * u)
             paint.color = Color.WHITE
-            paint.alpha = (255 * alpha).toInt()
+            paint.alpha = (255 * part(0)).toInt()
             canvas.drawBitmap(it, null, box, paint)
             y -= high + 14
         }
         val small = words(17 * u, controls.bold).apply {
             color = controls.accent
-            this.alpha = (255 * alpha).toInt()
+            this.alpha = (255 * part(0)).toInt()
         }
-        canvas.drawText("Paused", 0f, (y - 6) * u, small)
+        canvas.drawText("Paused", 0f, (y + lift(0) - 6) * u, small)
         canvas.restore()
     }
 }

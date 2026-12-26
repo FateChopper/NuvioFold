@@ -86,17 +86,24 @@ component PauseScene inherits Rectangle {
     animate opacity { duration: Ui.reduce-motion ? 0ms : root.shown ? 700ms : 220ms; easing: ease-in-out; }
     Rectangle { background: @linear-gradient(90deg, #000000e0 0%, #000000a8 42%, #0000004d 78%, #00000066 100%); }
     Rectangle { background: @linear-gradient(0deg, #000000a6 0%, #00000000 46%); }
+    // The names, the story and the time come one after the other.
+    private property <float> names: root.shown || Ui.reduce-motion ? 1 : 0;
+    private property <float> story: root.names;
+    private property <float> time: root.names;
+    animate names { duration: 620ms; easing: ease-out; }
+    animate story { delay: 110ms; duration: 620ms; easing: ease-out; }
+    animate time { delay: 220ms; duration: 620ms; easing: ease-out; }
     VerticalLayout {
-        x: 72 * root.m + (root.shown || Ui.reduce-motion ? 0px : -26 * root.m);
-        animate x { duration: 700ms; easing: ease-out; }
+        x: 72 * root.m;
         width: min(620 * root.m, Ui.win-w - 144 * root.m);
-        y: 0;
+        y: (1 - root.names) * 26 * root.m;
         height: Ui.win-h - 84 * root.m;
         alignment: end;
         spacing: 14 * root.m;
-        Label { text: "Paused"; font-size: 16 * root.m; font-weight: 600; color: Look.accent; }
+        Label { text: "Paused"; font-size: 16 * root.m; font-weight: 600; color: Look.accent; opacity: root.names; }
         if root.has-logo: HorizontalLayout {
             alignment: start;
+            opacity: root.names;
             Image {
                 source: Ui.hero.logo;
                 height: min(140 * root.m, 460 * root.m * self.source.height / max(1, self.source.width));
@@ -109,6 +116,7 @@ component PauseScene inherits Rectangle {
             font-size: (self.text.character-count > 28 ? 40 : 56) * root.m;
             font-weight: 700;
             letter-spacing: -1.2 * root.m;
+            opacity: root.names;
             wrap: word-wrap;
             min-height: 0px;
             max-height: 136 * root.m;
@@ -117,11 +125,13 @@ component PauseScene inherits Rectangle {
             text: Ui.player-subtitle != "" ? Ui.player-subtitle : Ui.player-facts;
             font-size: 20 * root.m;
             font-weight: 600;
+            opacity: root.names;
         }
         if Ui.player-about != "": Label {
             text: Ui.player-about;
             font-size: 18 * root.m;
             color: Ink.soft;
+            opacity: root.story;
             wrap: word-wrap;
             min-height: 0px;
             max-height: 100 * root.m;
@@ -129,13 +139,14 @@ component PauseScene inherits Rectangle {
         if !Ui.player-live: VerticalLayout {
             padding-top: 12 * root.m;
             spacing: 12 * root.m;
+            opacity: root.time;
             Rectangle {
                 height: 4 * root.m;
                 border-radius: self.height / 2;
                 background: #ffffff38;
                 Rectangle { x: 0; width: parent.width * max(0, min(1, Ui.player-position)); border-radius: self.height / 2; background: Look.accent; }
             }
-            Label { text: Ui.player-remains == "" ? "" : Ui.player-remains + "  ·  " + Ui.player-ends; font-size: 16 * root.m; font-weight: 600; color: Ink.soft; }
+            Label { text: Ui.player-remains; font-size: 16 * root.m; font-weight: 600; color: Ink.soft; }
         }
     }
     Label { x: Ui.win-w - self.width - 72 * root.m; y: 56 * root.m; text: Ui.player-clock; font-size: 34 * root.m; font-weight: 600; }

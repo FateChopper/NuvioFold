@@ -137,6 +137,16 @@ pub fn minutes(seconds: f64) -> String {
     if minutes >= 60 { format!("{}h {}m", minutes / 60, minutes % 60) } else { format!("{minutes}m") }
 }
 
+/// For a line to read from the sofa: "42 min" or "1 h 5 min".
+fn spelled(seconds: f64) -> String {
+    let minutes = (seconds.max(0.0) / 60.0).ceil() as u64;
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, minutes) => format!("{hours} h {minutes} min"),
+    }
+}
+
 /// Picture shaders for mpv, such as an upscaler: every `.glsl` file in the app's `shaders` folder, by name.
 #[cfg(not(target_os = "android"))]
 fn shader_files(data: &std::path::Path) -> Vec<std::path::PathBuf> {
@@ -816,7 +826,8 @@ impl App {
             && playing.rests.is_none();
         let (remains, ends) = if known {
             let left = (state.duration - position) / self.player.as_ref().map_or(1.0, Player::speed).max(0.1);
-            (format!("{} left", minutes(left)), format!("Ends at {}", clock_in(left)))
+            let end = clock_in(left);
+            (format!("{} left, ends at {end} if you continue now", spelled(left)), format!("Ends at {end}"))
         } else {
             Default::default()
         };
