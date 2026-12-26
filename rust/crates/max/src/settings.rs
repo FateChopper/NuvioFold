@@ -139,6 +139,7 @@ pub enum Setting {
     NightMode,
     SmoothMotion,
     FinePicture,
+    ScreenColours,
     PauseScene,
     Loudest,
     SubtitleLanguage,
@@ -196,6 +197,8 @@ pub struct Around<'a> {
     pub trackers: &'a [(Tracker, Shown)],
     /// What is known about a new version, and what pressing does.
     pub updates: (String, String),
+    /// What the screen was found to show.
+    pub screen: &'static str,
 }
 
 /// The rows of a section.
@@ -248,6 +251,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 WatchedAt,
                 Upscaling,
                 FinePicture,
+                ScreenColours,
                 SmoothMotion,
                 PauseScene,
             ]
@@ -520,6 +524,14 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             let detail = "Sharper edges and smoother skies, as far as the graphics card keeps up";
             toggle("Finest picture", detail, settings.fine_picture)
         }
+        Setting::ScreenColours => {
+            let detail = if settings.screen_colours {
+                around.screen
+            } else {
+                "Suits films and the app to what your screen can show"
+            };
+            toggle("Match colours to the screen", detail, settings.screen_colours)
+        }
         Setting::PauseScene => {
             toggle("Pause scene", "A paused film shows its title, its story and when it ends", settings.pause_scene)
         }
@@ -693,6 +705,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::NightMode => flip(&mut settings.night_mode),
         Setting::SmoothMotion => flip(&mut settings.smooth_motion),
         Setting::FinePicture => flip(&mut settings.fine_picture),
+        Setting::ScreenColours => flip(&mut settings.screen_colours),
         Setting::PauseScene => flip(&mut settings.pause_scene),
         Setting::RewindSubtitles => flip(&mut settings.rewind_subtitles),
         Setting::Translate => flip(&mut settings.translate),
@@ -802,6 +815,7 @@ mod tests {
             home_rows: &[],
             trackers: &[],
             updates: Default::default(),
+            screen: "",
         };
         let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);
         step(Setting::SubtitleLanguage, &mut settings, false);

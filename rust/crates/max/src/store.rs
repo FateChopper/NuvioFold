@@ -145,6 +145,8 @@ pub struct Settings {
     pub smooth_motion: bool,
     /// The finest scaling and smooth colour gradients the graphics card can manage. Computers only.
     pub fine_picture: bool,
+    /// Suits films and the app to what the screen can show.
+    pub screen_colours: bool,
     /// Large art and a clock after some minutes without a button.
     pub resting: bool,
     /// A paused video tells what it is, in place of the controls.
@@ -213,6 +215,7 @@ impl Default for Settings {
             night_mode: false,
             smooth_motion: false,
             fine_picture: true,
+            screen_colours: true,
             resting: true,
             pause_scene: true,
             loudest: 130,

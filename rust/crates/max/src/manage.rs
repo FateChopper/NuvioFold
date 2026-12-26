@@ -24,6 +24,7 @@ impl App {
             home_rows: &rows,
             trackers: &self.trackers_shown(),
             updates: self.updates.row(),
+            screen: self.screen_colours().describe(self.tv),
         })
     }
 

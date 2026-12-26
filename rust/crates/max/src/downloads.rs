@@ -427,6 +427,7 @@ impl App {
         let (client, all, title) = (self.client.clone(), self.sources.clone(), self.title.clone());
         let limit = self.store.data.settings.max_quality;
         let torrents = self.may_use_torrents();
+        let screen = self.wanted_hdr();
         self.spawn(async move {
             let mut missing = 0;
             let mut group: Option<String> = None;
@@ -443,7 +444,7 @@ impl App {
                         },
                     ));
                 }
-                ranking::sort(&mut found, limit, 0);
+                ranking::sort(&mut found, limit, 0, screen);
                 // The same release for the whole season, if there is one.
                 let same =
                     found.iter().position(|(stream, _)| group.is_some() && stream.behavior_hints.binge_group == group);

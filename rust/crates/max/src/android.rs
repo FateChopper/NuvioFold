@@ -112,6 +112,12 @@ pub fn can_listen() -> bool {
     .unwrap_or(false)
 }
 
+/// The kinds of HDR this TV takes: 1 for HDR10, HDR10+ or HLG, and 2 for Dolby Vision.
+pub fn hdr_kinds() -> i32 {
+    with_activity(|env, activity| Ok(env.call_method(activity, jni_str!("hdrKinds"), jni_sig!(() -> int), &[])?.i()?))
+        .unwrap_or_default()
+}
+
 /// Opens Android's own screen that listens.
 pub fn listen() {
     let listens = with_activity(|env, activity| {

@@ -4484,6 +4484,7 @@ dependencies = [
  "ndk",
  "nuvio-core",
  "nuvio-translate",
+ "objc2 0.6.5",
  "percent-encoding",
  "qrcode",
  "quick-xml",
@@ -4504,7 +4505,9 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "tokio-util",
+ "windows-sys 0.61.2",
  "winresource",
+ "x11rb",
  "zbus",
 ]
 

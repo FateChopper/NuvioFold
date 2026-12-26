@@ -16,6 +16,8 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
     let mut light = crate::light::Light::default();
     let mut wallpaper = crate::wallpaper::Wallpaper::new(data, tv);
     let mut loading = crate::loading::Loading::default();
+    #[cfg(not(target_os = "android"))]
+    let (mut tint, mut range) = (crate::tint::Tint::default(), crate::screen::Range::default());
     // Says how long the frames take and what they show, for the package checks.
     let mut timed = std::env::var_os("NUVIO_MAX_SMALL").map(|_| (Instant::now(), 0));
     let result = window.window().set_rendering_notifier(move |state, api| {
@@ -69,6 +71,19 @@ pub fn connect(window: &MainWindow, data: &Path, tv: bool) {
         }
         #[cfg(not(target_os = "android"))]
         let size = window.window().size();
+        #[cfg(not(target_os = "android"))]
+        match (&state, api) {
+            (RenderingState::BeforeRendering, _) => {
+                use slint::winit_030::WinitWindowAccessor;
+                let suit = |window: &_| with(|app| range = app.suit_screen(window));
+                window.window().with_winit_window(suit);
+            }
+            (RenderingState::AfterRendering, GraphicsAPI::NativeOpenGL { get_proc_address }) => {
+                tint.draw(*get_proc_address, (size.width, size.height), range);
+            }
+            (RenderingState::RenderingTeardown, _) => tint.end(),
+            _ => {}
+        }
         #[cfg(not(target_os = "android"))]
         with(|app| {
             let playing = app.screen == Screen::Player;

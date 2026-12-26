@@ -162,6 +162,8 @@ pub struct App {
     pub unattended: u32,
     #[cfg(not(target_os = "android"))]
     pub upscaler: crate::upscale::Upscaler,
+    #[cfg(not(target_os = "android"))]
+    pub screen_watch: crate::screen::Watch,
     pub ticker: Timer,
 
     pub setup: Option<Setup>,
@@ -363,6 +365,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         unattended: 0,
         #[cfg(not(target_os = "android"))]
         upscaler: crate::upscale::Upscaler::default(),
+        #[cfg(not(target_os = "android"))]
+        screen_watch: crate::screen::Watch::default(),
         ticker: Timer::default(),
         setup: None,
         links,

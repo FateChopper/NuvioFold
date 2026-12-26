@@ -219,6 +219,7 @@ impl App {
 
     fn streams_arrived(&mut self, turn: u64, streams: Vec<Stream>) {
         let settings = self.store.data.settings.clone();
+        let screen = self.wanted_hdr();
         let Some(sheet) = self.sheet.as_mut().filter(|_| self.sheet_turn == turn) else { return };
         // Keep the focus on the stream or button it is on while others arrive around it.
         let focused = (self.zone == 11 && self.row > 0)
@@ -256,7 +257,7 @@ impl App {
         sheet.found.retain(|(_, facts)| !(settings.hide_poor && facts.poor) && (most == 0 || facts.bytes <= most));
         let speed = if settings.fit_speed { self.store.data.speed } else { 0.0 };
         sheet.most_bytes = ranking::fitting(speed, &self.title.runtime);
-        ranking::sort(&mut sheet.found, settings.max_quality, sheet.most_bytes);
+        ranking::sort(&mut sheet.found, settings.max_quality, sheet.most_bytes, screen);
         if settings.sort_by_size {
             sheet
                 .found

@@ -20,6 +20,7 @@ use serde_json::Value;
 use crate::boot::gl;
 use crate::panels::{Picture as Fitting, Tuning};
 use crate::scaling::Scaling;
+use crate::screen::Range;
 use crate::store::Settings;
 
 use super::{Chapter, PlayRequest, State, Track};
@@ -205,6 +206,7 @@ pub struct Player {
     /// The processor draws, which is too slow for any of the finer scalers.
     software: Cell<bool>,
     scaling: Cell<Option<Scaling>>,
+    range: Cell<Range>,
     /// The graphics card was too slow for a finer step.
     stepped_back: Cell<bool>,
     /// What the sound goes through now.
@@ -405,6 +407,7 @@ impl Player {
             has_shaders: Cell::new(false),
             software: Cell::new(false),
             scaling: Cell::new(None),
+            range: Cell::default(),
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
             sound_only,
@@ -677,6 +680,16 @@ impl Player {
         self.set("sub-back-color", if settings.subtitle_box { "#B0000000" } else { "#00000000" });
         self.set("sub-border-style", if settings.subtitle_box { "background-box" } else { "outline-and-shadow" });
         self.tune_sound(settings);
+    }
+
+    /// Films are drawn in the screen's own colours, so nothing else may turn them afterwards.
+    pub fn draw_in(&self, range: Range) {
+        if self.range.replace(range) != range {
+            match range.in_mpv() {
+                Some(name) => self.set("target-prim", name),
+                None => self.reset("target-prim"),
+            }
+        }
     }
 
     pub fn tune_sound(&self, settings: &Settings) {

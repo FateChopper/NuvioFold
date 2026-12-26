@@ -4,6 +4,8 @@ use std::cmp::Reverse;
 
 use nuvio_core::streams::Stream;
 
+use crate::screen::Hdr;
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Facts {
     /// Vertical lines, or 0 when the add-on doesn't say.
@@ -78,6 +80,19 @@ impl Facts {
         }
     }
 
+    /// How badly the colours suit the screen: films made for it are 0.
+    fn colour_misfit(&self, screen: Hdr) -> u8 {
+        let has = |name| self.tags.contains(&name);
+        match (has("HDR"), has("Dolby Vision")) {
+            (hdr, vision) if (hdr && screen.hdr) || (vision && screen.dolby_vision) => 0,
+            (false, false) => 1,
+            // Has a layer that other players can turn into standard colours.
+            (true, _) => 2,
+            // Dolby Vision alone may come out green and purple.
+            (false, true) => 3,
+        }
+    }
+
     pub fn size(&self) -> String {
         if self.bytes == 0 { String::new() } else { size(self.bytes) }
     }
@@ -92,8 +107,9 @@ pub fn size(bytes: u64) -> String {
 
 /// Orders streams for playing: ones that start at once, then the best quality up to `max_quality`,
 /// then the ones more people share. The add-on's own order settles the rest.
-/// Files over `most_bytes` come after the others, unless that is 0.
-pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32, most_bytes: u64) {
+/// Files over `most_bytes` come after the others, unless that is 0. Among equal ones, those whose colours
+/// suit `screen` come first, when it is known.
+pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32, most_bytes: u64, screen: Option<Hdr>) {
     streams.sort_by_key(|(stream, facts)| {
         let over = (max_quality > 0 && facts.lines > max_quality) || (most_bytes > 0 && facts.bytes > most_bytes);
         let instant = facts.cached || !stream.is_unresolved_torrent();
@@ -105,6 +121,7 @@ pub fn sort(streams: &mut [(Stream, Facts)], max_quality: u32, most_bytes: u64) 
             !healthy,
             over,
             if over { facts.lines } else { u32::MAX - facts.lines },
+            screen.map_or(0, |screen| facts.colour_misfit(screen)),
             Reverse(facts.seeds.unwrap_or(0).min(200) / 20),
         )
     });
@@ -248,7 +265,7 @@ mod tests {
         assert_eq!(seconds(""), 0);
         let mut streams =
             vec![stream("4K", "14.2 GB", false), stream("1080p", "2.1 GB", false), stream("720p", "900 MB", false)];
-        sort(&mut streams, 0, fitting(1e6, "1h 41m"));
+        sort(&mut streams, 0, fitting(1e6, "1h 41m"), None);
         let names: Vec<_> = streams.iter().map(|(stream, _)| stream.name.clone().unwrap()).collect();
         assert_eq!(names, ["1080p", "720p", "4K"]);
         assert_eq!(fitting(0.0, "1h"), 0);
@@ -266,10 +283,28 @@ mod tests {
             stream("web 4K", "", false),
             stream("cam 1080p", "CAM", false),
         ];
-        sort(&mut streams, 0, 0);
+        sort(&mut streams, 0, 0, None);
         assert_eq!(names(&streams), ["web 4K", "web 720p", "torrent 1080p", "dead 4K", "cam 1080p"]);
-        sort(&mut streams, 1080, 0);
+        sort(&mut streams, 1080, 0, None);
         assert_eq!(names(&streams)[0], "web 720p");
+    }
+
+    #[test]
+    fn colours_the_screen_can_show_come_first() {
+        let order = |hdr, dolby_vision| {
+            let mut streams = vec![
+                stream("4K DV", "", false),
+                stream("4K HDR", "", false),
+                stream("4K", "", false),
+                stream("4K DV HDR", "", false),
+                stream("1080p", "", false),
+            ];
+            sort(&mut streams, 0, 0, Some(Hdr { hdr, dolby_vision }));
+            streams.iter().map(|(stream, _)| stream.name.clone().unwrap()).collect::<Vec<_>>()
+        };
+        assert_eq!(order(false, false), ["4K", "4K HDR", "4K DV HDR", "4K DV", "1080p"]);
+        assert_eq!(order(true, false), ["4K HDR", "4K DV HDR", "4K", "4K DV", "1080p"]);
+        assert_eq!(order(true, true), ["4K DV", "4K HDR", "4K DV HDR", "4K", "1080p"]);
     }
 
     #[test]

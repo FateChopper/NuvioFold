@@ -67,6 +67,7 @@ mod repairs;
 mod resting;
 #[cfg(not(target_os = "android"))]
 mod scaling;
+mod screen;
 mod servers;
 mod settings;
 mod setup;
@@ -75,6 +76,8 @@ mod store;
 #[cfg(not(target_os = "android"))]
 mod subtitles;
 mod sync;
+#[cfg(not(target_os = "android"))]
+mod tint;
 mod titles;
 mod tmdb;
 mod together;

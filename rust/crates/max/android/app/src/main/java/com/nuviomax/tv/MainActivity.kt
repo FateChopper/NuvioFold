@@ -5,10 +5,12 @@ import android.content.ActivityNotFoundException
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.speech.RecognizerIntent
 import android.text.format.DateFormat
+import android.view.Display
 import android.view.KeyEvent
 import java.io.File
 import java.io.IOException
@@ -62,6 +64,19 @@ class MainActivity : NativeActivity() {
 
     /** Called from Rust. Whether something here turns speech into words. */
     fun canListen(): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(packageManager) != null
+
+    /** Called from Rust. 1 when the TV takes HDR10, HDR10+ or HLG, and 2 more for Dolby Vision. */
+    fun hdrKinds(): Int {
+        val display = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return 0
+        val kinds = if (Build.VERSION.SDK_INT >= 34) {
+            display.mode.supportedHdrTypes
+        } else {
+            @Suppress("DEPRECATION")
+            display.hdrCapabilities?.supportedHdrTypes
+        } ?: return 0
+        val vision = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION
+        return (if (kinds.any { it != vision }) 1 else 0) + (if (vision in kinds) 2 else 0)
+    }
 
     /** Called from Rust, on its own thread. */
     fun listen() {
