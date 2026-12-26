@@ -24,7 +24,10 @@ ADDON = "http://127.0.0.1:7000/manifest.json"
 
 
 def run(*command, **more):
-    return subprocess.run([str(part) for part in command], check=True, capture_output=True, text=True, **more).stdout
+    done = subprocess.run([str(part) for part in command], capture_output=True, text=True, **more)
+    if done.returncode:
+        raise RuntimeError(f"{command[0]} ended with {done.returncode}: {(done.stderr or done.stdout).strip()[-300:]}")
+    return done.stdout
 
 
 class Linux:
@@ -38,6 +41,15 @@ class Linux:
         if not pathlib.Path("/dev/fuse").exists():
             os.environ["APPIMAGE_EXTRACT_AND_RUN"] = "1"
         self.wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
+        with tester.step("Every library it needs is there"):
+            run(file, "--appimage-extract", cwd=folder)
+            packed = pathlib.Path(folder, "squashfs-root/usr")
+            find = {**os.environ, "LD_LIBRARY_PATH": f"{packed}/lib:{packed}/lib/spare"}
+            files = [*packed.glob("lib/lib*.so*"), *packed.glob("bin/*")]
+            found = subprocess.run(["ldd", *map(str, files)], capture_output=True, text=True, env=find).stdout
+            missing = sorted({line.split()[0] for line in found.splitlines() if "not found" in line})
+            if missing:
+                raise Problem(f"Neither the app nor this system has {', '.join(missing)}")
 
     def window(self, process):
         if self.wayland:
@@ -111,23 +123,34 @@ class Mac:
             known = subprocess.run(["spctl", "--assess", str(self.app)], capture_output=True).returncode == 0
             note["text"] = "Apple knows the maker" if known else "Not signed by Apple, so people have to choose Open Anyway once"
 
+    def launch(self, home, log, words):
+        """Opens it as Finder does. A program started from a terminal doesn't get the keyboard."""
+        kept = {"NUVIO_MAX_HOME": home, "NUVIO_MAX_PLAYER_LOG": log}
+        settings = [part for name, value in kept.items() for part in ("--env", f"{name}={value}")]
+        # `open` waits here until the app ends.
+        return subprocess.Popen(["open", "-n", "-W", *settings, "--stdout", words, "--stderr", words, self.app])
+
+    def pid(self):
+        found = subprocess.run(["pgrep", "-f", str(self.program)], capture_output=True, text=True).stdout.split()
+        return int(found[0]) if found else 0
+
     def script(self, *lines):
         run("osascript", *(part for line in lines for part in ("-e", line)))
 
     def window(self, process):
-        count = f'tell application "System Events" to count windows of (first process whose unix id is {process.pid})'
+        count = f'tell application "System Events" to count windows of (first process whose unix id is {self.pid()})'
         found = subprocess.run(["osascript", "-e", count], capture_output=True, text=True)
         return found.returncode == 0 and found.stdout.strip() != "0"
 
     def size(self, process):
-        ask = f'tell application "System Events" to get size of window 1 of (first process whose unix id is {process.pid})'
+        ask = f'tell application "System Events" to get size of window 1 of (first process whose unix id is {self.pid()})'
         # The system answers in points. A picture of a sharp screen has two pixels for each.
         points = run("osascript", "-e", 'tell application "Finder" to get bounds of window of desktop').split(",")
         sharp = self.screen().size[0] / int(points[2])
         return tuple(round(int(part) * sharp) for part in run("osascript", "-e", ask).split(","))
 
     def front(self, process):
-        self.script(f'tell application "System Events" to set frontmost of (first process whose unix id is {process.pid}) to true')
+        self.script(f'tell application "System Events" to set frontmost of (first process whose unix id is {self.pid()}) to true')
 
     def key(self, name, control=False):
         press = f"key code {self.codes[name]}" if name in self.codes else f'keystroke "{name}"'
@@ -147,6 +170,9 @@ class Mac:
     def close(self, process):
         self.front(process)
         self.key("q", control=True)
+
+    def kill(self):
+        subprocess.run(["pkill", "-9", "-f", str(self.program)])
 
     def uninstall(self, tester):
         shutil.rmtree(self.app)
@@ -180,6 +206,24 @@ class Windows:
                 raise Problem(f"The installer made no shortcut at {' or '.join(missing)}")
             signed = run("powershell", "-NoProfile", "-Command", f"(Get-AuthenticodeSignature '{file}').Status").strip()
             note["text"] = "Signed" if signed == "Valid" else "Not signed, so Windows shows people a warning first"
+        with tester.step("The player's library loads"):
+            import ctypes
+
+            os.add_dll_directory(str(self.home))
+            try:
+                ctypes.WinDLL(str(self.home / "libmpv-2.dll"))
+            except OSError:
+                import pefile
+
+                wanted = pefile.PE(str(self.home / "libmpv-2.dll"), fast_load=True)
+                wanted.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+                missing = []
+                for entry in wanted.DIRECTORY_ENTRY_IMPORT:
+                    try:
+                        ctypes.WinDLL(entry.dll.decode())
+                    except OSError:
+                        missing.append(entry.dll.decode())
+                raise Problem(f"libmpv-2.dll can't be opened. This system has no {', '.join(missing) or 'function it needs'}") from None
         # Test machines have no graphics card, and the app needs one. These files stand in for its driver.
         for driver in pathlib.Path(os.environ["TEST_DRIVER"]).glob("*.dll") if os.environ.get("TEST_DRIVER") else []:
             shutil.copy(driver, self.home)
@@ -268,6 +312,10 @@ class App:
         self.system = system
         environment = {name: value for name, value in os.environ.items() if not name.lower().endswith("_proxy")}
         environment |= {"NUVIO_MAX_HOME": str(home), "NUVIO_MAX_PLAYER_LOG": str(self.log)}
+        if hasattr(system, "launch"):
+            self.words.touch()
+            self.process = system.launch(home, self.log, self.words)
+            return
         with open(self.words, "a") as words:
             self.process = subprocess.Popen([str(system.program)], env=environment, stdout=words, stderr=words)
 
@@ -283,16 +331,24 @@ class App:
         try:
             until(lambda: self.system.window(self.process), seconds, "No window came", self.alive)
         except Problem as problem:
-            raise Problem(f"{problem}. {self.last_words()}") from None
+            code = self.process.poll()
+            ended = f" Its code is {code & 0xFFFFFFFF:#x}." if code else ""
+            raise Problem(f"{problem}.{ended} {self.last_words()}") from None
         self.system.front(self.process)
         return until(lambda: (lambda image: None if blank(image) else image)(self.system.screen()), 30, "The window stayed empty", self.alive)
+
+    def kill(self):
+        if hasattr(self.system, "kill"):
+            self.system.kill()
+        self.process.kill()
+        self.process.wait()
 
     def close(self):
         self.system.close(self.process)
         try:
             return self.process.wait(20)
         except subprocess.TimeoutExpired:
-            self.process.kill()
+            self.kill()
             raise Problem("The app didn't close within 20 seconds") from None
 
 
@@ -401,7 +457,7 @@ def use(tester, system, folder):
 
         with tester.step("Start again: the add-on and the film's place are kept") as note:
             if app.alive():
-                app.process.kill()
+                app.kill()
             data = json.loads(kept.read_text(encoding="utf-8"))
             if not data.get("addons"):
                 raise Problem("The add-on is gone")
@@ -415,8 +471,7 @@ def use(tester, system, folder):
             note["text"] = f"Left at {data['progress'][0]['position']:.0f} seconds"
     finally:
         if app and app.alive():
-            app.process.kill()
-            app.process.wait()
+            app.kill()
 
 
 def main():

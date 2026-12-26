@@ -5,6 +5,7 @@
     python3 android.py phone "Android 15 phone" FOLDER_FOR_RESULTS [--folds]
 """
 import io
+import os
 import re
 import subprocess
 import sys
@@ -88,6 +89,13 @@ class Device:
                 found.append((words, ((left + right) // 2, (top + bottom) // 2)))
         return found
 
+    def ready(self):
+        """Turns off what would get in the way."""
+        # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
+        shell("settings put global hide_error_dialogs 1")
+        shell("settings put secure show_ime_with_hard_keyboard 0")
+        shell("svc power stayon true")
+
     def find(self, words):
         return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
 
@@ -107,7 +115,8 @@ class Device:
 def install(device, file):
     with device.tester.step("Install", needed=True) as note:
         began = time.time()
-        adb("install", "-r", str(file))
+        kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
+        adb("install", "-r", *kinds, str(file))
         note["text"] = f"{time.time() - began:.0f} seconds"
     adb("logcat", "-c")
 
@@ -208,10 +217,78 @@ def use_phone(device, folds):
 
     with tester.step("Go in without an account", needed=True):
         device.tap("Continue without account", 60)
+        until(lambda: device.find("Open Addons|Add Profile"), 40, "Neither Home nor the profiles came", device.alive)
+        if device.find("Add Profile"):
+            device.look("profiles", 0)
+            device.tap("Add Profile")
+            device.look("new-profile")
+            device.tap("<field>")
+            device.write("Tester")
+            device.key("BACK")
+            device.tap("Create|Save|Done|Create Profile|Save Profile|Add Profile")
+            device.look("profile")
+            device.tap("Tester")
         device.look("home", 6)
 
-    with tester.step("What is on the screen") as note:
-        note["text"] = ", ".join(text for text, _ in device.parts())[:600]
+    with tester.step("Add an add-on by typing its link", needed=True):
+        device.tap("Open Addons")
+        device.look("add-ons")
+        device.tap("<field>")
+        device.write(ADDON)
+        device.key("BACK")
+        device.look("link")
+        device.tap("Install Addon")
+        until(lambda: asked("/manifest.json"), 20, "The app never asked for the add-on", device.alive)
+        device.look("add-on", 3)
+        device.tap("Done")
+
+    with tester.step("Films show on Home"):
+        device.key("BACK")
+        if not device.find("Halfway"):
+            device.tap("Home")
+        until(lambda: asked("/catalog/"), 20, "Home never asked for films", device.alive)
+        until(lambda: asked("/poster/"), 20, "Home never asked for posters", device.alive)
+        device.look("home-films", 4)
+
+    with tester.step("Open every page") as note:
+        before, same = device.look("before", 0), []
+        for page in ("Search", "Library", "Profile", "Home"):
+            device.tap(page)
+            image = device.look(page.lower())
+            if changed(before, image) < 0.01:
+                same.append(page)
+            before = image
+        if same:
+            raise Problem(f"Nothing changed on the screen for {', '.join(same)}")
+
+    with tester.step("Search"):
+        device.tap("Search")
+        device.tap("<field>")
+        device.write("halfway")
+        until(lambda: asked("search=halfway"), 20, "The search never reached the add-on", device.alive)
+        device.key("BACK")
+        device.look("found", 3)
+
+    with tester.step("Open a film and play it"):
+        shell("am start -a android.intent.action.VIEW -d 'nuvio://meta?type=movie&id=test:halfway' " + device.app)
+        device.look("film", 6)
+        device.tap("Play|Watch|Play Movie")
+        if not asked("/film.mp4"):
+            device.look("streams", 3)
+        if not asked("/film.mp4"):
+            device.tap(".*(Testers|1080p).*")
+        playing(device)
+
+    if folds:
+        with tester.step("Fold and unfold while the film plays") as note:
+            for posture, angle in (("half-open", 90), ("closed", 0), ("open", 180)):
+                adb("emu", "sensor", "set", "hinge-angle0", str(angle))
+                device.look(posture, 5)
+            note["text"] = "Half open, closed and open"
+
+    with tester.step("Leave the film with Back"):
+        device.key("BACK", "BACK")
+        device.look("after-film")
 
 
 def main():
@@ -222,6 +299,7 @@ def main():
     pretend.start(everywhere=True)
     with tempfile.TemporaryDirectory() as folder:
         try:
+            device.ready()
             install(device, check.fetch(tester, {"tv": "android-tv"}.get(kind, kind), folder))
             start(device, 60)
             if kind == "tv":

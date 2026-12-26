@@ -12,7 +12,8 @@ case "$ID" in
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends python3 python3-pil xvfb openbox xdotool imagemagick sway wtype grim foot \
       ca-certificates dbus fonts-dejavu-core libegl1 libgl1 libgl1-mesa-dri libgles2 libxkbcommon-x11-0 libxcursor1 libxi6 xkb-data \
-      libpulse0 $(apt-cache pkgnames | grep -xE 'libpipewire-0.3-0(t64)?' | head -1) >/dev/null
+      libpulse0 libgbm1 libharfbuzz0b libfribidi0 \
+      $(apt-cache pkgnames | grep -xE 'libasound2(t64)?' | sort | tail -1) $(apt-cache pkgnames | grep -xE 'libpipewire-0.3-0(t64)?' | head -1) >/dev/null
     ;;
   fedora)
     dnf install -y -q python3 python3-pillow xorg-x11-server-Xvfb openbox xdotool ImageMagick sway wtype grim findutils \
@@ -32,11 +33,13 @@ case "$ID" in
 esac
 
 export LIBGL_ALWAYS_SOFTWARE=1 XDG_RUNTIME_DIR=/tmp/runtime
+# Sway asks for a right that containers don't give, and works without it.
+setcap -r "$(command -v sway)" 2>/dev/null || cp "$(command -v sway)" /usr/local/bin/sway
 mkdir -pm700 "$XDG_RUNTIME_DIR"
 if [ "${DESKTOP:-x11}" = wayland ]; then
   export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
   printf 'output * resolution 1366x768\ndefault_border none\nfor_window [title=".*"] floating enable\n' >/tmp/sway
-  sway --unsupported-gpu -c /tmp/sway >/tmp/sway.log 2>&1 &
+  "$([ -x /usr/local/bin/sway ] && echo /usr/local/bin/sway || command -v sway)" --unsupported-gpu -c /tmp/sway >/tmp/sway.log 2>&1 &
   for _ in $(seq 50); do ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock >/dev/null 2>&1 && break; sleep 0.2; done
   SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock) || { cat /tmp/sway.log; exit 1; }
   WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -1)")
