@@ -172,6 +172,7 @@ impl App {
     fn more_rows(&self) -> Vec<More> {
         let chapters = self.playing.as_ref().is_some_and(|playing| playing.chapters.len() > 1);
         let live = self.is_live();
+        #[cfg(not(target_os = "android"))]
         let words =
             self.playing.as_ref().map_or(0, |playing| playing.tracks.iter().filter(|track| !track.audio).count());
         let there = |row: &More| match row {
