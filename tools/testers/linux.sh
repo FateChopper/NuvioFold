@@ -49,6 +49,13 @@ else
   Xvfb :9 -screen 0 1366x768x24 >/dev/null 2>&1 &
   export DISPLAY=:9
   sleep 2
+  # Arch's Xvfb tells apps that this screen is 1280x1024, and they size their window for that.
+  if command -v xrandr >/dev/null && xrandr | grep -q ' 1280x1024+0+0'; then
+    output=$(xrandr | awk '/ connected/ {print $1; exit}')
+    xrandr --newmode small 85.25 1366 1368 1376 1792 768 771 781 798
+    xrandr --addmode "$output" small
+    xrandr --output "$output" --mode small
+  fi
   openbox >/dev/null 2>&1 &
   sleep 1
 fi
