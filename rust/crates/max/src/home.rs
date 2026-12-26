@@ -164,6 +164,7 @@ impl App {
                     let changed = slot.1.as_ref() != Some(&titles);
                     slot.1 = Some(titles);
                     app.keep_home();
+                    app.fill_ideas();
                     if changed && app.screen == Screen::Home {
                         app.show_home();
                         app.show_focus();
@@ -328,13 +329,17 @@ impl App {
         let notice = if !self.shelves.is_empty() {
             ""
         } else if self.store.data.addons.is_empty() {
-            "Your catalogs will show here. Open Add-ons to add your first one."
+            "Bring your own films and series. Add-ons fill this page with their catalogs. Add your first one, and everything it knows shows here."
         } else if loading {
             "Loading your catalogs…"
         } else {
-            "Your add-ons didn't send any catalogs. Check your connection, or add one that has catalogs."
+            "Your add-ons sent no catalogs. Check your connection, or add one that has catalogs."
         };
-        self.ui(|ui| ui.set_notice(notice.into()));
+        let (headline, notice) = notice.split_once(". ").unwrap_or((notice, ""));
+        self.ui(|ui| {
+            ui.set_notice_headline(headline.into());
+            ui.set_notice(notice.into());
+        });
         self.scroll_home();
         if !self.tv {
             self.see_again(0);

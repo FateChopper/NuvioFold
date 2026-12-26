@@ -1,5 +1,5 @@
 import { Ui, Look, Nav, Screen } from "../state.slint";
-import { Ink, Label, Glass, Bead } from "../widgets.slint";
+import { Ink, Label, Glass, Bead, Empty } from "../widgets.slint";
 import { NavIcon, NavTap } from "../navigation.slint";
 import { Icons } from "../icons.slint";
 import { Preview, Switch } from "../manage.slint";
@@ -165,7 +165,7 @@ export component DeskSettings inherits Rectangle {
     Glass {
         x: root.list-x;
         y: Desk.top + 68 * Ui.u;
-        width: min(820 * Ui.u, root.width - self.x - Desk.right);
+        width: min(1080 * Ui.u, root.width - self.x - Desk.right);
         height: min(root.height - self.y - 24 * Ui.u, Ui.settings.length * 64 * Ui.u + 16 * Ui.u);
         radius: max(12, min(24, Look.card-corner)) * Ui.u;
         depth: 0.4;
@@ -191,7 +191,7 @@ export component DeskSettings inherits Rectangle {
                 border-color: Ink.ring;
                 VerticalLayout {
                     x: 16 * Ui.u;
-                    width: parent.width - 250 * Ui.u;
+                    width: parent.width - (row.toggle || row.value == "" ? 100 : 266) * Ui.u;
                     alignment: center;
                     spacing: 2 * Ui.u;
                     Label { text: row.title; font-size: 15 * Ui.u; font-weight: 600; }
@@ -271,7 +271,7 @@ export component DeskAddons inherits Rectangle {
     private property <length> phone: root.narrow ? 0px : 296 * Ui.u;
     private property <length> list: root.wide - root.phone - (root.narrow ? 0px : 20 * Ui.u);
     Page {
-        content-height: Desk.top + (180 + max(1, Ui.addons.length) * 82 + (root.narrow ? 260 : 40)) * Ui.u;
+        content-height: Desk.top + (180 + max(root.narrow ? 1.6 : 4, Ui.addons.length) * 82 + (root.narrow ? 260 : 40)) * Ui.u;
         Label { x: Desk.left; y: Desk.top + 10 * Ui.u; text: "Add-ons"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
         Rectangle {
             x: Desk.left;
@@ -303,14 +303,14 @@ export component DeskAddons inherits Rectangle {
         }
         Button { x: Desk.left + root.list - self.width; y: Desk.top + 76 * Ui.u; height: 44 * Ui.u; text: "Add"; primary: true; zone: 1; at-col: 1; }
         Label { x: Desk.left + 20 * Ui.u; y: Desk.top + 128 * Ui.u; width: root.list - 40 * Ui.u; text: Ui.addon-note; font-size: 14 * Ui.u; color: Ink.soft; }
-        if Ui.addons.length == 0: Label {
+        if Ui.addons.length == 0: Empty {
             x: Desk.left;
-            y: Desk.top + 170 * Ui.u;
-            width: min(560 * Ui.u, root.list);
-            text: "No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.";
-            font-size: 16 * Ui.u;
-            color: Ink.soft;
-            wrap: word-wrap;
+            y: Desk.top + 158 * Ui.u;
+            width: root.list;
+            tall: !root.narrow;
+            icon: @image-url("../icons/addons.svg");
+            headline: "No add-ons yet";
+            note: "They bring the catalogs, details and streams, and you choose which ones to use.";
         }
         for addon[i] in Ui.addons: Rectangle {
             property <bool> here: Ui.by-keys && !Ui.dock-focused && Ui.zone == 0 && Ui.row == i;
@@ -353,7 +353,7 @@ export component DeskAddons inherits Rectangle {
         }
         Glass {
             x: root.narrow ? Desk.left : Desk.left + root.wide - root.phone;
-            y: Desk.top + (root.narrow ? 180 + max(1, Ui.addons.length) * 82 : 76) * Ui.u;
+            y: Desk.top + (root.narrow ? 180 + max(1.6, Ui.addons.length) * 82 : 76) * Ui.u;
             width: root.narrow ? root.wide : root.phone;
             height: (root.narrow ? 236 : 440) * Ui.u;
             radius: max(10, min(24, Look.card-corner)) * Ui.u;

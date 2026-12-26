@@ -1,6 +1,6 @@
 import { Ui, Look, Top, Score } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Glass, CardRow, Heading2 } from "widgets.slint";
+import { Ink, Label, Glass, CardRow, Heading2, Empty, Pill } from "widgets.slint";
 
 component ScoreChip inherits HorizontalLayout {
     in property <Score> score;
@@ -146,13 +146,16 @@ export component Home inherits Rectangle {
             }
         }
     }
-    if Ui.notice != "": Label {
+    if Ui.notice-headline != "": Empty {
         x: Look.left * Ui.u;
-        y: 440 * Ui.u;
-        width: 700 * Ui.u;
-        text: Ui.notice;
-        font-size: 19 * Ui.u;
-        wrap: word-wrap;
-        color: Ink.soft;
+        y: max(Look.heading * Ui.u, (root.height - self.height) / 2);
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.2;
+        tall: true;
+        button: true;
+        icon: @image-url("icons/addons.svg");
+        headline: Ui.notice-headline;
+        note: Ui.notice;
+        Pill { x: (parent.width - self.width) / 2; y: parent.height - 92 * Ui.u; text: "Open Add-ons"; icon: @image-url("icons/plus.svg"); focused: !Ui.dock-focused; }
     }
 }

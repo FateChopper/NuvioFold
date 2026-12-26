@@ -1,14 +1,12 @@
 #!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
 known=$(PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null)
-add=
+# Only the libraries that this system lacks.
 for spare in "$here"/usr/lib/spare/*; do
   case $known in
-    *"${spare##*/}"*) ;;
-    *) add=1 ;;
+    *"${spare##*/} "*) ;;
+    *) LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$spare" ;;
   esac
 done
-if [ -n "$add" ]; then
-  export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$here/usr/lib/spare"
-fi
+[ -z "$LD_LIBRARY_PATH" ] || export LD_LIBRARY_PATH
 exec "$here/usr/bin/nuvio-max" "$@"

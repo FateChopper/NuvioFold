@@ -22,7 +22,11 @@ export component Details inherits Rectangle {
         height: 1px;
         HeroText { x: root.left; y: -root.shift; bottom: Ui.hero-bottom * Ui.u + root.shift; overview-lines: 4; }
         HorizontalLayout {
-            x: root.left;
+            // What doesn't fit comes in once the remote is past the middle.
+            property <length> over: max(0px, self.preferred-width + root.left + 48 * Ui.u - Ui.win-w);
+            x: root.left - (root.active && Ui.zone == 0 && Ui.col * 2 >= Ui.actions.length ? self.over : 0px);
+            animate x { duration: Ui.move; easing: ease-out; }
+            width: self.preferred-width;
             y: (Ui.hero-bottom + 22) * Ui.u;
             spacing: 14 * Ui.u;
             alignment: start;

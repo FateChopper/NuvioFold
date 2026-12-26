@@ -14,6 +14,7 @@ use crate::{Card, Screen, Ui};
 pub enum Place {
     Shelf(usize, usize),
     Grid(usize),
+    Idea(usize),
     Episode(usize),
     Addon(usize),
     Cast(usize),
@@ -163,6 +164,7 @@ impl App {
                 }
             }
             Place::Grid(index) => set_card(&self.grid_cards, index),
+            Place::Idea(index) => set_card(&self.ideas.cards, index),
             Place::Episode(index) => set_card(&self.episode_cards, index),
             Place::Cast(index) => set_card(&self.cast_cards, index),
             Place::Similar(index) => set_card(&self.similar_cards, index),
@@ -253,6 +255,10 @@ impl App {
             Screen::Music | Screen::Song => wanted = self.music_in_view(),
             _ => {}
         }
+        wanted.extend(
+            self.ideas_in_view()
+                .filter_map(|(index, item)| Some(((item.art(Shape::Poster)?, Shape::Poster), Place::Idea(index)))),
+        );
         for (key, place) in wanted {
             if !self.places.get(&key).is_some_and(|places| places.contains(&place)) {
                 self.picture(key, place, true);

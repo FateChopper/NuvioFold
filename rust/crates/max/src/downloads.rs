@@ -478,6 +478,9 @@ impl App {
         self.forget_places(|place| matches!(place, Place::Download(_)));
         self.download_rows.set_vec(self.rows_of_downloads());
         self.row = self.row.min(self.downloads.list.len().saturating_sub(1));
+        self.show_ideas(self.downloads.list.is_empty());
+        // The ideas stand in for the list.
+        self.zone = if self.ideas.titles.is_empty() { 0 } else { crate::ideas::ZONE };
         let arts: Vec<_> = self
             .downloads
             .list
@@ -555,7 +558,10 @@ impl App {
     pub fn downloads_press(&mut self, press: Press) {
         let count = self.downloads.list.len();
         if count == 0 {
-            return self.press_from_dock(press);
+            if self.zone != crate::ideas::ZONE || !self.ideas_press(press) {
+                self.press_from_dock(press);
+            }
+            return;
         }
         match press {
             Press::Up if self.row == 0 => return self.press_from_dock(press),

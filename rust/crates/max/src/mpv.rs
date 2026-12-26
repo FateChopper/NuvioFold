@@ -226,6 +226,8 @@ pub struct Player {
 
 impl Api {
     fn open() -> Result<Self> {
+        #[cfg(windows)]
+        stand_in_for_vulkan();
         let mut library = Err(anyhow::anyhow!("mpv isn't installed"));
         for path in libraries() {
             // SAFETY: libmpv's start-up code has no requirements of its own.
@@ -236,6 +238,21 @@ impl Api {
         }
         // SAFETY: the signatures match mpv/client.h and mpv/render.h, version 2.
         unsafe { Self::read(library.context("The video player (libmpv) can't be opened")?) }
+    }
+}
+
+/// libmpv asks for vulkan-1.dll by name, which only comes with a graphics driver. Windows takes the one that is
+/// open already, so where there is none, the app's own opens first.
+#[cfg(windows)]
+fn stand_in_for_vulkan() {
+    // SAFETY: neither library does anything when it opens.
+    let system = unsafe { Library::new("vulkan-1.dll") };
+    let spare = std::env::current_exe().ok().map(|exe| exe.with_file_name("spare").join("vulkan-1.dll"));
+    // SAFETY: as above.
+    let opened = system.or_else(|error| spare.map_or(Err(error), |spare| unsafe { Library::new(spare) }));
+    if let Ok(library) = opened {
+        // It stays open for as long as the app runs.
+        std::mem::forget(library);
     }
 }
 

@@ -1,6 +1,6 @@
-import { Ui, Look, Chip } from "state.slint";
+import { Ui, Look, Chip, Screen } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Glass, Poster, KeyGrid, Pill, Heading2 } from "widgets.slint";
+import { Ink, Label, Glass, Poster, KeyGrid, Pill, Heading2, Empty, IdeaRow } from "widgets.slint";
 
 export component Grid inherits Rectangle {
     in property <int> zone;
@@ -34,6 +34,11 @@ export component Search inherits Rectangle {
     private property <length> left: Look.left * Ui.u;
     private property <length> below: (Look.heading + 104) * Ui.u;
     private property <length> side: root.left + 382 * Ui.u;
+    private property <float> recent: Ui.recent.length > 0 ? 70 : 0;
+    // The row of ideas makes room once the remote goes down to the genres.
+    private property <float> shown: Ui.zone == 1 && !Ui.dock-focused ? 0 : 1;
+    private property <float> ideas: Ui.ideas.length > 0 ? 304 * root.shown : 0;
+    animate shown { duration: Ui.move; easing: ease-out; }
     Rectangle {
         x: root.left;
         y: (Look.heading + 4) * Ui.u;
@@ -50,14 +55,15 @@ export component Search inherits Rectangle {
         Label { x: 0; text: Ui.query; font-size: 50 * Ui.u; font-weight: 700; letter-spacing: -1.2 * Ui.u; }
     }
     KeyGrid { x: root.left; y: root.below; zone: 0; active: Ui.zone == 0 && !Ui.dock-focused; }
-    if Ui.grid-note != "": Label {
+    if Ui.grid-headline != "": Empty {
         x: root.side;
         y: root.below;
-        width: 700 * Ui.u;
-        text: Ui.grid-note;
-        font-size: 19 * Ui.u;
-        color: Ink.soft;
-        wrap: word-wrap;
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.12;
+        tall: true;
+        icon: @image-url("icons/search.svg");
+        headline: Ui.grid-headline;
+        note: Ui.grid-note;
     }
     if Ui.recent.length > 0: Rectangle {
         x: root.side;
@@ -81,10 +87,18 @@ export component Search inherits Rectangle {
             }
         }
     }
-    if Ui.query == "" && Ui.grid.length > 0: Heading2 { x: root.side; y: root.below + (Ui.recent.length > 0 ? 70 : 0) * Ui.u; name: "Genres"; kind: "to explore"; }
+    IdeaRow {
+        x: 0;
+        left: root.side;
+        y: root.below + (root.recent - 304 * (1 - root.shown)) * Ui.u;
+        opacity: root.shown;
+        name: "Popular";
+        kind: "in your catalogs";
+    }
+    if Ui.query == "" && Ui.grid.length > 0: Heading2 { x: root.side; y: root.below + (root.recent + root.ideas) * Ui.u; name: "Genres"; kind: "to explore"; }
     Rectangle {
         x: root.side - 12 * Ui.u;
-        y: root.below + (Ui.query != "" ? -12 : Ui.recent.length > 0 ? 106 : 36) * Ui.u;
+        y: root.below + (Ui.query != "" ? -12 : 36 + root.recent + root.ideas) * Ui.u;
         width: Ui.win-w - self.x - 48 * Ui.u;
         height: Ui.win-h - self.y;
         clip: true;
@@ -253,15 +267,17 @@ export component Library inherits Rectangle {
             }
         }
     }
-    if Ui.grid-note != "": Label {
+    if Ui.grid-headline != "": Empty {
         x: root.left;
-        y: (Look.heading + 178) * Ui.u;
-        width: 700 * Ui.u;
-        text: Ui.grid-note;
-        font-size: 19 * Ui.u;
-        color: Ink.soft;
-        wrap: word-wrap;
+        y: (Look.heading + (Ui.grid-tabs.length > 0 ? 160 : 98)) * Ui.u;
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.12;
+        tall: Ui.ideas.length == 0;
+        icon: Ui.screen == Screen.folder ? @image-url("icons/film.svg") : @image-url("icons/library.svg");
+        headline: Ui.grid-headline;
+        note: Ui.grid-note;
     }
+    IdeaRow { y: (Look.heading + 324) * Ui.u; name: "Something"; kind: "to start with"; }
     if Ui.picking: PickPage {
         x: root.left;
         y: (Look.heading + 164) * Ui.u;

@@ -26,6 +26,7 @@ mod guide;
 mod hearing;
 mod history;
 mod home;
+mod ideas;
 mod input;
 mod intros;
 mod light;
@@ -48,6 +49,8 @@ mod personal;
 mod picker;
 mod pictures;
 mod pieces;
+#[cfg(not(target_os = "android"))]
+mod placement;
 mod playback;
 mod player;
 mod portal;
@@ -99,8 +102,14 @@ pub struct Platform {
 
 pub fn run(platform: Platform) -> Result<(), slint::PlatformError> {
     let window = MainWindow::new()?;
+    #[cfg(not(target_os = "android"))]
+    let placement = (!platform.tv).then(|| placement::Placement::restore(&window, &platform.data));
     app::start(&window, platform);
     window.run()?;
+    #[cfg(not(target_os = "android"))]
+    if let Some(placement) = placement {
+        placement.keep();
+    }
     app::finish();
     Ok(())
 }

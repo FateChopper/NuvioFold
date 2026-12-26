@@ -6,6 +6,7 @@ use slint::platform::Key;
 use slint::{ComponentHandle, SharedString};
 
 use crate::app::{App, with};
+use crate::ideas;
 use crate::remote::Remote;
 use crate::settings;
 use crate::{MainWindow, Screen, Ui};
@@ -463,6 +464,9 @@ impl App {
             return;
         }
         let Some(count) = self.shelves.get(self.row).map(|shelf| shelf.items.len()) else {
+            if press == Press::Ok {
+                return self.open_root(Screen::Addons);
+            }
             return self.press_from_dock(press);
         };
         self.touched = true;
@@ -539,10 +543,23 @@ impl App {
         let into_grid = |app: &mut Self| {
             if app.picking() {
                 (app.zone, app.row, app.col) = (1, 0, 0);
+            } else if app.zone != ideas::ZONE && !app.ideas.titles.is_empty() {
+                (app.zone, app.row, app.col) = (ideas::ZONE, 0, 0);
             } else if !app.grid.is_empty() {
                 (app.zone, app.row, app.col) = (1, app.grid_scroll, 0);
             }
         };
+        if self.zone == ideas::ZONE {
+            if self.ideas_press(press) {
+                return;
+            }
+            return match press {
+                Press::Down => into_grid(self),
+                Press::Up => above(self),
+                Press::Left if keyboard => (self.zone, self.row, self.col) = (0, 0, SEARCH_COLUMNS - 1),
+                _ => self.press_from_dock(press),
+            };
+        }
         if self.zone == 1 {
             let index = self.row * columns + self.col;
             match press {
@@ -561,6 +578,7 @@ impl App {
                     self.col = self.col.min(self.grid.len() - 1 - self.row * columns);
                 }
                 Press::Up if self.row > 0 => self.row -= 1,
+                Press::Up if !self.ideas.titles.is_empty() => (self.zone, self.row, self.col) = (ideas::ZONE, 0, 0),
                 Press::Up => above(self),
                 Press::Ok => {
                     if let Some(item) = self.grid.get(index).cloned() {

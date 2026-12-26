@@ -1,5 +1,5 @@
 import { Ui, Look, ChannelRow } from "state.slint";
-import { Ink, Label, Glass, Pill, Tap } from "widgets.slint";
+import { Ink, Label, Glass, Pill, Tap, Empty } from "widgets.slint";
 import { Spring } from "motion.slint";
 import { GuideGrid, GuideStory } from "guide.slint";
 
@@ -123,7 +123,7 @@ export component LiveTv inherits Rectangle {
     private property <length> middle: root.width - root.left - root.names - root.story - 72 * Ui.u;
     private property <bool> active: !Ui.dock-focused;
     private property <length> corner: min(18, max(4, Look.card-corner)) * Ui.u;
-    private property <bool> guide: Ui.guide-open && Ui.live-note == "";
+    private property <bool> guide: Ui.guide-open && Ui.live-headline == "";
     if !root.guide: Label { x: root.left; y: Look.heading * Ui.u; text: "Live TV"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
     if Ui.guide-can: HorizontalLayout {
         x: root.width - self.preferred-width - 40 * Ui.u;
@@ -174,7 +174,7 @@ export component LiveTv inherits Rectangle {
             }
         }
     }
-    if !root.guide && Ui.live-note == "": lines := Rectangle {
+    if !root.guide && Ui.live-headline == "": lines := Rectangle {
         x: root.left + root.names + 12 * Ui.u;
         y: root.top;
         width: root.middle;
@@ -207,7 +207,7 @@ export component LiveTv inherits Rectangle {
             Tap { zone: 1; at-row: parent.at; }
         }
     }
-    if !root.guide && Ui.live-note == "": Glass {
+    if !root.guide && Ui.live-headline == "": Glass {
         x: root.width - root.story - 40 * Ui.u;
         y: root.top;
         width: root.story;
@@ -223,16 +223,16 @@ export component LiveTv inherits Rectangle {
             Pill { height: 52 * Ui.u; width: 52 * Ui.u; icon: Ui.channel.favourite ? @image-url("icons/favourite-fill.svg") : @image-url("icons/favourite.svg"); focused: root.active && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
         }
     }
-    if Ui.live-note != "": VerticalLayout {
+    if Ui.live-headline != "": Empty {
         x: root.left + (Ui.groups.length > 1 ? root.names + 24 * Ui.u : 0px);
-        y: root.top + 8 * Ui.u;
-        width: 620 * Ui.u;
-        spacing: 26 * Ui.u;
-        alignment: start;
-        Label { text: Ui.live-note; font-size: 20 * Ui.u; color: Ink.soft; wrap: word-wrap; }
-        if Ui.live-button: HorizontalLayout {
-            alignment: start;
-            Pill { text: "Add a playlist"; icon: @image-url("icons/plus.svg"); focused: root.active && Ui.zone == 3; zone: 3; }
-        }
+        y: root.top;
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.2;
+        tall: true;
+        button: Ui.live-button;
+        icon: @image-url("icons/live.svg");
+        headline: Ui.live-headline;
+        note: Ui.live-note;
+        if Ui.live-button: Pill { x: (parent.width - self.width) / 2; y: parent.height - 92 * Ui.u; text: "Add a playlist"; icon: @image-url("icons/plus.svg"); focused: root.active && Ui.zone == 3; zone: 3; }
     }
 }

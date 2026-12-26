@@ -447,22 +447,24 @@ impl App {
 
     fn show_live_note(&mut self) {
         let note = if !self.has_playlists() {
-            "Add your own TV playlist, an M3U link from your provider or a free list. NUVIO MAX comes without channels."
+            "Bring your own channels. NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here."
         } else if self.live.rows.channels.borrow().is_empty() {
             match &self.live.failed {
                 Some(failed) if self.live.waiting == 0 => failed.as_str(),
                 _ => "Loading your channels…",
             }
         } else if self.live.rows.row_count() == 0 {
-            "No channel has that name."
+            "No channel has that name"
         } else {
             ""
         };
-        let note: SharedString = note.into();
-        let guide = self.has_guide() && note.is_empty();
-        let button = !self.has_playlists() || (!note.is_empty() && self.live.failed.is_some());
+        let (headline, note) = note.split_once(". ").unwrap_or((note, ""));
+        let (headline, note): (SharedString, SharedString) = (headline.into(), note.into());
+        let guide = self.has_guide() && headline.is_empty();
+        let button = !self.has_playlists() || (!headline.is_empty() && self.live.failed.is_some());
         self.ui(|ui| {
             ui.set_guide_can(guide);
+            ui.set_live_headline(headline);
             ui.set_live_note(note);
             ui.set_live_button(button);
         });

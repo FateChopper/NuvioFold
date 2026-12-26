@@ -85,8 +85,8 @@ impl App {
         }
         // The keys of Search and the totals of the history stand to the left of the posters.
         let beside = match self.screen {
-            Screen::Search => 382.0,
-            Screen::Library if self.library_tab == 3 && !self.store.data.marks.is_empty() => 382.0,
+            Screen::Search => crate::ideas::KEYBOARD,
+            Screen::Library if self.library_tab == 3 && !self.store.data.marks.is_empty() => crate::ideas::KEYBOARD,
             _ => 0.0,
         };
         let left = self.theme().left() + beside;
@@ -104,11 +104,20 @@ impl App {
         self.ui(|ui| {
             ui.set_grid_columns(columns);
             ui.set_grid_scroll(0);
-            ui.set_grid_note(note.into());
         });
+        self.grid_note(note);
         if !self.tv {
             self.see_again(1);
         }
+    }
+
+    /// Says why the grid is empty: the first sentence large, the rest below it.
+    fn grid_note(&self, note: &str) {
+        let (headline, note) = note.split_once(". ").unwrap_or((note, ""));
+        self.ui(|ui| {
+            ui.set_grid_headline(headline.into());
+            ui.set_grid_note(note.into());
+        });
     }
 
     pub fn show_search(&mut self) {
@@ -147,8 +156,10 @@ impl App {
             ui.set_recent(recent);
         });
         if query.is_empty() {
+            self.show_ideas(true);
             return self.search_ideas();
         }
+        self.show_ideas(false);
         let requests = sources::search_catalogs(&self.sources);
         if query.chars().count() < 2 {
             self.fill_grid(Vec::new(), "");
@@ -230,12 +241,15 @@ impl App {
             (true, crate::picker::TAB) => "",
             (true, crate::cloud::TAB) => &cloud,
             (true, 0) => "Nothing saved yet. Open a title and choose Save to keep it here.",
-            (true, 1) => "Titles you watch will show here.",
-            (true, 2) => "New episodes of the series you save or watch will show here, with their days.",
-            (true, _) => "What you finish will show here, day by day.",
+            (true, 1) => "Nothing watched yet. Titles you start show here, so you can go back to them.",
+            (true, 2) => {
+                "No new episodes yet. Save or watch a series, and its next episodes show here with their days."
+            }
+            (true, _) => "No history yet. What you finish shows here, day by day.",
         };
         self.leave_hero();
         self.scene_of(items.first().and_then(|item| item.title()).cloned().as_ref(), true);
+        self.show_ideas(items.is_empty() && !matches!(self.library_tab, crate::picker::TAB | crate::cloud::TAB));
         self.fill_grid(items, note);
         let (tab, pages) = (self.library_tab as i32, texts(self.library_pages()));
         self.ui(|ui| {
@@ -253,6 +267,7 @@ impl App {
 
     pub fn show_folder(&mut self, folder: Folder) {
         self.folder_turn += 1;
+        self.show_ideas(false);
         self.hide_history();
         self.hide_picker();
         self.leave_hero();
@@ -357,14 +372,14 @@ impl App {
         let note = match (folder.titles.is_empty(), failed) {
             (false, _) => "",
             (true, true) => "This list couldn't be loaded. Check your connection and try again.",
-            (true, false) => "There is nothing in this list.",
+            (true, false) => "There is nothing in this list",
         };
         for item in new {
             self.grid_cards.push(item.card(ratings, crate::art::Shape::Poster));
             self.grid.push(item);
         }
         debug_assert_eq!(self.grid_cards.row_count(), self.grid.len());
-        self.ui(|ui| ui.set_grid_note(note.into()));
+        self.grid_note(note);
         self.show_focus();
         if !self.tv && before == 0 {
             self.see_again(1);

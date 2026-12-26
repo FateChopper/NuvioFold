@@ -348,3 +348,82 @@ export component KeyGrid inherits Rectangle {
         Tap { zone: root.zone; at-row: floor(i / root.columns); at-col: mod(i, root.columns); }
     }
 }
+
+// What a page shows while it has nothing of its own: a picture, a few words and what to do about it.
+// Alone on the page it stands tall. With suggestions below it, it is a band.
+export component Empty inherits Glass {
+    in property <image> icon;
+    in property <string> headline;
+    in property <string> note;
+    in property <bool> tall;
+    // Letters and spaces, for the distance it is read from.
+    in property <float> size: 1;
+    // Room for a button: below the text, or at the end of the band.
+    in property <bool> button;
+    private property <length> unit: root.size * Ui.u;
+    private property <length> bubble: (root.tall ? 92 : 68) * root.unit;
+    private property <length> text-w: root.tall ? min(520 * root.unit, root.width - 56 * root.unit)
+        : root.width - root.bubble - (root.button ? 262 : 72) * root.unit;
+    private property <float> breath: Ui.reduce-motion ? 0 : sin(Ui.drift * 60deg);
+    height: root.tall ? (root.button ? 356 : 300) * root.unit : 124 * root.unit;
+    radius: max(12, min(28, Look.card-corner)) * Ui.u;
+    depth: 0.42;
+    Rectangle {
+        x: root.tall ? (root.width - self.width) / 2 : 28 * root.unit;
+        y: root.tall ? 44 * root.unit : (root.height - self.height) / 2;
+        width: root.bubble;
+        height: root.bubble;
+        Rectangle {
+            property <length> grown: root.bubble * (1.24 + 0.05 * root.breath);
+            width: self.grown;
+            height: self.grown;
+            border-radius: self.grown / 2;
+            background: @radial-gradient(circle, Ink.accent.with-alpha(0.34) 0%, Ink.accent.with-alpha(0.10) 58%, Ink.accent.with-alpha(0) 100%);
+        }
+        Rectangle {
+            border-radius: self.height / 2;
+            background: @linear-gradient(150deg, Ink.accent.with-alpha(0.62), Ink.accent.with-alpha(0.24));
+            border-width: max(1px, 1.2 * Ui.u);
+            border-color: Ink.veil(0.32);
+        }
+        Image { width: parent.width * 0.44; height: self.width; source: root.icon; colorize: Ink.text; }
+    }
+    VerticalLayout {
+        x: root.tall ? (root.width - self.width) / 2 : root.bubble + 50 * root.unit;
+        y: root.tall ? 160 * root.unit : 0;
+        width: root.text-w;
+        height: root.tall ? 128 * root.unit : root.height;
+        alignment: root.tall ? start : center;
+        spacing: (root.tall ? 10 : 5) * root.unit;
+        Label { text: root.headline; font-size: (root.tall ? 26 : 20) * root.unit; font-weight: 700; letter-spacing: -0.4 * root.unit; horizontal-alignment: root.tall ? center : left; }
+        if root.note != "": Label { text: root.note; font-size: 15 * root.unit; color: Ink.soft; wrap: word-wrap; horizontal-alignment: root.tall ? center : left; }
+    }
+    @children
+}
+
+// Titles from the viewer's own catalogs, on the TV's pages with little of their own.
+export component IdeaRow inherits Rectangle {
+    in property <string> name;
+    in property <string> kind;
+    in property <length> left: Look.left * Ui.u;
+    x: 0;
+    width: Ui.win-w;
+    height: 292 * Ui.u;
+    if Ui.ideas.length > 0: Heading2 { x: root.left; y: 0; name: root.name; kind: root.kind; }
+    if Ui.ideas.length > 0: Rectangle {
+        x: root.left - 14 * Ui.u;
+        y: 32 * Ui.u;
+        width: root.width - self.x;
+        height: 280 * Ui.u;
+        clip: Ui.idea-scroll > 0;
+        CardRow {
+            left: 14 * Ui.u;
+            y: 12 * Ui.u;
+            cards: Ui.ideas;
+            card-w: 132 * Ui.u;
+            scroll: Ui.idea-scroll;
+            active: !Ui.dock-focused;
+            zone: 4;
+        }
+    }
+}

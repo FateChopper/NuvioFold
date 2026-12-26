@@ -1,5 +1,5 @@
 import { Ui, Look, ChannelRow } from "../state.slint";
-import { Ink, Label, Glass } from "../widgets.slint";
+import { Ink, Label, Glass, Empty } from "../widgets.slint";
 import { ChannelLine, ChannelStory } from "../live.slint";
 import { GuideGrid, GuideStory } from "../guide.slint";
 import { Desk, Page, Button, Click } from "parts.slint";
@@ -14,7 +14,7 @@ export component DeskLive inherits Rectangle {
     private property <length> middle-x: Desk.left + (root.names > 0 ? root.names + 14 * Ui.u : 0px);
     private property <length> middle: root.width - root.middle-x - Desk.right - (root.wide ? root.story + 18 * Ui.u : 0px);
     private property <length> corner: min(16, max(4, Look.card-corner)) * Ui.u;
-    private property <bool> guide: Ui.guide-open && Ui.live-note == "";
+    private property <bool> guide: Ui.guide-open && Ui.live-headline == "";
     if Ui.guide-can: HorizontalLayout {
         x: root.width - self.preferred-width - Desk.right;
         y: Desk.top + 10 * Ui.u;
@@ -70,7 +70,7 @@ export component DeskLive inherits Rectangle {
             over := Click { zone: 0; at-row: i; }
         }
     }
-    if !root.guide && Ui.live-note == "": lines := Page {
+    if !root.guide && Ui.live-headline == "": lines := Page {
         x: root.middle-x;
         y: root.top;
         width: root.middle;
@@ -123,7 +123,7 @@ export component DeskLive inherits Rectangle {
             }
         }
     }
-    if !root.guide && Ui.live-note == "" && root.wide: Glass {
+    if !root.guide && Ui.live-headline == "" && root.wide: Glass {
         x: root.width - root.story - Desk.right;
         y: root.top;
         width: root.story;
@@ -139,16 +139,15 @@ export component DeskLive inherits Rectangle {
             Button { icon: Ui.channel.favourite ? @image-url("../icons/favourite-fill.svg") : @image-url("../icons/favourite.svg"); focused: Ui.by-keys && Ui.zone == 2 && Ui.col == 1; zone: 2; at-col: 1; }
         }
     }
-    if Ui.live-note != "": VerticalLayout {
+    if Ui.live-headline != "": Empty {
         x: root.middle-x;
-        y: root.top + 10 * Ui.u;
-        width: min(560 * Ui.u, root.width - self.x - Desk.right);
-        spacing: 20 * Ui.u;
-        alignment: start;
-        Label { text: Ui.live-note; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
-        if Ui.live-button: HorizontalLayout {
-            alignment: start;
-            Button { text: "Add a playlist"; icon: @image-url("../icons/plus.svg"); primary: true; ring: Ui.by-keys && Ui.zone == 3; zone: 3; }
-        }
+        y: root.top;
+        width: root.width - self.x - Desk.right;
+        tall: true;
+        button: Ui.live-button;
+        icon: @image-url("../icons/live.svg");
+        headline: Ui.live-headline;
+        note: Ui.live-note;
+        if Ui.live-button: Button { x: (parent.width - self.width) / 2; y: parent.height - 78 * Ui.u; text: "Add a playlist"; icon: @image-url("../icons/plus.svg"); primary: true; ring: Ui.by-keys && Ui.zone == 3; zone: 3; }
     }
 }

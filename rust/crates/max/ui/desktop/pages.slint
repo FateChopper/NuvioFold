@@ -1,5 +1,5 @@
 import { Ui, Look, Top, Screen } from "../state.slint";
-import { Ink, Label, Glass } from "../widgets.slint";
+import { Ink, Label, Glass, Empty } from "../widgets.slint";
 import { Icons } from "../icons.slint";
 import { Months, TotalText, PickArt } from "../browse.slint";
 import { HeroText } from "../home.slint";
@@ -99,14 +99,16 @@ export component DeskHome inherits Rectangle {
                 at-row: r;
             }
         }
-        if Ui.notice != "": Label {
+        if Ui.notice-headline != "": Empty {
             x: Desk.left;
-            y: Ui.featured-count > 0 ? root.stage + 30 * Ui.u : Desk.top + 30 * Ui.u;
-            width: min(640 * Ui.u, root.width - 2 * Desk.left);
-            text: Ui.notice;
-            font-size: 17 * Ui.u;
-            wrap: word-wrap;
-            color: Ink.soft;
+            y: max(Desk.top, (root.height - self.height) / 2);
+            width: root.width - Desk.left - Desk.right;
+            tall: true;
+            button: true;
+            icon: @image-url("../icons/addons.svg");
+            headline: Ui.notice-headline;
+            note: Ui.notice;
+            Button { y: parent.height - 78 * Ui.u; x: (parent.width - self.width) / 2; text: "Open Add-ons"; icon: @image-url("../icons/plus.svg"); primary: true; ring: Ui.by-keys && !Ui.dock-focused; zone: 9; }
         }
     }
 }
@@ -121,13 +123,19 @@ export component DeskGrid inherits Rectangle {
     private property <length> step: root.card-w * 3 / 2 + (Ui.grid.length > 0 && Ui.grid[0].tile ? 18 : 66) * Ui.u;
     private property <length> tabs: root.search ? (Ui.recent.length > 0 ? 58 * Ui.u : 0px) : Ui.grid-tabs.length > 0 ? 58 * Ui.u : 0px;
     private property <length> story: Ui.months.length > 0 && !root.search ? 212 * Ui.u : 0px;
-    private property <length> head: Desk.top + 72 * Ui.u + root.tabs + root.story;
+    private property <length> above: Desk.top + 72 * Ui.u + root.tabs + root.story;
+    private property <length> note: Ui.grid-headline == "" ? 0px : 146 * Ui.u;
+    private property <length> ideas: Ui.ideas.length == 0 ? 0px : (root.search ? 340 : 330) * Ui.u;
+    private property <length> genres: root.search && Ui.ideas.length > 0 && Ui.grid.length > 0 ? 44 * Ui.u : 0px;
+    private property <length> head: root.above + root.note + root.ideas + root.genres;
     init => { Ui.grid-columns = root.columns; }
     changed columns => { Ui.grid-columns = root.columns; }
     page := Page {
         content-height: root.head + ceil(Ui.grid.length / root.columns) * root.step + 40 * Ui.u;
         property <int> line-at: Ui.by-keys && !Ui.dock-focused && Ui.zone == 1 ? Ui.row : -1;
-        changed line-at => { if (self.line-at == 0) { self.aim = 0; } else if (self.line-at > 0) { self.reveal(root.head + self.line-at * root.step, root.head + (self.line-at + 1) * root.step); } }
+        property <bool> on-ideas: Ui.by-keys && !Ui.dock-focused && Ui.zone == 4;
+        changed on-ideas => { if (self.on-ideas) { self.reveal(root.above, root.above + root.note + root.ideas); } }
+        changed line-at => { if (self.line-at == 0 && Ui.ideas.length == 0) { self.aim = 0; } else if (self.line-at > 0) { self.reveal(root.head + self.line-at * root.step, root.head + (self.line-at + 1) * root.step); } }
         property <string> what: Ui.query + Ui.grid-title + Ui.grid-tab;
         changed what => { self.to-top(); }
         if !root.search || Ui.query == "" || Ui.grid.length > 0: Label {
@@ -216,14 +224,31 @@ export component DeskGrid inherits Rectangle {
             Label { x: parent.split; y: 20 * Ui.u; text: "Watched each month"; font-size: 15 * Ui.u; color: Ink.soft; }
             Months { x: parent.split - 6 * Ui.u; y: 40 * Ui.u; width: parent.width - self.x - 20 * Ui.u; height: parent.height - self.y - 14 * Ui.u; }
         }
-        if Ui.grid-note != "": Label {
+        if Ui.grid-headline != "": Empty {
             x: Desk.left;
-            y: root.head + 10 * Ui.u;
-            width: min(640 * Ui.u, root.wide);
-            text: Ui.grid-note;
-            font-size: 17 * Ui.u;
-            color: Ink.soft;
-            wrap: word-wrap;
+            y: root.above;
+            width: root.wide;
+            tall: Ui.ideas.length == 0;
+            icon: root.search ? @image-url("../icons/search.svg") : Ui.screen == Screen.folder ? @image-url("../icons/film.svg") : @image-url("../icons/library.svg");
+            headline: Ui.grid-headline;
+            note: Ui.grid-note;
+        }
+        if Ui.ideas.length > 0: Shelf2 {
+            y: root.above + root.note;
+            width: root.width;
+            name: root.search ? "Popular" : "Something";
+            kind: root.search ? "in your catalogs" : "to start with";
+            cards: Ui.ideas;
+            zone: 4;
+        }
+        if root.genres > 0: HorizontalLayout {
+            x: Desk.left;
+            y: root.head - root.genres;
+            height: 30 * Ui.u;
+            spacing: 8 * Ui.u;
+            alignment: start;
+            Label { text: "Genres"; font-size: 21 * Ui.u; font-weight: 700; }
+            Label { text: "to explore"; font-size: 21 * Ui.u; color: Ink.soft; }
         }
         for card[i] in Ui.grid: Rectangle {
             property <int> r: floor(i / root.columns);

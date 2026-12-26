@@ -24,6 +24,11 @@ x86_64-w64-mingw32-strip -o "$app/NUVIO MAX.exe" "$exe"
 # With function names, for finding out where the app stopped.
 [ -z "${SYMBOLS:-}" ] || install -D "$exe" "$SYMBOLS/nuvio-max.exe"
 cp "$MPV_DLL" "$app/libmpv-2.dll"
+# libmpv opens only where vulkan-1.dll is. Its stand-in has to know every function that libmpv names.
+mkdir -p "$app/spare"
+x86_64-w64-mingw32-gcc -O2 -Wall -Werror -shared -nostdlib -s -Wl,-e,0 -o "$app/spare/vulkan-1.dll" "$here/pack/no-vulkan.c"
+x86_64-w64-mingw32-objdump -p "$MPV_DLL" | grep -oE '\bvk[A-Z][A-Za-z0-9]+$' | sort -u |
+  while read -r name; do grep -q "\b$name(" "$here/pack/no-vulkan.c" || { echo "no-vulkan.c lacks $name"; exit 1; }; done
 cp "$here/../../../LICENSE" "$app/LICENSE.txt"
 cp "$here/ui/fonts/LICENSES.txt" "$app/Font licenses.txt"
 (cd "$work" && rm -f "$out/NUVIO-MAX-windows-portable.zip" && zip -qr "$out/NUVIO-MAX-windows-portable.zip" "NUVIO MAX")

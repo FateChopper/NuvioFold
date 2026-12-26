@@ -85,11 +85,13 @@ export component MainWindow inherits Window {
     private property <float> scale: Ui.tv ? 0 : Ui.zoom;
     changed scale => { root.fit(); }
     init => { root.fit(); keys.focus(); }
+    private property <float> room: min(root.width / 1440px, root.height / 810px);
+    private property <float> growth: Ui.mini ? 1 : root.room > 1 ? 1 + (root.room - 1) * 0.7 : max(0.86, 1 - (1 - root.room) * 0.4);
     function fit() {
         Ui.win-w = root.width;
         Ui.win-h = root.height;
-        // A TV is read from the sofa, so it shows less and larger. A window shows more when it grows.
-        Ui.u = Ui.tv ? max(0.35px, min(root.height / 720, root.width / 1280)) : Ui.zoom * 1px;
+        // A TV is read from the sofa, so it shows less and larger. A larger window shows more, and that a little larger.
+        Ui.u = Ui.tv ? max(0.35px, min(root.height / 720, root.width / 1280)) : Ui.zoom * root.growth * 1px;
         Ui.resized();
     }
 

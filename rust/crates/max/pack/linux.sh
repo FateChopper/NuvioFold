@@ -27,11 +27,28 @@ cp "$here/pack/icons/icon-256.png" "$work/icon/nuvio-max.png"
 "$work/linuxdeploy" --appdir "$app" -e "${CARGO_TARGET_DIR:-$here/../../target}/release/nuvio-max" \
   -d "$here/pack/nuvio-max.desktop" -i "$work/icon/nuvio-max.png" -l "$mpv" >"$work/log" 2>&1 || { tail -30 "$work/log"; exit 1; }
 
-# Video drivers only work with the libraries of the system they belong to. These copies are for
-# systems that have none.
-mkdir -p "$app/usr/lib/spare"
+# Drivers, sound and letters only work with the libraries of the system they belong to. These copies are for
+# systems that lack one. Each has a folder of its own, so AppRun can add just the ones that are missing.
+spare() {
+  mkdir -p "$app/usr/lib/spare/$1"
+  if [ -e "$app/usr/lib/$1" ]; then mv "$app/usr/lib/$1" "$app/usr/lib/spare/$1/"; else cp -L "$2" "$app/usr/lib/spare/$1/$1"; fi
+}
+system() { ldconfig -p | awk -v name="$1" '$1 == name && /x86-64|aarch64/ {print $NF; exit}'; }
 for name in libva.so.2 libva-drm.so.2 libva-x11.so.2 libva-wayland.so.2 libvdpau.so.1; do
-  [ ! -e "$app/usr/lib/$name" ] || mv "$app/usr/lib/$name" "$app/usr/lib/spare/"
+  [ ! -e "$app/usr/lib/$name" ] || spare "$name"
+done
+# What the window opens by itself, so no file names it.
+opened=()
+for name in libxkbcommon-x11.so.0 libX11-xcb.so.1 libXcursor.so.1 libXi.so.6 libwayland-client.so.0; do
+  opened+=("$(system "$name")")
+done
+# The C library and the graphics driver have to be the system's own.
+ldd "$app/usr/bin/nuvio-max" "$app/usr/lib/libmpv.so.2" "${opened[@]}" | awk '$2 == "=>" && $3 ~ /^\// {print $1, $3}' | sort -u |
+  grep -vE '^(ld-linux|lib(c|m|dl|rt|pthread|resolv|util|gcc_s|stdc\+\+|GL|EGL|GLX|GLdispatch|OpenGL)\.so)' |
+  while read -r name path; do [ -e "$app/usr/lib/$name" ] || [ -e "$app/usr/lib/spare/$name" ] || spare "$name" "$path"; done
+for path in "${opened[@]}"; do
+  name=${path##*/}
+  [ -e "$app/usr/lib/$name" ] || [ -e "$app/usr/lib/spare/$name" ] || spare "$name" "$path"
 done
 rm -f "$app/AppRun"
 install -m755 "$here/pack/AppRun" "$app/AppRun"

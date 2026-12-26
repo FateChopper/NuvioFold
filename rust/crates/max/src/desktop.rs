@@ -102,6 +102,9 @@ impl App {
             (Screen::Search | Screen::Library | Screen::Folder, 1) => {
                 self.grid.get(row * self.columns() + col).cloned()
             }
+            (Screen::Search | Screen::Library | Screen::Downloads, crate::ideas::ZONE) => {
+                self.ideas.titles.get(col).cloned().map(Item::Title)
+            }
             (Screen::Details, 4) => self.details.as_ref()?.similar.get(col).cloned().map(Item::Title),
             _ => None,
         }
@@ -129,6 +132,9 @@ impl App {
             }
             (Screen::Search | Screen::Library | Screen::Folder, 1) => {
                 (Place::Grid(row * self.columns() + col), Shape::Poster)
+            }
+            (Screen::Search | Screen::Library | Screen::Downloads, crate::ideas::ZONE) => {
+                (Place::Idea(col), Shape::Poster)
             }
             (Screen::Details, 2) => (Place::Episode(col), Shape::Wide),
             (Screen::Details, 3) => (Place::Cast(col), Shape::Face),
@@ -210,6 +216,7 @@ impl App {
                 self.open(Screen::Account);
             }
             (_, 8) => self.press(Press::Back, false),
+            (_, 9) => self.open_root(Screen::Addons),
             (Screen::Details, 12) => self.close_sheet(),
             _ => return false,
         }

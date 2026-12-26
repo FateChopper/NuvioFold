@@ -1,6 +1,6 @@
 import { Ui, Look, DownloadRow } from "state.slint";
 import { Spring } from "motion.slint";
-import { Ink, Label, Pill } from "widgets.slint";
+import { Ink, Label, Pill, Empty, IdeaRow } from "widgets.slint";
 
 // How far a download is. The last stretch glides, so it never jumps.
 export component Meter inherits Rectangle {
@@ -39,15 +39,17 @@ export component Downloads inherits Rectangle {
         font-weight: 700;
         letter-spacing: -1.5 * Ui.u;
     }
-    if Ui.downloads.length == 0: Label {
+    if Ui.downloads.length == 0: Empty {
         x: Look.left * Ui.u;
-        y: (Look.heading + 108) * Ui.u;
-        width: 620 * Ui.u;
-        text: "Nothing here yet. Open a film or a series and choose Download, and it stays on this device to watch without a connection.";
-        font-size: 19 * Ui.u;
-        color: Ink.soft;
-        wrap: word-wrap;
+        y: (Look.heading + 92) * Ui.u;
+        width: Ui.win-w - self.x - 60 * Ui.u;
+        size: 1.12;
+        tall: Ui.ideas.length == 0;
+        icon: @image-url("icons/download.svg");
+        headline: "Nothing downloaded yet";
+        note: "Open a film or a series and choose Download. It stays on this device, to watch without a connection.";
     }
+    IdeaRow { y: (Look.heading + 256) * Ui.u; name: "Something"; kind: "to take along"; }
     Rectangle {
         x: (Look.left - 20) * Ui.u;
         y: (Look.heading + 88) * Ui.u;

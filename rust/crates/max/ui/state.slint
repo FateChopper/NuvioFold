@@ -292,6 +292,7 @@ export global Ui {
     in property <Hero> hero;
     in property <[Shelf]> shelves;
     in property <float> shelf-scroll;
+    in property <string> notice-headline;
     in property <string> notice;
 
     in-out property <string> query;
@@ -300,7 +301,12 @@ export global Ui {
     in property <[Card]> grid;
     in-out property <int> grid-columns: 7;
     in property <int> grid-scroll;
+    // Why the page is empty: a few words, and a sentence below them.
+    in property <string> grid-headline;
     in property <string> grid-note;
+    // A row of suggestions, on pages with little of their own.
+    in property <[Card]> ideas;
+    in property <int> idea-scroll;
     // The history, when the library shows it.
     in property <[Total]> totals;
     in property <[Column]> months;
@@ -389,6 +395,7 @@ export global Ui {
     // What the screen has room for.
     in-out property <float> guide-span: 150;
     in-out property <int> guide-rows: 8;
+    in property <string> live-headline;
     in property <string> live-note;
     in property <bool> live-button;
 
