@@ -5,8 +5,11 @@ import android.media.audiofx.DynamicsProcessing
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
@@ -35,7 +38,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
     private var settings = JSONObject()
     private var lists = JSONObject()
     private var night: DynamicsProcessing? = null
-    var player: ExoPlayer? = null
+    var player: Player? = null
     var episodes = emptyList<JSONObject>()
         private set
     var chapters = emptyList<Chapter>()
@@ -101,7 +104,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
                 .filter { group.isTrackSupported(it) && group.getTrackFormat(it).selectionFlags and C.SELECTION_FLAG_FORCED == 0 }
                 .map { group.mediaTrackGroup to it }
         }
-        val wanted = player.trackSelectionParameters.preferredTextLanguages + listOfNotNull(player.audioFormat?.language)
+        val wanted = player.trackSelectionParameters.preferredTextLanguages + listOfNotNull(player.playing(C.TRACK_TYPE_AUDIO)?.language)
         val track = wanted.firstNotNullOfOrNull { language ->
             words.firstOrNull { (group, index) -> group.getFormat(index).language?.substringBefore('-') == Util.normalizeLanguageCode(language)?.substringBefore('-') }
         } ?: words.firstOrNull() ?: return
@@ -252,7 +255,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
 
     private fun Row(title: String, value: String = "", chosen: Boolean = false, press: () -> Unit) = Row(title, value, chosen, null, press)
 
-    private fun tracks(player: ExoPlayer, type: Int, controls: Controls): List<Row> {
+    private fun tracks(player: Player, type: Int, controls: Controls): List<Row> {
         val names = DefaultTrackNameProvider(view.resources)
         return player.currentTracks.groups.filter { it.type == type }.flatMap { group ->
             (0 until group.length).filter { group.isTrackSupported(it) }.map { index ->
@@ -274,7 +277,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         }
     }
 
-    private fun choose(player: ExoPlayer, type: Int, track: Pair<TrackGroup, Int>?, controls: Controls) {
+    private fun choose(player: Player, type: Int, track: Pair<TrackGroup, Int>?, controls: Controls) {
         if (type == C.TRACK_TYPE_TEXT) {
             missedUntil = 0
             words.leave()
@@ -283,7 +286,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         controls.close()
     }
 
-    private fun select(player: ExoPlayer, type: Int, track: Pair<TrackGroup, Int>?) {
+    private fun select(player: Player, type: Int, track: Pair<TrackGroup, Int>?) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(type, track == null)
             .clearOverridesOfType(type)
@@ -291,7 +294,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             .build()
     }
 
-    private fun more(controls: Controls, player: ExoPlayer, stage: Stage): List<Row> {
+    private fun more(controls: Controls, player: Player, stage: Stage): List<Row> {
         val pictures = listOf(AspectRatioFrameLayout.RESIZE_MODE_FIT to "Fit", AspectRatioFrameLayout.RESIZE_MODE_ZOOM to "Fill the screen", AspectRatioFrameLayout.RESIZE_MODE_FILL to "Stretch")
         fun onOff(on: Boolean) = if (on) "On" else "Off"
         fun later(microseconds: Long) = if (microseconds == 0L) "None" else "%+.2f s".format(microseconds / 1e6)
@@ -360,9 +363,32 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         )
     }
 
-    private fun facts(player: ExoPlayer): List<Pair<String, String>> {
-        val picture = player.videoFormat
-        val sound = player.audioFormat
+    /** The same wishes as [style], [Delays] and the volume, in the words of the second player. */
+    fun tuning(raised: Boolean): Map<String, String> {
+        val dark = flag("subtitle_box")
+        return mapOf(
+            "sub-scale" to "%.2f".format(Locale.ROOT, number("subtitle_size", 100) / 100f),
+            "sub-color" to "#%08X".format(colour(settings.optString("subtitle_colour"))),
+            "sub-back-color" to if (dark) "#B0000000" else "#00000000",
+            "sub-border-style" to if (dark) "background-box" else "outline-and-shadow",
+            "sub-pos" to "${100 - max(number("subtitle_lift", 0).coerceAtMost(60), if (raised) 20 else 0)}",
+            // Another view shows the lines that were translated or moved.
+            "sub-visibility" to if (view.subtitleView?.visibility == View.VISIBLE) "yes" else "no",
+            "sub-delay" to "%.3f".format(Locale.ROOT, delays.words / 1e6),
+            "audio-delay" to "%.3f".format(Locale.ROOT, delays.sound / 1e6),
+            "af" to if (delays.evenVolume) EVEN_VOLUME else "",
+        )
+    }
+
+    private fun Player.playing(type: Int): Format? = when {
+        this is ExoPlayer && type == C.TRACK_TYPE_VIDEO -> videoFormat
+        this is ExoPlayer -> audioFormat
+        else -> currentTracks.groups.firstOrNull { it.type == type && it.isSelected }?.getTrackFormat(0)
+    }
+
+    private fun facts(player: Player): List<Pair<String, String>> {
+        val picture = player.playing(C.TRACK_TYPE_VIDEO)
+        val sound = player.playing(C.TRACK_TYPE_AUDIO)
         fun kind(type: String?) = type?.substringAfter('/')?.removePrefix("x-")?.uppercase(Locale.ROOT)
         return listOfNotNull(
             picture?.takeIf { it.width > 0 }?.let { "Picture" to "${it.width} × ${it.height}" },
@@ -384,11 +410,15 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             kind(sound?.sampleMimeType)?.let { "Sound format" to it },
             sound?.takeIf { it.channelCount > 0 }?.let { "Sound channels" to "${it.channelCount}" },
             "Loaded ahead" to "${(player.totalBufferedDuration / 1000)} seconds",
-            "Frames left out" to "$frames",
+            "Frames left out" to "${(player as? EnginePlayer)?.droppedFrames ?: frames}",
+            ("Player" to "The second one, for what this TV can't decode").takeIf { player is EnginePlayer },
         )
     }
 
     private companion object {
+        /** As in [LoudnessLeveler], and as on computers: at most 12 dB louder, and room noise stays. */
+        const val EVEN_VOLUME = "lavfi=[dynaudnorm=f=250:g=11:r=0.12:p=0.89:m=4:t=0.004]"
+
         /** Going back this many milliseconds means that something was missed. */
         val MISSED = 4_000L..120_000L
         val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)

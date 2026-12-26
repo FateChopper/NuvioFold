@@ -15,7 +15,6 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import org.json.JSONArray
@@ -38,7 +37,7 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
 
     /** Shows the translated lines, in the same place and style as the others. */
     val own = SubtitleView(view.context).apply { visibility = View.GONE }
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
     private var files = emptyList<String>()
     private var wanted = ""
     private var translates = false
@@ -87,7 +86,7 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
         shift = 0.0
     }
 
-    fun attach(player: ExoPlayer) {
+    fun attach(player: Player) {
         this.player = player
         player.addListener(this)
         if (work != null) clock.post(draw)
@@ -154,7 +153,8 @@ class Words(private val view: PlayerView, private val delays: Delays, private va
         get() {
             val name = format.label.orEmpty().lowercase(Locale.ROOT)
             val kinds = listOfNotNull(format.sampleMimeType, format.codecs)
-            return !isAudio && format.selectionFlags and C.SELECTION_FLAG_FORCED == 0 &&
+            // The second player shows the video's own subtitles itself and can't hand them over.
+            return !isAudio && (file.isNotEmpty() || player !is EnginePlayer) && format.selectionFlags and C.SELECTION_FLAG_FORCED == 0 &&
                 PARTS.none { it in name } && PICTURES.none { it in kinds }
         }
 

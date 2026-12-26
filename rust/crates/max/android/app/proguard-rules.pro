@@ -6,3 +6,5 @@
 -keep class com.nuviomax.tv.MusicService { native <methods>; }
 -keep class com.nuviomax.tv.Words { native <methods>; }
 -keep class org.rustls.platformverifier.** { *; }
+# Called from the second player by name.
+-keep class is.xyz.mpv.** { *; }

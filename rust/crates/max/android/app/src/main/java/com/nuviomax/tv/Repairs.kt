@@ -99,10 +99,21 @@ class Repairs(private val known: SharedPreferences) {
         /** This long without an error proves a way. */
         private const val PROOF = 20
         private const val USES = 10
-        private val DECODING =
+        val DECODING =
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
         private val SOUND_OUTPUT =
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED..PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED
+
+        /** H.264 in 10 bits or with fuller colours, and H.265 with those. */
+        private val RARE = Regex("avc[13]\\.(6E|7A|F4).*|h[ev][vc]1\\.4\\..*", RegexOption.IGNORE_CASE)
+
+        /** Every picture is of a kind that decoders say no to, and then show broken without an error. */
+        fun wouldBreak(tracks: Tracks): Boolean {
+            val pictures = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+            return pictures.isNotEmpty() && pictures.all { group ->
+                (0 until group.length).all { !group.isTrackSupported(it) && group.getTrackFormat(it).codecs?.matches(RARE) == true }
+            }
+        }
 
         /** There are such tracks, and no decoder for any of them. The player says nothing about it. */
         fun lacks(tracks: Tracks, type: Int) =

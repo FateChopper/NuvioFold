@@ -104,7 +104,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-      - run: pack/macos.sh dist
+      # The app's own mpv and FFmpeg, kept until the script changes.
+      - uses: actions/cache@v5
+        id: engine
+        with:
+          path: rust/crates/max/engine
+          key: engine-${{ runner.os }}-${{ hashFiles('rust/crates/max/pack/engine-mac.sh') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: brew install -q ninja nasm pkgconf && pack/engine-mac.sh engine
+      - run: ENGINE=$PWD/engine/libmpv.dylib pack/macos.sh dist
       - uses: actions/upload-artifact@v6
         with:
           name: NUVIO MAX for Mac

@@ -43,7 +43,10 @@ android {
     }
     // The upscaling models, fonts and icons, shared with the desktop app.
     sourceSets["main"].assets.srcDirs("../../models", "../../src/picture", "../../ui/fonts", "../../ui/icons")
-    packaging { jniLibs.useLegacyPackaging = false }
+    // Letters for systems without any, which the second player brings along.
+    androidResources { ignoreAssetsPatterns += "subfont.ttf" }
+    // Packed, or the second player alone would double the download.
+    packaging { jniLibs.useLegacyPackaging = true }
 }
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
@@ -60,6 +63,8 @@ dependencies {
     // Sound that many TVs have no decoder for, such as DTS and TrueHD. Jellyfin builds it from Media3's own source, and
     // the newest build works with the Media3 above.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    // The second player: mpv with all of FFmpeg's decoders, the same build as in the phone app.
+    implementation("io.github.abdallahmehiz:mpv-android-lib-android:0.2.2")
     // Reads the paths of icons.
     implementation("androidx.core:core:1.7.0")
 }
