@@ -534,6 +534,9 @@ export global Ui {
     in-out property <bool> searching;
     in property <int> to-search;
     in property <int> to-keys;
+    // The same for a first letter that is already in the field, and for a link to paste.
+    in property <int> to-end;
+    in property <int> to-paste;
     in property <[TrackRow]> menu;
     in property <int> menu-row;
     in property <string> menu-heading;

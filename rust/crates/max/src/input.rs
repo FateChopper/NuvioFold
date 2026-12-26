@@ -273,6 +273,13 @@ impl App {
             }
             return true;
         }
+        let mut letters = text.chars();
+        if let (false, Some(letter), None) = (self.tv, letters.next(), letters.next())
+            && !letter.is_control()
+            && (letter as u32) < 0xF700
+        {
+            return self.typed_nowhere(letter);
+        }
         false
     }
 

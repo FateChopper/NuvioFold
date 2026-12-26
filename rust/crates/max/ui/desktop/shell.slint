@@ -35,6 +35,8 @@ component SearchField inherits Rectangle {
         selection-background-color: Ink.accent.with-alpha(0.5);
         property <int> asked: Ui.to-search;
         changed asked => { self.focus(); self.select-all(); }
+        property <int> begun: Ui.to-end;
+        changed begun => { if (Ui.screen != Screen.addons) { self.focus(); self.set-selection-offsets(100000, 100000); } }
         property <int> left: Ui.to-keys;
         changed left => { self.clear-focus(); }
         changed has-focus => { Ui.searching = self.has-focus; }
@@ -326,6 +328,10 @@ export component DeskAddons inherits Rectangle {
                 vertical-alignment: center;
                 property <bool> wanted: Ui.typing;
                 init => { if (Ui.typing) { self.focus(); } }
+                property <int> begun: Ui.to-end;
+                changed begun => { self.focus(); self.set-selection-offsets(100000, 100000); }
+                property <int> pasted: Ui.to-paste;
+                changed pasted => { self.focus(); self.paste(); }
                 changed wanted => { if (self.wanted) { self.focus(); } }
                 changed has-focus => { if (self.has-focus && !Ui.typing) { Ui.click(1, 0, 0); } }
                 accepted => { Ui.click(1, 0, 1); }

@@ -469,6 +469,27 @@ impl App {
         self.search(text);
     }
 
+    /// A letter typed while no field has the cursor. It begins a search, or a link on the page of add-ons.
+    pub fn typed_nowhere(&mut self, letter: char) -> bool {
+        if letter.is_whitespace() || self.sheet.is_some() || self.menu.is_some() {
+            return false;
+        }
+        match self.screen {
+            Screen::Addons => {
+                self.ui(|ui| ui.set_addon_url(format!("{}{letter}", ui.get_addon_url()).into()));
+            }
+            Screen::Home | Screen::Search | Screen::Library | Screen::Downloads | Screen::Live | Screen::Music => {
+                self.ui(|ui| ui.set_query(letter.to_string().into()));
+                self.typed_in_bar(letter.to_string());
+            }
+            _ => return false,
+        }
+        self.nudges.0 += 1;
+        let turn = self.nudges.0;
+        self.ui(|ui| ui.set_to_end(turn));
+        true
+    }
+
     pub fn focus_search(&mut self) {
         self.nudges.0 += 1;
         let turn = self.nudges.0;
@@ -559,8 +580,14 @@ impl App {
             }
             return true;
         }
+        let in_a_field = self.ui(|ui| ui.get_searching() || ui.get_typing()).unwrap_or(false);
         match text {
             "f" | "k" => self.focus_search(),
+            "v" if self.screen == Screen::Addons && !in_a_field => {
+                self.nudges.0 += 1;
+                let turn = self.nudges.0;
+                self.ui(|ui| ui.set_to_paste(turn));
+            }
             "+" | "=" => self.zoom(true),
             "-" => self.zoom(false),
             "0" => {
