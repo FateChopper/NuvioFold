@@ -154,7 +154,7 @@ class WallActivity : Activity() {
         if (on) clock.postDelayed(hide, TOLD)
     }
 
-    /** Lays the tiles out. Those of the last row share its width. */
+    /** Lays the tiles out. A last row that isn't full is in the middle. */
     private fun place() {
         if (root.width == 0) return
         val columns = columns(tiles.size, root.width, root.height)
@@ -163,10 +163,11 @@ class WallActivity : Activity() {
         tiles.forEachIndexed { at, tile ->
             val row = at / columns
             val inRow = minOf(columns, tiles.size - row * columns)
-            val (left, right) = part(root.width, inRow, at % columns, gap)
+            val (from, to) = part(root.width, columns, at % columns, gap)
+            val aside = (columns - inRow) * (root.width + gap) / columns / 2
             val (top, bottom) = part(root.height, rows, row, gap)
-            tile.view.layoutParams = FrameLayout.LayoutParams(right - left, bottom - top).apply {
-                leftMargin = left
+            tile.view.layoutParams = FrameLayout.LayoutParams(to - from, bottom - top).apply {
+                leftMargin = from + aside
                 topMargin = top
             }
         }

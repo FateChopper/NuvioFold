@@ -39,6 +39,9 @@ if adb root && adb wait-for-device; then
   adb shell input keyevent KEYCODE_PAGE_DOWN KEYCODE_PAGE_DOWN KEYCODE_PAGE_DOWN KEYCODE_PAGE_DOWN
   sleep 3
   adb exec-out screencap -p >"$dist/tv-site-scrolled.png"
+  # Back closes the page, once it is at its start.
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
   show twitch SiteActivity "$(site Twitch https://m.twitch.tv/directory/category/music)" 20
   kill $server
 fi
