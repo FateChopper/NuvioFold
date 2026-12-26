@@ -52,6 +52,8 @@ pub enum More {
     Party,
     Chapters,
     Info,
+    #[cfg(not(target_os = "android"))]
+    Outside,
     Keys,
 }
 
@@ -72,6 +74,8 @@ const MORE: &[More] = &[
     More::Party,
     More::Chapters,
     More::Info,
+    #[cfg(not(target_os = "android"))]
+    More::Outside,
     More::Keys,
 ];
 
@@ -179,6 +183,8 @@ impl App {
             More::Chapters => chapters,
             More::Party => !live,
             More::Keys => !self.tv,
+            #[cfg(not(target_os = "android"))]
+            More::Outside => self.other_player().is_some(),
             #[cfg(not(target_os = "android"))]
             More::SubtitleTop => words > 0,
             _ => true,
@@ -291,6 +297,8 @@ impl App {
                     More::Party => row("Watch together", &crate::together::summary(), false),
                     More::Chapters => row("Chapters", &playing.chapters.len().to_string(), false),
                     More::Info => row("About this video", "", false),
+                    #[cfg(not(target_os = "android"))]
+                    More::Outside => row("Open in another player", self.other_player().unwrap_or_default(), false),
                     More::Keys => row("Keys", "", false),
                 });
                 ("Playback", rows.collect())
@@ -364,6 +372,10 @@ impl App {
         let Some(more) = self.more_rows().get(self.row).copied().filter(|_| open == Some(Panel::More)) else {
             return false;
         };
+        #[cfg(not(target_os = "android"))]
+        if more == More::Outside {
+            return false;
+        }
         if matches!(more, More::Chapters | More::Info | More::Keys | More::Party) {
             return false;
         }
@@ -497,6 +509,8 @@ impl App {
                     Some(More::Chapters) => self.open_panel(Panel::Chapters),
                     Some(More::Info) => self.open_panel(Panel::Info),
                     Some(More::Keys) => self.open_panel(Panel::Keys),
+                    #[cfg(not(target_os = "android"))]
+                    Some(More::Outside) => self.play_outside(),
                     Some(More::Party) => self.open_panel(Panel::Party),
                     Some(more) => self.step_more(more, true),
                     None => {}

@@ -70,6 +70,8 @@ interface Stage {
     fun seek(position: Long)
     /** Plays at another speed. False when that isn't allowed. */
     fun hurry(speed: Float): Boolean
+    /** Opens the video in another app and answers whether there is one. Null where others can't reach it. */
+    val outside: (() -> Boolean)?
     /** Who watches along, in a few words, or null where nobody can. */
     val company: String?
     fun people(): List<JSONObject>

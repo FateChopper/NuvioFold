@@ -42,6 +42,8 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Smooth motion: pictures filled in between the frames, up to 60, 120, 240 or a number of the viewer's own | `src/motion.rs` has the choices. On desktop `src/motion/fill.rs` decides when each picture is due and gives a slow card less to do, `src/motion/draw.rs` and `motion.glsl` draw. On Android TV `android/.../motion/` does it all, with `models/motion.glsl` |
 | YouTube, Twitch and Kick, as the sites make them | `src/sites.rs` has the addresses and the page of Music. The system's web view shows them on Windows and Mac (`src/sites/window.rs`), `SiteActivity.kt` on Android TV with a pointer for the remote, and the user's browser on Linux |
 | Songs, podcasts and books to hear offline | `src/music/offline.rs` |
+| What parents may mind in a title, from IMDb's viewers | `src/parents.rs` |
+| Hands a video over to VLC, mpv or IINA, or on a TV to any player | `src/outside.rs`, `openOutside` in `PlayerActivity.kt` |
 | The episodes of a series in no order | `src/shuffle.rs` |
 | Up to four channels side by side | `src/wall.rs`, drawn with `src/canvas.rs` on desktop, `WallActivity.kt` on Android TV |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |

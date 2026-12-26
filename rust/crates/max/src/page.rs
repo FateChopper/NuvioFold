@@ -190,6 +190,13 @@ impl App {
                     Err(error) => eprintln!("MDBList has no ratings: {error}"),
                 }
             }
+            if imdb.starts_with("tt") {
+                match crate::parents::ask(&client, &imdb).await {
+                    Ok(words) if !words.is_empty() => full.facts.insert(0, ("For parents".to_owned(), words)),
+                    Ok(_) => {}
+                    Err(error) => eprintln!("There is no guide for parents: {error}"),
+                }
+            }
             if full.similar.is_empty()
                 && let Some(list) = full
                     .title

@@ -325,6 +325,12 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             stage.company?.let { Row("Watch together", it) { controls.open(Panel.Party) } },
             Row("Chapters", "${chapters.size}") { controls.open(Panel.Chapters) }.takeIf { chapters.size > 1 },
             Row("About this video") { controls.open(Panel.Info) },
+            stage.outside?.let { open ->
+                Row("Open in another player") {
+                    controls.close()
+                    if (!open()) controls.say("This TV has no other app that plays videos")
+                }
+            },
         )
     }
 

@@ -48,10 +48,13 @@ mod models;
 mod motion;
 mod music;
 mod nuvio;
+#[cfg(not(target_os = "android"))]
+mod outside;
 mod own_theme;
 mod pace;
 mod page;
 mod panels;
+mod parents;
 mod party;
 mod people;
 mod personal;
