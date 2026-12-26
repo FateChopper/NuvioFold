@@ -1,0 +1,77 @@
+name: ARM look
+on:
+  push:
+    paths: ['.github/workflows/arm-look.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN: '51928322452'
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  windows:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe, slow: 75 }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - run: python -m pip install -q pillow pefile
+      - name: Get a driver that needs no graphics card
+        run: |
+          curl -sSfL -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
+          7z x -y -omesa mesa.7z >/dev/null
+          echo "TEST_DRIVER=$PWD/mesa/x64" >>"$GITHUB_ENV"
+          # llvmpipe is faster, but writes machine code as it goes, which Windows on ARM would have to translate.
+          echo "GALLIUM_DRIVER=${{ matrix.driver || 'llvmpipe' }}" >>"$GITHUB_ENV"
+          echo "TEST_SLOW=${{ matrix.slow }}" >>"$GITHUB_ENV"
+      - name: Get the files of run ${{ inputs.run }}
+        if: env.RUN
+        run: |
+          gh run download "$RUN" -n 'NUVIO MAX for Windows' -D own
+          echo "TEST_FILE=$(ls own/*setup.exe)" >>"$GITHUB_ENV"
+      - name: Take the size of a small laptop
+        shell: powershell
+        run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
+        continue-on-error: true
+      - name: Close the questions that Windows asks a new user, which cover the whole screen
+        shell: powershell
+        run: |
+          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1
+          Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'Experience|OOBE|WWAHost' } | Format-Table Id, Name, MainWindowTitle -AutoSize
+          Get-Process | Where-Object { $_.Name -match 'ExperienceHost|OOBE|WWAHost' } | Stop-Process -Force
+        continue-on-error: true
+      - name: Keep the question about Linux away, which opens again and again on Windows on ARM
+        if: matrix.slow
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_Process -Filter "Name = 'wsl.exe'" | ForEach-Object { "$($_.CommandLine) from $((Get-CimInstance Win32_Process -Filter "ProcessId = $($_.ParentProcessId)").CommandLine)" }
+          New-Item -Force 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' | Set-ItemProperty -Name Debugger -Value 'rundll32.exe'
+          Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+        continue-on-error: true
+      - name: Who opens it
+        shell: powershell
+        run: |
+          Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',"while (1) { Get-CimInstance Win32_Process | Where-Object { `$_.CommandLine -match 'wsl' -and `$_.ProcessId -ne `$PID } | ForEach-Object { `$q = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + `$_.ParentProcessId); (Get-Date -Format T) + ' ' + `$_.Name + ' | ' + `$_.CommandLine + ' | from ' + `$q.Name + ' | ' + `$q.CommandLine } | Out-File -Append C:\who.txt; Start-Sleep 1 }"
+      - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
+      - if: always()
+        run: sort -u /c/who.txt | iconv -f utf-16 -t utf-8 | cut -c1-400 | sort -u -k3 | head -40 || cat /c/who.txt | head -c 5000
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
