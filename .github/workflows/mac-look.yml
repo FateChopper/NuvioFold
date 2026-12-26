@@ -1,27 +1,42 @@
-name: Mac keys
-# Temporary: tries the tester's next version on GitHub's Macs alone. Goes before merging.
+name: Try testers
+# Temporary: tries the next version of single testers. Goes before merging.
 on:
   push:
-    paths: ['.github/workflows/mac-look.yml', 'tools/mac-look.patch']
+    paths: ['.github/workflows/mac-look.yml']
 permissions:
   contents: read
 jobs:
-  look:
+  phone:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        system: [macos-15-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.system }}
-    timeout-minutes: 20
+        include:
+          - { name: Android 11 phone, api: 30, profile: pixel_4 }
+          - { name: Android 15 phone, api: 35, profile: pixel_7 }
+          - { name: Android 15 foldable, api: 35, profile: 7.6in Foldable, folds: --folds }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: git apply tools/mac-look.patch
-      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow pyobjc-framework-Quartz
-      - run: /tmp/python/bin/python tools/testers/desktop.py '${{ matrix.system }}' seen
+      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow uiautomator2
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: false
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /tmp/python/bin/python tools/testers/android.py phone '${{ matrix.name }}' seen ${{ matrix.folds }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ${{ matrix.system }}
+          name: ${{ matrix.name }}
           path: seen

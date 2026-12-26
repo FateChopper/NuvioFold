@@ -1,3 +1,91 @@
+diff --git a/tools/testers/android.py b/tools/testers/android.py
+index c512185..a45f1b4 100644
+--- a/tools/testers/android.py
++++ b/tools/testers/android.py
+@@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
+ APPS = {"tv": "com.nuviomax.tv", "phone": "com.nuviomax.mobile"}
+ 
+ 
+-def adb(*command, binary=False):
+-    done = subprocess.run(["adb", *command], capture_output=True, timeout=240)
++def adb(*command, binary=False, timeout=60):
++    done = subprocess.run(["adb", *command], capture_output=True, timeout=timeout)
+     if done.returncode:
+         raise Problem((done.stderr or done.stdout).decode(errors="replace").strip()[-300:])
+     return done.stdout if binary else done.stdout.decode(errors="replace")
+@@ -75,15 +75,11 @@ class Device:
+         """Types into the field on the screen, and once more if letters got lost."""
+         for _ in range(3):
+             self.tap("<field>")
+-            # The keyboard slides in.
+             time.sleep(2)
+             shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
+             self.write(text)
+             time.sleep(1)
+             if self.find(re.escape(text)):
+-                # Without a keyboard, Back would leave the page.
+-                if "mInputShown=true" in shell("dumpsys input_method"):
+-                    self.key("BACK")
+                 return
+         self.look("field", 0)
+         raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
+@@ -113,12 +109,15 @@ class Device:
+                 found.append((words, ((left + right) // 2, (top + bottom) // 2)))
+         return found
+ 
+-    def ready(self):
++    def ready(self, folds):
+         """Turns off what would get in the way."""
+         # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
+         shell("settings put global hide_error_dialogs 1")
+         shell("settings put secure show_ime_with_hard_keyboard 0")
+         shell("svc power stayon true")
++        if self.app == APPS["phone"] and not folds:
++            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
++            shell("wm size 720x1600; wm density 280")
+ 
+     def find(self, words):
+         return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
+@@ -148,7 +147,7 @@ def install(device, file):
+     with device.tester.step("Install", needed=True) as note:
+         began = time.time()
+         kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
+-        adb("install", "-r", *kinds, str(file))
++        adb("install", "-r", *kinds, str(file), timeout=240)
+         note["text"] = f"{time.time() - began:.0f} seconds"
+     adb("logcat", "-c")
+ 
+@@ -259,12 +258,18 @@ def use_phone(device, folds):
+             device.look("new-profile")
+             device.fill("Tester")
+             device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
+-            device.look("profile")
+-            device.tap("Tester")
++            device.look("profile", 4)
++            # The app asks for a theme then, and sometimes who is watching.
++            for _ in range(3):
++                device.tap("Open Addons|Start with .*|Tester", 60)
++                device.look("way-in", 4)
++                if device.find("Install Addon") or device.find("Open Addons"):
++                    break
+         device.look("home", 6)
+ 
+     with tester.step("Add an add-on by typing its link", needed=True):
+-        device.tap("Open Addons")
++        if not device.find("Install Addon"):
++            device.tap("Open Addons", 40)
+         device.look("add-ons")
+         device.fill(ADDON)
+         device.look("link")
+@@ -328,7 +333,7 @@ def main():
+     pretend.start(everywhere=True)
+     with tempfile.TemporaryDirectory() as folder:
+         try:
+-            device.ready()
++            device.ready("--folds" in sys.argv)
+             install(device, check.fetch(tester, {"tv": "android-tv"}.get(kind, kind), folder))
+             start(device, 60)
+             if kind == "tv":
 diff --git a/tools/testers/desktop.py b/tools/testers/desktop.py
 index 8e0e027..7514f9f 100644
 --- a/tools/testers/desktop.py
