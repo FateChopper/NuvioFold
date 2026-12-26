@@ -26,6 +26,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Music, podcasts and radio | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
 | Trakt and Simkl | `src/trackers.rs` and `src/trackers/`. `dev/trackers.py` pretends to be them |
 | Rows of the home screen that are made for the viewer | `src/personal.rs`, with [TMDB](https://www.themoviedb.org) when the viewer adds a key. `dev/tmdb.py` pretends to be it |
+| Pictures on the collections, a still and a logo from TMDB for each | `src/covers.rs` |
 | Posters with ratings on them | `src/posters.rs`, from BTTTR |
 | What a paused film shows | `PauseScene` in `ui/player.slint`, `PauseScene.kt` on Android TV |
 | The resting screen | `src/resting.rs` |

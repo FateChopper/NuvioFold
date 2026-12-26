@@ -18,6 +18,7 @@ mod clock;
 mod cloud;
 mod collections;
 mod coming;
+mod covers;
 mod debrid;
 mod desktop;
 mod downloads;

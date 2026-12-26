@@ -93,7 +93,13 @@ impl Item {
             Self::Coming(coming) => return coming.card(),
             Self::Seen(seen) => return seen.card(),
             Self::Tile(folder) => {
-                return Card { id: folder.id.into(), title: folder.title.into(), tile: true, ..Card::default() };
+                return Card {
+                    id: folder.id.into(),
+                    title: folder.title.into(),
+                    tile: true,
+                    branded: crate::covers::has_logo(folder.id),
+                    ..Card::default()
+                };
             }
             Self::All(_) => return Card { title: "See all".into(), ..Card::default() },
         };

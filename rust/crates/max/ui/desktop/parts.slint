@@ -217,7 +217,7 @@ export component DeskCard inherits Rectangle {
             font-size: (root.card.person ? 28 : 14) * Ui.u;
             font-weight: 600;
         }
-        if root.card.tile: Label {
+        if root.card.tile && !(root.card.branded && root.card.has-art): Label {
             x: 15 * Ui.u;
             y: parent.height - self.height - 12 * Ui.u;
             width: parent.width - 26 * Ui.u;
@@ -225,7 +225,7 @@ export component DeskCard inherits Rectangle {
             wrap: word-wrap;
             font-size: 17 * Ui.u;
             font-weight: 700;
-            color: #ffffff;
+            color: root.card.has-art ? #ffffff : Ink.text;
         }
         if root.card.badge != "" && !root.card.person: Rectangle {
             x: 8 * Ui.u;

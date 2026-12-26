@@ -6,11 +6,11 @@
 use std::io::Cursor;
 use std::sync::RwLock;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use fast_image_resize::images::{Image, ImageRef};
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use image::imageops;
-use image::{ImageReader, Limits, Rgb, RgbImage, RgbaImage};
+use image::{ImageReader, Limits, Rgb, RgbImage, Rgba, RgbaImage};
 use slint::{Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer};
 
 pub type Picture = SharedPixelBuffer<Rgba8Pixel>;
@@ -159,21 +159,48 @@ pub fn picture(bytes: &[u8], shape: Shape, width: u32) -> Result<Picture> {
     Ok(Picture::clone_from_slice(picture.as_raw(), picture.width(), picture.height()))
 }
 
-/// A collection's cover, drawn at the size it is shown.
-pub fn drawing(svg: &str, shape: Shape, width: u32) -> Result<Picture> {
-    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default())?;
+/// A collection's cover: the part of a wide picture around `focus`, darker below, where the name or the logo lies.
+pub fn collection(
+    still: &[u8],
+    focus: f64,
+    logo: Option<&[u8]>,
+    whiten: bool,
+    shape: Shape,
+    width: u32,
+) -> Result<Picture> {
     let (units, high) = shape.size();
     let height = (width as f32 * high / units).round() as u32;
-    let mut canvas = resvg::tiny_skia::Pixmap::new(width, height).context("The cover has no size")?;
-    let size = tree.size();
-    let scale = (width as f32 / size.width()).max(height as f32 / size.height());
-    let to_middle = |room: u32, drawn: f32| (room as f32 - drawn * scale) / 2.0;
-    let place = resvg::tiny_skia::Transform::from_scale(scale, scale)
-        .post_translate(to_middle(width, size.width()), to_middle(height, size.height()));
-    resvg::render(&tree, place, &mut canvas.as_mut());
-    let mut picture = RgbaImage::from_raw(width, height, canvas.take()).context("The cover has no size")?;
-    round(&mut picture, (width as f32 * style().corner / units).min(width.min(height) as f32 / 2.0));
-    Ok(Picture::clone_from_slice(picture.as_raw(), width, height))
+    let still = decode(still)?.into_rgba8();
+    let mut part = filling(still.dimensions(), (width, height), 0.5);
+    let furthest = f64::from(still.width()) - part.width;
+    part.left = (f64::from(still.width()) * focus - part.width / 2.0).clamp(0.0, furthest.max(0.0));
+    let mut card = resized_rgba(&still, Some(part), width, height);
+    for (y, row) in card.enumerate_rows_mut() {
+        let left = 1.0 - 0.82 * smooth(0.35, 1.0, y as f32 / height as f32);
+        for (_, _, pixel) in row {
+            for channel in &mut pixel.0[..3] {
+                *channel = (f32::from(*channel) * left) as u8;
+            }
+        }
+    }
+    if let Some(logo) = logo {
+        let mut logo = decode(logo)?.into_rgba8();
+        if whiten {
+            logo.pixels_mut().for_each(black_to_white);
+        }
+        let logo = fitted(&logo, width * 55 / 100, height * 36 / 100);
+        let edge = (width as f32 * 16.0 / units).round() as i64;
+        imageops::overlay(&mut card, &logo, edge, i64::from(height - logo.height()) - edge);
+    }
+    round(&mut card, (width as f32 * style().corner / units).min(width.min(height) as f32 / 2.0));
+    Ok(Picture::clone_from_slice(card.as_raw(), width, height))
+}
+
+/// Turns black white and leaves white and red as they are, which is all the dark logos have.
+fn black_to_white(pixel: &mut Rgba<u8>) {
+    let [r, g, b, alpha] = pixel.0;
+    let other = |channel: u8| (255 - i16::from(r) + i16::from(channel)).clamp(0, 255) as u8;
+    pixel.0 = [255, other(g), other(b), alpha];
 }
 
 /// The upper square of a portrait, where the face is.
@@ -360,6 +387,33 @@ mod tests {
             .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
             .unwrap();
         bytes
+    }
+
+    #[test]
+    fn a_cover_shows_the_part_around_its_focus() {
+        // Red at the left, blue at the right.
+        let still = RgbImage::from_fn(160, 90, |x, _| if x < 80 { Rgb([200, 0, 0]) } else { Rgb([0, 0, 200]) });
+        let mut bytes = Cursor::new(Vec::new());
+        still.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        let middle = |focus: f64| {
+            let card = collection(bytes.get_ref(), focus, None, false, Shape::Poster, 100).unwrap();
+            assert_eq!((card.width(), card.height()), (100, 150));
+            card.as_slice()[20 * 100 + 50]
+        };
+        assert!(middle(0.0).r > 150 && middle(0.0).b < 20);
+        assert!(middle(1.0).b > 150 && middle(1.0).r < 20);
+    }
+
+    #[test]
+    fn dark_logos_turn_white_and_keep_their_red() {
+        let turned = |colour: [u8; 4]| {
+            let mut pixel = Rgba(colour);
+            black_to_white(&mut pixel);
+            pixel.0
+        };
+        assert_eq!(turned([0, 0, 0, 90]), [255, 255, 255, 90]);
+        assert_eq!(turned([255, 255, 255, 255]), [255, 255, 255, 255]);
+        assert_eq!(turned([255, 0, 0, 255]), [255, 0, 0, 255]);
     }
 
     #[test]

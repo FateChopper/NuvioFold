@@ -2,8 +2,6 @@
 //!
 //! Add-ons that sort their catalogs by genre fill the genres and moods. The rest needs a TMDB key.
 
-use std::sync::OnceLock;
-
 use nuvio_core::addons::AddonCatalog;
 
 use crate::sources::{CatalogRequest, Source};
@@ -302,14 +300,6 @@ pub fn genres() -> &'static [Folder] {
     ALL.iter().find(|collection| collection.id == "genres").map_or(&[], |collection| collection.folders)
 }
 
-/// The drawing of a folder's cover.
-pub fn cover(id: &str) -> Option<&'static str> {
-    static COVERS: OnceLock<Vec<(&str, &str)>> = OnceLock::new();
-    let covers = COVERS
-        .get_or_init(|| include_str!("../ui/tiles.txt").lines().filter_map(|line| line.split_once('\t')).collect());
-    covers.iter().find(|(known, _)| *known == id).map(|(_, drawing)| *drawing)
-}
-
 impl Collection {
     pub fn is_on(&self, today: &str) -> bool {
         let number =
@@ -332,6 +322,12 @@ const FILMS: &str = "Films";
 const SERIES: &str = "Series";
 
 impl Folder {
+    /// A link to the wide picture on its cover, for the background behind the rows.
+    #[allow(dead_code)]
+    pub fn art(&self) -> Option<String> {
+        crate::covers::link(self.id)
+    }
+
     /// The names add-ons have for what is in it. Empty for all but the genres.
     pub fn genres(&self) -> &'static [&'static str] {
         if let Query::Genres(names, ..) = self.query { names } else { &[] }
@@ -562,12 +558,5 @@ mod tests {
     fn seasons_come_and_go() {
         let christmas = ALL.iter().find(|collection| collection.id == "season-christmas").unwrap();
         assert!(christmas.is_on("2026-12-25") && !christmas.is_on("2026-06-25"));
-    }
-
-    #[test]
-    fn every_folder_has_a_cover() {
-        for folder in ALL.iter().flat_map(|collection| collection.folders) {
-            assert!(cover(folder.id).is_some(), "{} has no cover", folder.id);
-        }
     }
 }

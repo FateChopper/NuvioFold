@@ -200,7 +200,7 @@ export component Poster inherits Rectangle {
             font-size: (root.card.person ? 30 : 15) * Ui.u;
             font-weight: 600;
         }
-        if root.card.tile: Label {
+        if root.card.tile && !(root.card.branded && root.card.has-art): Label {
             x: 16 * Ui.u;
             y: parent.height - self.height - 13 * Ui.u;
             width: parent.width - 28 * Ui.u;
@@ -208,7 +208,7 @@ export component Poster inherits Rectangle {
             wrap: word-wrap;
             font-size: 19 * Ui.u;
             font-weight: 700;
-            color: #ffffff;
+            color: root.card.has-art ? #ffffff : Ink.text;
         }
         if root.card.badge != "" && !root.card.person: Rectangle {
             x: 8 * Ui.u;

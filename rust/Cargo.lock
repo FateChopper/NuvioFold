@@ -4490,7 +4490,6 @@ dependencies = [
  "rand 0.9.5",
  "raw-window-handle",
  "reqwest",
- "resvg",
  "rfd",
  "rustix 1.1.7",
  "rustls-platform-verifier",

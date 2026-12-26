@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::SystemTime;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use reqwest::Client;
 use slint::Image;
 use tokio::sync::Semaphore;
@@ -17,7 +17,7 @@ use crate::sources::fetch;
 const MAX_BYTES: usize = 20 * 1024 * 1024;
 const MAX_ON_DISK: u64 = 400 * 1024 * 1024;
 
-/// Marks the name of a collection's cover, which the app draws itself.
+/// Marks the name of a collection's cover, which is put together from a picture and a logo.
 pub const COVER: &str = "cover:";
 
 pub type Key = (String, Shape);
@@ -78,7 +78,10 @@ impl Pictures {
         self.waiting.remove(&key);
         self.clock += 1;
         let Some(picture) = picture else {
-            self.failed.insert(key);
+            // The covers are on Home all the time, so they are asked for again once there is internet.
+            if !key.0.starts_with(COVER) {
+                self.failed.insert(key);
+            }
             return Vec::new();
         };
         self.ready.insert(key, (Image::from_rgba8(picture), self.clock));
@@ -118,8 +121,7 @@ pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, w
     let _turn = gate.acquire().await?;
     let shape = key.1;
     if let Some(id) = key.0.strip_prefix(COVER) {
-        let drawing = crate::collections::cover(id).context("There is no such cover")?;
-        return by_hand(move || art::drawing(drawing, shape, width)).await?;
+        return crate::covers::load(client, folder, id, shape, width).await;
     }
     let bytes = match crate::posters::load(client, folder, &key.0).await {
         Some(rated) => rated?,
