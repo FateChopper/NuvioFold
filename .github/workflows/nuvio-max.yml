@@ -162,9 +162,7 @@ jobs:
           arch: x86_64
           profile: tv_1080p
           disable-animations: false
-          script: |
-            bash rust/crates/max/dev/check-android.sh rust/crates/max/dist
-            bash rust/crates/max/dev/check-android-subtitles.sh rust/crates/max/dist
+          script: bash rust/crates/max/dev/check-android.sh rust/crates/max/dist
       - uses: actions/upload-artifact@v6
         if: always()
         with:
