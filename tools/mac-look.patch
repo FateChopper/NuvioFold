@@ -1,5 +1,22 @@
+diff --git a/.github/workflows/testers.yml b/.github/workflows/testers.yml
+index c086aa2..b6387f2 100644
+--- a/.github/workflows/testers.yml
++++ b/.github/workflows/testers.yml
+@@ -116,6 +116,12 @@ jobs:
+         shell: powershell
+         run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
+         continue-on-error: true
++      - name: Close the questions that Windows asks a new user, which cover the whole screen
++        shell: powershell
++        run: |
++          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1 -Type DWord
++          Get-Process WWAHost, WebExperienceHostApp, UserOOBEBroker, CloudExperienceHostBroker -ErrorAction SilentlyContinue | Stop-Process -Force
++        continue-on-error: true
+       - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
+       - uses: actions/upload-artifact@v6
+         if: always()
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..a45f1b4 100644
+index c512185..7bae783 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -8,18 +25,32 @@ index c512185..a45f1b4 100644
  
 -def adb(*command, binary=False):
 -    done = subprocess.run(["adb", *command], capture_output=True, timeout=240)
-+def adb(*command, binary=False, timeout=60):
++def adb(*command, binary=False, timeout=120):
 +    done = subprocess.run(["adb", *command], capture_output=True, timeout=timeout)
      if done.returncode:
          raise Problem((done.stderr or done.stdout).decode(errors="replace").strip()[-300:])
      return done.stdout if binary else done.stdout.decode(errors="replace")
-@@ -75,15 +75,11 @@ class Device:
+@@ -44,7 +44,7 @@ class Device:
+         """The reason Android wrote down when the app stopped, if it did."""
+         log = adb("logcat", "-d", "-b", "main,system,crash")
+         (self.tester.out / "log.txt").write_text(log, encoding="utf-8")
+-        lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|ANR in|E AndroidRuntime: (java|kotlin|Caused)", line)]
++        lines = [line for line in log.splitlines() if re.search(rf"FATAL|panicked|Fatal signal|ANR in .*{re.escape(self.app)}|E AndroidRuntime: (java|kotlin|Caused)", line)]
+         return " ".join(re.sub(r"^.*?[EF] ", "", line) for line in lines[:4])[:400]
+ 
+     def screen(self):
+@@ -73,17 +73,14 @@ class Device:
+ 
+     def fill(self, text):
          """Types into the field on the screen, and once more if letters got lost."""
-         for _ in range(3):
+-        for _ in range(3):
++        for again in range(3):
              self.tap("<field>")
 -            # The keyboard slides in.
              time.sleep(2)
-             shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
+-            shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
++            if again:
++                shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 40)
              self.write(text)
              time.sleep(1)
              if self.find(re.escape(text)):
@@ -29,7 +60,7 @@ index c512185..a45f1b4 100644
                  return
          self.look("field", 0)
          raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
-@@ -113,12 +109,15 @@ class Device:
+@@ -113,12 +110,17 @@ class Device:
                  found.append((words, ((left + right) // 2, (top + bottom) // 2)))
          return found
  
@@ -38,7 +69,9 @@ index c512185..a45f1b4 100644
          """Turns off what would get in the way."""
          # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
          shell("settings put global hide_error_dialogs 1")
++        # The keyboard on the screen isn't used and hangs too.
          shell("settings put secure show_ime_with_hard_keyboard 0")
++        subprocess.run(["adb", "shell", "pm disable-user --user 0 com.google.android.inputmethod.latin"], capture_output=True)
          shell("svc power stayon true")
 +        if self.app == APPS["phone"] and not folds:
 +            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
@@ -46,7 +79,7 @@ index c512185..a45f1b4 100644
  
      def find(self, words):
          return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
-@@ -148,7 +147,7 @@ def install(device, file):
+@@ -148,7 +150,7 @@ def install(device, file):
      with device.tester.step("Install", needed=True) as note:
          began = time.time()
          kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
@@ -55,7 +88,7 @@ index c512185..a45f1b4 100644
          note["text"] = f"{time.time() - began:.0f} seconds"
      adb("logcat", "-c")
  
-@@ -259,12 +258,18 @@ def use_phone(device, folds):
+@@ -259,12 +261,18 @@ def use_phone(device, folds):
              device.look("new-profile")
              device.fill("Tester")
              device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
@@ -77,7 +110,16 @@ index c512185..a45f1b4 100644
          device.look("add-ons")
          device.fill(ADDON)
          device.look("link")
-@@ -328,7 +333,7 @@ def main():
+@@ -305,7 +313,7 @@ def use_phone(device, folds):
+         if not asked("/film.mp4"):
+             device.look("streams", 3)
+         if not asked("/film.mp4"):
+-            device.tap(".*(Testers|1080p).*")
++            device.tap(".*1080p.*")
+         playing(device)
+ 
+     if folds:
+@@ -328,7 +336,7 @@ def main():
      pretend.start(everywhere=True)
      with tempfile.TemporaryDirectory() as folder:
          try:
@@ -87,7 +129,7 @@ index c512185..a45f1b4 100644
              start(device, 60)
              if kind == "tv":
 diff --git a/tools/testers/desktop.py b/tools/testers/desktop.py
-index 8e0e027..7514f9f 100644
+index 8e0e027..44f7715 100644
 --- a/tools/testers/desktop.py
 +++ b/tools/testers/desktop.py
 @@ -107,8 +107,10 @@ class Linux:
@@ -115,6 +157,15 @@ index 8e0e027..7514f9f 100644
      def front(self, process):
          """Clicks the title, which gives the window the keyboard."""
          import Quartz
+@@ -339,7 +346,7 @@ class App:
+     """The app while it runs."""
+ 
+     def __init__(self, system, tester, home):
+-        self.log = tester.out / "player.log"
++        self.log = tester.out.resolve() / "player.log"
+         self.words = tester.out / "app.txt"
+         self.system = system
+         environment = {name: value for name, value in os.environ.items() if not name.lower().endswith("_proxy")}
 @@ -379,10 +386,10 @@ class App:
      def close(self):
          self.system.close(self.process)
