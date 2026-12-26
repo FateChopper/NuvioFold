@@ -93,7 +93,7 @@ impl App {
         match self.resting.since {
             None if self.resting.stirred.elapsed() > self.resting.waits => self.begin_rest(),
             Some(_) => {
-                let time = crate::playback::local_time();
+                let time = crate::clock::now();
                 self.ui(|ui| {
                     if ui.get_rest_clock() != time.as_str() {
                         ui.set_rest_clock(time.into());
@@ -174,7 +174,7 @@ impl App {
                 ui.set_rest_a(rest)
             }
             ui.set_rest_front(front);
-            ui.set_rest_clock(crate::playback::local_time().into());
+            ui.set_rest_clock(crate::clock::now().into());
             ui.set_resting(true);
         });
         if first {

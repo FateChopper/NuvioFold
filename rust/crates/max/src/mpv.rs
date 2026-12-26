@@ -210,6 +210,7 @@ pub struct Player {
     /// What the sound goes through now.
     sound_filters: RefCell<String>,
     sound_only: bool,
+    subtitles_hidden: Cell<bool>,
     /// The delay the viewer chose, in seconds.
     subtitle_delay: Cell<f64>,
     /// Where the lines of the chosen subtitle file belong.
@@ -390,6 +391,7 @@ impl Player {
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
             sound_only,
+            subtitles_hidden: Cell::default(),
             subtitle_delay: Cell::default(),
             fit: Cell::default(),
             top: Cell::default(),
@@ -759,12 +761,20 @@ impl Player {
         self.time_subtitles();
     }
 
+    /// Lines would lie under the words of the pause scene.
+    pub fn hide_subtitles(&self, hidden: bool) {
+        if self.subtitles_hidden.replace(hidden) != hidden {
+            self.set("sub-visibility", if hidden { "no" } else { "yes" });
+            self.show_top();
+        }
+    }
+
     /// mpv has one more track than the chosen one. The top does without it while it is read ahead.
     fn show_top(&self) {
         if self.lead.get() > 0.0 {
             return;
         }
-        self.set("secondary-sub-visibility", "yes");
+        self.set("secondary-sub-visibility", if self.subtitles_hidden.get() { "no" } else { "yes" });
         self.set("secondary-sid", &self.top.get().map_or_else(|| "no".to_owned(), |id| id.to_string()));
     }
 

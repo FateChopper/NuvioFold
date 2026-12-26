@@ -12,6 +12,7 @@ use slint::{Image, Model, ModelNotify, ModelTracker, SharedString, Timer, TimerM
 
 use crate::app::{App, Place, model, post, with};
 use crate::art::Shape;
+use crate::clock;
 use crate::input::{Press, follow};
 use crate::live::{self, Channel, Guide, List, Programme};
 use crate::store::{now, replace_private};
@@ -52,7 +53,7 @@ impl Rows {
         Some(ChannelRow {
             name: channel.name.as_str().into(),
             now: on.map_or_else(|| channel.group.as_str().into(), |on| on.title.as_str().into()),
-            next: next.map(|next| format!("{}  {}", clock(next.start), next.title)).unwrap_or_default().into(),
+            next: next.map(|next| format!("{}  {}", clock::at(next.start), next.title)).unwrap_or_default().into(),
             progress: on.map_or(0.0, |on| on.share(self.now.get())),
             has_logo: logo.is_some(),
             logo: logo.unwrap_or_default(),
@@ -121,12 +122,6 @@ pub struct Live {
     /// Counts the channels that were chosen, so a late address of an earlier one is ignored.
     turn: u64,
     started: Option<Instant>,
-}
-
-/// Such as "20:15", in the viewer's own time.
-pub fn clock(at: i64) -> String {
-    use chrono::TimeZone;
-    chrono::Local.timestamp_opt(at, 0).single().map(|time| time.format("%H:%M").to_string()).unwrap_or_default()
 }
 
 fn count(number: usize) -> String {
@@ -494,12 +489,12 @@ impl App {
         let on = programmes.iter().find(|programme| programme.start <= time && time < programme.end);
         let span = on.map(|on| {
             let left = (on.end - time + 59) / 60;
-            format!("{} to {}, {left} min left", clock(on.start), clock(on.end))
+            format!("{} to {}, {left} min left", clock::at(on.start), clock::at(on.end))
         });
         let about = on.map(|on| on.about.clone()).unwrap_or_default();
         let later = programmes.iter().filter(|programme| programme.start > time).take(6);
         let later = later.map(|programme| ProgrammeRow {
-            time: clock(programme.start).into(),
+            time: clock::at(programme.start).into(),
             title: programme.title.as_str().into(),
         });
         let later = model(later.collect());

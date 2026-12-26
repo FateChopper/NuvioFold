@@ -13,6 +13,7 @@ mod channels;
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod chapters;
 mod choice;
+mod clock;
 mod cloud;
 mod collections;
 mod coming;

@@ -116,6 +116,7 @@ class PlayerActivity : Activity(), Stage {
         words = Words(view, delays, controls::say)
         choices = Choices(view, delays, words) { name, value -> change(name, value.toString()) }
         controls.onShown = choices::style
+        controls.onScene = choices::fade
         loading = Loading(findViewById(android.R.id.content))
         read(intent)
         state?.let { saved = it.getLong(POSITION, saved) }

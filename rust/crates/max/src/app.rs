@@ -576,7 +576,7 @@ impl App {
         let alive = crate::settings::moving(settings) && self.screen != Screen::Player && !resting;
         let clock = settings.clock && self.screen != Screen::Player;
         let tell = move |app: &App| {
-            let time = if clock { crate::playback::local_time() } else { String::new() };
+            let time = if clock { crate::clock::now() } else { String::new() };
             let drift = app.born.elapsed().as_secs_f32();
             app.ui(|ui| {
                 if ui.get_clock() != time.as_str() {

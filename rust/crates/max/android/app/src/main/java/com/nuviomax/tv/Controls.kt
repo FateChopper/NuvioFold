@@ -131,6 +131,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     var panel: Panel? = null
         private set
     var onShown: (Boolean) -> Unit = {}
+    /** Told from 0 to 1 how far the pause scene has come. */
+    var onScene: (Float) -> Unit = {}
     private val scene = PauseScene(this)
 
     private var zone = Zone.Tools
@@ -523,6 +525,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         moving = knob.move(seconds, 0.0002f) || moving
         for (glide in listOf(disc, discSize)) moving = glide.move(seconds, 0.05f) || moving
 
+        onScene(sceneFade.at)
         if (sceneFade.at > 0) scene.draw(canvas, sceneFade.at)
         if (fade.at > 0) drawBar(canvas, fade.at)
         if (button.at > 0) drawOffer(canvas, button.at)

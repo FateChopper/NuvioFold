@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use slint::TimerMode;
 
 use crate::app::{App, model, texts, with};
-use crate::channels::clock;
+use crate::clock;
 use crate::input::{Press, follow};
 use crate::live::Programme;
 use crate::store::now;
@@ -108,7 +108,7 @@ impl App {
         view.open &= !self.live.rows.guide.borrow().is_empty();
         view.base = time - time.rem_euclid(30 * 60);
         (view.from, view.at, view.made) = (0, (time - view.base) / 60, None);
-        let hours = (0..=REACH / 30).map(|half| clock(view.base + half * 30 * 60));
+        let hours = (0..=REACH / 30).map(|half| clock::at(view.base + half * 30 * 60));
         let hours = texts(hours.collect::<Vec<_>>());
         let open = view.open;
         self.ui(|ui| {
@@ -249,7 +249,7 @@ impl App {
         let time = now() as i64;
         let (title, about, when, hint) = match &programme {
             Some(programme) => {
-                let when = format!("{} to {}", clock(programme.start), clock(programme.end));
+                let when = format!("{} to {}", clock::at(programme.start), clock::at(programme.end));
                 let hint = match () {
                     () if programme.start <= time => format!("{} min left", (programme.end - time + 59).max(0) / 60),
                     () if self.reminded(list, programme.start) => "You will be reminded".to_owned(),
@@ -295,7 +295,7 @@ impl App {
                     at: block.from as i32,
                     length: (block.to - block.from) as f32,
                     title: programme.map_or("", |programme| programme.title.as_str()).into(),
-                    time: programme.map(|programme| clock(programme.start)).unwrap_or_default().into(),
+                    time: programme.map(|programme| clock::at(programme.start)).unwrap_or_default().into(),
                     on: programme.is_some_and(|programme| programme.start <= time && time < programme.end),
                     reminded: programme.is_some_and(|programme| self.reminded(Some(*at), programme.start)),
                 });

@@ -96,6 +96,14 @@ pub fn open_page(url: &str) {
     }
 }
 
+/// Whether this TV's clock says 8:15 PM and not 20:15.
+pub fn halves_the_day() -> bool {
+    with_activity(|env, activity| {
+        Ok(env.call_method(activity, jni_str!("halvesTheDay"), jni_sig!(() -> bool), &[])?.z()?)
+    })
+    .unwrap_or(false)
+}
+
 /// Whether this TV can turn speech into words.
 pub fn can_listen() -> bool {
     with_activity(|env, activity| {

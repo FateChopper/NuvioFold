@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.speech.RecognizerIntent
+import android.text.format.DateFormat
 import android.view.KeyEvent
 import java.io.File
 import java.io.IOException
@@ -55,6 +56,9 @@ class MainActivity : NativeActivity() {
     } catch (_: SecurityException) {
         false
     }
+
+    /** Called from Rust. Whether the clock is set to say 8:15 PM and not 20:15. */
+    fun halvesTheDay(): Boolean = !DateFormat.is24HourFormat(this)
 
     /** Called from Rust. Whether something here turns speech into words. */
     fun canListen(): Boolean = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(packageManager) != null

@@ -819,7 +819,7 @@ impl App {
             _ => share(position),
         };
         let (from, to) = match (&on, live) {
-            (Some(on), _) => (crate::channels::clock(on.start), crate::channels::clock(on.end)),
+            (Some(on), _) => (crate::clock::at(on.start), crate::clock::at(on.end)),
             (None, true) => (String::new(), "Live".to_owned()),
             _ if known => (clock(position), format!("-{}", clock(state.duration - position))),
             _ => Default::default(),
@@ -833,12 +833,16 @@ impl App {
             && playing.rests.is_none();
         let (remains, ends) = if known {
             let left = (state.duration - position) / self.player.as_ref().map_or(1.0, Player::speed).max(0.1);
-            let end = clock_in(left);
+            let end = crate::clock::later(left);
             (format!("{} left, ends at {end} if you continue now", spelled(left)), format!("Ends at {end}"))
         } else {
             Default::default()
         };
-        let now = local_time();
+        let now = crate::clock::now();
+        #[cfg(not(target_os = "android"))]
+        if let Some(player) = &self.player {
+            player.hide_subtitles(scene);
+        }
         self.ui(|ui| {
             ui.set_player_status(status.into());
             ui.set_party_line(party::line().into());
@@ -1188,16 +1192,6 @@ pub fn open_outside(url: &str) {
             eprintln!("Could not open the browser: {error}");
         }
     }
-}
-
-pub fn local_time() -> String {
-    clock_in(0.0)
-}
-
-/// What the clock on the wall shows that many seconds from now.
-fn clock_in(seconds: f64) -> String {
-    let later = chrono::Local::now() + chrono::Duration::seconds(seconds as i64);
-    later.format("%H:%M").to_string()
 }
 
 #[cfg(test)]

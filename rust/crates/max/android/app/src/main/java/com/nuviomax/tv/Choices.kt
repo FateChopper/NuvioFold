@@ -116,6 +116,13 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         listOfNotNull(view.subtitleView, words.own).forEach { style(it, raised) }
     }
 
+    /** Lines would lie under the words of the pause scene, so they leave as it comes. */
+    fun fade(scene: Float) {
+        for (words in listOfNotNull(view.subtitleView, words.own)) {
+            if (words.alpha != 1 - scene) words.alpha = 1 - scene
+        }
+    }
+
     private fun style(words: SubtitleView, raised: Boolean) {
         val dark = flag("subtitle_box")
         words.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * number("subtitle_size", 100) / 100)

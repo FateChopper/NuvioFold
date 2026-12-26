@@ -130,7 +130,7 @@ export component Navigation inherits Rectangle {
         width: 76 * Ui.u;
         horizontal-alignment: center;
         text: Ui.clock;
-        font-size: 18 * Ui.u;
+        font-size: (Ui.clock.character-count > 5 ? 15.5 : 18) * Ui.u;
         font-weight: 600;
     }
 }
