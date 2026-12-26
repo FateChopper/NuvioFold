@@ -92,6 +92,8 @@ pub struct Playing {
     /// The last key or pointer move, for hiding the controls.
     active: Instant,
     controls: bool,
+    /// When the controls came up.
+    raised_at: Instant,
     saved: Instant,
     volume: Option<(String, Instant)>,
     pub finished: bool,
@@ -296,6 +298,7 @@ impl App {
             seek: None,
             active: Instant::now(),
             controls: true,
+            raised_at: Instant::now(),
             saved: Instant::now(),
             volume: None,
             finished: false,
@@ -878,7 +881,7 @@ impl App {
         if let Some(playing) = &mut self.playing {
             playing.active = Instant::now();
             if !playing.controls {
-                playing.controls = true;
+                (playing.controls, playing.raised_at) = (true, Instant::now());
                 self.show_player();
             }
         }

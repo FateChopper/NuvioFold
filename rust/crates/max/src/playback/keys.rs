@@ -10,10 +10,14 @@ use crate::app::App;
 use crate::input::{Press, follow};
 use crate::panels::{Panel, ROWS};
 use crate::party;
+use crate::playback::Playing;
 use crate::player::{Player, skip};
 
 /// How many buttons the player has.
 const TOOLS: usize = 12;
+
+/// Controls that are up for less long came with the same touch, which can last up to when it counts as held.
+const RAISED_BY_THIS_TAP: Duration = Duration::from_millis(600);
 
 impl App {
     #[cfg(not(target_os = "android"))]
@@ -345,8 +349,10 @@ impl App {
         self.show_focus();
     }
 
+    /// A touch also moves the mouse, which brings the controls up a moment before the tap itself is known.
     fn toggle_controls(&mut self) {
-        if let Some(playing) = self.playing.as_mut().filter(|playing| playing.controls) {
+        let up = |playing: &&mut Playing| playing.controls && playing.raised_at.elapsed() > RAISED_BY_THIS_TAP;
+        if let Some(playing) = self.playing.as_mut().filter(up) {
             playing.controls = false;
             self.show_player();
         } else {

@@ -3,7 +3,7 @@ import { Spring } from "motion.slint";
 
 export global Ink {
     // The player's controls lie over the video, so they are light on dark in every theme.
-    out property <bool> video: Ui.screen == Screen.player || Ui.screen == Screen.splash;
+    out property <bool> video: Ui.screen == Screen.player;
     out property <color> text: root.video ? #ffffff : Look.ink;
     out property <color> soft: root.video ? #ffffffd6 : Look.ink-soft;
     out property <color> ink: root.video ? #0c0a12 : Look.on-focus;
