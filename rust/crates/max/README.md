@@ -21,8 +21,9 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Picking something to watch | `src/picker.rs` holds what can be offered, the wishes and the chance. Its page is the last one of the library |
 | Colours that suit the screen | `src/screen.rs` finds out what the screen can show and who converts to it, `src/tint.rs` and `src/tint.glsl` convert the app's own picture, mpv the film's |
 | Ray tracing and global illumination | `src/light.rs`, `src/light.glsl`, `ui/solid.slint` |
+| Videos that neither ExoPlayer nor the TV can decode | `EnginePlayer.kt`, a second player on Android TV: mpv from [mpv-android-lib](https://github.com/abdallahmehiz/mpv-android) with FFmpeg's decoders. `turnTo` in `PlayerActivity.kt` picks it |
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
-| Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV |
+| Surround sound as Dolby Digital, for receivers that take it in no other form | `DolbySink.kt` and `Ac3Encoder.kt` on Android TV, `set_sound_filters` in `src/mpv.rs` on desktop, where it is a setting |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
 | Music, podcasts, radio, and lyrics from the file or lrclib.net | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
@@ -75,6 +76,7 @@ Each script takes the output folder. `.github/workflows/nuvio-max.yml` runs all 
 | `pack/linux.sh` | AppImage, for systems with glibc 2.39 or newer when built on Ubuntu 24.04 | Linux |
 | `pack/windows.sh` | Installer and portable zip | Linux |
 | `pack/macos.sh` | One disk image for Apple silicon and Intel, macOS 11 and newer | macOS |
+| `pack/engine-mac.sh` | The video engine for that, mpv and FFmpeg for both kinds of Mac | macOS |
 | `pack/android.sh [abi...]` | APK for Android TV 8 and newer, in `android/app/build/outputs/apk/release` | Linux or macOS |
 
 The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` and `NUVIO_MAX_KEY_ALIAS`. Without them the APK gets a test key. An update only installs over an app with the same key.

@@ -63,7 +63,9 @@ class PlayerActivity : Activity(), Stage {
     /** What can be skipped, as other viewers marked it. */
     private var spans = emptyList<Span>()
     private val sound by lazy { getSystemService(AudioManager::class.java).generateAudioSessionId() }
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
+    /** How the second player goes about it, when this video needs that one. */
+    private var second: EnginePlayer.Setup? = null
     private var request = JSONObject()
     /** Whether this is a TV channel, which has no beginning or end. */
     private var live = false
@@ -101,6 +103,7 @@ class PlayerActivity : Activity(), Stage {
     private val together = object : Runnable {
         override fun run() {
             clock.postDelayed(this, 250)
+            (player as? EnginePlayer)?.tuning = choices.tuning(controls.shown)
             keepUp()
         }
     }
@@ -292,7 +295,7 @@ class PlayerActivity : Activity(), Stage {
 
     /** Whether only the subtitles still go on. The player waits for them, and stops with an error in the end. */
     private fun outlasted(): Boolean {
-        val pictures = player?.videoDecoderCounters?.renderedOutputBufferCount ?: 0
+        val pictures = (player as? ExoPlayer)?.videoDecoderCounters?.renderedOutputBufferCount ?: 0
         val still = pictures == drawn
         drawn = pictures
         return still && running && !live && duration > 0 && position > duration + 500
@@ -339,6 +342,7 @@ class PlayerActivity : Activity(), Stage {
         spans = emptyList()
         asHls = false
         repairs.reset()
+        second = null
         controls.live = live
         controls.programme = request.optJSONObject("programme")
             ?.let { it.optLong("start") * 1000..it.optLong("end") * 1000 }?.takeIf { it.last > it.first }
@@ -451,6 +455,7 @@ class PlayerActivity : Activity(), Stage {
 
     private fun open() {
         if (player != null) return
+        second?.let { return open(it) }
         val headers = request.optJSONObject("headers") ?: JSONObject()
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -495,7 +500,14 @@ class PlayerActivity : Activity(), Stage {
 
             override fun onTracksChanged(tracks: Tracks) {
                 if (player !== exo) return
-                if (Repairs.lacks(tracks, C.TRACK_TYPE_VIDEO)) return leave(FAILED, "This TV can't show its kind of picture.")
+                if (Repairs.lacks(tracks, C.TRACK_TYPE_VIDEO)) {
+                    return if (turnTo(tracks, processor = false)) rebuild() else leave(FAILED, "This TV can't show its kind of picture.")
+                }
+                if (Repairs.wouldBreak(tracks) && turnTo(tracks, processor = true)) return rebuild()
+                // ExoPlayer is silent about pictures it doesn't know, such as ProRes.
+                val unseen = !live && !tracks.isEmpty && !tracks.containsType(C.TRACK_TYPE_VIDEO)
+                if (unseen && turnTo(tracks, processor = false)) return rebuild()
+                if (Repairs.lacks(tracks, C.TRACK_TYPE_AUDIO) && turnTo(tracks, processor = false)) return rebuild()
                 if (repairs.onTracks(tracks)) return rebuild()
                 upscaleIfUseful(tracks)
                 keepPace(tracks)
@@ -527,6 +539,11 @@ class PlayerActivity : Activity(), Stage {
                     Log.w("Repairs", "Trying another way", error)
                     rebuild()
                 }
+                (error.errorCode in UNREADABLE || error.errorCode in Repairs.DECODING) &&
+                    turnTo(exo.currentTracks, processor = error.errorCode in Repairs.DECODING) -> {
+                    Log.w("Repairs", "Turning to the second player", error)
+                    rebuild()
+                }
                 else -> leave(FAILED, error.errorCodeName)
             }
         })
@@ -548,14 +565,65 @@ class PlayerActivity : Activity(), Stage {
         exo.audioSessionId = sound
         exo.playWhenReady = playing
         exo.prepare()
-        player = exo
-        view.player = exo
-        choices.player = exo
-        words.attach(exo)
+        start(exo)
         choices.upscaled = upscaler?.on == true
+    }
+
+    private fun start(with: Player) {
+        player = with
+        view.player = with
+        choices.player = with
+        words.attach(with)
+        choices.upscaled = false
         choices.listen(sound)
         clock.post(tick)
         clock.post(together)
+    }
+
+    /**
+     * Whether the second player may show this video, once ExoPlayer or the TV couldn't. Then it is on.
+     * With [processor] it leaves the TV's own decoder alone, because that is what failed.
+     */
+    private fun turnTo(tracks: Tracks, processor: Boolean): Boolean {
+        if (second != null) return false
+        val picture = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group -> (0 until group.length).map(group::getTrackFormat) }
+        // Only the second player's own decoder reads how the colours of this kind have to be turned.
+        val dolbyVision = picture.any { it.codecs?.matches(ONLY_DOLBY_VISION) == true }
+        val byProcessor = processor || dolbyVision
+        // No TV's processor keeps up with 4K. Another stream is the better way then, if there is one.
+        val heavy = picture.isNotEmpty() && picture.all { it.width > 2000 || it.height > 1200 }
+        if (heavy && Repairs.lacks(tracks, C.TRACK_TYPE_VIDEO) && request.optBoolean("others")) return false
+        if (heavy && byProcessor) return false
+        val headers = request.optJSONObject("headers") ?: JSONObject()
+        second = EnginePlayer.Setup(headers.keys().asSequence().associateWith { headers.getString(it) }, byProcessor, live, sound, room())
+        return true
+    }
+
+    private fun open(setup: EnginePlayer.Setup) {
+        val engine = EnginePlayer(applicationContext, setup)
+        engine.trackSelectionParameters = tracks ?: engine.trackSelectionParameters.buildUpon().apply {
+            languages("audioLanguage")?.let { setPreferredAudioLanguages(*it) }
+            languages("subtitleLanguage")?.let { setPreferredTextLanguages(*it) }
+        }.build()
+        engine.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) return ended()
+                rest(false)
+                loading.wait(state == Player.STATE_BUFFERING)
+                if (state == Player.STATE_READY && !engine.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) begin()
+            }
+
+            override fun onRenderedFirstFrame() = begin()
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (player === engine) leave(FAILED, error.message.orEmpty())
+            }
+        })
+        if (live) engine.setMediaItem(item()) else engine.setMediaItem(item(), saved)
+        engine.setPlaybackSpeed(choices.speed)
+        engine.playWhenReady = playing
+        engine.prepare()
+        start(engine)
     }
 
     /** How much of the video to keep ready. Media3 takes up to 144 MB, which small TVs don't have to give. */
@@ -570,7 +638,8 @@ class PlayerActivity : Activity(), Stage {
     }
 
     private fun begin() {
-        if (!loading.covers) return
+        // ExoPlayer may start with the sound alone while the second player is about to take its place.
+        if (!loading.covers || (second != null && player !is EnginePlayer)) return
         loading.close()
         controls.show()
         if (player?.let { Repairs.lacks(it.currentTracks, C.TRACK_TYPE_AUDIO) } == true) controls.say("This TV can't play this kind of sound")
@@ -625,7 +694,8 @@ class PlayerActivity : Activity(), Stage {
         clock.removeCallbacks(tick)
         clock.removeCallbacks(together)
         val old = player ?: return
-        saved = old.currentPosition
+        // ExoPlayer goes back to 0 in files it can't skip in, which the next try or the second player may well do.
+        saved = if (loading.covers) maxOf(saved, old.currentPosition) else old.currentPosition
         playing = old.playWhenReady
         tracks = old.trackSelectionParameters
         // First, because letting go of the screen and `release` can still report errors.
@@ -679,6 +749,8 @@ class PlayerActivity : Activity(), Stage {
 
         /** How many seconds a stream may take to start while there are others to try, as in playback.rs. */
         private const val SLOWEST = 30
+        /** Dolby Vision without a picture for other TVs in it. */
+        private val ONLY_DOLBY_VISION = Regex("dv(he|h1|a1|av)\\.05.*")
         private val UNREADABLE = PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
 
         init {

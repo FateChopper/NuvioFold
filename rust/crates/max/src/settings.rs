@@ -711,7 +711,7 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         }
         Setting::Source => value("Source code", "Free software under the GPL 3.0, built on Nuvio", "Open page"),
         Setting::Licences => {
-            value("Made with", "Slint, mpv, Media3, librqbit, Anime4K and fonts under the Open Font License", "")
+            value("Made with", "Slint, mpv, FFmpeg, Media3, librqbit, Anime4K and fonts under the Open Font License", "")
         }
     }
 }
