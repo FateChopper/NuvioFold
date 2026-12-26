@@ -467,6 +467,8 @@ impl App {
             }) {
                 Ok(player) => {
                     #[cfg(not(target_os = "android"))]
+                    player.mark_words(&self.data_folder.join("models"));
+                    #[cfg(not(target_os = "android"))]
                     player.shaders(&shader_files(&self.data_folder));
                     self.player = Some(player);
                 }
@@ -739,11 +741,14 @@ impl App {
             self.upscaler.take_models(&self.models);
             return;
         }
+        player.pace(screen);
         let Some(picture) = player.picture() else { return };
         let settings = &self.store.data.settings;
-        // With smooth motion every picture of the screen is drawn, not only every frame of the film.
-        let rate = screen.filter(|_| settings.smooth_motion).unwrap_or(picture.frame_rate.max(24.0));
-        player.scale_finely(settings.fine_picture, 1000.0 / rate);
+        // mpv draws only the frames of the film when others are filled in, but none may hold up the next picture.
+        // Without that, an even pace draws every picture of the screen.
+        let even = settings.smooth_motion && picture.pictures == 0.0;
+        let rate = if picture.pictures > 0.0 { picture.pictures * 2.0 } else { picture.frame_rate.max(24.0) };
+        player.scale_finely(settings.fine_picture, 1000.0 / screen.filter(|_| even).unwrap_or(rate));
         let (mode, anime) = (self.store.data.settings.upscaling, playing.request.anime);
         let was_on = self.upscaler.on();
         if self.upscaler.choose(mode, anime, picture, player.frame_time()) {

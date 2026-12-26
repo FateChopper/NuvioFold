@@ -17,6 +17,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.DefaultTrackNameProvider
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
+import com.nuviomax.tv.motion.Motion
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -45,6 +46,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
     private var missedUntil = 0L
     var frames = 0
     var upscaled = false
+    internal var motion: Motion? = null
 
     fun read(request: JSONObject) {
         settings = request.optJSONObject("settings") ?: JSONObject()
@@ -292,6 +294,15 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             Row("Picture", pictures.first { it.first == view.resizeMode }.second, step = { forward ->
                 view.resizeMode = next(pictures.map { it.first }, view.resizeMode, forward)
             }),
+            lists.optJSONArray("motion").objects().takeIf { it.isNotEmpty() }?.let { all ->
+                val now = all.firstOrNull { it.optBoolean("on") == flag("smooth_motion") && it.optInt("rate") == number("motion_rate", 0) } ?: all.last()
+                Row("Smooth motion", now.optString("name"), step = { forward ->
+                    val chosen = next(all, now, forward)
+                    keep("smooth_motion", chosen.optBoolean("on"))
+                    // The player looks at both once this one changes.
+                    keep("motion_rate", chosen.optInt("rate"))
+                })
+            },
             Row("Subtitle size", "${number("subtitle_size", 100)}%", step = { keep("subtitle_size", next(numbers("sizes"), number("subtitle_size", 100), it)) }),
             Row("Subtitle colour", settings.optString("subtitle_colour"), step = { forward ->
                 keep("subtitle_colour", next(lists.optJSONArray("colours").objects().map { it.getString("name") }, settings.optString("subtitle_colour"), forward))
@@ -333,6 +344,9 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
             },
             kind(picture?.sampleMimeType)?.let { "Video format" to it },
             picture?.takeIf { it.bitrate > 0 }?.let { "Video data" to "%.1f Mbit/s".format(it.bitrate / 1e6) },
+            motion?.takeIf { it.on }?.let {
+                "Motion" to if (it.filled > 0f) "Filled in, up to ${"%.0f".format(it.filled)} pictures a second" else "This TV can't fill in pictures here"
+            },
             "AI upscaling" to if (upscaled) "On" else "Off",
             kind(sound?.sampleMimeType)?.let { "Sound format" to it },
             sound?.takeIf { it.channelCount > 0 }?.let { "Sound channels" to "${it.channelCount}" },

@@ -19,6 +19,9 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     var device: UpscaleDevice? = null
     private var request: UpscaleRequest? = null
 
+    /** How many pictures a second there are of a film with so many, when smooth motion fills some in. */
+    var filled: (Float) -> Float = { it }
+
     /** Also written from the player's GL thread. */
     @Volatile
     private var choice: UpscaleChoice? = null
@@ -34,7 +37,7 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
         val videos = tracks.selectedVideos()
         if (on || gaveUp || videos.isEmpty() || mode == UpscaleMode.Off || needsRest()) return false
         val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device)
-        if (videos.none { candidate.choose(it) is UpscaleChoice.Use }) return false
+        if (videos.none { candidate.choose(it.copy(frameRate = filled(it.frameRate))) is UpscaleChoice.Use }) return false
         frameRate = videos.maxOf { it.frameRate }
         request = candidate
         return true
@@ -43,7 +46,7 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     fun effect(): UpscaleVideoEffect? {
         val request = request ?: return null
         return UpscaleVideoEffect { width, height ->
-            val choice = request.choose(UpscaleVideo(width, height, frameRate, hdr = false))
+            val choice = request.choose(UpscaleVideo(width, height, filled(frameRate), hdr = false))
             this.choice = choice
             (choice as? UpscaleChoice.Use)?.model
         }
@@ -72,7 +75,7 @@ internal class Upscaler(private val mode: UpscaleMode, private val anime: Boolea
     }
 }
 
-private fun Tracks.selectedVideos(): List<UpscaleVideo> =
+internal fun Tracks.selectedVideos(): List<UpscaleVideo> =
     groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
         (0 until group.length).filter(group::isTrackSelected).map { index ->
             val format = group.getTrackFormat(index)

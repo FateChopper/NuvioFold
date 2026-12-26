@@ -14,6 +14,7 @@ use serde_json::json;
 
 use crate::choice;
 use crate::hearing;
+use crate::motion::Smooth;
 use crate::panels::Tuning;
 use crate::settings::{SUBTITLE_COLOURS, SUBTITLE_LIFTS, SUBTITLE_SIZES};
 use crate::store::Settings;
@@ -56,6 +57,10 @@ impl Player {
             .collect();
         let colours: Vec<_> =
             SUBTITLE_COLOURS.iter().map(|(name, colour)| json!({ "name": name, "colour": colour })).collect();
+        let motion: Vec<_> = crate::motion::choices(&request.settings)
+            .iter()
+            .map(|choice| json!({ "name": choice.name(), "on": *choice != Smooth::Off, "rate": choice.rate() }))
+            .collect();
         let mut wanted = json!({
             "url": request.url,
             "headers": headers,
@@ -68,7 +73,7 @@ impl Player {
             "audioLanguage": request.audio_language,
             "subtitleLanguage": request.subtitle_language,
             "settings": request.settings,
-            "lists": { "sizes": SUBTITLE_SIZES, "lifts": SUBTITLE_LIFTS, "colours": colours },
+            "lists": { "sizes": SUBTITLE_SIZES, "lifts": SUBTITLE_LIFTS, "colours": colours, "motion": motion },
             "upscaling": request.settings.upscaling,
             "anime": request.anime,
             "models": request.models,

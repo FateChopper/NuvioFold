@@ -3,6 +3,7 @@
 use crate::SettingRow;
 use crate::debrid::Service;
 use crate::loading::Kind;
+use crate::motion::Smooth;
 use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
 use crate::trackers::{Service as Tracker, Shown};
@@ -139,6 +140,8 @@ pub enum Setting {
     EvenVolume,
     NightMode,
     SmoothMotion,
+    /// Asks for the viewer's own number of pictures a second.
+    OwnRate,
     FinePicture,
     ScreenColours,
     PauseScene,
@@ -200,6 +203,10 @@ pub struct Around<'a> {
     pub updates: (String, String),
     /// What the screen was found to show.
     pub screen: &'static str,
+    /// How many pictures it shows each second.
+    pub screen_rate: Option<f64>,
+    /// Whether films are smoothed to a number of the viewer's own.
+    pub own_rate: bool,
 }
 
 /// The rows of a section.
@@ -267,6 +274,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
                 FinePicture,
                 ScreenColours,
                 SmoothMotion,
+                OwnRate,
                 PauseScene,
             ]
         }
@@ -303,6 +311,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
     };
     // A TV app always fills the screen, and the TV has its own volume.
     let fits = |setting: &Setting| match setting {
+        OwnRate => around.own_rate,
         // Its player shows one kind of subtitles at a time.
         Fullscreen | Zoom | Loudest | FinePicture | SubtitleTop => !around.tv,
         // A TV has no files to choose from, so the phone keeps the backup.
@@ -325,6 +334,7 @@ pub fn has_choices(setting: Setting) -> bool {
             | Seek
             | WatchedAt
             | Upscaling
+            | SmoothMotion
             | MaxQuality
             | MaxSize
             | AudioLanguage
@@ -532,12 +542,27 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
             value("Second audio language", "When the first is missing", language(&settings.audio_language_2, "None"))
         }
         Setting::SmoothMotion => {
-            let detail = if around.tv {
-                "The TV takes on the film's own pace. It may turn black for a moment"
-            } else {
-                "Films glide evenly on screens whose pace doesn't fit theirs"
+            let smooth = Smooth::of(settings);
+            let detail = match smooth {
+                Smooth::Off => "Films glide evenly, or get new pictures between their frames".to_owned(),
+                Smooth::Even if around.tv => {
+                    "The TV takes on the film's own pace. It may turn black for a moment".to_owned()
+                }
+                Smooth::Even => "Films glide evenly on screens whose pace doesn't fit theirs".to_owned(),
+                Smooth::Fill(rate) => match around.screen_rate {
+                    Some(screen) if f64::from(rate) > screen + 1.0 => {
+                        format!(
+                            "New pictures between the frames. This screen shows {screen:.0} a second, so it gets those"
+                        )
+                    }
+                    _ if around.tv => "New pictures between the frames, as many as the TV keeps up with".to_owned(),
+                    _ => "New pictures between the frames, as many as the graphics card keeps up with".to_owned(),
+                },
             };
-            toggle("Smooth motion", detail, settings.smooth_motion)
+            value("Smooth motion", &detail, &smooth.name())
+        }
+        Setting::OwnRate => {
+            value("Your own frame rate", "For smooth motion. Any number from 30 to 500", &settings.own_rate.to_string())
         }
         Setting::FinePicture => {
             let detail = "Sharper edges and smoother skies, as far as the graphics card keeps up";
@@ -722,7 +747,7 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::HidePoor => flip(&mut settings.hide_poor),
         Setting::EvenVolume => flip(&mut settings.even_volume),
         Setting::NightMode => flip(&mut settings.night_mode),
-        Setting::SmoothMotion => flip(&mut settings.smooth_motion),
+        Setting::SmoothMotion => crate::motion::step(settings, forward),
         Setting::FinePicture => flip(&mut settings.fine_picture),
         Setting::ScreenColours => flip(&mut settings.screen_colours),
         Setting::PauseScene => flip(&mut settings.pause_scene),
@@ -836,6 +861,8 @@ mod tests {
             trackers: &[],
             updates: Default::default(),
             screen: "",
+            screen_rate: None,
+            own_rate: false,
         };
         let step = |setting, settings: &mut Settings, forward| step(setting, settings, forward, &around);
         step(Setting::SubtitleLanguage, &mut settings, false);

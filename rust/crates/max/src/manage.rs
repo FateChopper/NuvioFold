@@ -25,6 +25,11 @@ impl App {
             trackers: &self.trackers_shown(),
             updates: self.updates.row(),
             screen: self.screen_colours().describe(self.tv),
+            #[cfg(not(target_os = "android"))]
+            screen_rate: self.screen_rate(),
+            #[cfg(target_os = "android")]
+            screen_rate: None,
+            own_rate: crate::motion::Smooth::of(&self.store.data.settings).is_own(),
         })
     }
 
@@ -102,7 +107,7 @@ impl App {
                 return self.open(Screen::Themes);
             }
             Setting::TmdbKey | Setting::MdbListKey | Setting::Debrid(_) => return self.ask_for_key(setting),
-            Setting::TrackerKey(_) => return self.ask_for_key(setting),
+            Setting::TrackerKey(_) | Setting::OwnRate => return self.ask_for_key(setting),
             Setting::Tracker(service) => return self.use_tracker(service),
             Setting::TrackerOut(service) => {
                 self.leave_tracker(service);
@@ -172,7 +177,10 @@ impl App {
         } else {
             format!("Your {name} API key")
         };
-        let key = key.to_owned();
+        let (key, title) = match setting {
+            Setting::OwnRate => (settings.own_rate.to_string(), "Pictures a second, from 30 to 500".to_owned()),
+            _ => (key.to_owned(), title),
+        };
         (self.typing_key, self.key_for, self.capitals) = (true, setting, false);
         (self.zone, self.row, self.col) = if self.tv { (21, 0, 0) } else { (20, 0, 0) };
         self.ui(|ui| {
@@ -197,6 +205,14 @@ impl App {
 
     /// Asks the service whether it knows the key, and keeps it then. An empty key takes the old one away.
     pub fn try_key(&mut self, setting: Setting, key: String, reply: Option<tokio::sync::oneshot::Sender<String>>) {
+        if setting == Setting::OwnRate {
+            if crate::motion::type_own(&mut self.store.data.settings, &key) {
+                self.store.save();
+            } else {
+                self.toast("It has to be a number from 30 to 500");
+            }
+            return self.show_setting_rows();
+        }
         if let Setting::TrackerKey(service) = setting {
             if key.is_empty() && reply.is_none() {
                 // Closed without typing one.

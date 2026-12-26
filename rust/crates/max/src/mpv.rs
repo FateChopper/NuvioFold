@@ -18,6 +18,7 @@ use nuvio_translate::captions::Cue;
 use serde_json::Value;
 
 use crate::boot::gl;
+use crate::motion::{Filler, Smooth, WORDS};
 use crate::panels::{Picture as Fitting, Tuning};
 use crate::scaling::Scaling;
 use crate::screen::Range;
@@ -50,6 +51,14 @@ struct Fbo {
 }
 
 #[repr(C)]
+#[derive(Default)]
+struct FrameInfo {
+    flags: u64,
+    /// When it should be on the screen, by mpv's own clock.
+    target: i64,
+}
+
+#[repr(C)]
 struct Event {
     id: c_int,
     error: c_int,
@@ -67,8 +76,12 @@ const PARAM_API: c_int = 1;
 const PARAM_GL_INIT: c_int = 2;
 const PARAM_FBO: c_int = 3;
 const PARAM_FLIP: c_int = 4;
+const PARAM_NEXT_FRAME: c_int = 11;
 const PARAM_BLOCK: c_int = 12;
 const UPDATE_FRAME: u64 = 1;
+/// The next frame is a new one, and not an old one that is drawn again or repeated.
+const FRAME_IS_THERE: u64 = 1;
+const FRAME_IS_OLD: u64 = 2 | 4;
 const EVENT_NONE: c_int = 0;
 const EVENT_LOG: c_int = 2;
 const EVENT_REPLY: c_int = 5;
@@ -80,6 +93,8 @@ const UNREADABLE: [c_int; 3] = [-13, -17, -18];
 
 const TIMED_FRAMES: usize = 5;
 const TIME_EVERY: Duration = Duration::from_millis(500);
+/// Waiting for the graphics card can hold up a picture, which shows when there are many.
+const TIME_RARELY: Duration = Duration::from_secs(8);
 
 /// How far ahead of the picture the video's own subtitles are read for translation, in seconds.
 const LEAD: f64 = 12.0;
@@ -115,12 +130,14 @@ api! {
     mpv_command: fn(Handle, *const *const c_char) -> c_int;
     mpv_command_async: fn(Handle, u64, *const *const c_char) -> c_int;
     mpv_wait_event: fn(Handle, f64) -> *mut Event;
+    mpv_get_time_us: fn(Handle) -> i64;
     mpv_request_log_messages: fn(Handle, *const c_char) -> c_int;
     mpv_free: fn(*mut c_void);
     mpv_error_string: fn(c_int) -> *const c_char;
     mpv_render_context_create: fn(*mut Render, Handle, *mut Param) -> c_int;
     mpv_render_context_set_update_callback: fn(Render, Option<extern "C" fn(*mut c_void)>, *mut c_void);
     mpv_render_context_update: fn(Render) -> u64;
+    mpv_render_context_get_info: fn(Render, Param) -> c_int;
     mpv_render_context_render: fn(Render, *mut Param) -> c_int;
     mpv_render_context_free: fn(Render);
 }
@@ -207,6 +224,17 @@ pub struct Player {
     software: Cell<bool>,
     scaling: Cell<Option<Scaling>>,
     range: Cell<Range>,
+    smooth: Cell<Smooth>,
+    /// Draws the pictures between the frames, when that is wanted.
+    filler: RefCell<Option<Filler>>,
+    /// The filler that isn't wanted any more, until it can be freed.
+    filled: RefCell<Option<Filler>>,
+    /// What the viewer's delay of the sound is, in seconds, and the shaders in use without the filler's own.
+    sound_delay: Cell<f64>,
+    filler_delay: Cell<f64>,
+    shader_files: RefCell<Vec<PathBuf>>,
+    /// Marks where the subtitles are, for the filler.
+    words: RefCell<Option<PathBuf>>,
     /// The graphics card was too slow for a finer step.
     stepped_back: Cell<bool>,
     /// What the sound goes through now.
@@ -426,6 +454,13 @@ impl Player {
             software: Cell::new(false),
             scaling: Cell::new(None),
             range: Cell::default(),
+            smooth: Cell::new(Smooth::Off),
+            filler: RefCell::default(),
+            filled: RefCell::default(),
+            sound_delay: Cell::default(),
+            filler_delay: Cell::default(),
+            shader_files: RefCell::default(),
+            words: RefCell::default(),
             stepped_back: Cell::new(false),
             sound_filters: RefCell::default(),
             sound_only,
@@ -513,6 +548,9 @@ impl Player {
 
     /// Lets go of the window's OpenGL context, which must be current.
     pub fn detach(&mut self) {
+        for filler in self.filler.borrow_mut().iter_mut().chain(self.filled.borrow_mut().iter_mut()) {
+            filler.end();
+        }
         if !self.render.is_null() {
             // SAFETY: created by `attach` and freed once.
             unsafe { (self.api.mpv_render_context_free)(self.render) };
@@ -547,16 +585,62 @@ impl Player {
         true
     }
 
-    /// Draws the current frame into the window. Its OpenGL context must be current.
-    pub fn draw(&self, width: u32, height: u32) {
+    /// Draws what is due into the window, whose OpenGL context must be current. True when it should be called again
+    /// for the screen's next picture, even without a new frame.
+    pub fn draw(&self, width: u32, height: u32, loader: &dyn Fn(&CStr) -> *const c_void) -> bool {
         if self.render.is_null() {
-            return;
+            return false;
         }
         FRAME_DUE.store(false, Ordering::Release);
+        if let Some(mut old) = self.filled.take() {
+            old.end();
+        }
+        let mut filler = self.filler.borrow_mut();
+        let ready = filler.as_mut().is_some_and(|filler| filler.works() && filler.prepare(loader, (width, height)));
+        let Some(filler) = filler.as_mut().filter(|_| ready) else {
+            // SAFETY: the render context is valid.
+            let new_frame = unsafe { (self.api.mpv_render_context_update)(self.render) } & UPDATE_FRAME != 0;
+            self.draw_frame(0, (width, height), new_frame);
+            return false;
+        };
+        let mut info = FrameInfo::default();
+        // SAFETY: the render context is valid, and the pointer outlives its call.
+        let (update, now) = unsafe {
+            let update = (self.api.mpv_render_context_update)(self.render);
+            let next = Param { kind: PARAM_NEXT_FRAME, data: (&raw mut info).cast() };
+            (self.api.mpv_render_context_get_info)(self.render, next);
+            (update, (self.api.mpv_get_time_us)(self.handle))
+        };
+        if update & UPDATE_FRAME != 0 {
+            let draw = |framebuffer| self.draw_frame(framebuffer, (width, height), true);
+            if info.flags & (FRAME_IS_THERE | FRAME_IS_OLD) == FRAME_IS_THERE {
+                filler.add(now as f64 / 1e6, due(info.target, now), draw);
+            } else if !filler.redo(draw) {
+                filler.add(now as f64 / 1e6, now as f64 / 1e6, |framebuffer| {
+                    self.draw_frame(framebuffer, (width, height), true)
+                });
+            }
+        }
+        // SAFETY: the handle is valid.
+        let now = unsafe { (self.api.mpv_get_time_us)(self.handle) };
+        if !filler.has_frames() {
+            // The window changed its size, or this was just switched on.
+            filler.add(now as f64 / 1e6, now as f64 / 1e6, |framebuffer| {
+                self.draw_frame(framebuffer, (width, height), false)
+            });
+        }
+        filler.show(now as f64 / 1e6)
+    }
+
+    /// Lets mpv draw its frame into one of the filler's, or into the window with 0.
+    fn draw_frame(&self, framebuffer: u32, (width, height): (u32, u32), new_frame: bool) {
+        // The subtitles are marked in what the filler gets, so its format matters.
+        const RGBA8: c_int = 0x8058;
         if let Some(gl) = &self.gl {
             gl.reset();
         }
-        let mut fbo = Fbo { fbo: 0, width: width as c_int, height: height as c_int, format: 0 };
+        let format = if framebuffer == 0 { 0 } else { RGBA8 };
+        let mut fbo = Fbo { fbo: framebuffer as c_int, width: width as c_int, height: height as c_int, format };
         let (mut flip, mut block): (c_int, c_int) = (1, 0);
         let mut params = [
             Param { kind: PARAM_FBO, data: (&raw mut fbo).cast() },
@@ -566,11 +650,11 @@ impl Player {
         ];
         // SAFETY: the render context is valid and the parameters outlive the call.
         unsafe {
-            let new_frame = (self.api.mpv_render_context_update)(self.render) & UPDATE_FRAME != 0;
             // Waiting for the graphics card is the one way to time it that works everywhere, so only
             // a few frames do.
             let asked = self.has_shaders.get() || self.scaling.get().is_some();
-            let due = new_frame && asked && self.timed.get().elapsed() > TIME_EVERY;
+            let known = framebuffer != 0 && self.frame_times.borrow().len() == TIMED_FRAMES;
+            let due = new_frame && asked && self.timed.get().elapsed() > if known { TIME_RARELY } else { TIME_EVERY };
             let timer = self.gl.as_ref().filter(|_| due).map(|gl| {
                 (gl.finish)();
                 (gl, Instant::now())
@@ -589,6 +673,9 @@ impl Player {
     pub fn play(&mut self, request: &PlayRequest) {
         self.failed = None;
         self.started = false;
+        if let Some(filler) = &mut *self.filler.borrow_mut() {
+            filler.restart();
+        }
         if self.render.is_null() && !self.sound_only {
             self.pending = Some(request.clone());
             (self.redraw)();
@@ -715,7 +802,8 @@ impl Player {
         self.show_top();
         self.subtitle_delay.set(tuning.subtitle_delay);
         self.time_subtitles();
-        self.set("audio-delay", &format!("{:.2}", tuning.audio_delay));
+        self.sound_delay.set(tuning.audio_delay);
+        self.time_sound();
         self.set("sub-scale", &format!("{:.2}", f64::from(settings.subtitle_size) / 100.0));
         self.set("sub-color", colour);
         self.set(
@@ -746,16 +834,95 @@ impl Player {
         }
     }
 
-    /// Shows a mix of two frames where one ends and the next begins between two pictures of the screen, which
-    /// shows this many each second. Without it some frames of a film stay longer than others.
-    pub fn smooth(&self, screen: Option<f64>) {
-        let rate = screen.unwrap_or_default();
-        for name in ["display-fps-override", "override-display-fps"] {
-            self.set(name, &format!("{rate:.3}"));
+    /// Shows a film with an even pace, or fills in pictures between its frames, on a screen that shows `screen` of them
+    /// a second. Call it again when anything changes.
+    pub fn smooth(&self, smooth: Smooth, screen: Option<f64>) {
+        self.smooth.set(smooth);
+        let wanted = match (smooth, screen) {
+            (Smooth::Fill(rate), screen) => Some((rate, screen.unwrap_or(60.0))),
+            _ => None,
+        };
+        let mut filler = self.filler.borrow_mut();
+        let same = match (&*filler, wanted) {
+            (Some(filler), Some((rate, screen))) => filler.is_for(rate, screen),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            let old = std::mem::replace(&mut *filler, wanted.map(|(rate, screen)| Filler::new(rate, screen)));
+            // Freed with the next picture, while the window's OpenGL context is current.
+            if old.is_some() {
+                *self.filled.borrow_mut() = old;
+            }
+            drop(filler);
+            self.use_shaders();
+            (self.redraw)();
+        } else {
+            drop(filler);
         }
-        self.set("tscale", "oversample");
-        self.set("interpolation", if screen.is_some() { "yes" } else { "no" });
-        self.set("video-sync", if screen.is_some() { "display-resample" } else { "audio" });
+        self.pace(screen);
+    }
+
+    /// Tells mpv and the filler how fast frames and pictures come. Called again and again while a video plays.
+    pub fn pace(&self, screen: Option<f64>) {
+        let (mut filler, ahead) = (self.filler.borrow_mut(), "video-timing-offset");
+        let filler = filler.as_mut().and_then(|filler| {
+            filler.set_film(self.number("container-fps") * self.speed());
+            filler.works().then_some(filler)
+        });
+        match &filler {
+            Some(filler) => self.set_once(ahead, &format!("{:.3}", filler.ahead())),
+            None => self.reset(ahead),
+        }
+        // Where nothing can be filled in, frames that stay equally long are the best there is.
+        let even = screen.filter(|_| filler.is_none() && self.smooth.get() != Smooth::Off);
+        if let Some(rate) = even {
+            for name in ["display-fps-override", "override-display-fps"] {
+                self.set(name, &format!("{rate:.3}"));
+            }
+            self.set_once("tscale", "oversample");
+        }
+        self.set_once("interpolation", if even.is_some() { "yes" } else { "no" });
+        self.set_once("video-sync", if even.is_some() { "display-resample" } else { "audio" });
+        let delay = filler.map_or(0.0, |filler| filler.delay());
+        self.filler_delay.set(delay);
+        self.time_sound();
+    }
+
+    /// The sound waits as long as the filler does.
+    fn time_sound(&self) {
+        self.set_once("audio-delay", &format!("{:.3}", self.sound_delay.get() + self.filler_delay.get()));
+    }
+
+    /// Where the shader that marks subtitles is, which mpv reads from a file.
+    pub fn mark_words(&self, folder: &Path) {
+        let file = folder.join("words.glsl");
+        let written = std::fs::read_to_string(&file).is_ok_and(|text| text == WORDS)
+            || std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&file, WORDS)).is_ok();
+        // Without it subtitles move a little with what is behind them.
+        *self.words.borrow_mut() = written.then_some(file);
+    }
+
+    /// Pictures a second while some are filled in, or 0.
+    pub fn pictures(&self) -> f64 {
+        self.filler.borrow().as_ref().filter(|filler| filler.works()).map_or(0.0, Filler::pictures)
+    }
+
+    /// How films move now, for the facts about the video.
+    fn motion(&self) -> Option<String> {
+        let filler = self.filler.borrow();
+        match (self.smooth.get(), &*filler) {
+            (Smooth::Off, _) => None,
+            (_, Some(filler)) if filler.works() => {
+                let less = if filler.is_reduced() { ", as many as the graphics card can draw" } else { "" };
+                Some(format!("Filled in to {:.0} per second{less}", filler.pictures()))
+            }
+            (_, Some(filler)) if filler.is_reduced() => {
+                Some("Even pace, as the graphics card is too slow for more".to_owned())
+            }
+            (_, Some(_)) => Some("Even pace, as the screen shows no more".to_owned()),
+            _ => Some("Even pace".to_owned()),
+        }
     }
 
     /// What the picture and the sound are made of.
@@ -773,6 +940,7 @@ impl Player {
             rate("osd-width").zip(rate("osd-height")).map(|(width, height)| format!("{width:.0} × {height:.0}")),
         );
         add("Frames", rate("container-fps").map(|fps| format!("{fps:.2} per second")));
+        add("Motion", self.motion());
         let hdr = match self.get("video-params/gamma").as_deref() {
             Some("pq") => "HDR10",
             Some("hlg") => "HLG",
@@ -942,11 +1110,23 @@ impl Player {
 
     /// Upscaling or other picture shaders, used from the next frame on.
     pub fn shaders(&self, files: &[PathBuf]) {
-        let separator = if cfg!(windows) { ";" } else { ":" };
-        let files: Vec<String> = files.iter().map(|file| file.to_string_lossy().into_owned()).collect();
-        self.set("glsl-shaders", &files.join(separator));
+        *self.shader_files.borrow_mut() = files.to_vec();
         self.has_shaders.set(!files.is_empty());
+        self.use_shaders();
+    }
+
+    fn use_shaders(&self) {
+        let separator = if cfg!(windows) { ";" } else { ":" };
+        let (files, words) = (self.shader_files.borrow(), self.words.borrow());
+        let mut filler = self.filler.borrow_mut();
+        // It comes last, as others would take its marks for see-through parts of the picture.
+        let all = files.iter().chain(words.iter().filter(|_| filler.is_some()));
+        let all: Vec<_> = all.map(|file| file.to_string_lossy()).collect();
+        self.set("glsl-shaders", &all.join(separator));
         self.frame_times.borrow_mut().clear();
+        if let Some(filler) = &mut *filler {
+            filler.rest();
+        }
     }
 
     /// Stretches the picture as finely as the graphics card can in time, or as mpv does by itself. Called again
@@ -1035,6 +1215,7 @@ impl Player {
             width: self.number("video-params/w"),
             height: self.number("video-params/h"),
             frame_rate: self.number("container-fps"),
+            pictures: self.pictures(),
             hdr: matches!(self.get("video-params/gamma").as_deref(), Some("pq" | "hlg")),
             view_width: self.number("osd-width"),
             view_height: self.number("osd-height"),
@@ -1198,6 +1379,18 @@ impl Player {
         unsafe { (self.api.mpv_set_property_string)(self.handle, c(name).as_ptr(), c(value).as_ptr()) };
     }
 
+    /// Without interrupting anything when it is set already.
+    fn set_once(&self, name: &str, value: &str) {
+        let now = self.get(name);
+        let same = match (now.as_deref().map(str::parse::<f64>), value.parse::<f64>()) {
+            (Some(Ok(now)), Ok(value)) => (now - value).abs() < 0.0005,
+            _ => now.as_deref() == Some(value),
+        };
+        if !same {
+            self.set(name, value);
+        }
+    }
+
     fn command(&self, words: &[&str]) {
         self.ask(0, words);
     }
@@ -1218,6 +1411,15 @@ impl Drop for Player {
         // SAFETY: created by `new` and destroyed once, after its render context.
         unsafe { (self.api.mpv_terminate_destroy)(self.handle) };
     }
+}
+
+/// When a frame is due, in seconds of the clock that says `now` in microseconds. mpv gives it in nanoseconds since 0.37,
+/// and in microseconds before.
+fn due(target: i64, now: i64) -> f64 {
+    let near = |time: i64| (time - now).abs();
+    let time = if near(target / 1000) < near(target) { target / 1000 } else { target };
+    // A frame without a time of its own is due at once.
+    if near(time) > 2_000_000 { now as f64 / 1e6 } else { time as f64 / 1e6 }
 }
 
 /// The filters for the sound, as mpv's `af`. Each comes with FFmpeg.
@@ -1256,6 +1458,13 @@ mod tests {
         std::fs::write(&file, wav).unwrap();
         let sound = sound_of(&file, 16_000).unwrap();
         assert!((15_000..17_500).contains(&sound.len()), "{} samples", sound.len());
+    }
+
+    #[test]
+    fn frames_are_due_by_either_clock() {
+        assert_eq!(due(5_040_000, 5_000_000), 5.04);
+        assert_eq!(due(5_040_000_000, 5_000_000), 5.04);
+        assert_eq!(due(0, 5_000_000), 5.0);
     }
 
     #[test]
