@@ -243,7 +243,7 @@ class Choices(private val view: PlayerView, private val delays: Delays, private 
         }
     }
 
-    private fun look(word: String, player: ExoPlayer, controls: Controls) {
+    private fun look(word: String, player: Player, controls: Controls) {
         val track = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
         val spoken = track?.let { group -> (0 until group.length).firstOrNull(group::isTrackSelected)?.let { group.getTrackFormat(it).language } }
         dictionary.look(word, words.language ?: spoken.orEmpty(), controls::refresh)
