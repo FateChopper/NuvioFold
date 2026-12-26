@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -21,9 +22,11 @@ import android.view.View
 import java.util.Date
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** A line of the panel. Left and Right call [step], OK calls [press]. */
 class Row(
@@ -57,6 +60,8 @@ interface Stage {
     val jump: Long
     /** Where the chapters start. */
     val marks: List<Long>
+    /** The name of the chapter at a moment, or nothing. */
+    fun chapter(at: Long): String
     /** The button above the bar, or nothing. */
     val offer: String
     /** Whether a pause shows [Controls.scene] once the controls are gone. */
@@ -83,9 +88,13 @@ private const val ROWS = 8
 private const val HIDE_AFTER = 4500L
 private const val INK = 0xFF0C0A12.toInt()
 
+/** How long a press sinks and springs back, in milliseconds. The desktop's buttons take the same time. */
+private const val SINK = 90L
+private const val SPRING = 420L
+
 /**
  * The player's controls for a remote. Everything is drawn here, so that the highlight can glide between
- * buttons and rows instead of jumping. The same buttons and panels as `ui/player.slint`.
+ * buttons and rows instead of jumping. The same buttons, glass and panels as `ui/desktop/film.slint`.
  */
 class Controls(context: Context, attributes: AttributeSet) : View(context, attributes) {
     /** Moves towards its target, quickly at first. The pace stays the same on slow and fast TVs. */
@@ -134,6 +143,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     /** Told from 0 to 1 how far the pause scene has come. */
     var onScene: (Float) -> Unit = {}
     private val scene = PauseScene(this)
+    /** The film's own light, for the glass. Without it the glass is plain and dark. */
+    var light: FilmLight? = null
 
     private var zone = Zone.Tools
     private var tool = 1
@@ -169,14 +180,23 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     private val pillFade = Glide()
     private val sceneFade = Glide(4f)
     private var last = 0L
+    /** 1 when the big button shows what starts the film. */
+    private val morph = Glide(15f)
+    /** How far the arrows around the seconds have turned. */
+    private val turnBack = Glide(7f)
+    private val turnOn = Glide(7f)
+    /** When OK was last pressed. What is highlighted sinks and springs back. */
+    private var kicked = 0L
+    /** Where the button is that the panel grows out of. */
+    private var anchor = 0f
 
     private val tools = listOf(
-        Tool("back10", "Back"), Tool("pause", "Pause"), Tool("fwd10", "Forward"), Tool("next", "Next episode"),
+        Tool("turn-back", "Back"), Tool("pause", "Pause"), Tool("turn-on", "Forward"), Tool("next", "Next episode"),
         Tool("audio", "Audio"), Tool("subs", "Subtitles"), Tool("speed", "Speed"), Tool("episodes", "Episodes"),
         Tool("streams", "Other streams"), Tool("settings", "Playback"),
     )
-    private val icons = (tools.map { it.icon } + listOf("play", "check")).associateWith { Icon(context.assets, it) }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val icons = (tools.map { it.icon } + "check").associateWith { Icon(context.assets, it) }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val glyphs = Paint(Paint.ANTI_ALIAS_FLAG)
     private val words = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     var plain: Typeface = Typeface.DEFAULT
@@ -184,6 +204,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     var bold: Typeface = Typeface.DEFAULT_BOLD
         private set
     private val box = RectF()
+    private val shape = Path()
     private var shadeTop: Shader? = null
     private var shadeBottom: Shader? = null
     private var rim: Shader? = null
@@ -210,6 +231,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         offered = ""
         for (glide in listOf(fade, slide, button, noteFade, pillFade, sceneFade)) glide.jump(0f)
         knob.jump(0f)
+        light?.forget()
         invalidate()
     }
 
@@ -245,6 +267,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     fun open(next: Panel) {
         panel = next
         rows = stage.rows(next)
+        if (width > 0) anchor = toolAt(next.tool)
         row = rows.indexOfFirst { it.chosen }.coerceAtLeast(0)
         top = 0
         follow()
@@ -312,6 +335,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
     }
 
     private fun name(index: Int) = when {
+        index == 0 -> "${stage.jump / 1000} seconds back"
+        index == 2 -> "${stage.jump / 1000} seconds on"
         live && index == 3 -> "Next channel"
         live && index == 7 -> "Channels"
         else -> tools[index].name
@@ -330,6 +355,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         val known = code in KNOWN
         if (event.action != KeyEvent.ACTION_DOWN || !known) return known
         stage.touched()
+        if (!again && code in PRESSES) kicked = SystemClock.uptimeMillis()
         when (code) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> if (!again) toggle()
             KeyEvent.KEYCODE_MEDIA_PLAY -> if (!stage.running) toggle()
@@ -451,6 +477,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         if (end <= 0) return
         val from = if (target >= 0) target else stage.position
         target = (from + by).coerceIn(0, max(0, end - 1000))
+        if (by < 0) turnBack.to -= 360 else turnOn.to += 360
         pressed = SystemClock.uptimeMillis()
         show()
     }
@@ -509,9 +536,11 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         discFade.to = if (zone == Zone.Tools) 1f else 0f
         disc.to = toolAt(tool)
         discSize.to = if (tool == 1) 60f else 50f
+        morph.to = if (stage.running) 0f else 1f
         if (discFade.at < 0.05f || fade.at < 0.05f) {
             disc.jump(disc.to)
             discSize.jump(discSize.to)
+            morph.jump(morph.to)
         }
         highlight.to = row.toFloat()
         scroll.to = top.toFloat()
@@ -521,9 +550,14 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         if (fade.at < 0.05f) knob.jump(place)
 
         var moving = false
-        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, pillFade, discFade, highlight, scroll, tall, sceneFade)) moving = glide.move(seconds, 0.002f) || moving
+        for (glide in listOf(fade, bar, slide, button, buttonFocus, noteFade, pillFade, discFade, highlight, scroll, tall, sceneFade, morph)) moving = glide.move(seconds, 0.002f) || moving
         moving = knob.move(seconds, 0.0002f) || moving
         for (glide in listOf(disc, discSize)) moving = glide.move(seconds, 0.05f) || moving
+        for (glide in listOf(turnBack, turnOn)) moving = glide.move(seconds, 0.5f) || moving
+        moving = !still && now - kicked < SINK + SPRING || moving
+
+        val glassy = fade.at > 0 || button.at > 0 || slide.at > 0 || noteFade.at > 0 || pillFade.at > 0
+        if (glassy) light?.look(this, now)
 
         onScene(sceneFade.at)
         if (sceneFade.at > 0) scene.draw(canvas, sceneFade.at)
@@ -546,16 +580,20 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
 
     private fun toolAt(index: Int): Float {
         val left = (0..index).filter(::usable)
-        if (index <= 3) return 48f + 40 + (left.size - 1) * 62
+        // Play is in the middle of the screen.
+        if (index <= 3) return width / u / 2 + (left.size - (0..1).count(::usable)) * 62
         val right = (index until tools.size).filter(::usable)
         return width / u - 48 - 38 - (right.size - 1) * 58
     }
 
     private fun glass(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, corner: Float, alpha: Float) {
         box.set(left * u, top * u, right * u, bottom * u)
-        paint.color = 0xD214121B.toInt()
+        val film = light?.shader
+        paint.color = if (film == null) 0xD214121B.toInt() else Color.WHITE
+        paint.shader = film
         paint.alpha = (paint.alpha * alpha).toInt()
         canvas.drawRoundRect(box, corner * u, corner * u, paint)
+        paint.shader = null
         canvas.save()
         canvas.translate(0f, box.top)
         box.offset(0f, -box.top)
@@ -586,6 +624,49 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         words.typeface = if (strong) bold else plain
         words.textSize = size * u
         return words.measureText(text) / u
+    }
+
+    /** How large the pressed thing is at this moment: it sinks fast, and springs back a little too far. */
+    private fun sunk(depth: Float): Float {
+        val since = last - kicked
+        if (still || since >= SINK + SPRING) return 1f
+        if (since < SINK) return 1 - depth * sin(since / SINK.toFloat() * 1.5708f)
+        val after = (since - SINK) / 1000f
+        return 1 - depth * exp(-11 * after) * cos(17 * after)
+    }
+
+    /** Two bars that turn into a triangle, as `PlayMark` does on computers. */
+    private fun drawMark(canvas: Canvas, x: Float, y: Float, size: Float) {
+        val t = morph.at
+        fun px(from: Float, to: Float) = (x + (from + (to - from) * t - 12) * size / 24) * u
+        fun py(from: Float, to: Float) = (y + (from + (to - from) * t - 12) * size / 24) * u
+        shape.rewind()
+        shape.moveTo(px(6.9f, 8.2f), py(5.6f, 5.4f))
+        shape.lineTo(px(9.7f, 13.6f), py(5.6f, 8.7f))
+        shape.lineTo(px(9.7f, 13.6f), py(18.4f, 15.3f))
+        shape.lineTo(px(6.9f, 8.2f), py(18.4f, 18.6f))
+        shape.close()
+        shape.moveTo(px(14.3f, 13.2f), py(5.6f, 8.46f))
+        shape.lineTo(px(17.1f, 19f), py(5.6f, 12f))
+        shape.lineTo(px(17.1f, 19f), py(18.4f, 12f))
+        shape.lineTo(px(14.3f, 13.2f), py(18.4f, 15.54f))
+        shape.close()
+        glyphs.style = Paint.Style.FILL_AND_STROKE
+        glyphs.strokeJoin = Paint.Join.ROUND
+        glyphs.strokeWidth = size * 0.066f * u
+        canvas.drawPath(shape, glyphs)
+        glyphs.style = Paint.Style.FILL
+    }
+
+    /** A pane with a name, and perhaps a quieter word after it. */
+    private fun drawTip(canvas: Canvas, x: Float, y: Float, name: String, more: String, alpha: Float) {
+        val first = wide(name, 16f, true)
+        val second = if (more.isEmpty()) 0f else min(wide(more, 16f, false), 320f) + 10
+        val half = (first + second) / 2 + 17
+        val middle = x.coerceIn(48 + half, max(48 + half, width / u - 48 - half))
+        glass(canvas, middle - half, y - 60, middle + half, y - 22, 19f, alpha)
+        text(canvas, name, middle - half + 17, y - 35.5f, 16f, Color.WHITE, alpha, true)
+        if (more.isNotEmpty()) text(canvas, more, middle - half + 27 + first, y - 35.5f, 16f, 0xB8FFFFFF.toInt(), alpha, room = 320f)
     }
 
     private fun drawBar(canvas: Canvas, alpha: Float) {
@@ -634,17 +715,17 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             paint.alpha = (paint.alpha * alpha).toInt()
             canvas.drawRoundRect(box, thick * u, thick * u, paint)
         }
-        line(from, to, 0x47FFFFFF)
-        line(from, from + (to - from) * share(stage.buffered), 0x47FFFFFF)
         val head = from + (to - from) * knob.at
-        line(from, max(head, from + thick), accent)
-        for (mark in stage.marks) {
-            val x = from + (to - from) * share(mark)
-            if (x > from + 2 && x < to - 2) {
-                paint.color = INK
-                paint.alpha = (200 * alpha).toInt()
-                canvas.drawRect((x - 1.2f) * u, (y - thick / 2) * u, (x + 1.2f) * u, (y + thick / 2) * u, paint)
-            }
+        // The chapters are pieces of the line.
+        val edges = listOf(from) + stage.marks.map { from + (to - from) * share(it) }.filter { it > from + 4 && it < to - 4 } + to
+        for ((start, end) in edges.zipWithNext()) {
+            val left = if (start > from) start + 3 else start
+            if (end - left < 1) continue
+            line(left, end, 0x47FFFFFF)
+            val loaded = min(end, from + (to - from) * share(stage.buffered))
+            if (loaded > left) line(left, loaded, 0x47FFFFFF)
+            val seen = min(end, max(head, from + thick))
+            if (seen > left) line(left, seen, accent)
         }
         if (bar.at > 0) {
             paint.color = accent
@@ -654,20 +735,24 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         paint.color = Color.WHITE
         paint.alpha = (255 * alpha).toInt()
         canvas.drawCircle(head * u, y * u, (6 + 5 * bar.at) * u, paint)
-        if (target >= 0) {
-            val label = time(target)
-            val half = wide(label, 19f, true) / 2 + 16
-            glass(canvas, head - half, y - 62, head + half, y - 24, 19f, alpha)
-            text(canvas, label, head, y - 36, 19f, Color.WHITE, alpha, true, Paint.Align.CENTER)
-        }
+        if (bar.at > 0.02f && !live) drawTip(canvas, head, y, time(at), stage.chapter(at), alpha * bar.at * (1 - slide.at))
+        val focus = discFade.at * alpha
+        if (focus > 0.02f && tool != 1) drawTip(canvas, disc.at, y, name(tool), "", focus * (1 - slide.at))
+        canvas.restore()
 
         val middle = 646f
-        glass(canvas, 48f, middle - 34, toolAt((0..3).last(::usable)) + 40, middle + 34, 34f, alpha)
-        glass(canvas, toolAt(4) - 38, middle - 34, w - 48, middle + 34, 34f, alpha)
-        val focus = discFade.at * alpha
+        // The islands come one after the other.
+        val (playing, choosing) = listOf(0.12f, 0.24f).map { ((fade.at - it) / (1 - it)).coerceIn(0f, 1f) }
+        fun low(index: Int) = middle + (1 - if (index <= 3) playing else choosing) * 34
+        glass(canvas, toolAt((0..3).first(::usable)) - 40, low(0) - 34, toolAt((0..3).last(::usable)) + 40, low(0) + 34, 34f, playing)
+        glass(canvas, toolAt(4) - 38, low(4) - 34, w - 48, low(4) + 34, 34f, choosing)
+        paint.color = Color.WHITE
+        paint.alpha = (46 * playing).toInt()
+        canvas.drawCircle(toolAt(1) * u, low(1) * u, 27 * u, paint)
+        val sunk = if (zone == Zone.Tools) sunk(0.14f) else 1f
         paint.color = Color.WHITE
         paint.alpha = (255 * focus).toInt()
-        canvas.drawCircle(disc.at * u, middle * u, discSize.at / 2 * u, paint)
+        canvas.drawCircle(disc.at * u, low(tool) * u, discSize.at / 2 * sunk * u, paint)
         for ((index, item) in tools.withIndex()) {
             if (!usable(index)) continue
             val x = toolAt(index)
@@ -675,25 +760,38 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             val under = (1 - abs(disc.at - x) / 34).coerceIn(0f, 1f) * discFade.at
             val shade = (255 * (1 - under)).toInt()
             glyphs.color = Color.rgb(max(shade, 12), max(shade, 10), max(shade, 18))
-            glyphs.alpha = (255 * alpha).toInt()
-            val name = if (index == 1 && !stage.running) "play" else item.icon
-            icons.getValue(name).draw(canvas, glyphs, x * u, middle * u, (if (index == 1) 32 else 25) * u)
+            val shown = if (index <= 3) playing else choosing
+            glyphs.alpha = (255 * shown).toInt()
+            // An open panel keeps its button lit.
+            if (slide.at > 0 && (panel?.tool ?: -1) == index && index != 1) {
+                glyphs.color = accent
+                glyphs.alpha = (255 * shown).toInt()
+            }
+            val size = if (index == tool) sunk else 1f
+            val turned = when (index) {
+                0 -> turnBack.at
+                2 -> turnOn.at
+                else -> null
+            }
+            if (index == 1) {
+                drawMark(canvas, x, low(1), 34 * size)
+                continue
+            }
+            canvas.save()
+            if (turned != null) canvas.rotate(turned, x * u, low(index) * u)
+            icons.getValue(item.icon).draw(canvas, glyphs, x * u, low(index) * u, (if (turned != null) 34 else 27) * size * u)
+            canvas.restore()
+            if (turned != null) text(canvas, "${stage.jump / 1000}", x, low(index) + 4.6f, 11.5f * size, glyphs.color, shown, true, Paint.Align.CENTER)
         }
-        if (focus > 0.02f && tool != 1) {
-            val name = name(tool)
-            val half = wide(name, 14f, true) / 2
-            val x = disc.at.coerceIn(48 + half, w - 48 - half)
-            text(canvas, name, x, middle - 44, 14f, Color.WHITE, focus, true, Paint.Align.CENTER)
-        }
-        canvas.restore()
     }
 
     private fun drawOffer(canvas: Canvas, alpha: Float) {
         val label = offered.ifEmpty { return }
         val half = wide(label, 18f, true) / 2 + 28
         val x = width / u - 48 - half + (1 - alpha) * 30
-        val y = 500f + (1 - fade.at) * 90
-        val big = 1 + 0.05f * buttonFocus.at
+        // Above the names of the buttons, or in the corner once those are gone.
+        val y = 476f + (1 - fade.at) * 114
+        val big = (1 + 0.05f * buttonFocus.at) * if (zone == Zone.Offer) sunk(0.08f) else 1f
         canvas.save()
         canvas.scale(big, big, x * u, y * u)
         glass(canvas, x - half, y - 27, x + half, y + 27, 27f, alpha)
@@ -707,14 +805,18 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
 
     private fun drawPanel(canvas: Canvas, alpha: Float) {
         val wide = 470f
-        val left = width / u - 48 - wide + (1 - alpha) * 60
+        // It grows out of its button.
+        val left = (anchor - wide / 2).coerceIn(48f, width / u - 48 - wide)
         val bottom = 536f
         val high = tall.at * 50 + 84
         val start = bottom - high
         // Behind the glass everything steps back a little.
         paint.color = Color.BLACK
-        paint.alpha = (70 * alpha).toInt()
+        paint.alpha = (50 * alpha).toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        canvas.save()
+        val grown = 0.86f + 0.14f * alpha
+        canvas.scale(grown, grown, anchor * u, (bottom + 40) * u)
         glass(canvas, left, start, left + wide, bottom, 30f, alpha)
         val name = panel?.let(::name) ?: lastTitle
         lastTitle = name
@@ -723,9 +825,11 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
         canvas.clipRect(left * u, (start + 64) * u, (left + wide) * u, (bottom - 14) * u)
         val base = start + 66 - scroll.at * 50
         box.set((left + 12) * u, (base + highlight.at * 50) * u, (left + wide - 12) * u, (base + highlight.at * 50 + 48) * u)
+        val sink = (1 - sunk(0.03f)) * box.width() / 2
+        box.inset(sink, sink * box.height() / box.width())
         paint.color = Color.WHITE
         paint.alpha = (255 * alpha).toInt()
-        canvas.drawRoundRect(box, 24 * u, 24 * u, paint)
+        canvas.drawRoundRect(box, 18 * u, 18 * u, paint)
         for (index in max(0, scroll.at.toInt() - 1)..min(rows.lastIndex, scroll.at.toInt() + ROWS + 1)) {
             val item = rows[index]
             val y = base + index * 50 + 30
@@ -746,6 +850,7 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
             }
         }
         canvas.restore()
+        canvas.restore()
     }
 
     private var lastTitle = ""
@@ -759,8 +864,8 @@ class Controls(context: Context, attributes: AttributeSet) : View(context, attri
 
     companion object {
         private val ARROWS = KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
-        private val KNOWN = ARROWS + listOf(
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A,
+        private val PRESSES = listOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A)
+        private val KNOWN = ARROWS + PRESSES + listOf(
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
             KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_NEXT,
             KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_CAPTIONS, KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK, KeyEvent.KEYCODE_INFO,
