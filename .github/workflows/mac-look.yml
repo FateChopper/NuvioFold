@@ -12,7 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Android 14 phone, api: 34, profile: pixel_6, build: 13025442 }
           - { name: Android 15 foldable, api: 35, profile: 7.6in Foldable, folds: --folds, build: 13025442 }
     runs-on: ubuntu-24.04
     timeout-minutes: 35

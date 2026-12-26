@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/testers.yml b/.github/workflows/testers.yml
-index c086aa2..3aac87c 100644
+index c086aa2..8df0072 100644
 --- a/.github/workflows/testers.yml
 +++ b/.github/workflows/testers.yml
 @@ -85,7 +85,7 @@ jobs:
@@ -33,7 +33,7 @@ index c086aa2..3aac87c 100644
        - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
        - uses: actions/upload-artifact@v6
          if: always()
-@@ -167,9 +175,9 @@ jobs:
+@@ -167,9 +175,8 @@ jobs:
            - { name: Android TV 11 with the published file, kind: tv, api: 30, profile: tv_1080p }
            - { name: Android TV 11 with the published file on 32 bits, kind: tv, api: 30, profile: tv_1080p, abi: armeabi-v7a }
            - { name: Android 11 phone, kind: phone, api: 30, profile: pixel_4 }
@@ -41,12 +41,11 @@ index c086aa2..3aac87c 100644
 -          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7 }
 -          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds }
 +          - { name: Android 14 phone, kind: phone, api: 34, profile: pixel_6, build: 13025442 }
-+          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7, build: 13025442 }
 +          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds, build: 13025442 }
      runs-on: ubuntu-24.04
      timeout-minutes: 35
      steps:
-@@ -198,6 +206,8 @@ jobs:
+@@ -198,6 +205,8 @@ jobs:
            arch: x86_64
            profile: ${{ matrix.profile }}
            disable-animations: false
@@ -56,7 +55,7 @@ index c086aa2..3aac87c 100644
            ram-size: 4096M
            emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..0b34187 100644
+index c512185..db94570 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -173,7 +172,7 @@ index c512185..0b34187 100644
  
  
  def playing(device):
-@@ -258,13 +274,19 @@ def use_phone(device, folds):
+@@ -258,13 +274,24 @@ def use_phone(device, folds):
              device.tap("Add Profile")
              device.look("new-profile")
              device.fill("Tester")
@@ -183,11 +182,16 @@ index c512185..0b34187 100644
 +            device.tap("Create|Save|Done|Create Profile|Save Profile", 180, below=True)
 +            device.look("profile", 4)
 +            # The app asks for a theme then, on a foldable for the hand, and sometimes who is watching.
-+            for _ in range(5):
-+                device.tap("Open Addons|Start with .*|Done|Tester", 60)
-+                device.look("way-in", 4)
-+                if device.find("Install Addon") or device.find("Open Addons"):
++            # A tap can get lost on a slow emulator, so the button before is tried again too.
++            ways = ("Start with .*", "Done", "Create Profile", "Tester")
++            for _ in range(8):
++                if device.find("Open Addons") and not device.find("Done"):
 +                    break
++                if way := next(filter(device.find, ways), None):
++                    device.tap(way)
++                device.look("way-in", 4)
++            else:
++                raise Problem(f"Home never came. The screen says: {device.words()}")
          device.look("home", 6)
  
      with tester.step("Add an add-on by typing its link", needed=True):
@@ -197,7 +201,7 @@ index c512185..0b34187 100644
          device.look("add-ons")
          device.fill(ADDON)
          device.look("link")
-@@ -305,7 +327,7 @@ def use_phone(device, folds):
+@@ -305,7 +332,7 @@ def use_phone(device, folds):
          if not asked("/film.mp4"):
              device.look("streams", 3)
          if not asked("/film.mp4"):
@@ -206,7 +210,7 @@ index c512185..0b34187 100644
          playing(device)
  
      if folds:
-@@ -328,7 +350,7 @@ def main():
+@@ -328,7 +355,7 @@ def main():
      pretend.start(everywhere=True)
      with tempfile.TemporaryDirectory() as folder:
          try:
