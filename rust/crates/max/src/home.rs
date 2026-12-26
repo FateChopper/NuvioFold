@@ -132,6 +132,18 @@ pub fn kind_name(kind: &str) -> &str {
     }
 }
 
+/// The new rows, where those that are in view keep their places. One that arrives later goes below them.
+fn stay_put(before: &[ShelfData], mut new: Vec<ShelfData>, lowest: usize) -> Vec<ShelfData> {
+    let mut rows: Vec<ShelfData> = Vec::with_capacity(new.len());
+    for old in before.iter().take(lowest + 1) {
+        if let Some(at) = new.iter().position(|shelf| shelf.key == old.key) {
+            rows.push(new.remove(at));
+        }
+    }
+    rows.extend(new);
+    rows
+}
+
 impl App {
     pub fn reload_sources(&mut self) {
         let data = &mut self.store.data;
@@ -197,7 +209,7 @@ impl App {
             .collect()
     }
 
-    fn rows(&self) -> Vec<ShelfData> {
+    pub fn rows(&self) -> Vec<ShelfData> {
         let theme = self.theme();
         let shelf = |key: String, name: &str, kind: &str, items: Vec<Item>, shape, captioned| ShelfData {
             key,
@@ -285,6 +297,10 @@ impl App {
                 shelf.scroll = (*scroll).min(shelf.col);
             }
         }
+        if !self.home_opens {
+            shelves = stay_put(&self.shelves, shelves, self.lowest_shelf());
+        }
+        self.home_opens = false;
         self.shelves = shelves;
         // Shelves arrive in any order. Stay on the same one, unless nobody has moved yet.
         let same =
@@ -354,6 +370,14 @@ impl App {
             self.col = self.shelves.get(self.row).map_or(0, |shelf| shelf.col);
             self.hero_from_focus();
         }
+    }
+
+    /// The last row that the viewer sees now.
+    fn lowest_shelf(&self) -> usize {
+        if self.tv {
+            return self.shelf_scroll + 1;
+        }
+        self.in_view.iter().filter(|place| place.0 == 0).map(|place| place.1).max().unwrap_or(0)
     }
 
     /// Moves the shelves so the focused card is in view.
@@ -436,5 +460,28 @@ impl App {
                 self.show_focus();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_that_arrives_later_goes_below_what_is_in_view() {
+        let shelf = |key: &str| ShelfData {
+            key: key.into(),
+            name: String::new(),
+            kind: String::new(),
+            items: Vec::new(),
+            col: 0,
+            scroll: 0,
+            shape: Shape::Poster,
+            captioned: true,
+        };
+        let before = ["continue", "films", "series", "tiles"].map(shelf);
+        let new = ["continue", "for you", "films", "series", "tiles"].map(shelf).into_iter().collect();
+        let keys: Vec<_> = stay_put(&before, new, 1).into_iter().map(|shelf| shelf.key).collect();
+        assert_eq!(keys, ["continue", "films", "for you", "series", "tiles"]);
     }
 }

@@ -82,7 +82,7 @@ pub struct App {
     pub col: usize,
     pub wheel: (f32, f32),
 
-    pictures: Pictures,
+    pub pictures: Pictures,
     /// Loaded pictures that wait to be shown.
     arrived: VecDeque<(Key, Option<art::Picture>)>,
     unpacker: Timer,
@@ -126,6 +126,9 @@ pub struct App {
     pub picker: crate::picker::Picker,
     pub ideas: crate::ideas::Ideas,
     pub calm: crate::immersion::Calm,
+    pub arrival: crate::arrival::Arrival,
+    /// Home is being opened, so its rows may stand in any order.
+    pub home_opens: bool,
     pub cloud: crate::cloud::Cloud,
     /// "Where was I?" lies over the title's page.
     pub recap_open: bool,
@@ -332,6 +335,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         picker: Default::default(),
         ideas: Default::default(),
         calm: Default::default(),
+        arrival: Default::default(),
+        home_opens: true,
         recap_open: false,
         folder: None,
         folder_turn: 0,
@@ -412,6 +417,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
         app.live();
         app.scene_of(None, false);
         app.reload_sources();
+        app.warm_up_home();
         app.open_account();
         app.open_trackers();
         app.run_downloads();
@@ -455,12 +461,6 @@ pub fn finish() {
 }
 
 impl App {
-    pub fn leave_splash(&mut self) {
-        if self.screen == Screen::Splash {
-            self.open(if self.store.data.addons.is_empty() { Screen::Welcome } else { Screen::Home });
-        }
-    }
-
     pub fn ui<T>(&self, change: impl FnOnce(Ui) -> T) -> Option<T> {
         self.window.upgrade().map(|window| change(window.global::<Ui>()))
     }
@@ -553,7 +553,10 @@ impl App {
             self.ui(|ui| ui.set_dock_screen(index as i32));
         }
         match screen {
-            Screen::Home => self.show_home(),
+            Screen::Home => {
+                self.home_opens = true;
+                self.show_home();
+            }
             Screen::Search => self.show_search(),
             Screen::Library => {
                 // The arrows start at the page that is open.

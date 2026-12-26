@@ -25,6 +25,8 @@ pub enum Place {
     Profile(usize),
     /// Who is watching, beside the menu.
     Me,
+    /// Only read, for a page that is going to show it.
+    Nowhere,
     Channel(usize),
     Download(usize),
     Person(usize),
@@ -176,6 +178,7 @@ impl App {
             Place::Cast(index) => set_card(&self.cast_cards, index),
             Place::Similar(index) => set_card(&self.similar_cards, index),
             Place::Profile(index) => set_card(&self.account.cards, index),
+            Place::Nowhere => {}
             Place::Me => {
                 self.ui(|ui| {
                     ui.set_profile_has_art(image.is_some());

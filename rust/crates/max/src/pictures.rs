@@ -68,6 +68,11 @@ impl Pictures {
         !self.ready.contains_key(key) && !self.failed.contains(key) && self.waiting.insert(key.clone())
     }
 
+    /// Nothing is being loaded.
+    pub fn settled(&self) -> bool {
+        self.waiting.is_empty()
+    }
+
     /// Stores a loaded picture and returns the ones dropped to make room.
     pub fn arrived(&mut self, key: Key, picture: Option<Picture>) -> Vec<Key> {
         self.waiting.remove(&key);

@@ -10,8 +10,10 @@ use slint::ComponentHandle;
 
 use crate::{MainWindow, Ui};
 
-/// When the glass has formed and caught the light, in seconds.
-const END: f32 = 1.55;
+/// When the glass has formed and caught the light, in the animation's own seconds.
+const END: f32 = 1.5;
+/// It plays a little faster than it was drawn, as nobody opens the app for its logo.
+const SPEED: f32 = 1.3;
 /// The most one frame moves the animation on, so a busy start slows it down instead of skipping ahead.
 const LONGEST_STEP: f32 = 1.0 / 12.0;
 /// Whatever happens, the app goes on after this.
@@ -271,7 +273,7 @@ impl Boot {
         let ui = window.global::<Ui>();
         let now = Instant::now();
         if let Some((_, last)) = self.frames {
-            self.time += now.duration_since(last).as_secs_f32().min(LONGEST_STEP);
+            self.time += now.duration_since(last).as_secs_f32().min(LONGEST_STEP) * SPEED;
         } else {
             self.glass = Glass::new(loader, FRAGMENT);
             ui.set_mark_still(self.glass.is_none());

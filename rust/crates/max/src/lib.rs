@@ -4,6 +4,7 @@
 mod account;
 mod addons;
 mod app;
+mod arrival;
 mod art;
 mod backup;
 mod boot;

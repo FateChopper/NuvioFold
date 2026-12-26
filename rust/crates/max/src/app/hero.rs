@@ -194,6 +194,11 @@ impl App {
         });
     }
 
+    /// The picture behind the page isn't still being made.
+    pub fn scene_is_there(&self) -> bool {
+        self.scenes.iter().any(|scene| scene.0 == self.scene_shown)
+    }
+
     /// Colours the moving lights like the art, unless the theme has its own colours.
     fn show_lights(&self, lights: Lights) {
         if self.theme().has_colours() {

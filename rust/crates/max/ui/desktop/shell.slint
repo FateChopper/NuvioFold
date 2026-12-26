@@ -112,8 +112,7 @@ export component DeskShell inherits Rectangle {
         }
     }
     if !Desk.side: HorizontalLayout {
-        // A Mac's buttons stand there.
-        x: Desk.left + (Ui.mac && Ui.frameless && !Ui.full ? 60px : 0px);
+        x: Desk.left + Desk.mac;
         y: 18 * Ui.u;
         height: 40 * Ui.u;
         spacing: 4 * Ui.u;

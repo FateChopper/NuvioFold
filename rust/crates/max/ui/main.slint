@@ -15,6 +15,7 @@ import "fonts/skin_source_regular.ttf";
 import "fonts/skin_source_bold.ttf";
 import { Ui, Screen, Look, Top } from "state.slint";
 import { Label, BackButton } from "widgets.slint";
+import { Splash, Veil } from "arrival.slint";
 import { Navigation } from "navigation.slint";
 import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
@@ -191,19 +192,8 @@ export component MainWindow inherits Window {
         }
         if !Ui.tv && Ui.menu.length > 0: Menu { }
         if Ui.tv && Ui.menu.length > 0: RemoteMenu { }
-        if Ui.screen == Screen.splash: Rectangle {
-            property <float> shown: max(0, min(1, (Ui.mark-time - 0.62) / 0.55));
-            if Ui.mark-still: Image { source: @image-url("icons/logo.png"); y: Ui.mark-top; height: Ui.mark-size; image-fit: contain; }
-            Label {
-                text: "NUVIO MAX";
-                y: Ui.mark-top + Ui.mark-size + (18 + 10 * (1 - parent.shown) * (1 - parent.shown)) * Ui.u;
-                opacity: parent.shown;
-                font-size: 40 * Ui.u;
-                font-weight: 700;
-                letter-spacing: -0.4 * Ui.u;
-                horizontal-alignment: center;
-            }
-        }
+        if Ui.veiled: Veil { }
+        if Ui.screen == Screen.splash: Splash { }
         Resting { }
         if Ui.toast != "": Rectangle {
             y: Ui.win-h - (Ui.screen == Screen.player && Ui.player-controls ? 236 : 96) * Ui.u;
