@@ -52,7 +52,7 @@ fn speed_word(speed: f64) -> String {
 }
 
 /// The button that opened a list, by its number.
-fn tool_of(panel: Panel) -> i32 {
+pub fn tool_of(panel: Panel) -> i32 {
     match panel {
         Panel::Audio => 4,
         Panel::Subtitles | Panel::Languages => 5,

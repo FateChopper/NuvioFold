@@ -326,7 +326,10 @@ impl App {
     }
 
     pub fn player_click(&mut self, zone: usize, row: usize, col: usize) {
+        let open = self.playing.as_ref().and_then(|playing| playing.panel).map(super::bar::tool_of);
         match zone {
+            // The button of a list that is open closes it.
+            1 if open == i32::try_from(col).ok() => self.close_panel(),
             1 => {
                 (self.zone, self.col) = (1, col);
                 self.use_tool();
