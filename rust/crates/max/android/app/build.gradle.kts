@@ -12,8 +12,8 @@ android {
         applicationId = "com.nuviomax.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.9.0"
+        versionCode = 11
+        versionName = "1.0.0-beta.9"
     }
     signingConfigs {
         secret("NUVIO_MAX_KEYSTORE")?.let { path ->

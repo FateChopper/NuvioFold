@@ -23,6 +23,12 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Another way to play what a decoder fails on | `src/repairs.rs` on desktop, `Repairs.kt` on Android TV |
 | Subtitles in languages a title has none in, translated on the device | `crates/translate` has the languages, their files at Mozilla and what runs them. `src/translation.rs` picks what to translate from and reads ahead of the picture, `Words.kt` shows it on Android TV |
 | Subtitle files that don't fit the film | `src/hearing.rs` finds the speech in the sound, `crates/core/src/sync/fit.rs` where the lines belong |
+| Music, podcasts and radio | `src/music.rs` and `src/music/`, played by mpv on desktop and by `MusicService.kt` on Android TV. `dev/music.py` pretends to be the services |
+| Trakt and Simkl | `src/trackers.rs` and `src/trackers/`. `dev/trackers.py` pretends to be them |
+| Rows of the home screen that are made for the viewer | `src/personal.rs`, with [TMDB](https://www.themoviedb.org) when the viewer adds a key. `dev/tmdb.py` pretends to be it |
+| Posters with ratings on them | `src/posters.rs`, from BTTTR |
+| What a paused film shows | `PauseScene` in `ui/player.slint`, `PauseScene.kt` on Android TV |
+| The resting screen | `src/resting.rs` |
 | Loading screen | `src/loading.rs`, `src/loading.glsl`, `Loading.kt` |
 | AI upscaling, off until the user turns it on | `src/upscale.rs` on desktop, `android/.../upscale/` on Android TV, the models in `models/`, and newer ones by themselves in `src/models.rs` |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |
@@ -68,7 +74,6 @@ The Android key comes from `NUVIO_MAX_KEYSTORE`, `NUVIO_MAX_KEYSTORE_PASSWORD` a
 
 ## Not there yet
 
-- Trakt, which needs keys for this app.
 - Several channels side by side.
 - Usenet streams.
 - Torrents on a system with IPv6 switched off in the kernel.
