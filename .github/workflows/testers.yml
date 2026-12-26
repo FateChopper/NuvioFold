@@ -20,7 +20,7 @@ concurrency:
   group: testers-${{ github.ref }}
   cancel-in-progress: true
 env:
-  RUN: ${{ inputs.run }}
+  RUN: ${{ inputs.run || '51919183731' }}
   GH_TOKEN: ${{ github.token }}
 jobs:
   news:
@@ -64,7 +64,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Get the files of run ${{ inputs.run }}
-        if: inputs.run
+        if: env.RUN
         run: |
           gh run download "$RUN" -n 'NUVIO MAX for Linux' -D own
           echo "TEST_FILE=/work/$(ls own/*.AppImage)" >>"$GITHUB_ENV"
@@ -109,7 +109,7 @@ jobs:
           echo "GALLIUM_DRIVER=${{ matrix.driver || 'llvmpipe' }}" >>"$GITHUB_ENV"
           echo "TEST_SLOW=${{ matrix.slow }}" >>"$GITHUB_ENV"
       - name: Get the files of run ${{ inputs.run }}
-        if: inputs.run
+        if: env.RUN
         run: |
           gh run download "$RUN" -n 'NUVIO MAX for Windows' -D own
           echo "TEST_FILE=$(ls own/*setup.exe)" >>"$GITHUB_ENV"
@@ -149,7 +149,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Get the files of run ${{ inputs.run }}
-        if: inputs.run
+        if: env.RUN
         run: |
           gh run download "$RUN" -n 'NUVIO MAX for Mac' -D own
           echo "TEST_FILE=$(ls own/*.dmg)" >>"$GITHUB_ENV"
