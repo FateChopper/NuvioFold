@@ -68,14 +68,24 @@ class Device:
         self.tester.picture(name, image)
         return image
 
+    def patient(self):
+        """Answers Android's question about an app that hangs, or the next key would press "Close app" there."""
+        for _ in range(10):
+            if "Not Responding" not in shell("dumpsys window | grep mCurrentFocus || true"):
+                return
+            self.find("")
+            time.sleep(3)
+
     def key(self, *names):
         for name in names:
+            self.patient()
             shell(f"input keyevent KEYCODE_{name}")
             time.sleep(0.6)
 
     def write(self, text, letters=4):
         """Types a few letters at a time, because a slow emulator loses some otherwise."""
         for start in range(0, len(text), letters):
+            self.patient()
             shell(f"input text '{text[start:start + letters]}'")
             time.sleep(0.5)
 
