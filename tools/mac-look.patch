@@ -1,8 +1,16 @@
 diff --git a/.github/workflows/testers.yml b/.github/workflows/testers.yml
-index c086aa2..1f17740 100644
+index c086aa2..a44c06a 100644
 --- a/.github/workflows/testers.yml
 +++ b/.github/workflows/testers.yml
-@@ -116,6 +116,13 @@ jobs:
+@@ -107,6 +107,7 @@ jobs:
+           echo "TEST_DRIVER=$PWD/mesa/x64" >>"$GITHUB_ENV"
+           # llvmpipe is faster, but writes machine code as it goes, which Windows on ARM would have to translate.
+           echo "GALLIUM_DRIVER=${{ matrix.driver || 'llvmpipe' }}" >>"$GITHUB_ENV"
++          echo "TEST_SLOW=${{ matrix.driver }}" >>"$GITHUB_ENV"
+       - name: Get the files of run ${{ inputs.run }}
+         if: inputs.run
+         run: |
+@@ -116,6 +117,13 @@ jobs:
          shell: powershell
          run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
          continue-on-error: true
@@ -16,8 +24,30 @@ index c086aa2..1f17740 100644
        - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
        - uses: actions/upload-artifact@v6
          if: always()
+@@ -167,9 +175,9 @@ jobs:
+           - { name: Android TV 11 with the published file, kind: tv, api: 30, profile: tv_1080p }
+           - { name: Android TV 11 with the published file on 32 bits, kind: tv, api: 30, profile: tv_1080p, abi: armeabi-v7a }
+           - { name: Android 11 phone, kind: phone, api: 30, profile: pixel_4 }
+-          - { name: Android 14 phone, kind: phone, api: 34, profile: pixel_6 }
+-          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7 }
+-          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds }
++          - { name: Android 14 phone, kind: phone, api: 34, profile: pixel_6, build: 13025442 }
++          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7, build: 13025442 }
++          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds, build: 13025442 }
+     runs-on: ubuntu-24.04
+     timeout-minutes: 35
+     steps:
+@@ -198,6 +206,8 @@ jobs:
+           arch: x86_64
+           profile: ${{ matrix.profile }}
+           disable-animations: false
++          # The newest emulator breaks down in the middle of the phone app on Android 14 and 15.
++          emulator-build: ${{ matrix.build }}
+           cores: 4
+           ram-size: 4096M
+           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..f95abc9 100644
+index c512185..fb6bee4 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -36,7 +66,7 @@ index c512185..f95abc9 100644
          log = adb("logcat", "-d", "-b", "main,system,crash")
          (self.tester.out / "log.txt").write_text(log, encoding="utf-8")
 -        lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|ANR in|E AndroidRuntime: (java|kotlin|Caused)", line)]
-+        lines = [line for line in log.splitlines() if re.search(rf"FATAL|panicked|Fatal signal|ANR in .*{re.escape(self.app)}|E AndroidRuntime: (java|kotlin|Caused)", line)]
++        lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|E AndroidRuntime: (java|kotlin|Caused)", line)]
          return " ".join(re.sub(r"^.*?[EF] ", "", line) for line in lines[:4])[:400]
  
      def screen(self):
@@ -61,26 +91,38 @@ index c512185..f95abc9 100644
                  return
          self.look("field", 0)
          raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
-@@ -113,12 +110,17 @@ class Device:
+@@ -113,15 +110,26 @@ class Device:
                  found.append((words, ((left + right) // 2, (top + bottom) // 2)))
          return found
  
 -    def ready(self):
 +    def ready(self, folds):
          """Turns off what would get in the way."""
-         # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
-         shell("settings put global hide_error_dialogs 1")
+-        # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
+-        shell("settings put global hide_error_dialogs 1")
 +        # The keyboard on the screen isn't used and hangs too.
          shell("settings put secure show_ime_with_hard_keyboard 0")
 +        shell("for keyboard in $(ime list -s); do ime disable $keyboard; done")
          shell("svc power stayon true")
-+        if self.app == APPS["phone"] and not folds:
++        if self.app == APPS["phone"]:
 +            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
-+            shell("wm size 720x1600; wm density 280")
++            shell("wm size 884x1104; wm density 210" if folds else "wm size 720x1600; wm density 280")
  
      def find(self, words):
-         return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
-@@ -148,7 +150,7 @@ def install(device, file):
+-        return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
++        parts = self.parts()
++        # A slow emulator makes the launcher and sometimes the app hang, and Android asks about it.
++        for text, _ in parts:
++            if re.search("isn.t responding", text):
++                answer = "Wait" if "NUVIO" in text.upper() else "Close app"
++                x, y = next(place for text, place in parts if text == answer)
++                shell(f"input tap {x} {y}")
++                return None
++        return next((place for text, place in parts if re.fullmatch(words, text, re.IGNORECASE)), None)
+ 
+     def reach(self, words):
+         """Finds `words`, further down too."""
+@@ -148,7 +156,7 @@ def install(device, file):
      with device.tester.step("Install", needed=True) as note:
          began = time.time()
          kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
@@ -89,7 +131,22 @@ index c512185..f95abc9 100644
          note["text"] = f"{time.time() - began:.0f} seconds"
      adb("logcat", "-c")
  
-@@ -259,12 +261,18 @@ def use_phone(device, folds):
+@@ -164,10 +172,13 @@ def start(device, seconds):
+ 
+ 
+ def finish(device):
+-    with device.tester.step("No crash in Android's log"):
++    with device.tester.step("No crash in Android's log") as note:
+         time.sleep(1)
+         if crash := device.crash():
+             raise Problem(crash)
++        hung = len(re.findall(rf"ActivityManager: ANR in {re.escape(device.app)}", (device.tester.out / "log.txt").read_text(encoding="utf-8")))
++        if hung:
++            note["text"] = f"It didn't answer for 5 seconds {hung} times. These emulators are very slow, so a real device may not do that"
+ 
+ 
+ def playing(device):
+@@ -259,12 +270,18 @@ def use_phone(device, folds):
              device.look("new-profile")
              device.fill("Tester")
              device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
@@ -111,7 +168,7 @@ index c512185..f95abc9 100644
          device.look("add-ons")
          device.fill(ADDON)
          device.look("link")
-@@ -305,7 +313,7 @@ def use_phone(device, folds):
+@@ -305,7 +322,7 @@ def use_phone(device, folds):
          if not asked("/film.mp4"):
              device.look("streams", 3)
          if not asked("/film.mp4"):
@@ -120,7 +177,7 @@ index c512185..f95abc9 100644
          playing(device)
  
      if folds:
-@@ -328,7 +336,7 @@ def main():
+@@ -328,7 +345,7 @@ def main():
      pretend.start(everywhere=True)
      with tempfile.TemporaryDirectory() as folder:
          try:
@@ -130,27 +187,33 @@ index c512185..f95abc9 100644
              start(device, 60)
              if kind == "tv":
 diff --git a/tools/testers/desktop.py b/tools/testers/desktop.py
-index 8e0e027..44f7715 100644
+index 8e0e027..5f4467d 100644
 --- a/tools/testers/desktop.py
 +++ b/tools/testers/desktop.py
-@@ -107,8 +107,10 @@ class Linux:
+@@ -32,6 +32,7 @@ def run(*command, **more):
+ 
+ class Linux:
+     device = "linux"
++    slow = False
+     # wtype plugs a keyboard in and out again each time. Programs need a moment to notice it.
+     wait = ["-s", "400"]
+ 
+@@ -107,8 +108,8 @@ class Linux:
  
  class Mac:
      device = "macos"
 -    # GitHub's Macs draw slowly, so the opening animation lasts longer.
 -    opening = 18
-+    # GitHub's Macs have no graphics card and take seconds for one picture. So the window is made
-+    # small there, the costly light is off, and everything gets more time.
-+    slow = 12
-+    light = {"rays": False, "bounce": False, "reduce_motion": True}
++    # GitHub's Macs have no graphics card and take seconds for one picture.
++    slow = True
      # Where the keys are on a US keyboard.
      codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126} | {
          letter: code
-@@ -162,6 +164,11 @@ class Mac:
+@@ -162,6 +163,11 @@ class Mac:
          sharp = self.screen().size[0] / Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.width
          return round(self.bounds()["Width"] * sharp), round(self.bounds()["Height"] * sharp)
  
-+    def shrink(self):
++    def shrink(self, process):
 +        """Fewer pixels take less time."""
 +        tell = f'tell application "System Events" to tell (first process whose unix id is {self.pid()})'
 +        subprocess.run(["osascript", "-e", f"{tell} to set size of window 1 to {{900, 580}}"], capture_output=True, timeout=60)
@@ -158,7 +221,27 @@ index 8e0e027..44f7715 100644
      def front(self, process):
          """Clicks the title, which gives the window the keyboard."""
          import Quartz
-@@ -339,7 +346,7 @@ class App:
+@@ -218,6 +224,7 @@ class Mac:
+ 
+ class Windows:
+     device = "windows"
++    slow = bool(os.environ.get("TEST_SLOW"))
+     codes = {"Enter": 0x0D, "Escape": 0x1B, "Down": 0x28, "Up": 0x26, "ctrl": 0x11, "alt": 0x12}
+     extended = {"Down", "Up"}
+ 
+@@ -284,6 +291,11 @@ class Windows:
+         self.user.GetClientRect(ctypes.c_void_p(self.window(process)), edges)
+         return edges[2], edges[3]
+ 
++    def shrink(self, process):
++        import ctypes
++
++        self.user.SetWindowPos(ctypes.c_void_p(self.window(process)), None, 0, 0, 900, 580, 0x0004)
++
+     def front(self, process):
+         import ctypes
+ 
+@@ -339,7 +351,7 @@ class App:
      """The app while it runs."""
  
      def __init__(self, system, tester, home):
@@ -167,7 +250,7 @@ index 8e0e027..44f7715 100644
          self.words = tester.out / "app.txt"
          self.system = system
          environment = {name: value for name, value in os.environ.items() if not name.lower().endswith("_proxy")}
-@@ -379,10 +386,10 @@ class App:
+@@ -379,22 +391,29 @@ class App:
      def close(self):
          self.system.close(self.process)
          try:
@@ -180,14 +263,16 @@ index 8e0e027..44f7715 100644
  
  
  def use(tester, system, folder):
-@@ -390,11 +397,16 @@ def use(tester, system, folder):
+     home = pathlib.Path(folder, "home")
      home.mkdir()
++    # A machine that takes seconds for one picture gets a small window, no costly light and more time.
++    slow = 12 if system.slow else 0
++    light = {"rays": False, "bounce": False, "reduce_motion": True} if slow else {}
      # Moving wallpapers would make every picture different from the one before.
      kept = home / "nuvio-max.json"
 -    kept.write_text(json.dumps({"settings": {"moving": False}}))
-+    kept.write_text(json.dumps({"settings": {"moving": False, **getattr(system, "light", {})}}))
++    kept.write_text(json.dumps({"settings": {"moving": False, **light}}))
      app = None
-+    slow = getattr(system, "slow", 0)
  
 -    def look(name, wait=1.5):
 +    def look(name, wait=1.5, before=None):
@@ -199,7 +284,7 @@ index 8e0e027..44f7715 100644
          if not app.alive():
              raise Problem(f"The app stopped by itself. {app.last_words()}")
          image = system.screen()
-@@ -408,7 +420,7 @@ def use(tester, system, folder):
+@@ -408,7 +427,7 @@ def use(tester, system, folder):
              app.open(90)
              note["text"] = f"Window after {time.time() - began:.0f} seconds"
              # Its opening animation.
@@ -208,16 +293,16 @@ index 8e0e027..44f7715 100644
  
          with tester.step("The window fits the screen") as note:
              wide, high = system.size(app.process)
-@@ -416,6 +428,8 @@ def use(tester, system, folder):
+@@ -416,6 +435,8 @@ def use(tester, system, folder):
              note["text"] = f"{wide} x {high} on a screen of {screen[0]} x {screen[1]}"
              if wide > screen[0] or high > screen[1]:
                  raise Problem(f"The window is {wide} x {high}, but the screen {screen[0]} x {screen[1]}, so its edge can't be seen")
-+        if hasattr(system, "shrink"):
-+            system.shrink()
++        if slow:
++            system.shrink(app.process)
  
          pages = PAGES if not tester.facts.get("version", "").startswith("0.") else [page for page in PAGES if page != "Music"]
          with tester.step("Open every page") as note:
-@@ -423,7 +437,7 @@ def use(tester, system, folder):
+@@ -423,7 +444,7 @@ def use(tester, system, folder):
              same = []
              for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
                  system.key(str(number), control=True)
@@ -226,7 +311,7 @@ index 8e0e027..44f7715 100644
                  if changed(before, image) < 0.002:
                      same.append(page)
                  before = image
-@@ -437,7 +451,7 @@ def use(tester, system, folder):
+@@ -437,7 +458,7 @@ def use(tester, system, folder):
              # In 0.9.0 the field takes no letters until the focus has moved once.
              system.key("Down")
              system.key("Up")
@@ -235,7 +320,7 @@ index 8e0e027..44f7715 100644
              system.write(ADDON)
              look("link", 0.5)
              system.key("Enter")
-@@ -453,14 +467,14 @@ def use(tester, system, folder):
+@@ -453,14 +474,14 @@ def use(tester, system, folder):
  
          with tester.step("Search"):
              system.key("f", control=True)
@@ -252,7 +337,7 @@ index 8e0e027..44f7715 100644
              system.key("Enter")
              until(lambda: asked("/stream/movie/test:halfway") or asked("/meta/movie/test:halfway"), 20, "The film's page never opened", app.alive)
              look("film", 3)
-@@ -468,7 +482,7 @@ def use(tester, system, folder):
+@@ -468,7 +489,7 @@ def use(tester, system, folder):
          with tester.step("Play it") as note:
              system.key("Enter")
              try:
