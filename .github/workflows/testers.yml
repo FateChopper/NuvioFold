@@ -124,6 +124,14 @@ jobs:
           Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'Experience|OOBE|WWAHost' } | Format-Table Id, Name, MainWindowTitle -AutoSize
           Get-Process | Where-Object { $_.Name -match 'ExperienceHost|OOBE|WWAHost' } | Stop-Process -Force
         continue-on-error: true
+      - name: Keep the question about Linux away, which opens again and again on Windows on ARM
+        if: matrix.slow
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_Process -Filter "Name = 'wsl.exe'" | ForEach-Object { "$($_.CommandLine) from $((Get-CimInstance Win32_Process -Filter "ProcessId = $($_.ParentProcessId)").CommandLine)" }
+          New-Item -Force 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' | Set-ItemProperty -Name Debugger -Value 'rundll32.exe'
+          Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+        continue-on-error: true
       - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
       - uses: actions/upload-artifact@v6
         if: always()

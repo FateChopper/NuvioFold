@@ -313,6 +313,22 @@ ctypes.WinDLL(sys.argv[2])"""
         self.tap("alt")
         self.user.SetForegroundWindow(ctypes.c_void_p(self.window(process)))
 
+    def covering(self, process):
+        """The name of another program's window in front of the app, which would get the keys."""
+        import ctypes
+
+        for _ in range(10):
+            window = ctypes.c_void_p(self.user.GetForegroundWindow())
+            owner = ctypes.c_ulong()
+            self.user.GetWindowThreadProcessId(window, ctypes.byref(owner))
+            if owner.value == process.pid:
+                return None
+            self.front(process)
+            time.sleep(0.5)
+        name = ctypes.create_unicode_buffer(200)
+        self.user.GetWindowTextW(window, name, 200)
+        return name.value or "without a name"
+
     def tap(self, name, hold=None):
         code = self.codes.get(name) or self.user.VkKeyScanW(ord(name)) & 0xFF
         shift = 0x10 if name not in self.codes and self.user.VkKeyScanW(ord(name)) & 0x100 else None
@@ -461,6 +477,8 @@ def use(tester, system, folder):
             before = look("again")
             same = []
             for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
+                if other := hasattr(system, "covering") and system.covering(app.process):
+                    raise Problem(f"The window {other!r} covers the app, so this can't be tested")
                 system.key(str(number), control=True)
                 image = look(page.lower().replace(" ", "-"), before=before)
                 if changed(before, image) < 0.002:
