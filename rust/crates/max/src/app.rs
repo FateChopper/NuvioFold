@@ -505,6 +505,10 @@ impl App {
 
     /// Opens a screen from the navigation, where Back has nowhere else to go.
     pub fn open_root(&mut self, screen: Screen) {
+        self.close_recap();
+        if self.sheet.is_some() {
+            self.close_sheet();
+        }
         self.trail.clear();
         self.reset_music();
         if !self.tv && screen != Screen::Search {

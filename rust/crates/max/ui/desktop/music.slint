@@ -2,6 +2,7 @@ import { Ui, Look } from "../state.slint";
 import { Tunes, SongRow } from "../music-state.slint";
 import { Ink, Label, Glass } from "../widgets.slint";
 import { Beat, Cover, SongLine, Seek } from "../music.slint";
+import { Touch } from "../motion.slint";
 import { PlayMark } from "film.slint";
 import { Desk, Page, Shelf2, Button, Click, Strip } from "parts.slint";
 
@@ -169,8 +170,13 @@ component Row inherits Rectangle {
     border-width: root.focused ? 1.5 * Ui.u : 0px;
     border-color: Ink.ring;
     animate background { duration: 120ms; }
+    transform-scale: tap.squash;
     SongLine { song: root.song; size: root.size; }
-    tap := TouchArea {
+    tap := Touch {
+        width: root.width / self.squash;
+        height: root.height / self.squash;
+        depth: 0.985;
+        here: root.focused;
         mouse-cursor: pointer;
         changed has-hover => { Ui.pointer(); }
         clicked => { root.opened(); }

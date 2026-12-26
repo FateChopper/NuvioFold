@@ -1,7 +1,7 @@
 import { Ui, Look } from "state.slint";
 import { Tunes, SongRow } from "music-state.slint";
 import { Ink, Label, Glass, Pill, Tap, KeyGrid, Heading2, CardRow } from "widgets.slint";
-import { Spring } from "motion.slint";
+import { Spring, Touch } from "motion.slint";
 import { Solid } from "solid.slint";
 
 // Three bars that move while a song plays.
@@ -422,10 +422,18 @@ export component NowPlaying inherits Rectangle {
                 height: self.width;
                 border-radius: self.width / 2;
                 background: self.here ? Ink.focus : self.main ? Ink.veil(0.24) : over.has-hover ? Ink.veil(0.16) : Tunes.lit(tool) ? Ink.veil(0.12) : transparent;
-                transform-scale: self.here ? 1.1 : 1;
-                animate transform-scale { duration: 140ms; easing: ease-out; }
+                property <float> lift: self.here ? 1.1 : 1;
+                animate lift { duration: Ui.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+                transform-scale: self.lift * over.squash;
                 Image { width: (parent.main ? 30 : 24) * Ui.u; height: self.width; source: Tunes.icon(tool); colorize: parent.here ? Ink.ink : Tunes.lit(tool) ? Look.accent : Ink.text; }
-                over := TouchArea { mouse-cursor: pointer; clicked => { Tunes.tool(tool); } }
+                over := Touch {
+                    width: parent.width / self.squash;
+                    height: parent.height / self.squash;
+                    depth: 0.88;
+                    here: parent.here;
+                    mouse-cursor: pointer;
+                    clicked => { Tunes.tool(tool); }
+                }
                 accessible-role: button;
                 accessible-label: Tunes.name(tool);
                 accessible-action-default => { Tunes.tool(tool); }
