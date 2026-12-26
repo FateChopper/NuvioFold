@@ -145,10 +145,10 @@ class Device:
         return next((place for text, place in parts if re.fullmatch(words, text, re.IGNORECASE)), None)
 
     def reach(self, words):
-        """Finds `words`, further down too."""
-        if place := self.find(words):
-            return place
+        """Finds `words`, further down too. What has only just come up lies under Android's own bar still."""
         wide, high = self.screen().size
+        if (place := self.find(words)) and place[1] < high * 0.93:
+            return place
         shell(f"input swipe {wide // 2} {high * 4 // 5} {wide // 2} {high // 4} 1200")
         time.sleep(1)
         return self.find(words)
@@ -291,7 +291,7 @@ def use_phone(device, folds):
                 if device.find("Open Addons") and not device.find("Done"):
                     break
                 if way := next(filter(device.find, ways), None):
-                    device.tap(way)
+                    device.tap(way, below=way == "Create Profile")
                 device.look("way-in", 4)
             else:
                 raise Problem(f"Home never came. The screen says: {device.words()}")
