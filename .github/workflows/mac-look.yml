@@ -13,8 +13,8 @@ jobs:
       matrix:
         include:
           - { name: Android 11 phone, api: 30, profile: pixel_4 }
-          - { name: Android 14 phone, api: 34, profile: pixel_6 }
-          - { name: Android 15 phone, api: 35, profile: pixel_7, more: -feature -Vulkan }
+          - { name: Android 14 phone, api: 34, profile: pixel_6, build: 13025442 }
+          - { name: Android 15 phone, api: 35, profile: pixel_7, build: 13025442 }
           - { name: Android 15 foldable, api: 35, profile: 7.6in Foldable, folds: --folds }
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -32,35 +32,15 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: false
+          emulator-build: ${{ matrix.build }}
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.more }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: /tmp/python/bin/python tools/testers/android.py phone '${{ matrix.name }}' seen ${{ matrix.folds }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ${{ matrix.name }}
-          path: seen
-
-  mac:
-    name: ${{ matrix.system }}
-    strategy:
-      fail-fast: false
-      matrix:
-        system: [macos-15-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.system }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: git apply tools/mac-look.patch
-      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow pyobjc-framework-Quartz
-      - run: /tmp/python/bin/python tools/testers/desktop.py '${{ matrix.system }}' seen
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: ${{ matrix.system }}
           path: seen
 
   arm:
@@ -94,8 +74,9 @@ jobs:
       - name: Close the questions that Windows asks a new user, which cover the whole screen
         shell: powershell
         run: |
-          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1 -Type DWord
-          Get-Process WWAHost, WebExperienceHostApp, UserOOBEBroker, CloudExperienceHostBroker -ErrorAction SilentlyContinue | Stop-Process -Force
+          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1
+          Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'Experience|OOBE|WWAHost' } | Format-Table Id, Name, MainWindowTitle -AutoSize
+          Get-Process | Where-Object { $_.Name -match 'ExperienceHost|OOBE|WWAHost' } | Stop-Process -Force
         continue-on-error: true
       - run: python -X utf8 tools/testers/desktop.py 'Windows 11 on ARM' seen
       - uses: actions/upload-artifact@v6

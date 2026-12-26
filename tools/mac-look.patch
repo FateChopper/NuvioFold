@@ -1,22 +1,23 @@
 diff --git a/.github/workflows/testers.yml b/.github/workflows/testers.yml
-index c086aa2..b6387f2 100644
+index c086aa2..1f17740 100644
 --- a/.github/workflows/testers.yml
 +++ b/.github/workflows/testers.yml
-@@ -116,6 +116,12 @@ jobs:
+@@ -116,6 +116,13 @@ jobs:
          shell: powershell
          run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
          continue-on-error: true
 +      - name: Close the questions that Windows asks a new user, which cover the whole screen
 +        shell: powershell
 +        run: |
-+          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1 -Type DWord
-+          Get-Process WWAHost, WebExperienceHostApp, UserOOBEBroker, CloudExperienceHostBroker -ErrorAction SilentlyContinue | Stop-Process -Force
++          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1
++          Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'Experience|OOBE|WWAHost' } | Format-Table Id, Name, MainWindowTitle -AutoSize
++          Get-Process | Where-Object { $_.Name -match 'ExperienceHost|OOBE|WWAHost' } | Stop-Process -Force
 +        continue-on-error: true
        - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
        - uses: actions/upload-artifact@v6
          if: always()
 diff --git a/tools/testers/android.py b/tools/testers/android.py
-index c512185..7bae783 100644
+index c512185..f95abc9 100644
 --- a/tools/testers/android.py
 +++ b/tools/testers/android.py
 @@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
@@ -71,7 +72,7 @@ index c512185..7bae783 100644
          shell("settings put global hide_error_dialogs 1")
 +        # The keyboard on the screen isn't used and hangs too.
          shell("settings put secure show_ime_with_hard_keyboard 0")
-+        subprocess.run(["adb", "shell", "pm disable-user --user 0 com.google.android.inputmethod.latin"], capture_output=True)
++        shell("for keyboard in $(ime list -s); do ime disable $keyboard; done")
          shell("svc power stayon true")
 +        if self.app == APPS["phone"] and not folds:
 +            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
