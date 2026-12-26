@@ -42,7 +42,15 @@ class Device:
 
     def crash(self):
         """The reason Android wrote down when the app stopped, if it did."""
-        log = adb("logcat", "-d", "-b", "main,system,crash")
+        for tries in (2, 1, 0):
+            try:
+                log = adb("logcat", "-d", "-b", "main,system,crash")
+                break
+            except Problem:
+                # Reading the log breaks off now and then while Android writes a lot.
+                if not tries:
+                    raise
+                time.sleep(3)
         (self.tester.out / "log.txt").write_text(log, encoding="utf-8")
         lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|E AndroidRuntime: (java|kotlin|Caused)", line)]
         return " ".join(re.sub(r"^.*?[EF] ", "", line) for line in lines[:4])[:400]

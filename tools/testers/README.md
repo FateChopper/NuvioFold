@@ -10,7 +10,7 @@ The workflow [Testers](../../.github/workflows/testers.yml) runs them on GitHub'
 2. Installs it. On Windows with the installer, on a Mac from the disk image.
 3. Starts it and looks at the size of its window.
 4. Opens every page.
-5. Adds an add-on by typing its link, and looks for its films on Home.
+5. Adds an add-on by typing its link, without a click first, and looks for its films on Home.
 6. Searches, opens a film and plays it.
 7. Closes the app, starts it again, and looks whether the add-on and the film's place are still there.
 8. Uninstalls it on Windows, and looks for what is left behind.
