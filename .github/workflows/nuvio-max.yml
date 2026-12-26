@@ -6,6 +6,8 @@ on:
       - 'rust/crates/max/**'
       - 'rust/crates/core/**'
       - 'rust/crates/translate/**'
+      - 'rust/crates/ask/**'
+      - 'rust/.cargo/**'
       - 'rust/Cargo.*'
       - '.github/workflows/nuvio-max.yml'
 permissions:
