@@ -834,7 +834,7 @@ impl Light {
     pub fn before(&mut self, window: &MainWindow, loader: &dyn Fn(&CStr) -> *const c_void, wallpaper: Option<u32>) {
         let ui = window.global::<Ui>();
         let wanted = (ui.get_rays() || ui.get_bounce())
-            && !matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall);
+            && !matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall | Screen::Site);
         if self.never || !wanted {
             return;
         }
@@ -878,7 +878,7 @@ impl Light {
 
     pub fn after(&mut self, window: &MainWindow) {
         let ui = window.global::<Ui>();
-        if matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall)
+        if matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall | Screen::Site)
             || !(ui.get_rays() || ui.get_bounce())
         {
             return;

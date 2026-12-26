@@ -1,6 +1,6 @@
 // Everything Rust hands to the screens. Rust owns the state and the focus; the screens only draw it.
 
-export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player, music, song, wall }
+export enum Screen { splash, welcome, home, search, library, addons, settings, details, folder, live, downloads, account, party, friends, themes, player, music, song, wall, site }
 
 export struct Card {
     id: string,
@@ -594,6 +594,13 @@ export global Ui {
     // Whether the text cursor is in the search field, and a nudge to put it there or take it away.
     in-out property <bool> searching;
     in property <int> to-search;
+    // A page of YouTube, Twitch or Kick, which stands below the bar.
+    in property <string> site-title;
+    in property <string> site-note;
+    in property <bool> site-can-save;
+    in property <bool> site-saved;
+    // A video on the page fills the window.
+    in property <bool> site-whole;
     in property <int> to-keys;
     // The same for a first letter that is already in the field, and for a link to paste.
     in property <int> to-end;

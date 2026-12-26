@@ -199,6 +199,20 @@ pub fn collection(
     Ok(Picture::clone_from_slice(card.as_raw(), width, height))
 }
 
+/// A square of one colour that lies in a light from above, for a card without a picture. Its name stands on it.
+pub fn tint(colour: [u8; 3], width: u32) -> Picture {
+    let mut card = RgbaImage::new(width, width);
+    let size = width as f32;
+    for (x, y, pixel) in card.enumerate_pixels_mut() {
+        let (x, y) = (x as f32 / size, y as f32 / size);
+        let light = 0.34 + 0.86 * (1.0 - smooth(0.0, 1.25, (x - 0.85).hypot(y + 0.05)));
+        let [r, g, b] = colour.map(|channel| (f32::from(channel) * light).min(255.0) as u8);
+        *pixel = Rgba([r, g, b, 255]);
+    }
+    round(&mut card, (size * style().corner / Shape::Square.size().0).min(size / 2.0));
+    Picture::clone_from_slice(card.as_raw(), width, width)
+}
+
 /// Turns black white and leaves white and red as they are, which is all the dark logos have.
 fn black_to_white(pixel: &mut Rgba<u8>) {
     let [r, g, b, alpha] = pixel.0;

@@ -147,6 +147,8 @@ pub fn connect(window: &MainWindow) {
     }
     ui.on_resized(|| {
         with(|app| {
+            #[cfg(any(windows, target_os = "macos"))]
+            app.place_site();
             if !app.tv {
                 return;
             }
@@ -429,6 +431,10 @@ impl App {
             Screen::Wall => return self.wall_press(press),
             #[cfg(target_os = "android")]
             Screen::Wall => {}
+            #[cfg(any(windows, target_os = "macos"))]
+            Screen::Site => return self.site_press(press),
+            #[cfg(not(any(windows, target_os = "macos")))]
+            Screen::Site => {}
             Screen::Details if self.recap_open => return self.recap_press(press),
             Screen::Details if self.sheet.is_some() => return self.sheet_press(press),
             Screen::Details => self.details_press(press),

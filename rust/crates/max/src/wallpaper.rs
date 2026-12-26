@@ -668,7 +668,7 @@ impl Wallpaper {
         let ui = window.global::<Ui>();
         !self.never
             && ui.get_alive()
-            && !matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall)
+            && !matches!(ui.get_screen(), Screen::Splash | Screen::Player | Screen::Wall | Screen::Site)
     }
 
     /// Moves on what answers to the mouse, the remote and the title, and with it the art, which every theme has.

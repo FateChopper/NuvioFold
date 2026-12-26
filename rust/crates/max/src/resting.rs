@@ -80,6 +80,7 @@ impl App {
             self.screen,
             Screen::Player
                 | Screen::Wall
+                | Screen::Site
                 | Screen::Splash
                 | Screen::Welcome
                 | Screen::Account

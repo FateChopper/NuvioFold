@@ -64,6 +64,15 @@ pub fn wall(request: &str) -> Result<()> {
     })
 }
 
+/// Opens a page of YouTube, Twitch or Kick, as `SiteActivity.kt` shows it.
+pub fn site(request: &str) -> Result<()> {
+    with_activity(|env, activity| {
+        let request = env.new_string(request)?;
+        env.call_method(activity, jni_str!("site"), jni_sig!((java.lang.String) -> void), &[JValue::Object(&request)])?;
+        Ok(())
+    })
+}
+
 /// Tells `MusicService.kt` what to do.
 pub fn music(order: &str) -> Result<()> {
     with_activity(|env, activity| {

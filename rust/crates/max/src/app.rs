@@ -109,6 +109,8 @@ pub struct App {
     #[cfg(not(target_os = "android"))]
     pub preview: crate::preview::Preview,
     pub wall: crate::wall::Wall,
+    #[cfg(any(windows, target_os = "macos"))]
+    pub site: crate::sites::window::Window,
     /// The card that the background follows, and the rest it waits for.
     pub followed: Option<(usize, usize, usize)>,
     pub over: Timer,
@@ -329,6 +331,8 @@ pub fn start(window: &MainWindow, platform: Platform) {
         #[cfg(not(target_os = "android"))]
         preview: Default::default(),
         wall: Default::default(),
+        #[cfg(any(windows, target_os = "macos"))]
+        site: Default::default(),
         followed: None,
         over: Timer::default(),
         past_top: false,
@@ -450,7 +454,16 @@ pub fn start(window: &MainWindow, platform: Platform) {
     });
     #[cfg(not(target_os = "android"))]
     if let Some(link) = link.take() {
-        return Timer::single_shot(Duration::from_millis(100), move || with(|app| app.play_link(link)));
+        return Timer::single_shot(Duration::from_millis(100), move || {
+            with(|app| {
+                if crate::sites::Site::of(&link).is_some() {
+                    app.open(Screen::Home);
+                    app.open_site(&link);
+                } else {
+                    app.play_link(link);
+                }
+            });
+        });
     }
     // The animation ends the start screen. This is for a window that isn't drawn, such as a hidden one.
     let longest = if reduce_motion { 0.4 } else { crate::boot::LONGEST + 1.0 };
@@ -570,6 +583,8 @@ impl App {
         }
         #[cfg(not(target_os = "android"))]
         self.end_wall();
+        #[cfg(any(windows, target_os = "macos"))]
+        self.end_site();
         self.screen = screen;
         self.dock_focused = false;
         (self.zone, self.row, self.col) = (0, 0, 0);
@@ -616,7 +631,7 @@ impl App {
 
     /// Whether a video takes the whole screen.
     pub fn plays_video(&self) -> bool {
-        matches!(self.screen, Screen::Player | Screen::Wall)
+        matches!(self.screen, Screen::Player | Screen::Wall | Screen::Site)
     }
 
     /// Starts or stops what moves by itself: the lights behind the screens, and the clock.

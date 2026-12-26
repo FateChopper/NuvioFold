@@ -19,6 +19,9 @@ impl App {
         if self.screen == Screen::Wall {
             return self.stir_wall();
         }
+        if self.screen == Screen::Site {
+            return;
+        }
         self.follow(zone, row, col);
         if !self.tv
             && !matches!(
@@ -63,6 +66,10 @@ impl App {
         #[cfg(not(target_os = "android"))]
         if self.screen == Screen::Wall {
             return self.wall_click(zone, col);
+        }
+        #[cfg(any(windows, target_os = "macos"))]
+        if self.screen == Screen::Site {
+            return self.site_click(col);
         }
         if (self.sheet.is_some() && zone < 10) || (self.typing_key && zone < 20) {
             return;

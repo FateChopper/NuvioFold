@@ -44,6 +44,8 @@ pub struct Music {
     /// The volume before the sound was taken away.
     loud: u32,
     tab: usize,
+    /// The search was opened from the page of the sites.
+    sites_first: bool,
     shelves: Vec<page::Row>,
     scroll: usize,
     /// Lists that were loaded, and those on their way.
@@ -77,6 +79,7 @@ impl Music {
             words: Default::default(),
             loud: 100,
             tab: 0,
+            sites_first: false,
             shelves: Vec::new(),
             scroll: 0,
             lists: HashMap::new(),

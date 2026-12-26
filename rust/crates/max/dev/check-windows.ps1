@@ -43,4 +43,16 @@ if ($stopped -and (Test-Path $symbols)) {
 Stop-Process -Id $server.Id
 if ($stopped) { throw "The app stopped with $($app.ExitCode)" }
 Stop-Process -Id $app.Id
+# A page of a site, in the web view of Windows. The first start of one takes a while.
+$page = Start-Process 'check/NUVIO MAX/NUVIO MAX.exe' -ArgumentList 'https://www.youtube.com/@YouTube' -PassThru -RedirectStandardError "$out/windows-site-log.txt"
+Start-Sleep 30
+$picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+$picture.Save("$PWD/$out/windows-site.png")
+(New-Object System.Drawing.Bitmap $picture, 800, ([int](800 * $area.Height / $area.Width))).Save("$PWD/check/site.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+Write-Output "PICTURE $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/check/site.jpg")))"
+Get-Content "$out/windows-site-log.txt"
+if ($page.HasExited) { throw "The app stopped with $($page.ExitCode) on a page of a site" }
+Stop-Process -Id $page.Id
+if (Select-String -Quiet "The page doesn't open" "$out/windows-site-log.txt") { throw "The web view didn't open" }
 if (-not (Test-Path "$out/windows-player.log") -or -not (Select-String -Quiet 'first video frame' "$out/windows-player.log")) { throw "The video didn't play" }

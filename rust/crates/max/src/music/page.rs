@@ -12,11 +12,14 @@ use super::song::{Album, Entry, Group, Kind, Song, clock};
 use crate::app::{App, Place, model, post, texts};
 use crate::art::Shape;
 use crate::input::follow;
+use crate::sites::{self, Link, Site};
 use crate::titles::Title;
 use crate::{Card, Screen, Shelf, SongRow};
 
-pub const TABS: [&str; 6] = ["Music", "Podcasts", "Audiobooks", "Radio", "Your music", "Search"];
-pub const SEARCH: usize = 5;
+pub const TABS: [&str; 7] = ["Music", "Podcasts", "Audiobooks", "Radio", "Your music", "Videos & live", "Search"];
+/// YouTube, Twitch and Kick.
+const VIDEOS: usize = 5;
+pub const SEARCH: usize = 6;
 /// How long a list counts as fresh.
 const FRESH: Duration = Duration::from_secs(30 * 60);
 /// The width of a row's keys on a TV, which stand beside what was found.
@@ -85,6 +88,7 @@ fn card(entry: &Entry) -> Card {
         Entry::Album(album) => {
             (&album.title, if album.group == Group::Artist { String::new() } else { album.artist.clone() })
         }
+        Entry::Link(link) => (&link.title, link.note.clone()),
     };
     let person = shape(entry) == Shape::Face;
     Card {
@@ -92,7 +96,11 @@ fn card(entry: &Entry) -> Card {
         title: title.as_str().into(),
         caption: caption.into(),
         // A person without a picture shows their first letter.
-        badge: if person { title.chars().next().map(String::from).unwrap_or_default().into() } else { "".into() },
+        badge: match entry {
+            _ if person => title.chars().next().map(String::from).unwrap_or_default().into(),
+            Entry::Link(link) if link.live => "Live".into(),
+            _ => "".into(),
+        },
         person,
         ..Card::default()
     }
@@ -199,6 +207,13 @@ impl App {
                 Row::new("In your cloud", "", held(1)),
             ],
             3 => vec![Row::new("Your", "stations", songs(&kept.stations))],
+            VIDEOS => {
+                let links = |links: Vec<Link>| links.into_iter().map(Entry::Link).collect::<Vec<_>>();
+                let mut rows: Vec<Row> =
+                    sites::rows().into_iter().map(|(name, kind, found)| Row::new(name, kind, links(found))).collect();
+                rows.insert(1, Row::new("Your", "videos and channels", links(kept.sites.clone())));
+                rows
+            }
             _ => {
                 let playlists = kept.playlists.iter().map(|list| {
                     Entry::Album(Album {
@@ -286,6 +301,12 @@ impl App {
     fn show_shelves(&mut self) {
         self.forget_places(|place| matches!(place, Place::Tune(..)));
         self.music.shelf_cards.clear();
+        let links = self.music.shelves.iter().any(|row| matches!(row.entries.first(), Some(Entry::Link(_))));
+        let tints: Vec<_> = sites::ALL
+            .iter()
+            .filter(|_| links)
+            .map(|site| (*site, slint::Image::from_rgba8(crate::art::tint(site.colour(), 256))))
+            .collect();
         let (_, high) = Shape::Square.size();
         let rows: Vec<Shelf> = self
             .music
@@ -295,6 +316,12 @@ impl App {
             .map(|(at, row)| {
                 let mut cards: Vec<Card> = row.entries.iter().map(card).collect();
                 for (card, entry) in cards.iter_mut().zip(&row.entries) {
+                    if let Entry::Link(link) = entry
+                        && link.art.is_none()
+                        && let Some((_, tint)) = tints.iter().find(|(site, _)| Site::of(&link.url) == Some(*site))
+                    {
+                        (card.tile, card.has_art, card.art) = (true, true, tint.clone());
+                    }
                     if let Entry::Song(song) = entry
                         && let Some(place) =
                             self.music.kept.places.get(&song.id).filter(|place| place.song.seconds > 0.0)
@@ -412,6 +439,7 @@ impl App {
             return;
         }
         self.close_pages();
+        self.music.sites_first = tab == SEARCH && self.music.tab == VIDEOS;
         self.music.tab = tab;
         self.music.shelves.clear();
         self.music.scroll = 0;
@@ -512,6 +540,8 @@ impl App {
         if words.chars().count() < 2 {
             return;
         }
+        // Someone who typed the address of a page, or comes from the sites, wants those.
+        let first = self.music.sites_first || Site::of(&words).is_some();
         let finder = self.finder();
         let addons = self.music.kept.addons.iter().filter(|addon| addon.enabled).cloned().collect::<Vec<_>>();
         self.music.searching = Some(self.spawn(async move {
@@ -535,8 +565,20 @@ impl App {
                 rows.push(Row::new("More", &format!("from {name}"), albums));
             }
             rows.retain(|row| !row.entries.is_empty());
+            let unreached = failed && rows.is_empty();
+            let mut links = sites::found(&words);
+            let row = if Site::of(&words).is_some() {
+                if let Some(name) = sites::name_of(&finder.client, &words).await {
+                    links[0].title = name;
+                }
+                ("This", "page")
+            } else {
+                ("Look", "on the sites")
+            };
+            let row = Row::new(row.0, row.1, links.into_iter().map(Entry::Link).collect());
+            let at = if first { 0 } else { rows.len() };
+            rows.insert(at, row);
             post(move |app| {
-                let unreached = failed && rows.is_empty();
                 app.music.found = Some(rows);
                 app.music_changed();
                 if unreached {
@@ -572,6 +614,7 @@ impl App {
         match entry {
             Entry::Song(song) => self.play_entry(&song),
             Entry::Album(album) => self.open_album(album),
+            Entry::Link(link) => self.open_site(&link.url),
         }
     }
 

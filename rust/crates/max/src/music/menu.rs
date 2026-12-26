@@ -7,6 +7,7 @@ use super::play::{SPEEDS, Sleep};
 use super::song::{Album, Entry, Group, Kind, Song};
 use crate::app::App;
 use crate::desktop::Pick;
+use crate::sites::Site;
 
 const SLEEPS: [u32; 4] = [15, 30, 45, 60];
 
@@ -38,6 +39,8 @@ pub enum Choice {
     SleepIn(u32),
     SleepAtEnd,
     Awake,
+    /// Opens a page in the browser.
+    Outside,
     Speed(u32),
 }
 
@@ -100,6 +103,18 @@ impl App {
                     lines.push(line(Choice::Artist, format!("More by {}", album.artist), false));
                 }
                 album.title.clone()
+            }
+            Entry::Link(link) => {
+                lines.push(line(Choice::Play, "Open", false));
+                // A search or a category is not worth keeping, and `kept` says so.
+                if Site::of(&link.url).is_some_and(|site| site.saveable(&link.url).is_some()) {
+                    let saved = kept.has_site(link);
+                    lines.push(line(Choice::Keep, if saved { "Saved" } else { "Save" }, saved));
+                }
+                if !self.tv {
+                    lines.push(line(Choice::Outside, "Open in your browser", false));
+                }
+                link.title.clone()
             }
         };
         self.music.subject = Some(entry);
@@ -176,6 +191,8 @@ impl App {
         match (choice, subject) {
             (Choice::Play, Entry::Song(song)) => self.play_entry(&song),
             (Choice::Play, Entry::Album(album)) => self.play_album(album, false),
+            (Choice::Play, Entry::Link(link)) => self.open_site(&link.url),
+            (Choice::Outside, Entry::Link(link)) => crate::playback::open_outside(&link.url),
             (Choice::Shuffle, Entry::Album(album)) => self.play_album(album, true),
             (Choice::Next | Choice::Add, Entry::Song(song)) => {
                 let next = choice == Choice::Next;
@@ -238,9 +255,16 @@ impl App {
         let saved = match entry {
             Entry::Song(song) => self.music.kept.toggle(song),
             Entry::Album(album) => self.music.kept.toggle_album(album),
+            Entry::Link(link) => self.music.kept.toggle_site(link),
         };
         self.music.kept.save();
-        self.toast(if saved { "Saved to your music" } else { "Removed from your music" });
+        let page = matches!(entry, Entry::Link(_));
+        self.toast(match (saved, page) {
+            (true, false) => "Saved to your music",
+            (false, false) => "Removed from your music",
+            (true, true) => "Saved",
+            (false, true) => "Removed",
+        });
         self.show_song();
         self.music_changed();
     }

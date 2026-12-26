@@ -21,6 +21,7 @@ import { Home } from "home.slint";
 import { Search, Library } from "browse.slint";
 import { LiveTv } from "live.slint";
 import { Wall } from "wall.slint";
+import { SitePage } from "site.slint";
 import { Details, StreamSheet, Recap } from "details.slint";
 import { Addons, Settings, Themes, Account, Welcome } from "manage.slint";
 import { Party } from "party.slint";
@@ -112,7 +113,7 @@ export component MainWindow inherits Window {
         property <int> left: Ui.to-keys;
         changed left => { self.focus(); }
 
-        if Ui.screen != Screen.player && Ui.screen != Screen.wall: Rectangle {
+        if Ui.screen != Screen.player && Ui.screen != Screen.wall && Ui.screen != Screen.site: Rectangle {
             property <bool> plain: Look.top == Top.framed && Ui.screen == Screen.home;
             if self.plain: Rectangle { background: @linear-gradient(170deg, Look.background, Look.background-end); }
             // The art is a little larger than the window, so that it can move against what lies on it.
@@ -174,7 +175,7 @@ export component MainWindow inherits Window {
         // On the other screens it lies on top, and is lower.
         if !Ui.tv && root.shell: DragArea { x: 0; y: 0; height: 64 * Ui.u; }
         if !Ui.tv && root.shell: DeskShell { }
-        if !Ui.tv && Ui.screen != Screen.song && Ui.screen != Screen.player && Ui.screen != Screen.wall && Ui.screen != Screen.splash: stand := Rectangle {
+        if !Ui.tv && Ui.screen != Screen.song && Ui.screen != Screen.player && Ui.screen != Screen.wall && Ui.screen != Screen.site && Ui.screen != Screen.splash: stand := Rectangle {
             property <length> edge: 12 * Ui.u;
             // It rises when music begins, and sinks when it stops.
             property <float> up: Tunes.on ? 1 : 0;
@@ -206,8 +207,9 @@ export component MainWindow inherits Window {
         if Ui.screen == Screen.player: FilmPlayer { }
         if Ui.screen == Screen.details || Ui.screen == Screen.player: Loading { }
         if !Ui.tv && !root.shell && Ui.screen != Screen.splash: DragArea { x: 0; y: 0; height: 38 * Ui.u; }
+        if Ui.screen == Screen.site: SitePage { }
         if Ui.frameless && !Ui.mac && !Ui.mini && !Ui.sheet-open && Ui.screen != Screen.splash: WindowButtons {
-            property <bool> gone: Ui.calm || (Ui.screen == Screen.player && !Ui.player-controls) || (Ui.screen == Screen.wall && !Ui.wall-told);
+            property <bool> gone: Ui.calm || (Ui.screen == Screen.player && !Ui.player-controls) || (Ui.screen == Screen.wall && !Ui.wall-told) || Ui.site-whole;
             x: root.width - self.width - 14 * Ui.u;
             y: 12 * Ui.u;
             opacity: self.gone ? 0 : 1;
