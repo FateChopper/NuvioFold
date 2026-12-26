@@ -61,9 +61,7 @@ impl App {
         }
         if !self.tv {
             self.by_keys(false);
-            if self.ui(|ui| ui.get_searching()).unwrap_or(false) {
-                self.leave_search_field();
-            }
+            self.done_searching();
             if self.desk_click(zone, col) {
                 return;
             }

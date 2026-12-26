@@ -110,6 +110,9 @@ export component MainWindow inherits Window {
         changed typing => { if (!self.typing) { self.focus(); } }
         property <int> left: Ui.to-keys;
         changed left => { self.focus(); }
+        // These pages have no field, and the bar's field goes away with its page while it can still hold the keys.
+        property <bool> fieldless: Ui.screen == Screen.song || Ui.screen == Screen.player;
+        changed fieldless => { if (self.fieldless) { Ui.searching = false; self.focus(); } }
 
         if Ui.screen != Screen.player: Rectangle {
             property <bool> plain: Look.top == Top.framed && Ui.screen == Screen.home;

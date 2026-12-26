@@ -71,7 +71,11 @@ data class UpscaleRequest(
     val tooSlow: Set<UpscalePlan> = emptySet(),
     /** In percent. Null for the strongest at [UpscaleMode.Maximum], and otherwise none. */
     val sharpen: Int? = null,
+    /** Smooth motion works on the same pictures and needs its own time. */
+    val withMotion: Boolean = false,
 ) {
+    private val frameShare get() = if (withMotion) minOf(mode.frameShare, SHARE_WITH_MOTION) else mode.frameShare
+
     fun choose(video: UpscaleVideo): UpscaleChoice {
         if (video.hdr) return UpscaleChoice.Hdr
         if (video.width <= 0 || video.height <= 0) return UpscaleChoice.SharpEnough
@@ -82,7 +86,7 @@ data class UpscaleRequest(
         val plan = plans(video, scale).firstOrNull { plan ->
             val ms = milliseconds(plan, video)
             // Something only a little lighter would drop frames as well.
-            ms != null && ms <= frameMs * mode.frameShare && ms < slowMs * LIGHTER && memory(plan, video) <= device.memoryBytes
+            ms != null && ms <= frameMs * frameShare && ms < slowMs * LIGHTER && memory(plan, video) <= device.memoryBytes
         }
         return plan?.let(UpscaleChoice::Use) ?: UpscaleChoice.TooSlow
     }
@@ -132,6 +136,7 @@ data class UpscaleRequest(
         const val SAME_SIZE = 1.01f
         const val DEFAULT_FRAME_RATE = 30f
         const val LIGHTER = 0.75f
+        const val SHARE_WITH_MOTION = 0.4f
         /** The model for anime sharpens by itself. */
         const val ANIME_SHARPNESS = 40
         /** Its textures, for each pixel it makes. */

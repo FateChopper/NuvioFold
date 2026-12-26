@@ -89,7 +89,7 @@ impl App {
 /// The window's own buttons, and moving it without a title bar.
 #[cfg(not(target_os = "android"))]
 pub mod frame {
-    use crate::app::{App, with};
+    use crate::app::with;
     use crate::{MainWindow, Ui, pace};
     use slint::winit_030::{WinitWindowAccessor, winit::event::WindowEvent};
     use slint::{ComponentHandle, Weak};
@@ -98,7 +98,12 @@ pub mod frame {
     pub fn happened(event: &WindowEvent) {
         match event {
             WindowEvent::Touch(_) => pace::touched(),
-            WindowEvent::Focused(yes) => pace::in_use(*yes),
+            WindowEvent::Focused(yes) => {
+                pace::in_use(*yes);
+                if *yes {
+                    with(|app| app.keys_again());
+                }
+            }
             WindowEvent::Occluded(yes) => pace::hidden(*yes),
             // What Windows tells of a window that was put away.
             WindowEvent::Resized(size) => pace::hidden(size.width == 0 || size.height == 0),
@@ -112,7 +117,11 @@ pub mod frame {
                 | WindowEvent::KeyboardInput { .. }
         ) {
             pace::touched();
-            with(App::wake_up);
+            with(|app| {
+                app.resting.near();
+                app.wake_up();
+                app.quiet_down();
+            });
         }
     }
 

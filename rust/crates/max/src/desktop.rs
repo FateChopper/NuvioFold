@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use slint::platform::Key;
-use slint::{ComponentHandle, SharedString, TimerMode};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 use crate::app::{App, Place, model, with};
 use crate::art::Shape;
@@ -58,6 +58,7 @@ pub fn connect(window: &MainWindow) {
     ui.on_menu_pick(|index| with(|app| app.menu_pick(usize::try_from(index).ok())));
     ui.on_quick(|zone, row, col, _| {
         with(|app| {
+            app.done_searching();
             if app.screen == Screen::Music {
                 (app.zone, app.row, app.col) = (zone as usize, row as usize, col as usize);
                 app.play_tune_here();
@@ -574,7 +575,26 @@ impl App {
     pub fn leave_search_field(&mut self) {
         self.nudges.1 += 1;
         let turn = self.nudges.1;
-        self.ui(|ui| ui.set_to_keys(turn));
+        self.ui(|ui| {
+            // A field that goes away with its page can't say so itself.
+            ui.set_searching(false);
+            ui.set_to_keys(turn);
+        });
+    }
+
+    /// A click somewhere else ends the typing in the bar.
+    pub fn done_searching(&mut self) {
+        if self.ui(|ui| ui.get_searching()).unwrap_or(false) {
+            self.leave_search_field();
+        }
+    }
+
+    /// The window is in front again. Unless someone was typing, the keys belong to the page.
+    #[cfg(not(target_os = "android"))]
+    pub fn keys_again(&mut self) {
+        if self.ui(|ui| !ui.get_typing() && !ui.get_searching()).unwrap_or(false) {
+            self.leave_search_field();
+        }
     }
 
     pub fn zoom(&mut self, larger: bool) {
@@ -614,10 +634,15 @@ impl App {
         let weak = self.window.clone();
         // Later, because changing the window can call back into the app at once.
         let _ = slint::invoke_from_event_loop(move || {
-            if let Some(window) = weak.upgrade() {
-                window.global::<Ui>().set_mini(mini);
-                window.window().set_size(size);
-            }
+            let Some(window) = weak.upgrade() else { return };
+            window.global::<Ui>().set_mini(mini);
+            // The smallest size of the large window holds until the next picture is drawn.
+            let weak = window.as_weak();
+            Timer::single_shot(Duration::from_millis(80), move || {
+                if let Some(window) = weak.upgrade() {
+                    window.window().set_size(size);
+                }
+            });
         });
     }
 

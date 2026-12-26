@@ -227,12 +227,14 @@ export component Poster inherits Rectangle {
     in property <int> zone;
     in property <int> at-row;
     in property <int> at-col;
+    // It fades out under the title, so it no longer throws a shadow.
+    in property <bool> away;
     private property <bool> round: root.card.person || Look.poster-corner > 60;
     private property <length> corner: root.round ? root.art-h / 2 : Look.poster-corner * Ui.u;
     private property <float> lift: root.focused ? 1.06 : 1;
     animate lift { duration: Ui.reduce-motion ? 0ms : 240ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     Spot { on: root.focused; width: 100%; height: root.art-h; y: 0; }
-    Solid { there: root.card.has-art || root.card.tile; radius: root.corner; width: 100%; height: root.art-h; y: 0; }
+    Solid { there: !root.away && (root.card.has-art || root.card.tile); radius: root.corner; width: 100%; height: root.art-h; y: 0; }
     height: root.art-h + (root.captioned ? 46 * Ui.u : 0px);
 
     art := Rectangle {
@@ -354,6 +356,7 @@ export component CardRow inherits Rectangle {
     in property <bool> captioned: true;
     in property <int> zone;
     in property <int> at-row;
+    in property <bool> away;
     private property <length> step: root.card-w + root.gap;
     private property <int> shown: ceil(Ui.win-w / root.step) + 2;
     in property <length> left;
@@ -379,6 +382,7 @@ export component CardRow inherits Rectangle {
                 zone: root.zone;
                 at-row: root.at-row;
                 at-col: c;
+                away: root.away;
             }
         }
     }
@@ -493,6 +497,7 @@ export component IdeaRow inherits Rectangle {
             scroll: Ui.idea-scroll;
             active: !Ui.dock-focused;
             zone: 4;
+            away: root.opacity < 0.8;
         }
     }
 }

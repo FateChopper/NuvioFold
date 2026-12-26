@@ -389,6 +389,7 @@ class PlayerActivity : Activity(), Stage {
         if (mode == UpscaleMode.Off) return
         val next = Upscaler(mode, sharpness(request.optString("sharpness")), request.optBoolean("anime"), applicationContext::needsRestFromUpscaling)
         next.filled = { film -> motion?.filled(film) ?: film }
+        next.withMotion = { motion?.on == true }
         upscaler = next
         val newerModels = request.opt("models") as? String
         thread(name = "UpscaleSpeedTest") {

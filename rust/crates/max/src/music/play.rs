@@ -212,10 +212,11 @@ impl App {
                 self.show_queue();
             }
             _ => {
+                let duration = self.music.queue.now().map_or(0.0, |song| song.seconds);
                 let sound = &mut self.music.sound;
                 sound.turn += 1;
                 (sound.loaded, sound.paused) = (false, true);
-                sound.state = State { paused: true, ..State::default() };
+                sound.state = State { paused: true, duration, ..State::default() };
                 sound.problem = error.to_owned();
                 if let Some(speaker) = &mut sound.speaker {
                     speaker.stop();
@@ -645,7 +646,9 @@ impl App {
         let live = self.on_station();
         let share = if state.duration > 0.0 { (state.position / state.duration) as f32 } else { 0.0 };
         let waiting = sound.problem.is_empty() && !sound.paused && (!sound.loaded || state.waiting);
-        let (time, left) = (clock(state.position), clock(state.duration - state.position));
+        let time = clock(state.position);
+        let left =
+            if live { "Live".to_owned() } else { format!("−{}", clock((state.duration - state.position).max(0.0))) };
         // Stations say what they play.
         let line =
             if live { sound.speaker.as_ref().and_then(Speaker::now_on_air).unwrap_or_default() } else { String::new() };
@@ -653,7 +656,10 @@ impl App {
             tunes.set_share(share.clamp(0.0, 1.0));
             if tunes.get_time() != time.as_str() {
                 tunes.set_time(time.into());
-                tunes.set_left(if live { "Live".into() } else { format!("−{left}").into() });
+            }
+            // The next song can start at the same second with another length.
+            if tunes.get_left() != left.as_str() {
+                tunes.set_left(left.into());
             }
             if tunes.get_waiting() != waiting {
                 tunes.set_waiting(waiting);

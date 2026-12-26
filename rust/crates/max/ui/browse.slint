@@ -27,6 +27,7 @@ export component Grid inherits Rectangle {
             zone: root.zone;
             at-row: parent.r;
             at-col: parent.c;
+            away: parent.opacity < 0.8;
         }
     }
 }

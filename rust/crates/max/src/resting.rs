@@ -48,6 +48,12 @@ impl Resting {
         }
     }
 
+    /// Someone uses the mouse, a finger or a key somewhere in the window.
+    #[cfg(not(target_os = "android"))]
+    pub fn near(&mut self) {
+        self.touched = Instant::now();
+    }
+
     /// How long nobody has touched anything.
     pub fn untouched(&self) -> Duration {
         self.touched.elapsed()

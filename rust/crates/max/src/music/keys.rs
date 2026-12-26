@@ -63,6 +63,7 @@ pub fn connect(window: &MainWindow) {
     tunes.on_tool(|tool| {
         with(|app| {
             app.stir();
+            app.done_searching();
             if let Some(tool) = usize::try_from(tool).ok().and_then(|at| ALL.get(at)) {
                 app.use_music_tool(*tool);
             }

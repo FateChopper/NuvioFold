@@ -27,6 +27,9 @@ internal class Upscaler(
     /** How many pictures a second there are of a film with so many, when smooth motion fills some in. */
     var filled: (Float) -> Float = { it }
 
+    /** Whether smooth motion works on this film as well. */
+    var withMotion: () -> Boolean = { false }
+
     /** Also written from the player's GL thread. */
     @Volatile
     private var choice: UpscaleChoice? = null
@@ -44,7 +47,7 @@ internal class Upscaler(
         val device = device ?: return false
         val videos = tracks.selectedVideos()
         if (on || gaveUp || videos.isEmpty() || mode == UpscaleMode.Off || needsRest()) return false
-        val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device, sharpen = sharpen)
+        val candidate = UpscaleRequest(mode, anime, screenWidth, screenHeight, device, sharpen = sharpen, withMotion = withMotion())
         if (videos.none { candidate.choose(it.copy(frameRate = filled(it.frameRate))) is UpscaleChoice.Use }) return false
         frameRate = videos.maxOf { it.frameRate }
         request = candidate
@@ -52,7 +55,7 @@ internal class Upscaler(
     }
 
     fun effect(): UpscaleVideoEffect? {
-        val request = request ?: return null
+        val request = request?.copy(withMotion = withMotion()) ?: return null
         return UpscaleVideoEffect { width, height ->
             val video = UpscaleVideo(width, height, filled(frameRate), hdr = false)
             val choice = request.choose(video)
