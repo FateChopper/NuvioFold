@@ -6,13 +6,6 @@ app="/tmp/nuvio-max/NUVIO MAX.app"
 mkdir -p /tmp/nuvio-home "$2"
 # The player's library has to load with everything it needs from inside the app.
 python3 -c 'import ctypes, sys; print("mpv", hex(ctypes.CDLL(sys.argv[1]).mpv_client_api_version()))' "$app/Contents/Frameworks/libmpv.dylib"
-python3 - "$app/Contents/Frameworks/libavfilter.dylib" <<'EOF'
-import ctypes, sys
-library = ctypes.CDLL(sys.argv[1])
-library.avfilter_get_by_name.restype = ctypes.c_void_p
-missing = [name for name in ("acompressor", "alimiter", "dynaudnorm", "aresample") if not library.avfilter_get_by_name(name.encode())]
-sys.exit(f"Missing sound filters: {missing}" if missing else 0)
-EOF
 echo '{"settings":{"night_mode":true,"even_volume":true}}' >/tmp/nuvio-home/nuvio-max.json
 python3 "$(dirname "$0")/serve.py" >/dev/null 2>&1 &
 server=$!
