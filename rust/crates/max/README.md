@@ -10,7 +10,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Panels in the player | `src/panels.rs` on desktop, `Controls.kt` and `Choices.kt` on Android TV |
 | Volume normalization | mpv's `dynaudnorm` filter in `src/mpv.rs` on desktop, `LoudnessLeveler.kt` on Android TV |
 | Window on Android TV | `src/tv_window.rs` |
-| Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, with the keys for other services in `src/sync/keys.rs`, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
+| Nuvio account | `src/nuvio.rs` talks to it, `src/sync.rs` merges, with the keys for other services in `src/sync/keys.rs` and the Live TV logins in `src/sync/live.rs`, `src/account.rs` is the screen. `dev/account.py` pretends to be the service |
 | Watching together, with the phone app too | `src/party.rs` keeps the player in step, `src/together.rs` is the screen and the player's panel. `dev/party.py`, part of `dev/account.py`, pretends to be the service and a friend named Sam: open `/sam?do=pause` and the like there |
 | Friends, the same as in the phone app | `src/friends.rs` talks to the friends service and decides what may be shared, `src/people.rs` is the screen. `dev/friends.py` pretends to be the service; build with `NUVIO_MAX_FRIENDS=http://127.0.0.1:7021` to use it |
 | Sorting, searching and narrowing the list of streams | `Order` and `mentions` in `src/ranking.rs`, the buttons are `Chip` in `src/playback.rs` |

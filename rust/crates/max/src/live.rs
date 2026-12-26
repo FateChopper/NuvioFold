@@ -83,7 +83,7 @@ fn starts(line: &str, with: &str) -> bool {
     line.get(..with.len()).is_some_and(|start| start.eq_ignore_ascii_case(with))
 }
 
-fn is_web(link: &str) -> bool {
+pub fn is_web(link: &str) -> bool {
     starts(link, "http://") || starts(link, "https://")
 }
 

@@ -83,6 +83,35 @@ pub fn stalker(server: &str, mac: &str, user: &str, password: &str) -> Result<St
     Ok(format!("{STALKER}{url}"))
 }
 
+/// A login taken apart, for the Nuvio account.
+pub struct Login {
+    /// "xtream" or "stalker".
+    pub kind: String,
+    pub server: String,
+    pub user: String,
+    pub password: String,
+    pub mac: String,
+}
+
+/// The login in a link that [`link`] made.
+pub fn login(link: &str) -> Option<Login> {
+    let (kind, address) = link.split_once(':').filter(|_| is_login(link))?;
+    let mut url = Url::parse(address).ok()?;
+    let (user, password, mac) = (part(&url, "username"), part(&url, "password"), part(&url, "mac"));
+    url.set_query(None);
+    let server = url.as_str().trim_end_matches('/').to_owned();
+    Some(Login { kind: kind.to_owned(), server, user, password, mac })
+}
+
+/// The link for a login.
+pub fn link(login: &Login) -> Option<String> {
+    match login.kind.as_str() {
+        "xtream" => xtream(&login.server, &login.user, &login.password).ok(),
+        "stalker" => stalker(&login.server, &login.mac, &login.user, &login.password).ok(),
+        _ => None,
+    }
+}
+
 /// The provider's channels.
 pub async fn load(client: &Client, link: &str) -> Result<List> {
     let list = match link.strip_prefix(XTREAM) {

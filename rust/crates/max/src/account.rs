@@ -239,7 +239,8 @@ impl App {
         let signed_in = account.signed_in();
         let (title, note) = if !signed_in {
             let note = if account.problem.is_empty() {
-                "Your library, add-ons, progress and service keys will be the same as on your phone.".to_owned()
+                "Your library, add-ons, progress, service keys and Live TV will be the same as on your phone."
+                    .to_owned()
             } else {
                 account.problem.clone()
             };
@@ -460,7 +461,7 @@ impl App {
         let email = &self.account.session.email;
         if let Some(common) = self.store.data.synced.clone().filter(|common| common.account != *email) {
             sync::forget(&mut self.store.data, &common);
-            self.store.save();
+            self.playlists_changed();
             self.reload_sources();
         }
     }
@@ -563,8 +564,8 @@ impl App {
         // Such as after the session ended by itself.
         if let Some(common) = self.store.data.synced.clone().filter(|common| common.profile != profile) {
             sync::forget(&mut self.store.data, &common);
-            self.store.save();
         }
+        self.playlists_changed();
         self.account.session.profile = profile;
         self.account.last = None;
         if let Some(server) = self.account.server.clone() {
@@ -597,7 +598,7 @@ impl App {
         if let Some(common) = self.store.data.synced.clone() {
             sync::forget(&mut self.store.data, &common);
         }
-        self.store.save();
+        self.playlists_changed();
         self.account.session = Session { device: self.account.session.device.clone(), ..Session::default() };
         if let Some(server) = self.account.server.clone() {
             self.spawn(async move { server.sign_out().await });
@@ -692,7 +693,9 @@ impl App {
         let shown = shape(&self.store.data);
         // It may have been switched off while the account answered.
         remote.keys = remote.keys.filter(|_| self.store.data.settings.sync_keys);
+        remote.live = remote.live.filter(|_| self.store.data.settings.sync_keys);
         let keys = sync::keys::agreed(&self.store.data.settings);
+        let playlists = self.store.data.playlists.clone();
         let mut send = sync::merge(&mut self.store.data, &common, &remote, now());
         for addon in self.store.data.addons.iter_mut().filter(|addon| addon.manifest.is_empty()) {
             addon.manifest = remote.manifests.remove(&addon.url).unwrap_or_default();
@@ -709,6 +712,10 @@ impl App {
         if new_keys {
             self.forget_details();
         }
+        let new_playlists = playlists != self.store.data.playlists;
+        if new_playlists {
+            self.playlists_changed();
+        }
         self.store.save();
         self.account.saves = self.store.saves.get();
         let after: Vec<_> = self
@@ -720,9 +727,9 @@ impl App {
             .collect();
         if before != after {
             self.reload_sources();
-            if self.screen == Screen::Addons {
-                self.show_addon_rows();
-            }
+        }
+        if (before != after || new_playlists) && self.screen == Screen::Addons {
+            self.show_addon_rows();
         }
         if (before != after || new_keys || shown != shape(&self.store.data)) && self.screen == Screen::Home {
             self.show_home();

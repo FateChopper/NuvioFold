@@ -43,7 +43,7 @@ fn keys(settings: &mut Settings) -> [(&'static str, &mut String); 5] {
 }
 
 /// Tells keys apart without holding another copy of them. Empty for none.
-fn mark(key: &str) -> String {
+pub(super) fn mark(key: &str) -> String {
     if key.is_empty() {
         return String::new();
     }
