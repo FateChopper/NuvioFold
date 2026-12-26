@@ -25,7 +25,7 @@ The add-on is a pretend one with invented films, `pretend.py`. It notes what the
 | Windows | Server 2022, which is built like Windows 10, Server 2025, which is built like Windows 11, and Windows 11 on ARM |
 | Mac | macOS 15 and 26 on Apple silicon, macOS 15 on Intel |
 | Android TV | 11 and 14 |
-| Android phone | 11, 14 and 15, and a foldable that is folded and unfolded while a film plays |
+| Android phone | 11 and 14, and a foldable with 15 that is folded and unfolded while a film plays |
 
 ## Reading the result
 
@@ -47,6 +47,8 @@ This presses keys, so leave the computer alone meanwhile. On Windows and Mac it 
 
 - These machines have no graphics card, no sound and no real screen. Smoothness, HDR, sound and heat need a real device.
 - The published Android apps are for ARM only. GitHub's emulators are PCs, and only Android 11, 14 and newer translate ARM for them. Older Android versions aren't tested.
-- Android TV is tested with the newest build of the workflow "NUVIO MAX for TV and desktop", which also has a part for PCs. The published file has not.
+- Android TV is tested with the newest build of the workflow "NUVIO MAX for TV and desktop", which also has a part for PCs, and with the published file on Android 11. The published file's 64-bit part ends at once on GitHub's emulator, which translates ARM. That may be the emulator's fault, so try it on a real 64-bit TV.
+- GitHub's Macs and Windows on ARM draw without a graphics card, which takes seconds for each picture. There the testers wait longer, use a small window and turn off the costly effects. On Windows on ARM the test ends after the pages, without a film.
+- On Android 14 and 15 phones the tester turns on power saving and turns off animations, or the emulator breaks down. An ordinary phone with Android 15 isn't tested: its emulator broke down every time.
 - There is no app for iPhone and iPad yet. GitHub's Macs have an iPhone simulator, so a tester can be added when there is one.
 - Accounts, real add-ons, debrid services and downloads aren't tried.

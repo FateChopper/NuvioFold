@@ -22,8 +22,8 @@ ADDON = "http://10.0.2.2:7000/manifest.json"
 APPS = {"tv": "com.nuviomax.tv", "phone": "com.nuviomax.mobile"}
 
 
-def adb(*command, binary=False):
-    done = subprocess.run(["adb", *command], capture_output=True, timeout=240)
+def adb(*command, binary=False, timeout=120):
+    done = subprocess.run(["adb", *command], capture_output=True, timeout=timeout)
     if done.returncode:
         raise Problem((done.stderr or done.stdout).decode(errors="replace").strip()[-300:])
     return done.stdout if binary else done.stdout.decode(errors="replace")
@@ -44,7 +44,7 @@ class Device:
         """The reason Android wrote down when the app stopped, if it did."""
         log = adb("logcat", "-d", "-b", "main,system,crash")
         (self.tester.out / "log.txt").write_text(log, encoding="utf-8")
-        lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|ANR in|E AndroidRuntime: (java|kotlin|Caused)", line)]
+        lines = [line for line in log.splitlines() if re.search(r"FATAL|panicked|Fatal signal|E AndroidRuntime: (java|kotlin|Caused)", line)]
         return " ".join(re.sub(r"^.*?[EF] ", "", line) for line in lines[:4])[:400]
 
     def screen(self):
@@ -65,25 +65,22 @@ class Device:
             shell(f"input keyevent KEYCODE_{name}")
             time.sleep(0.6)
 
-    def write(self, text):
-        """Types in small pieces, because a slow emulator loses letters otherwise."""
-        for start in range(0, len(text), 4):
-            shell(f"input text '{text[start:start + 4]}'")
+    def write(self, text, letters=4):
+        """Types a few letters at a time, because a slow emulator loses some otherwise."""
+        for start in range(0, len(text), letters):
+            shell(f"input text '{text[start:start + letters]}'")
             time.sleep(0.5)
 
     def fill(self, text):
         """Types into the field on the screen, and once more if letters got lost."""
-        for _ in range(3):
+        for again in range(3):
             self.tap("<field>")
-            # The keyboard slides in.
             time.sleep(2)
-            shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 50)
-            self.write(text)
+            if again:
+                shell("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 40)
+            self.write(text, 1 if again else 4)
             time.sleep(1)
             if self.find(re.escape(text)):
-                # Without a keyboard, Back would leave the page.
-                if "mInputShown=true" in shell("dumpsys input_method"):
-                    self.key("BACK")
                 return
         self.look("field", 0)
         raise Problem(f"The field doesn't take {text!r}. The screen says: {self.words()}")
@@ -113,15 +110,31 @@ class Device:
                 found.append((words, ((left + right) // 2, (top + bottom) // 2)))
         return found
 
-    def ready(self):
+    def ready(self, folds):
         """Turns off what would get in the way."""
-        # A slow emulator's own launcher sometimes hangs, and Android's question about it covers the app.
-        shell("settings put global hide_error_dialogs 1")
+        # The keyboard on the screen isn't used and hangs too.
         shell("settings put secure show_ime_with_hard_keyboard 0")
+        shell("for keyboard in $(ime list -s); do ime disable $keyboard; done")
         shell("svc power stayon true")
+        if self.app == APPS["phone"]:
+            # Fewer points to draw. Without a graphics card the emulator breaks down over a phone's full number.
+            shell("wm size 884x1104; wm density 210" if folds else "wm size 720x1600; wm density 280")
+            if int(shell("getprop ro.build.version.sdk")) > 30:
+                # The app's moving glass and wallpapers only came in with later versions. They rest while the phone
+                # saves power, and otherwise take seconds for one picture here.
+                shell("settings put system screen_off_timeout 7200000; dumpsys battery unplug; cmd power set-mode 1")
+                shell("settings put global animator_duration_scale 0")
 
     def find(self, words):
-        return next((place for text, place in self.parts() if re.fullmatch(words, text, re.IGNORECASE)), None)
+        parts = self.parts()
+        # A slow emulator makes the launcher and sometimes the app hang, and Android asks about it.
+        for text, _ in parts:
+            if re.search("isn.t responding", text):
+                answer = "Wait" if "NUVIO" in text.upper() else "Close app"
+                x, y = next(place for text, place in parts if text == answer)
+                shell(f"input tap {x} {y}")
+                return None
+        return next((place for text, place in parts if re.fullmatch(words, text, re.IGNORECASE)), None)
 
     def reach(self, words):
         """Finds `words`, further down too."""
@@ -148,7 +161,7 @@ def install(device, file):
     with device.tester.step("Install", needed=True) as note:
         began = time.time()
         kinds = ["--abi", os.environ["TEST_ABI"]] if os.environ.get("TEST_ABI") else []
-        adb("install", "-r", *kinds, str(file))
+        adb("install", "-r", *kinds, str(file), timeout=240)
         note["text"] = f"{time.time() - began:.0f} seconds"
     adb("logcat", "-c")
 
@@ -164,10 +177,13 @@ def start(device, seconds):
 
 
 def finish(device):
-    with device.tester.step("No crash in Android's log"):
+    with device.tester.step("No crash in Android's log") as note:
         time.sleep(1)
         if crash := device.crash():
             raise Problem(crash)
+        hung = len(re.findall(rf"ActivityManager: ANR in {re.escape(device.app)}", (device.tester.out / "log.txt").read_text(encoding="utf-8")))
+        if hung:
+            note["text"] = f"It didn't answer for 5 seconds {hung} times. These emulators are very slow, so a real device may not do that"
 
 
 def playing(device):
@@ -258,13 +274,24 @@ def use_phone(device, folds):
             device.tap("Add Profile")
             device.look("new-profile")
             device.fill("Tester")
-            device.tap("Create|Save|Done|Create Profile|Save Profile", 60, below=True)
-            device.look("profile")
-            device.tap("Tester")
+            device.tap("Create|Save|Done|Create Profile|Save Profile", 180, below=True)
+            device.look("profile", 4)
+            # The app asks for a theme then, on a foldable for the hand, and sometimes who is watching.
+            # A tap can get lost on a slow emulator, so the button before is tried again too.
+            ways = ("Start with .*", "Done", "Create Profile", "Tester")
+            for _ in range(8):
+                if device.find("Open Addons") and not device.find("Done"):
+                    break
+                if way := next(filter(device.find, ways), None):
+                    device.tap(way)
+                device.look("way-in", 4)
+            else:
+                raise Problem(f"Home never came. The screen says: {device.words()}")
         device.look("home", 6)
 
     with tester.step("Add an add-on by typing its link", needed=True):
-        device.tap("Open Addons")
+        if not device.find("Install Addon"):
+            device.tap("Open Addons", 40)
         device.look("add-ons")
         device.fill(ADDON)
         device.look("link")
@@ -305,7 +332,7 @@ def use_phone(device, folds):
         if not asked("/film.mp4"):
             device.look("streams", 3)
         if not asked("/film.mp4"):
-            device.tap(".*(Testers|1080p).*")
+            device.tap(".*1080p.*")
         playing(device)
 
     if folds:
@@ -328,7 +355,7 @@ def main():
     pretend.start(everywhere=True)
     with tempfile.TemporaryDirectory() as folder:
         try:
-            device.ready()
+            device.ready("--folds" in sys.argv)
             install(device, check.fetch(tester, {"tv": "android-tv"}.get(kind, kind), folder))
             start(device, 60)
             if kind == "tv":

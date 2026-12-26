@@ -85,7 +85,7 @@ jobs:
         include:
           - { name: Windows Server 2022 (like Windows 10), system: windows-2022 }
           - { name: Windows Server 2025 (like Windows 11), system: windows-2025 }
-          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe }
+          - { name: Windows 11 on ARM, system: windows-11-arm, driver: softpipe, slow: 75 }
     runs-on: ${{ matrix.system }}
     timeout-minutes: 25
     defaults:
@@ -107,6 +107,7 @@ jobs:
           echo "TEST_DRIVER=$PWD/mesa/x64" >>"$GITHUB_ENV"
           # llvmpipe is faster, but writes machine code as it goes, which Windows on ARM would have to translate.
           echo "GALLIUM_DRIVER=${{ matrix.driver || 'llvmpipe' }}" >>"$GITHUB_ENV"
+          echo "TEST_SLOW=${{ matrix.slow }}" >>"$GITHUB_ENV"
       - name: Get the files of run ${{ inputs.run }}
         if: inputs.run
         run: |
@@ -115,6 +116,13 @@ jobs:
       - name: Take the size of a small laptop
         shell: powershell
         run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
+        continue-on-error: true
+      - name: Close the questions that Windows asks a new user, which cover the whole screen
+        shell: powershell
+        run: |
+          New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE | Set-ItemProperty -Name DisablePrivacyExperience -Value 1
+          Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -match 'Experience|OOBE|WWAHost' } | Format-Table Id, Name, MainWindowTitle -AutoSize
+          Get-Process | Where-Object { $_.Name -match 'ExperienceHost|OOBE|WWAHost' } | Stop-Process -Force
         continue-on-error: true
       - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
       - uses: actions/upload-artifact@v6
@@ -167,9 +175,8 @@ jobs:
           - { name: Android TV 11 with the published file, kind: tv, api: 30, profile: tv_1080p }
           - { name: Android TV 11 with the published file on 32 bits, kind: tv, api: 30, profile: tv_1080p, abi: armeabi-v7a }
           - { name: Android 11 phone, kind: phone, api: 30, profile: pixel_4 }
-          - { name: Android 14 phone, kind: phone, api: 34, profile: pixel_6 }
-          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7 }
-          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds }
+          - { name: Android 14 phone, kind: phone, api: 34, profile: pixel_6, build: 13025442 }
+          - { name: Android 15 foldable, kind: phone, api: 35, profile: 7.6in Foldable, folds: --folds, build: 13025442 }
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -198,6 +205,8 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: false
+          # The newest emulator breaks down in the middle of the phone app on Android 14 and 15.
+          emulator-build: ${{ matrix.build }}
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none

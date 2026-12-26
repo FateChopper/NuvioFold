@@ -32,6 +32,7 @@ def run(*command, **more):
 
 class Linux:
     device = "linux"
+    slow = 0
     # wtype plugs a keyboard in and out again each time. Programs need a moment to notice it.
     wait = ["-s", "400"]
 
@@ -107,8 +108,9 @@ class Linux:
 
 class Mac:
     device = "macos"
-    # GitHub's Macs draw slowly, so the opening animation lasts longer.
-    opening = 18
+    # GitHub's Macs have no graphics card and take seconds for one picture.
+    # This many seconds more are given for each step.
+    slow = 12
     # Where the keys are on a US keyboard.
     codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126} | {
         letter: code
@@ -161,6 +163,11 @@ class Mac:
         # A picture of a sharp screen has two pixels for each point.
         sharp = self.screen().size[0] / Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.width
         return round(self.bounds()["Width"] * sharp), round(self.bounds()["Height"] * sharp)
+
+    def shrink(self, process):
+        """Fewer pixels take less time."""
+        tell = f'tell application "System Events" to tell (first process whose unix id is {self.pid()})'
+        subprocess.run(["osascript", "-e", f"{tell} to set size of window 1 to {{900, 580}}"], capture_output=True, timeout=60)
 
     def front(self, process):
         """Clicks the title, which gives the window the keyboard."""
@@ -218,6 +225,7 @@ class Mac:
 
 class Windows:
     device = "windows"
+    slow = int(os.environ.get("TEST_SLOW") or 0)
     codes = {"Enter": 0x0D, "Escape": 0x1B, "Down": 0x28, "Up": 0x26, "ctrl": 0x11, "alt": 0x12}
     extended = {"Down", "Up"}
 
@@ -284,6 +292,11 @@ class Windows:
         self.user.GetClientRect(ctypes.c_void_p(self.window(process)), edges)
         return edges[2], edges[3]
 
+    def shrink(self, process):
+        import ctypes
+
+        self.user.SetWindowPos(ctypes.c_void_p(self.window(process)), None, 0, 0, 900, 580, 0x0004)
+
     def front(self, process):
         import ctypes
 
@@ -324,8 +337,16 @@ class Windows:
 
     def uninstall(self, tester):
         with tester.step("Uninstall") as note:
+            def free(driver):
+                try:
+                    driver.unlink(missing_ok=True)
+                    return True
+                except PermissionError:
+                    # The app hasn't quite ended.
+                    return False
+
             for driver in getattr(self, "drivers", []):
-                driver.unlink()
+                until(lambda: free(driver), 30, f"{driver.name} is still in use")
             run(self.home / "Uninstall.exe", "/S", timeout=120)
             until(lambda: not self.program.exists(), 30, "The uninstaller left the app behind")
             time.sleep(2)
@@ -339,7 +360,7 @@ class App:
     """The app while it runs."""
 
     def __init__(self, system, tester, home):
-        self.log = tester.out / "player.log"
+        self.log = tester.out.resolve() / "player.log"
         self.words = tester.out / "app.txt"
         self.system = system
         environment = {name: value for name, value in os.environ.items() if not name.lower().endswith("_proxy")}
@@ -379,22 +400,29 @@ class App:
     def close(self):
         self.system.close(self.process)
         try:
-            return self.process.wait(20)
+            return self.process.wait(40)
         except subprocess.TimeoutExpired:
             self.kill()
-            raise Problem("The app didn't close within 20 seconds") from None
+            raise Problem("The app didn't close within 40 seconds") from None
 
 
 def use(tester, system, folder):
     home = pathlib.Path(folder, "home")
     home.mkdir()
+    # A machine that takes seconds for one picture gets a small window, no costly light and more time.
+    slow = system.slow
+    light = {"rays": False, "bounce": False, "reduce_motion": True} if slow else {}
     # Moving wallpapers would make every picture different from the one before.
     kept = home / "nuvio-max.json"
-    kept.write_text(json.dumps({"settings": {"moving": False}}))
+    kept.write_text(json.dumps({"settings": {"moving": False, **light}}))
     app = None
 
-    def look(name, wait=1.5):
+    def look(name, wait=1.5, before=None):
+        """Takes a picture after `wait` seconds. A slow machine gets more, until it shows something else than `before`."""
         time.sleep(wait)
+        end = time.time() + slow
+        while time.time() < end and (before is None or changed(before, system.screen()) < 0.002):
+            time.sleep(0.5)
         if not app.alive():
             raise Problem(f"The app stopped by itself. {app.last_words()}")
         image = system.screen()
@@ -408,7 +436,7 @@ def use(tester, system, folder):
             app.open(90)
             note["text"] = f"Window after {time.time() - began:.0f} seconds"
             # Its opening animation.
-            look("start", getattr(system, "opening", 6))
+            look("start", 6)
 
         with tester.step("The window fits the screen") as note:
             wide, high = system.size(app.process)
@@ -416,6 +444,8 @@ def use(tester, system, folder):
             note["text"] = f"{wide} x {high} on a screen of {screen[0]} x {screen[1]}"
             if wide > screen[0] or high > screen[1]:
                 raise Problem(f"The window is {wide} x {high}, but the screen {screen[0]} x {screen[1]}, so its edge can't be seen")
+        if slow:
+            system.shrink(app.process)
 
         pages = PAGES if not tester.facts.get("version", "").startswith("0.") else [page for page in PAGES if page != "Music"]
         with tester.step("Open every page") as note:
@@ -423,13 +453,17 @@ def use(tester, system, folder):
             same = []
             for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
                 system.key(str(number), control=True)
-                image = look(page.lower().replace(" ", "-"))
+                image = look(page.lower().replace(" ", "-"), before=before)
                 if changed(before, image) < 0.002:
                     same.append(page)
                 before = image
             if same:
                 raise Problem(f"Nothing changed on the screen for {', '.join(same)}")
             note["text"] = ", ".join(pages)
+            if slow > 30:
+                note["text"] += ". This machine is too slow to type and play, so its test ends here"
+        if slow > 30:
+            return
 
         with tester.step("Add an add-on by typing its link", needed=True):
             system.key(str(pages.index("Add-ons") + 1), control=True)
@@ -437,43 +471,43 @@ def use(tester, system, folder):
             # In 0.9.0 the field takes no letters until the focus has moved once.
             system.key("Down")
             system.key("Up")
-            time.sleep(0.5)
+            time.sleep(0.5 + slow / 4)
             system.write(ADDON)
             look("link", 0.5)
             system.key("Enter")
-            until(lambda: asked("/manifest.json"), 15, "The app never asked for the add-on", app.alive)
+            until(lambda: asked("/manifest.json"), 15 + slow, "The app never asked for the add-on", app.alive)
             until(lambda: "7000" in kept.read_text(), 15, "The add-on wasn't kept", app.alive)
             look("add-on")
 
         with tester.step("Films show on Home"):
             system.key("1", control=True)
-            until(lambda: asked("/catalog/"), 20, "Home never asked for films", app.alive)
-            until(lambda: asked("/poster/"), 20, "Home never asked for posters", app.alive)
+            until(lambda: asked("/catalog/"), 20 + slow, "Home never asked for films", app.alive)
+            until(lambda: asked("/poster/"), 20 + slow, "Home never asked for posters", app.alive)
             look("home-films", 4)
 
         with tester.step("Search"):
             system.key("f", control=True)
-            time.sleep(1)
+            time.sleep(1 + slow / 4)
             system.write("halfway")
-            until(lambda: asked("search=halfway"), 20, "The search never reached the add-on", app.alive)
+            until(lambda: asked("search=halfway"), 20 + slow, "The search never reached the add-on", app.alive)
             look("found", 3)
 
         with tester.step("Open a film"):
             system.key("Down")
-            time.sleep(1)
+            time.sleep(1 + slow / 4)
             system.key("Enter")
-            until(lambda: asked("/stream/movie/test:halfway") or asked("/meta/movie/test:halfway"), 20, "The film's page never opened", app.alive)
+            until(lambda: asked("/stream/movie/test:halfway") or asked("/meta/movie/test:halfway"), 20 + slow, "The film's page never opened", app.alive)
             look("film", 3)
 
         with tester.step("Play it") as note:
             system.key("Enter")
             try:
-                until(lambda: asked("/film.mp4"), 8, "", app.alive)
+                until(lambda: asked("/film.mp4"), 8 + slow, "", app.alive)
             except Problem:
                 # The list of streams is open. The first one is chosen.
                 look("streams", 0)
                 system.key("Enter")
-                until(lambda: asked("/film.mp4"), 20, "The player never asked for the film", app.alive)
+                until(lambda: asked("/film.mp4"), 20 + slow, "The player never asked for the film", app.alive)
             began = time.time()
             until(lambda: app.log.exists() and "first video frame" in app.log.read_text(errors="replace"), 90, "No picture of the film came", app.alive)
             note["text"] = f"First picture {time.time() - began:.0f} seconds after the film was asked for"
