@@ -1,0 +1,211 @@
+name: Testers
+# Installs the apps from the website on every system they are made for, and uses them. See tools/testers/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of a "NUVIO MAX for TV and desktop" run, to test its files before they are published
+        type: string
+        default: ''
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    paths:
+      - 'tools/testers/**'
+      - '.github/workflows/testers.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: testers-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  RUN: ${{ inputs.run }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  news:
+    name: Is there something new?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      new: ${{ github.event_name != 'schedule' || steps.seen.outputs.cache-hit != 'true' }}
+    steps:
+      - id: versions
+        run: |
+          for list in apps update; do curl -sSf --retry 3 "https://fatechopper.github.io/NuvioMax/site/$list.json"; done >versions
+          echo "sum=$(sha256sum <versions | cut -c1-16)" >>"$GITHUB_OUTPUT"
+      # Every six hours it only looks. A version that was tested once isn't tested again.
+      - uses: actions/cache@v5
+        id: seen
+        with:
+          path: versions
+          key: tested-${{ steps.versions.outputs.sum }}
+          lookup-only: ${{ github.event_name != 'schedule' }}
+
+  linux:
+    needs: news
+    if: needs.news.outputs.new == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Ubuntu 24.04, image: 'ubuntu:24.04' }
+          - { name: Ubuntu 26.04, image: 'ubuntu:26.04' }
+          - { name: Debian 13, image: 'debian:13' }
+          - { name: Fedora, image: 'fedora:latest' }
+          - { name: Fedora with Wayland, image: 'fedora:latest', desktop: wayland }
+          - { name: Arch Linux, image: 'archlinux:latest' }
+          - { name: openSUSE Tumbleweed, image: 'opensuse/tumbleweed:latest' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get the files of run ${{ inputs.run }}
+        if: inputs.run
+        run: |
+          gh run download "$RUN" -n 'NUVIO MAX for Linux' -D own
+          echo "TEST_FILE=/work/$(ls own/*.AppImage)" >>"$GITHUB_ENV"
+      - run: docker run --rm -v "$PWD:/work" -w /work -e TEST_FILE -e DESKTOP='${{ matrix.desktop }}' '${{ matrix.image }}' bash tools/testers/linux.sh '${{ matrix.name }}' seen
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
+  windows:
+    needs: news
+    if: needs.news.outputs.new == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows Server 2022 (like Windows 10), system: windows-2022 }
+          - { name: Windows Server 2025 (like Windows 11), system: windows-2025 }
+          - { name: Windows 11 on ARM, system: windows-11-arm }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -q pillow
+      - name: Get a driver that needs no graphics card
+        run: |
+          curl -sSfL -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
+          7z x -y -omesa mesa.7z >/dev/null
+          echo "TEST_DRIVER=$PWD/mesa/x64" >>"$GITHUB_ENV"
+          echo "GALLIUM_DRIVER=llvmpipe" >>"$GITHUB_ENV"
+      - name: Get the files of run ${{ inputs.run }}
+        if: inputs.run
+        run: |
+          gh run download "$RUN" -n 'NUVIO MAX for Windows' -D own
+          echo "TEST_FILE=$(ls own/*setup.exe)" >>"$GITHUB_ENV"
+      - name: Take the size of a small laptop
+        shell: powershell
+        run: if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1366 -Height 768 -Force }
+        continue-on-error: true
+      - run: python -X utf8 tools/testers/desktop.py '${{ matrix.name }}' seen
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
+  mac:
+    needs: news
+    if: needs.news.outputs.new == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS 14 on Apple silicon, system: macos-14 }
+          - { name: macOS 15 on Apple silicon, system: macos-15 }
+          - { name: macOS 26 on Apple silicon, system: macos-26 }
+          - { name: macOS 15 on Intel, system: macos-15-intel }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get the files of run ${{ inputs.run }}
+        if: inputs.run
+        run: |
+          gh run download "$RUN" -n 'NUVIO MAX for Mac' -D own
+          echo "TEST_FILE=$(ls own/*.dmg)" >>"$GITHUB_ENV"
+      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow
+      - run: /tmp/python/bin/python tools/testers/desktop.py '${{ matrix.name }}' seen
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
+  android:
+    needs: news
+    if: needs.news.outputs.new == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The published apps are for ARM only. Android's own images for PCs run them from Android 11 on.
+        include:
+          - { name: Android TV 11, kind: tv, api: 30, profile: tv_1080p }
+          - { name: Android TV 14, kind: tv, api: 34, profile: tv_1080p }
+          - { name: Android 11 phone, kind: phone, api: 30, profile: pixel_4 }
+          - { name: Android 13 phone, kind: phone, api: 33, profile: pixel_6 }
+          - { name: Android 15 phone, kind: phone, api: 35, profile: pixel_7 }
+          - { name: Android 15 foldable, kind: phone, api: 35, profile: pixel_fold, folds: --folds }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/python && /tmp/python/bin/pip install -q pillow
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Get the files of run ${{ inputs.run }}
+        if: inputs.run && matrix.kind == 'tv'
+        run: |
+          gh run download "$RUN" -n 'NUVIO MAX for Android TV' -D own
+          echo "TEST_FILE=$(ls own/*.apk)" >>"$GITHUB_ENV"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /tmp/python/bin/python tools/testers/android.py ${{ matrix.kind }} '${{ matrix.name }}' seen ${{ matrix.folds }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: seen
+
+  report:
+    name: Report
+    needs: [news, linux, windows, mac, android]
+    if: always() && needs.news.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          path: all
+      - run: python3 tools/testers/report.py all | tee -a "$GITHUB_STEP_SUMMARY"

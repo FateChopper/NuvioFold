@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Installs NUVIO MAX on this computer and uses it with the keyboard, as a person would.
+
+    python3 desktop.py "Windows 11" FOLDER_FOR_RESULTS
+
+Works on Windows, macOS and Linux (X11, or Wayland with sway). Needs Pillow. See README.md.
+"""
+import json
+import os
+import pathlib
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+import check
+import pretend
+from check import Problem, asked, blank, changed, until
+
+PAGES = ["Home", "Search", "Live TV", "Music", "Library", "Downloads", "Add-ons", "Settings"]
+ADDON = "http://127.0.0.1:7000/manifest.json"
+
+
+def run(*command, **more):
+    return subprocess.run([str(part) for part in command], check=True, capture_output=True, text=True, **more).stdout
+
+
+class Linux:
+    device = "linux"
+
+    def install(self, tester, file, folder):
+        with tester.step("Make the AppImage runnable", needed=True):
+            file.chmod(0o755)
+        self.program = file
+        # Containers have no FUSE. AppImages unpack themselves then.
+        if not pathlib.Path("/dev/fuse").exists():
+            os.environ["APPIMAGE_EXTRACT_AND_RUN"] = "1"
+        self.wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
+
+    def window(self, process):
+        if self.wayland:
+            return '"name": "NUVIO MAX"' in run("swaymsg", "-t", "get_tree", "-r")
+        return subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^NUVIO MAX$"], capture_output=True).stdout
+
+    def size(self, process):
+        """The window's width and height, in the screen's own pixels."""
+        if self.wayland:
+            tree = [json.loads(run("swaymsg", "-t", "get_tree", "-r"))]
+            for part in tree:
+                if part.get("name") == "NUVIO MAX":
+                    return part["rect"]["width"], part["rect"]["height"]
+                tree += part.get("nodes", []) + part.get("floating_nodes", [])
+        lines = run("xdotool", "getwindowgeometry", "--shell", self.window(process).split()[-1].decode()).splitlines()
+        found = dict(line.split("=", 1) for line in lines)
+        return int(found["WIDTH"]), int(found["HEIGHT"])
+
+    def front(self, process):
+        if not self.wayland:
+            window = self.window(process).split()[-1]
+            run("xdotool", "windowactivate", "--sync", window.decode())
+
+    def key(self, name, control=False):
+        if self.wayland:
+            names = {"Enter": "Return"}
+            hold = ["-M", "ctrl"] if control else []
+            return run("wtype", *hold, *(["-k", names.get(name, name)] if len(name) > 1 else [name]))
+        name = {"Enter": "Return"}.get(name, name)
+        run("xdotool", "key", f"ctrl+{name}" if control else name)
+
+    def write(self, text):
+        run(*(["wtype", "-d", "40", text] if self.wayland else ["xdotool", "type", "--delay", "40", text]))
+
+    def screen(self):
+        from PIL import Image
+
+        with tempfile.NamedTemporaryFile(suffix=".png") as file:
+            run(*(["grim", file.name] if self.wayland else ["import", "-window", "root", file.name]))
+            return Image.open(file.name).copy()
+
+    def close(self, process):
+        if self.wayland:
+            run("swaymsg", '[title="NUVIO MAX"] kill')
+        else:
+            self.front(process)
+            run("xdotool", "key", "alt+F4")
+
+    def uninstall(self, tester):
+        pass
+
+
+class Mac:
+    device = "macos"
+    codes = {"Enter": 36, "Escape": 53, "Down": 125, "Up": 126}
+
+    def install(self, tester, file, folder):
+        with tester.step("Copy the app from the disk image", needed=True) as note:
+            disk = pathlib.Path(folder, "disk")
+            run("hdiutil", "attach", "-quiet", "-nobrowse", "-mountpoint", disk, file)
+            app = next(disk.glob("*.app"))
+            self.app = pathlib.Path("/Applications", app.name)
+            run("ditto", app, self.app)
+            run("hdiutil", "detach", "-quiet", disk)
+            self.program = next((self.app / "Contents/MacOS").iterdir())
+            note["text"] = run("lipo", "-archs", self.program).strip()
+        with tester.step("The app's signature is whole") as note:
+            whole = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(self.app)], capture_output=True, text=True)
+            if whole.returncode:
+                raise Problem(whole.stderr.strip())
+            known = subprocess.run(["spctl", "--assess", str(self.app)], capture_output=True).returncode == 0
+            note["text"] = "Apple knows the maker" if known else "Not signed by Apple, so people have to choose Open Anyway once"
+
+    def script(self, *lines):
+        run("osascript", *(part for line in lines for part in ("-e", line)))
+
+    def window(self, process):
+        count = f'tell application "System Events" to count windows of (first process whose unix id is {process.pid})'
+        found = subprocess.run(["osascript", "-e", count], capture_output=True, text=True)
+        return found.returncode == 0 and found.stdout.strip() != "0"
+
+    def size(self, process):
+        ask = f'tell application "System Events" to get size of window 1 of (first process whose unix id is {process.pid})'
+        # The system answers in points. A picture of a sharp screen has two pixels for each.
+        points = run("osascript", "-e", 'tell application "Finder" to get bounds of window of desktop').split(",")
+        sharp = self.screen().size[0] / int(points[2])
+        return tuple(round(int(part) * sharp) for part in run("osascript", "-e", ask).split(","))
+
+    def front(self, process):
+        self.script(f'tell application "System Events" to set frontmost of (first process whose unix id is {process.pid}) to true')
+
+    def key(self, name, control=False):
+        press = f"key code {self.codes[name]}" if name in self.codes else f'keystroke "{name}"'
+        self.script(f'tell application "System Events" to {press}{" using command down" if control else ""}')
+
+    def write(self, text):
+        for letter in text:
+            self.key(letter)
+
+    def screen(self):
+        from PIL import Image
+
+        with tempfile.NamedTemporaryFile(suffix=".png") as file:
+            run("screencapture", "-x", file.name)
+            return Image.open(file.name).copy()
+
+    def close(self, process):
+        self.front(process)
+        self.key("q", control=True)
+
+    def uninstall(self, tester):
+        shutil.rmtree(self.app)
+
+
+class Windows:
+    device = "windows"
+    codes = {"Enter": 0x0D, "Escape": 0x1B, "Down": 0x28, "Up": 0x26, "ctrl": 0x11, "alt": 0x12}
+    extended = {"Down", "Up"}
+
+    def __init__(self):
+        import ctypes
+
+        self.user = ctypes.windll.user32
+        self.user.SetProcessDPIAware()
+
+    def links(self):
+        """The shortcuts the installer makes."""
+        shell = "[Environment]::GetFolderPath('Programs'); [Environment]::GetFolderPath('Desktop')"
+        return [pathlib.Path(line, "NUVIO MAX.lnk") for line in run("powershell", "-NoProfile", "-Command", shell).splitlines()]
+
+    def install(self, tester, file, folder):
+        self.home = pathlib.Path(os.environ["LOCALAPPDATA"], "Programs", "NUVIO MAX")
+        with tester.step("Run the installer", needed=True) as note:
+            run(file, "/S", timeout=180)
+            self.program = self.home / "NUVIO MAX.exe"
+            if not self.program.exists():
+                raise Problem("The installer finished, but the app isn't there")
+            missing = [str(link) for link in self.links() if not link.exists()]
+            if missing:
+                raise Problem(f"The installer made no shortcut at {' or '.join(missing)}")
+            signed = run("powershell", "-NoProfile", "-Command", f"(Get-AuthenticodeSignature '{file}').Status").strip()
+            note["text"] = "Signed" if signed == "Valid" else "Not signed, so Windows shows people a warning first"
+        # Test machines have no graphics card, and the app needs one. These files stand in for its driver.
+        for driver in pathlib.Path(os.environ["TEST_DRIVER"]).glob("*.dll") if os.environ.get("TEST_DRIVER") else []:
+            shutil.copy(driver, self.home)
+            self.drivers = [*getattr(self, "drivers", []), self.home / driver.name]
+
+    def window(self, process):
+        import ctypes
+
+        found = []
+
+        def look(window, _):
+            owner = ctypes.c_ulong()
+            self.user.GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(owner))
+            if owner.value == process.pid and self.user.IsWindowVisible(ctypes.c_void_p(window)):
+                found.append(window)
+            return True
+
+        kind = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        self.user.EnumWindows(kind(look), 0)
+        return found[0] if found else None
+
+    def size(self, process):
+        import ctypes
+
+        edges = (ctypes.c_long * 4)()
+        self.user.GetClientRect(ctypes.c_void_p(self.window(process)), edges)
+        return edges[2], edges[3]
+
+    def front(self, process):
+        import ctypes
+
+        # Windows lets a program take the front only after a key was pressed.
+        self.tap("alt")
+        self.user.SetForegroundWindow(ctypes.c_void_p(self.window(process)))
+
+    def tap(self, name, hold=None):
+        code = self.codes.get(name) or self.user.VkKeyScanW(ord(name)) & 0xFF
+        shift = 0x10 if name not in self.codes and self.user.VkKeyScanW(ord(name)) & 0x100 else None
+        held = [key for key in (hold and self.codes[hold], shift) if key]
+        flags = 1 if name in self.extended else 0
+        for key in held:
+            self.user.keybd_event(key, self.user.MapVirtualKeyW(key, 0), 0, 0)
+        self.user.keybd_event(code, self.user.MapVirtualKeyW(code, 0), flags, 0)
+        time.sleep(0.03)
+        self.user.keybd_event(code, self.user.MapVirtualKeyW(code, 0), flags | 2, 0)
+        for key in reversed(held):
+            self.user.keybd_event(key, self.user.MapVirtualKeyW(key, 0), 2, 0)
+        time.sleep(0.03)
+
+    def key(self, name, control=False):
+        self.tap(name, "ctrl" if control else None)
+
+    def write(self, text):
+        for letter in text:
+            self.tap(letter)
+
+    def screen(self):
+        from PIL import ImageGrab
+
+        return ImageGrab.grab()
+
+    def close(self, process):
+        import ctypes
+
+        self.user.PostMessageW(ctypes.c_void_p(self.window(process)), 0x0010, 0, 0)
+
+    def uninstall(self, tester):
+        with tester.step("Uninstall") as note:
+            for driver in getattr(self, "drivers", []):
+                driver.unlink()
+            run(self.home / "Uninstall.exe", "/S", timeout=120)
+            until(lambda: not self.program.exists(), 30, "The uninstaller left the app behind")
+            time.sleep(2)
+            left = [str(path) for path in [*self.links(), self.home] if path.exists()]
+            if left:
+                raise Problem(f"The uninstaller left {', '.join(left)}")
+            note["text"] = "Nothing left behind"
+
+
+class App:
+    """The app while it runs."""
+
+    def __init__(self, system, tester, home):
+        self.log = tester.out / "player.log"
+        self.words = tester.out / "app.txt"
+        self.system = system
+        environment = {name: value for name, value in os.environ.items() if not name.lower().endswith("_proxy")}
+        environment |= {"NUVIO_MAX_HOME": str(home), "NUVIO_MAX_PLAYER_LOG": str(self.log)}
+        with open(self.words, "a") as words:
+            self.process = subprocess.Popen([str(system.program)], env=environment, stdout=words, stderr=words)
+
+    def alive(self):
+        return self.process.poll() is None
+
+    def last_words(self):
+        lines = self.words.read_text(errors="replace").strip().splitlines()
+        return " ".join(lines[-3:])[:400]
+
+    def open(self, seconds):
+        """Waits for the window and its first real picture."""
+        try:
+            until(lambda: self.system.window(self.process), seconds, "No window came", self.alive)
+        except Problem as problem:
+            raise Problem(f"{problem}. {self.last_words()}") from None
+        self.system.front(self.process)
+        return until(lambda: (lambda image: None if blank(image) else image)(self.system.screen()), 30, "The window stayed empty", self.alive)
+
+    def close(self):
+        self.system.close(self.process)
+        try:
+            return self.process.wait(20)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            raise Problem("The app didn't close within 20 seconds") from None
+
+
+def use(tester, system, folder):
+    home = pathlib.Path(folder, "home")
+    home.mkdir()
+    # Moving wallpapers would make every picture different from the one before.
+    kept = home / "nuvio-max.json"
+    kept.write_text(json.dumps({"settings": {"moving": False}}))
+    app = None
+
+    def look(name, wait=1.5):
+        time.sleep(wait)
+        if not app.alive():
+            raise Problem(f"The app stopped by itself. {app.last_words()}")
+        image = system.screen()
+        tester.picture(name, image)
+        return image
+
+    try:
+        with tester.step("Start", needed=True) as note:
+            began = time.time()
+            app = App(system, tester, home)
+            app.open(90)
+            note["text"] = f"Window after {time.time() - began:.0f} seconds"
+            # Its opening animation.
+            look("start", 6)
+
+        with tester.step("The window fits the screen") as note:
+            wide, high = system.size(app.process)
+            screen = system.screen().size
+            note["text"] = f"{wide} x {high} on a screen of {screen[0]} x {screen[1]}"
+            if wide > screen[0] or high > screen[1]:
+                raise Problem(f"The window is {wide} x {high}, but the screen {screen[0]} x {screen[1]}, so its edge can't be seen")
+
+        pages = PAGES if not tester.facts.get("version", "").startswith("0.") else [page for page in PAGES if page != "Music"]
+        with tester.step("Open every page") as note:
+            before = look("again")
+            same = []
+            for number, page in list(enumerate(pages, 1))[1:] + [(1, "Home")]:
+                system.key(str(number), control=True)
+                image = look(page.lower().replace(" ", "-"))
+                if changed(before, image) < 0.002:
+                    same.append(page)
+                before = image
+            if same:
+                raise Problem(f"Nothing changed on the screen for {', '.join(same)}")
+            note["text"] = ", ".join(pages)
+
+        with tester.step("Add an add-on by typing its link", needed=True):
+            system.key(str(pages.index("Add-ons") + 1), control=True)
+            time.sleep(2)
+            # In 0.9.0 the field takes no letters until the focus has moved once.
+            system.key("Down")
+            system.key("Up")
+            time.sleep(0.5)
+            system.write(ADDON)
+            look("link", 0.5)
+            system.key("Enter")
+            until(lambda: asked("/manifest.json"), 15, "The app never asked for the add-on", app.alive)
+            until(lambda: "7000" in kept.read_text(), 15, "The add-on wasn't kept", app.alive)
+            look("add-on")
+
+        with tester.step("Films show on Home"):
+            system.key("1", control=True)
+            until(lambda: asked("/catalog/"), 20, "Home never asked for films", app.alive)
+            until(lambda: asked("/poster/"), 20, "Home never asked for posters", app.alive)
+            look("home-films", 4)
+
+        with tester.step("Search"):
+            system.key("f", control=True)
+            time.sleep(1)
+            system.write("halfway")
+            until(lambda: asked("search=halfway"), 20, "The search never reached the add-on", app.alive)
+            look("found", 3)
+
+        with tester.step("Open a film"):
+            system.key("Down")
+            time.sleep(1)
+            system.key("Enter")
+            until(lambda: asked("/stream/movie/test:halfway") or asked("/meta/movie/test:halfway"), 20, "The film's page never opened", app.alive)
+            look("film", 3)
+
+        with tester.step("Play it") as note:
+            system.key("Enter")
+            try:
+                until(lambda: asked("/film.mp4"), 8, "", app.alive)
+            except Problem:
+                # The list of streams is open. The first one is chosen.
+                look("streams", 0)
+                system.key("Enter")
+                until(lambda: asked("/film.mp4"), 20, "The player never asked for the film", app.alive)
+            began = time.time()
+            until(lambda: app.log.exists() and "first video frame" in app.log.read_text(errors="replace"), 90, "No picture of the film came", app.alive)
+            note["text"] = f"First picture {time.time() - began:.0f} seconds after the film was asked for"
+            if blank(look("playing", 7)):
+                raise Problem("The player says it plays, but the screen is empty")
+
+        with tester.step("Leave the film and close the app") as note:
+            system.key("Escape")
+            time.sleep(2)
+            look("after-film")
+            code = app.close()
+            if code:
+                raise Problem(f"The app ended with error {code}. {app.last_words()}")
+
+        with tester.step("Start again: the add-on and the film's place are kept") as note:
+            if app.alive():
+                app.process.kill()
+            data = json.loads(kept.read_text(encoding="utf-8"))
+            if not data.get("addons"):
+                raise Problem("The add-on is gone")
+            since = len(pretend.asked)
+            app = App(system, tester, home)
+            app.open(60)
+            until(lambda: asked("/catalog/", since), 30, "Home stayed without films", app.alive)
+            look("second-start", 5)
+            if not data.get("progress"):
+                raise Problem("Where the film was left isn't kept")
+            note["text"] = f"Left at {data['progress'][0]['position']:.0f} seconds"
+    finally:
+        if app and app.alive():
+            app.process.kill()
+            app.process.wait()
+
+
+def main():
+    name, out = sys.argv[1:3]
+    tester = check.Tester(name, out)
+    tester.facts["system"] = platform.platform()
+    system = {"Linux": Linux, "Darwin": Mac, "Windows": Windows}[platform.system()]()
+    pretend.start()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        try:
+            file = check.fetch(tester, system.device, folder)
+            system.install(tester, file, folder)
+            try:
+                use(tester, system, folder)
+            finally:
+                system.uninstall(tester)
+        except check.Stop:
+            pass
+    sys.exit(tester.finish())
+
+
+if __name__ == "__main__":
+    main()
