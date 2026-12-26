@@ -1,0 +1,452 @@
+Home	الرئيسية
+Search	بحث
+Live TV	البث المباشر
+Music	الموسيقى
+Library	المكتبة
+Downloads	التنزيلات
+Add-ons	الإضافات
+Settings	الإعدادات
+Sign in	تسجيل الدخول
+Sign out	تسجيل الخروج
+Friends	الأصدقاء
+Account	الحساب
+Look	المظهر
+Playback	التشغيل
+Streams	المصادر
+Sound and subtitles	الصوت والترجمة
+Services	الخدمات
+Privacy	الخصوصية
+About	حول التطبيق
+Back	رجوع
+Close	إغلاق
+Cancel	إلغاء
+Clear	مسح
+Add	إضافة
+Open	فتح
+Save	حفظ
+Saved	محفوظ
+Delete	حذف
+Remove	إزالة
+Send	إرسال
+Join	انضمام
+Leave	مغادرة
+Later	لاحقًا
+Now	الآن
+New	جديد
+More	المزيد
+On	تشغيل
+Off	إيقاف
+None	لا شيء
+Loading…	جارٍ التحميل…
+Searching…	جارٍ البحث…
+Waiting…	جارٍ الانتظار…
+One moment…	لحظة…
+Try again	إعادة المحاولة
+Press again	اضغط مرة أخرى
+Films	أفلام
+Series	مسلسلات
+films	أفلام
+series	مسلسلات
+Episodes	الحلقات
+Genres	الأنواع
+Popular	رائج
+Recent	الأحدث
+All	الكل
+See all	عرض الكل
+Details	التفاصيل
+Play	تشغيل
+Play {}	تشغيل {}
+Resume {} from {}	متابعة {} من {}
+Resume from {}	متابعة من {}
+Start over	من البداية
+Trailer	الإعلان
+Watched	تمت المشاهدة
+Mark watched	تحديد كمشاهَد
+Watch together	المشاهدة معًا
+Surprise me	فاجئني
+Shuffle episodes	حلقات عشوائية
+Where was I?	أين توقفت؟
+Download	تنزيل
+Download season	تنزيل الموسم
+Downloaded	تم التنزيل
+Downloading	جارٍ التنزيل
+Season {}	الموسم {}
+Specials	حلقات خاصة
+Cast	الممثلون
+Directed by	الإخراج
+Written by	التأليف
+Released	الإصدار
+Country	البلد
+For parents	للوالدين
+Continue	متابعة
+Up next	التالي
+New and coming up	الجديد والقادم
+Next: {}	التالي: {}
+Next episode	الحلقة التالية
+Yes, play {}	نعم، شغّل {}
+No, stop here	لا، توقف هنا
+Are you still watching?	هل ما زلت تشاهد؟
+Search films and series	البحث عن أفلام ومسلسلات
+Search channels	البحث عن قنوات
+Search music	البحث عن موسيقى
+Results for "{}"	نتائج “{}”
+There is nothing in this list	هذه القائمة فارغة
+This list couldn't be loaded. Check your connection and try again.	تعذر تحميل القائمة. تحقق من الاتصال وحاول مرة أخرى.
+Loading your catalogs…	جارٍ تحميل الكتالوجات…
+Loading episodes…	جارٍ تحميل الحلقات…
+No history yet. What you finish shows here, day by day.	لا يوجد سجل بعد. ما تكمل مشاهدته يظهر هنا يومًا بيوم.
+Nothing saved yet. Open a title and choose Save to keep it here.	لا شيء محفوظ بعد. افتح عنوانًا واختر حفظ لإبقائه هنا.
+Nothing watched yet. Titles you start show here, so you can go back to them.	لم تشاهد شيئًا بعد. العناوين التي تبدأها تظهر هنا لتعود إليها.
+Today	اليوم
+Yesterday	أمس
+Tomorrow	غدًا
+Days in a row	أيام متتالية
+Watched each month	المشاهدات كل شهر
+{} episodes	{} حلقة
+{} left	متبقٍ {}
+{} min	{} د
+{} h {} min	{} س {} د
+Remove from Continue watching	إزالة من متابعة المشاهدة
+Save to library	حفظ في المكتبة
+Saved to your library	حُفظ في مكتبتك
+Removed from your library	أُزيل من مكتبتك
+Add to favourites	إضافة إلى المفضلة
+In your favourites	ضمن مفضلتك
+Marked as watched	تم تحديده كمشاهَد
+Not watched any more	لم يعد محددًا كمشاهَد
+Choose a stream	اختر مصدرًا
+Best match	أفضل اختيار
+All add-ons	كل الإضافات
+Any quality	أي جودة
+Best first	الأفضل أولًا
+Download instead	التنزيل بدلًا من ذلك
+Play instead	التشغيل بدلًا من ذلك
+Type to search {} streams	اكتب للبحث في {} مصدر
+No stream fits. Choose another quality, or clear the search.	لا يوجد مصدر مناسب. اختر جودة أخرى أو امسح البحث.
+Your add-ons have no streams for this.	لا توجد مصادر لهذا في إضافاتك.
+None of your add-ons bring streams. Add one that does in Add-ons.	لا تقدم أي من إضافاتك مصادر. أضف واحدة تقدمها من الإضافات.
+Asking your add-ons…	جارٍ سؤال إضافاتك…
+That stream stopped working. Trying the next one…	توقف ذلك المصدر عن العمل. جارٍ تجربة التالي…
+Paused	متوقف مؤقتًا
+Pause	إيقاف مؤقت
+Audio	الصوت
+Subtitles	الترجمة
+Speed	السرعة
+Volume	مستوى الصوت
+Chapters	الفصول
+Chapter {}	الفصل {}
+Full screen	ملء الشاشة
+Leave full screen	الخروج من ملء الشاشة
+Small window	نافذة صغيرة
+Other streams	مصادر أخرى
+Another stream	مصدر آخر
+Channels	القنوات
+Next channel	القناة التالية
+Picture, sound and more	الصورة والصوت والمزيد
+Sleep timer	مؤقت النوم
+Picture	الصورة
+Fit	ملاءمة
+Fill the screen	ملء الشاشة بالصورة
+Stretch	تمديد
+Smooth motion	حركة سلسة
+Subtitles at the top	الترجمة في الأعلى
+Subtitle size	حجم الترجمة
+Subtitle colour	لون الترجمة
+Subtitle background	خلفية الترجمة
+Subtitle position	موضع الترجمة
+At the bottom	في الأسفل
+{}% higher	أعلى بنسبة {}%
+Subtitle delay	تأخير الترجمة
+Audio delay	تأخير الصوت
+Volume normalization	موازنة مستوى الصوت
+Night mode	الوضع الليلي
+About this video	عن هذا الفيديو
+Open in another player	الفتح في مشغل آخر
+Keys	المفاتيح
+Skip intro	تخطي المقدمة
+Skip recap	تخطي الملخص
+In {} minutes	بعد {} دقيقة
+When this ends	عند انتهاء هذا
+Ends at {}	ينتهي {}
+Translate to	الترجمة إلى
+Another language	لغة أخرى
+Volume {}%	الصوت {}%
+Sound off	الصوت مكتوم
+Sound on	الصوت يعمل
+Live	مباشر
+Guide	الدليل
+Side by side	جنبًا إلى جنب
+Add a playlist	إضافة قائمة قنوات
+This playlist has no guide for this channel.	لا تحتوي هذه القائمة على دليل لهذه القناة.
+You will be reminded	سيتم تذكيرك
+Playing live TV	يعمل البث المباشر
+Songs	الأغاني
+Albums	الألبومات
+Artists	الفنانون
+Podcasts	البودكاست
+Audiobooks	الكتب الصوتية
+Radio	الراديو
+Stations	المحطات
+Your music	موسيقاك
+Videos & live	الفيديوهات والبث المباشر
+On this device	على هذا الجهاز
+In your cloud	في سحابتك
+Free songs	أغانٍ مجانية
+Concerts	حفلات
+Recently	مؤخرًا
+1 song	أغنية واحدة
+{} songs	{} أغنية
+Queue	قائمة الانتظار
+Shuffle	عشوائي
+Repeat	تكرار
+Lyrics	الكلمات
+No lyrics for this song	لا توجد كلمات لهذه الأغنية
+Previous	السابق
+Next	التالي
+Play next	التشغيل تاليًا
+Add to the queue	إضافة إلى قائمة الانتظار
+Add to a playlist	إضافة إلى قائمة تشغيل
+A new playlist	قائمة تشغيل جديدة
+Remove from the queue	إزالة من قائمة الانتظار
+Remove the download	إزالة التنزيل
+Stop the download	إيقاف التنزيل
+Stop playing	إيقاف التشغيل
+Ready to hear offline	جاهز للاستماع دون اتصال
+Open in your browser	الفتح في متصفحك
+Open in browser	الفتح في المتصفح
+Search songs, artists, podcasts, books and stations.	ابحث عن أغانٍ وفنانين وبودكاست وكتب ومحطات.
+Nothing here yet. Add songs from their menu.	لا شيء هنا بعد. أضف الأغاني من قائمتها.
+There is nothing to play here.	لا يوجد ما يُشغَّل هنا.
+Nothing downloaded yet	لا توجد تنزيلات بعد
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	افتح فيلمًا أو مسلسلًا واختر تنزيل. يبقى على هذا الكمبيوتر للمشاهدة دون اتصال.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	افتح فيلمًا أو مسلسلًا واختر تنزيل. يبقى على هذا الجهاز للمشاهدة دون اتصال.
+No add-ons yet	لا توجد إضافات بعد
+They bring the catalogs, details and streams, and you choose which ones to use.	تجلب الكتالوجات والتفاصيل والمصادر، وأنت تختار ما تستخدمه.
+Paste an add-on or TV playlist link	الصق رابط إضافة أو قائمة قنوات
+Add-on or TV playlist link	رابط إضافة أو قائمة قنوات
+Sign in to a server	تسجيل الدخول إلى خادم
+Add them from your phone	أضفها من هاتفك
+Or use your phone	أو استخدم هاتفك
+Welcome to NUVIO MAX	مرحبًا بك في NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	أفلام ومسلسلات من الإضافات التي تختارها. كيف تود أن تبدأ؟
+Start with catalogs	البدء بالكتالوجات
+Add my own add-ons	إضافة إضافاتي الخاصة
+Sign in to Nuvio	تسجيل الدخول إلى Nuvio
+Who	من
+is watching?	يشاهد؟
+Welcome	مرحبًا
+Not now	ليس الآن
+Everyone has their own library and progress.	لكل شخص مكتبته وتقدمه.
+Themes	السمات
+Theme	السمة
+In use	قيد الاستخدام
+Your own theme	سمتك الخاصة
+Colours, letters, navigation and Home	الألوان والخطوط والتنقل والرئيسية
+Living background	خلفية حية
+The theme's moving wallpaper behind the screens	خلفية السمة المتحركة وراء الشاشات
+Silent previews	معاينات صامتة
+After a moment a title's trailer moves behind it. It comes from YouTube	بعد لحظة يتحرك الإعلان خلف العنوان. مصدره YouTube
+Resting screen	شاشة الراحة
+Large art and a clock when nobody touches the app for a while	صور كبيرة وساعة عندما لا يلمس أحد التطبيق لفترة
+Reduce motion	تقليل الحركة
+Change screens without sliding or zooming	تغيير الشاشات دون انزلاق أو تكبير
+Clock	الساعة
+Shows the time beside the navigation	تعرض الوقت بجانب التنقل
+App language	لغة التطبيق
+Menus, buttons and settings	القوائم والأزرار والإعدادات
+Like this device	مثل هذا الجهاز
+Ray tracing	تتبع الأشعة
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	الزجاج يكسر ما حوله ويعكسه، والملصقات تلقي ظلالًا وتنعكس في الصفحة
+Global illumination	الإضاءة الشاملة
+Posters light the page and each other	الملصقات تضيء الصفحة وبعضها بعضًا
+Loading animation	حركة التحميل
+What moves while a video loads	ما يتحرك أثناء تحميل الفيديو
+Size of everything	حجم كل شيء
+Also Ctrl and + or -	أيضًا Ctrl مع + أو -
+Also F11	أيضًا F11
+Immersive	وضع غامر
+No window frame, and menus fade away while you only look	بلا إطار نافذة، وتختفي القوائم عندما تنظر فقط
+The menu fades away while you only look	تختفي القائمة عندما تنظر فقط
+Ratings on posters	التقييمات على الملصقات
+The IMDb score in the corner	تقييم IMDb في الزاوية
+Rows made for you	صفوف مصنوعة لك
+From what you watched and saved. They change every day	مما شاهدته وحفظته. تتغير كل يوم
+Posters that tell more	ملصقات تخبرك بالمزيد
+Row on Home	صف في الرئيسية
+Play the best match	تشغيل أفضل اختيار
+Start the first stream in the list without asking	يبدأ المصدر الأول في القائمة دون سؤال
+Try another stream	تجربة مصدر آخر
+When the one it chose doesn't start or breaks off, go on with the next best	عندما لا يبدأ المصدر المختار أو ينقطع، يتابع بالأفضل التالي
+Play the next episode	تشغيل الحلقة التالية
+Continue when an episode ends	يتابع عند انتهاء الحلقة
+Ask if you are still watching	السؤال إن كنت ما زلت تشاهد
+After three episodes without a button pressed	بعد ثلاث حلقات دون ضغط أي زر
+Suggest a film	اقتراح فيلم
+A similar one you haven't seen, during the credits, or after the film	فيلم مشابه لم تشاهده، أثناء شارة النهاية أو بعد الفيلم
+Skip intros by themselves	تخطي المقدمات تلقائيًا
+Off shows a button instead	عند الإيقاف يظهر زر بدلًا من ذلك
+Look up intros and credits	البحث عن المقدمات وشارات النهاية
+Asks IntroDB and AniSkip which part to skip	يسأل IntroDB وAniSkip عن الجزء الذي يجب تخطيه
+Skip forward and back	القفز للأمام والخلف
+What the arrow keys jump	مقدار قفز مفاتيح الأسهم
+{} seconds	{} ثانية
+Counts as watched	يُحسب كمشاهَد
+How much of a video has to be seen	كم يجب أن يُشاهَد من الفيديو
+AI upscaling	تحسين الصورة بالذكاء الاصطناعي
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	يزيد حدة الفيديو الأقل من دقة شاشتك. الأقصى هو الأدق والأكثر استهلاكًا للطاقة
+Sharpness	الحدة
+Automatic	تلقائي
+Finest picture	أدق صورة
+Sharper edges and smoother skies, as far as the graphics card keeps up	حواف أكثر حدة وسماء أنعم، بقدر ما تتحمل بطاقة الرسوميات
+Match colours to the screen	مطابقة الألوان مع الشاشة
+Suits films and the app to what your screen can show	يلائم الأفلام والتطبيق مع ما يمكن لشاشتك عرضه
+Films glide evenly, or get new pictures between their frames	تنساب الأفلام بانتظام، أو تحصل على صور جديدة بين إطاراتها
+Pause scene	مشهد الإيقاف المؤقت
+A paused film shows its title, its story and when it ends	يعرض الفيلم المتوقف عنوانه وقصته ووقت انتهائه
+Preferred quality	الجودة المفضلة
+Streams above it go lower in the list	المصادر الأعلى منها تنزل في القائمة
+Best available	أفضل المتاح
+Up to {}	حتى {}
+Largest stream	أكبر مصدر
+Bigger ones are left out	تُستبعد المصادر الأكبر
+Any size	أي حجم
+Fit streams to your connection	ملاءمة المصادر مع اتصالك
+Prefers ones that play without waiting, once it has seen how fast yours come in	يفضل المصادر التي تعمل دون انتظار بعد أن يعرف سرعة مصادرك
+Biggest first	الأكبر أولًا
+Sort by file size instead of by the best match	الترتيب حسب حجم الملف بدلًا من أفضل اختيار
+Hide cinema recordings	إخفاء تسجيلات السينما
+Leaves out CAM, TS and similar early copies	يستبعد CAM وTS والنسخ المبكرة المشابهة
+Torrents	التورنت
+Other people sharing a torrent can see your IP address	يمكن لمن يشاركون التورنت رؤية عنوان IP الخاص بك
+Audio language	لغة الصوت
+Used when a video has it	تُستخدم عندما تتوفر في الفيديو
+Original	الأصلية
+Second audio language	لغة الصوت الثانية
+When the first is missing	عندما تغيب الأولى
+Brings films and channels to about the same loudness while they play	يبقي الأفلام والقنوات على مستوى صوت متقارب أثناء التشغيل
+Makes quiet voices louder and loud scenes quieter	يرفع الأصوات الخافتة ويخفض المشاهد الصاخبة
+Surround for a receiver	صوت محيطي لجهاز الاستقبال
+Loudest volume	أعلى مستوى للصوت
+Above 100% is louder than the video itself	فوق 100% أعلى من صوت الفيديو نفسه
+Turned on when a video has them, or when they can be translated	تعمل عندما تتوفر في الفيديو أو عندما يمكن ترجمتها
+Second subtitle language	لغة الترجمة الثانية
+A second language at the same time, for learning one or watching with someone	لغة ثانية في الوقت نفسه، للتعلم أو للمشاهدة مع شخص آخر
+Subtitles after going back	الترجمة بعد الرجوع
+If you skip back to hear a line again, it is shown too, until you are where you were	إذا رجعت لسماع جملة مرة أخرى، تظهر مكتوبة أيضًا حتى تعود إلى حيث كنت
+Translate missing subtitles	ترجمة النصوص الناقصة
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	الذكاء الاصطناعي على هذا الجهاز يكتبها بلغتك. يحمّل من 15 إلى 80 ميغابايت مرة واحدة لكل لغة
+Subtitles in step with the speech	ضبط الترجمة مع الكلام
+AI on this device listens, and moves an add-on's subtitles that come early or late	الذكاء الاصطناعي على هذا الجهاز يستمع ويحرك ترجمات الإضافات المتقدمة أو المتأخرة
+A dark box behind the words	مربع داكن خلف الكلمات
+Your own free key adds cast photos, studios, decades and franchises	مفتاحك المجاني يضيف صور الممثلين والاستوديوهات والعقود والسلاسل
+Your own free key adds what critics and other sites say	مفتاحك المجاني يضيف ما يقوله النقاد والمواقع الأخرى
+Your own account there makes torrents start at once	بحسابك الخاص هناك يبدأ التورنت فورًا
+Add key	إضافة مفتاح
+Keeps what you watch, and brings your watchlist and history	يحفظ ما تشاهده ويجلب قائمتك وسجلك
+Profile	الملف الشخصي
+Who is watching	من يشاهد
+Sync now	المزامنة الآن
+It also happens by itself	يحدث ذلك تلقائيًا أيضًا
+Keeps your library, add-ons and progress the same on every device	يبقي مكتبتك وإضافاتك وتقدمك متطابقة على كل جهاز
+See what they watch, and invite them to watch together	شاهد ما يشاهدونه وادعهم للمشاهدة معًا
+The same video at the same time as others, each on their own device	الفيديو نفسه في اللحظة نفسها مع آخرين، كلٌّ على جهازه
+What is only on this device stays here	ما هو على هذا الجهاز فقط يبقى هنا
+Save a backup	حفظ نسخة احتياطية
+Your settings, library and history in one file. It holds no sign-ins or keys	إعداداتك ومكتبتك وسجلك في ملف واحد. لا يحتوي على بيانات دخول أو مفاتيح
+Bring back a backup	استعادة نسخة احتياطية
+Adds to what is here, and replaces the settings	تُضاف إلى ما هو هنا وتستبدل الإعدادات
+Private viewing	مشاهدة خاصة
+Nothing you play now is remembered	لا يُحفظ أي شيء تشغله الآن
+Clear watch history	مسح سجل المشاهدة
+Removes Continue Watching and episode progress	يزيل متابعة المشاهدة وتقدم الحلقات
+Clear searches	مسح عمليات البحث
+Clear saved pictures	مسح الصور المحفوظة
+Empty	فارغ
+Version {}	الإصدار {}
+Updates	التحديثات
+Tell me about new versions	الإبلاغ عن الإصدارات الجديدة
+Source code	الشيفرة المصدرية
+Made with	صُنع باستخدام
+White	أبيض
+Yellow	أصفر
+Green	أخضر
+Grey	رمادي
+Join with a code	الانضمام برمز
+Your code	رمزك
+Invite friends	دعوة الأصدقاء
+Connecting…	جارٍ الاتصال…
+{} online	{} متصل
+Drama	دراما
+Comedy	كوميديا
+Thriller	إثارة
+Action	أكشن
+Adventure	مغامرة
+Animation	رسوم متحركة
+Crime	جريمة
+Documentary	وثائقي
+Family	عائلي
+Fantasy	فانتازيا
+History	تاريخ
+Horror	رعب
+Mystery	غموض
+Romance	رومانسي
+Sci-Fi	خيال علمي
+War	حرب
+Western	غربي
+Continue watching	متابعة المشاهدة
+Popular films	أفلام رائجة
+Popular series	مسلسلات رائجة
+Popular in your catalogs	رائج في كتالوجاتك
+Trending now	الأكثر رواجًا الآن
+New films	أفلام جديدة
+Highest rated	الأعلى تقييمًا
+Something to start with	شيء تبدأ به
+Something to take along	شيء تأخذه معك
+More like this	المزيد مثل هذا
+In the mood for	في مزاج
+Calendar	التقويم
+Pick for me	اختر لي
+Nothing saved yet	لا شيء محفوظ بعد
+Open a title and choose Save to keep it here.	افتح عنوانًا واختر حفظ لإبقائه هنا.
+Bring your own channels	أحضر قنواتك الخاصة
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	لا يأتي NUVIO MAX بأي قنوات. أضف رابط M3U من مزودك أو قائمة مجانية، وستظهر القنوات والدليل هنا.
+Maximum	الأقصى
+Suits the theme	حسب السمة
+Glass	الزجاج
+Corners	الزوايا
+Letters	الخطوط
+Navigation	التنقل
+Background	الخلفية
+Main colour	اللون الرئيسي
+Second colour	اللون الثاني
+Links in the backup	الروابط في النسخة الاحتياطية
+Free songs from their artists	أغانٍ مجانية من فنانيها
+Free albums from small labels	ألبومات مجانية من شركات صغيرة
+Concerts recorded live	حفلات مسجلة مباشرة
+Albums by this artist	ألبومات هذا الفنان
+Posters	الملصقات
+Check again	التحقق مرة أخرى
+This is the newest version	هذا أحدث إصدار
+Open page	فتح الصفحة
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	امسح هذا على شبكة Wi-Fi نفسها للصق الروابط أو تسجيل الدخول إلى Jellyfin أو Emby أو Plex أو مزود قنوات، أو للاحتفاظ بنسخة احتياطية.
+Standard	قياسي
+Speak	التحدث
+Stop	توقف
+Whole screen	الشاشة كاملة
+Forward	للأمام
+In 1 minute	بعد دقيقة واحدة
+Yes, play the next episode	نعم، شغّل الحلقة التالية
+Good night	تصبح على خير
+Load again	إعادة التحميل
+Opening {}…	جارٍ فتح {}…
+This TV can't play this kind of sound	لا يستطيع هذا التلفاز تشغيل هذا النوع من الصوت
+This TV can't play this many at once	لا يستطيع هذا التلفاز تشغيل هذا العدد معًا
+This channel doesn't play now	هذه القناة لا تعمل الآن
+Press OK to try again	اضغط OK للمحاولة مرة أخرى
+{} seconds back	{} ثانية للخلف
+{} seconds on	{} ثانية للأمام
+New code	رمز جديد
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	ستكون المكتبة والإضافات والتقدم والمفاتيح والبث المباشر كما هي على هاتفك.
+Scan this with your phone, or open {} and type	امسحه بهاتفك، أو افتح {} واكتب
+This screen moves on by itself once you agree there.	تتابع هذه الشاشة من تلقاء نفسها بعد موافقتك هناك.
+Awards	الجوائز

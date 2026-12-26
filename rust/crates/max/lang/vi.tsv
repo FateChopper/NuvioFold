@@ -1,0 +1,452 @@
+Home	Trang chủ
+Search	Tìm kiếm
+Live TV	TV trực tiếp
+Music	Âm nhạc
+Library	Thư viện
+Downloads	Tải xuống
+Add-ons	Tiện ích
+Settings	Cài đặt
+Sign in	Đăng nhập
+Sign out	Đăng xuất
+Friends	Bạn bè
+Account	Tài khoản
+Look	Giao diện
+Playback	Phát lại
+Streams	Nguồn phát
+Sound and subtitles	Âm thanh và phụ đề
+Services	Dịch vụ
+Privacy	Quyền riêng tư
+About	Giới thiệu
+Back	Quay lại
+Close	Đóng
+Cancel	Hủy
+Clear	Xóa
+Add	Thêm
+Open	Mở
+Save	Lưu
+Saved	Đã lưu
+Delete	Xóa
+Remove	Gỡ bỏ
+Send	Gửi
+Join	Tham gia
+Leave	Rời đi
+Later	Để sau
+Now	Bây giờ
+New	Mới
+More	Thêm nữa
+On	Bật
+Off	Tắt
+None	Không có
+Loading…	Đang tải…
+Searching…	Đang tìm…
+Waiting…	Đang chờ…
+One moment…	Chờ một chút…
+Try again	Thử lại
+Press again	Nhấn lần nữa
+Films	Phim
+Series	Phim bộ
+films	phim
+series	phim bộ
+Episodes	Tập
+Genres	Thể loại
+Popular	Phổ biến
+Recent	Gần đây
+All	Tất cả
+See all	Xem tất cả
+Details	Chi tiết
+Play	Phát
+Play {}	Phát {}
+Resume {} from {}	Tiếp tục {} từ {}
+Resume from {}	Tiếp tục từ {}
+Start over	Xem từ đầu
+Trailer	Trailer
+Watched	Đã xem
+Mark watched	Đánh dấu đã xem
+Watch together	Xem cùng nhau
+Surprise me	Bất ngờ cho tôi
+Shuffle episodes	Tập ngẫu nhiên
+Where was I?	Tôi đang ở đâu?
+Download	Tải xuống
+Download season	Tải cả mùa
+Downloaded	Đã tải xuống
+Downloading	Đang tải xuống
+Season {}	Mùa {}
+Specials	Tập đặc biệt
+Cast	Diễn viên
+Directed by	Đạo diễn
+Written by	Biên kịch
+Released	Phát hành
+Country	Quốc gia
+For parents	Dành cho phụ huynh
+Continue	Tiếp tục
+Up next	Tiếp theo
+New and coming up	Mới và sắp có
+Next: {}	Tiếp theo: {}
+Next episode	Tập tiếp theo
+Yes, play {}	Có, phát {}
+No, stop here	Không, dừng ở đây
+Are you still watching?	Bạn vẫn đang xem chứ?
+Search films and series	Tìm phim và phim bộ
+Search channels	Tìm kênh
+Search music	Tìm nhạc
+Results for "{}"	Kết quả cho “{}”
+There is nothing in this list	Danh sách này trống
+This list couldn't be loaded. Check your connection and try again.	Không tải được danh sách. Hãy kiểm tra kết nối rồi thử lại.
+Loading your catalogs…	Đang tải danh mục của bạn…
+Loading episodes…	Đang tải các tập…
+No history yet. What you finish shows here, day by day.	Chưa có lịch sử. Những gì bạn xem xong sẽ hiện ở đây, theo từng ngày.
+Nothing saved yet. Open a title and choose Save to keep it here.	Chưa lưu gì. Mở một tựa phim và chọn Lưu để giữ ở đây.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Chưa xem gì. Các tựa phim bạn bắt đầu sẽ hiện ở đây để bạn quay lại.
+Today	Hôm nay
+Yesterday	Hôm qua
+Tomorrow	Ngày mai
+Days in a row	Số ngày liên tiếp
+Watched each month	Đã xem theo tháng
+{} episodes	{} tập
+{} left	Còn {}
+{} min	{} phút
+{} h {} min	{} giờ {} phút
+Remove from Continue watching	Gỡ khỏi Xem tiếp
+Save to library	Lưu vào thư viện
+Saved to your library	Đã lưu vào thư viện của bạn
+Removed from your library	Đã gỡ khỏi thư viện của bạn
+Add to favourites	Thêm vào yêu thích
+In your favourites	Trong mục yêu thích của bạn
+Marked as watched	Đã đánh dấu là đã xem
+Not watched any more	Không còn đánh dấu là đã xem
+Choose a stream	Chọn nguồn phát
+Best match	Lựa chọn tốt nhất
+All add-ons	Tất cả tiện ích
+Any quality	Mọi chất lượng
+Best first	Tốt nhất trước
+Download instead	Tải xuống thay vì phát
+Play instead	Phát thay vì tải
+Type to search {} streams	Gõ để tìm trong {} nguồn phát
+No stream fits. Choose another quality, or clear the search.	Không có nguồn phù hợp. Chọn chất lượng khác hoặc xóa tìm kiếm.
+Your add-ons have no streams for this.	Tiện ích của bạn không có nguồn cho nội dung này.
+None of your add-ons bring streams. Add one that does in Add-ons.	Không tiện ích nào của bạn có nguồn phát. Hãy thêm một tiện ích có nguồn trong mục Tiện ích.
+Asking your add-ons…	Đang hỏi các tiện ích…
+That stream stopped working. Trying the next one…	Nguồn đó đã ngừng hoạt động. Đang thử nguồn tiếp theo…
+Paused	Đã tạm dừng
+Pause	Tạm dừng
+Audio	Âm thanh
+Subtitles	Phụ đề
+Speed	Tốc độ
+Volume	Âm lượng
+Chapters	Chương
+Chapter {}	Chương {}
+Full screen	Toàn màn hình
+Leave full screen	Thoát toàn màn hình
+Small window	Cửa sổ nhỏ
+Other streams	Nguồn khác
+Another stream	Nguồn khác
+Channels	Kênh
+Next channel	Kênh tiếp theo
+Picture, sound and more	Hình ảnh, âm thanh và thêm nữa
+Sleep timer	Hẹn giờ ngủ
+Picture	Hình ảnh
+Fit	Vừa khung
+Fill the screen	Lấp đầy màn hình
+Stretch	Kéo giãn
+Smooth motion	Chuyển động mượt
+Subtitles at the top	Phụ đề ở trên
+Subtitle size	Cỡ phụ đề
+Subtitle colour	Màu phụ đề
+Subtitle background	Nền phụ đề
+Subtitle position	Vị trí phụ đề
+At the bottom	Ở dưới cùng
+{}% higher	Cao hơn {}%
+Subtitle delay	Độ trễ phụ đề
+Audio delay	Độ trễ âm thanh
+Volume normalization	Cân bằng âm lượng
+Night mode	Chế độ ban đêm
+About this video	Về video này
+Open in another player	Mở bằng trình phát khác
+Keys	Phím
+Skip intro	Bỏ qua mở đầu
+Skip recap	Bỏ qua tóm tắt
+In {} minutes	Sau {} phút
+When this ends	Khi nội dung này kết thúc
+Ends at {}	Kết thúc lúc {}
+Translate to	Dịch sang
+Another language	Ngôn ngữ khác
+Volume {}%	Âm lượng {}%
+Sound off	Đã tắt tiếng
+Sound on	Đã bật tiếng
+Live	Trực tiếp
+Guide	Lịch phát
+Side by side	Cạnh nhau
+Add a playlist	Thêm danh sách phát
+This playlist has no guide for this channel.	Danh sách này không có lịch phát cho kênh này.
+You will be reminded	Bạn sẽ được nhắc
+Playing live TV	Đang phát TV trực tiếp
+Songs	Bài hát
+Albums	Album
+Artists	Nghệ sĩ
+Podcasts	Podcast
+Audiobooks	Sách nói
+Radio	Radio
+Stations	Đài
+Your music	Nhạc của bạn
+Videos & live	Video và phát trực tiếp
+On this device	Trên thiết bị này
+In your cloud	Trên đám mây của bạn
+Free songs	Bài hát miễn phí
+Concerts	Hòa nhạc
+Recently	Gần đây
+1 song	1 bài hát
+{} songs	{} bài hát
+Queue	Hàng chờ
+Shuffle	Trộn bài
+Repeat	Lặp lại
+Lyrics	Lời bài hát
+No lyrics for this song	Không có lời cho bài hát này
+Previous	Trước
+Next	Tiếp
+Play next	Phát tiếp theo
+Add to the queue	Thêm vào hàng chờ
+Add to a playlist	Thêm vào danh sách phát
+A new playlist	Danh sách phát mới
+Remove from the queue	Gỡ khỏi hàng chờ
+Remove the download	Xóa bản tải xuống
+Stop the download	Dừng tải xuống
+Stop playing	Dừng phát
+Ready to hear offline	Sẵn sàng nghe khi không có mạng
+Open in your browser	Mở trong trình duyệt của bạn
+Open in browser	Mở trong trình duyệt
+Search songs, artists, podcasts, books and stations.	Tìm bài hát, nghệ sĩ, podcast, sách và đài.
+Nothing here yet. Add songs from their menu.	Chưa có gì ở đây. Thêm bài hát từ menu của chúng.
+There is nothing to play here.	Không có gì để phát ở đây.
+Nothing downloaded yet	Chưa tải xuống gì
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Mở một phim hoặc phim bộ và chọn Tải xuống. Nội dung nằm trên máy tính này để xem không cần mạng.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Mở một phim hoặc phim bộ và chọn Tải xuống. Nội dung nằm trên thiết bị này để xem không cần mạng.
+No add-ons yet	Chưa có tiện ích
+They bring the catalogs, details and streams, and you choose which ones to use.	Tiện ích mang đến danh mục, chi tiết và nguồn phát, còn bạn chọn dùng cái nào.
+Paste an add-on or TV playlist link	Dán liên kết tiện ích hoặc danh sách TV
+Add-on or TV playlist link	Liên kết tiện ích hoặc danh sách TV
+Sign in to a server	Đăng nhập máy chủ
+Add them from your phone	Thêm từ điện thoại của bạn
+Or use your phone	Hoặc dùng điện thoại của bạn
+Welcome to NUVIO MAX	Chào mừng đến với NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Phim và phim bộ từ các tiện ích bạn chọn. Bạn muốn bắt đầu thế nào?
+Start with catalogs	Bắt đầu với danh mục
+Add my own add-ons	Thêm tiện ích của tôi
+Sign in to Nuvio	Đăng nhập Nuvio
+Who	Ai
+is watching?	đang xem?
+Welcome	Chào mừng
+Not now	Không phải bây giờ
+Everyone has their own library and progress.	Mỗi người có thư viện và tiến độ riêng.
+Themes	Chủ đề
+Theme	Chủ đề
+In use	Đang dùng
+Your own theme	Chủ đề của riêng bạn
+Colours, letters, navigation and Home	Màu sắc, chữ, điều hướng và Trang chủ
+Living background	Nền sống động
+The theme's moving wallpaper behind the screens	Hình nền chuyển động của chủ đề phía sau màn hình
+Silent previews	Xem trước không tiếng
+After a moment a title's trailer moves behind it. It comes from YouTube	Sau một lúc, trailer chạy phía sau tựa phim. Trailer lấy từ YouTube
+Resting screen	Màn hình nghỉ
+Large art and a clock when nobody touches the app for a while	Hình lớn và đồng hồ khi không ai chạm vào ứng dụng một lúc
+Reduce motion	Giảm chuyển động
+Change screens without sliding or zooming	Chuyển màn hình không trượt hay phóng to
+Clock	Đồng hồ
+Shows the time beside the navigation	Hiện giờ bên cạnh thanh điều hướng
+App language	Ngôn ngữ ứng dụng
+Menus, buttons and settings	Menu, nút và cài đặt
+Like this device	Theo thiết bị này
+Ray tracing	Dò tia
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Kính bẻ cong và phản chiếu xung quanh, áp phích đổ bóng và soi xuống trang
+Global illumination	Chiếu sáng toàn cục
+Posters light the page and each other	Áp phích chiếu sáng trang và lẫn nhau
+Loading animation	Hiệu ứng tải
+What moves while a video loads	Cái gì chuyển động khi video đang tải
+Size of everything	Kích cỡ mọi thứ
+Also Ctrl and + or -	Cũng dùng Ctrl và + hoặc -
+Also F11	Cũng dùng F11
+Immersive	Đắm chìm
+No window frame, and menus fade away while you only look	Không khung cửa sổ, và menu mờ dần khi bạn chỉ nhìn
+The menu fades away while you only look	Menu mờ dần khi bạn chỉ nhìn
+Ratings on posters	Điểm trên áp phích
+The IMDb score in the corner	Điểm IMDb ở góc
+Rows made for you	Hàng dành riêng cho bạn
+From what you watched and saved. They change every day	Từ những gì bạn đã xem và lưu. Thay đổi mỗi ngày
+Posters that tell more	Áp phích cho biết nhiều hơn
+Row on Home	Hàng ở Trang chủ
+Play the best match	Phát lựa chọn tốt nhất
+Start the first stream in the list without asking	Bắt đầu nguồn đầu tiên trong danh sách mà không hỏi
+Try another stream	Thử nguồn khác
+When the one it chose doesn't start or breaks off, go on with the next best	Khi nguồn đã chọn không chạy hoặc bị ngắt, tiếp tục với nguồn tốt tiếp theo
+Play the next episode	Phát tập tiếp theo
+Continue when an episode ends	Tiếp tục khi một tập kết thúc
+Ask if you are still watching	Hỏi xem bạn còn xem không
+After three episodes without a button pressed	Sau ba tập không nhấn nút nào
+Suggest a film	Gợi ý một phim
+A similar one you haven't seen, during the credits, or after the film	Một phim tương tự bạn chưa xem, trong phần credit hoặc sau phim
+Skip intros by themselves	Tự động bỏ qua mở đầu
+Off shows a button instead	Khi tắt sẽ hiện nút thay thế
+Look up intros and credits	Tra cứu mở đầu và credit
+Asks IntroDB and AniSkip which part to skip	Hỏi IntroDB và AniSkip nên bỏ qua phần nào
+Skip forward and back	Tua tới và tua lui
+What the arrow keys jump	Phím mũi tên tua bao xa
+{} seconds	{} giây
+Counts as watched	Tính là đã xem
+How much of a video has to be seen	Cần xem bao nhiêu phần của video
+AI upscaling	Nâng hình bằng AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Làm nét video dưới độ phân giải màn hình của bạn. Tối đa là mịn nhất và tốn điện nhất
+Sharpness	Độ nét
+Automatic	Tự động
+Finest picture	Hình ảnh đẹp nhất
+Sharper edges and smoother skies, as far as the graphics card keeps up	Cạnh sắc nét hơn và bầu trời mượt hơn, trong khả năng của card đồ họa
+Match colours to the screen	Khớp màu với màn hình
+Suits films and the app to what your screen can show	Điều chỉnh phim và ứng dụng theo khả năng của màn hình
+Films glide evenly, or get new pictures between their frames	Phim chạy đều, hoặc có thêm hình mới giữa các khung hình
+Pause scene	Cảnh tạm dừng
+A paused film shows its title, its story and when it ends	Phim tạm dừng hiện tựa đề, nội dung và giờ kết thúc
+Preferred quality	Chất lượng ưu tiên
+Streams above it go lower in the list	Các nguồn cao hơn sẽ xuống dưới danh sách
+Best available	Tốt nhất hiện có
+Up to {}	Tối đa {}
+Largest stream	Nguồn lớn nhất
+Bigger ones are left out	Nguồn lớn hơn sẽ bị bỏ qua
+Any size	Mọi kích thước
+Fit streams to your connection	Khớp nguồn với kết nối của bạn
+Prefers ones that play without waiting, once it has seen how fast yours come in	Ưu tiên nguồn phát không phải chờ, khi đã biết nguồn của bạn nhanh thế nào
+Biggest first	Lớn nhất trước
+Sort by file size instead of by the best match	Sắp xếp theo dung lượng thay vì lựa chọn tốt nhất
+Hide cinema recordings	Ẩn bản quay trong rạp
+Leaves out CAM, TS and similar early copies	Bỏ qua CAM, TS và các bản sớm tương tự
+Torrents	Torrent
+Other people sharing a torrent can see your IP address	Những người khác chia sẻ torrent có thể thấy địa chỉ IP của bạn
+Audio language	Ngôn ngữ âm thanh
+Used when a video has it	Dùng khi video có ngôn ngữ đó
+Original	Bản gốc
+Second audio language	Ngôn ngữ âm thanh thứ hai
+When the first is missing	Khi thiếu ngôn ngữ đầu tiên
+Brings films and channels to about the same loudness while they play	Giữ phim và kênh ở mức âm lượng gần như nhau khi phát
+Makes quiet voices louder and loud scenes quieter	Làm giọng nhỏ to hơn và cảnh ồn nhỏ lại
+Surround for a receiver	Âm thanh vòm cho đầu thu
+Loudest volume	Âm lượng lớn nhất
+Above 100% is louder than the video itself	Trên 100% là to hơn chính video
+Turned on when a video has them, or when they can be translated	Tự bật khi video có phụ đề, hoặc khi có thể dịch
+Second subtitle language	Ngôn ngữ phụ đề thứ hai
+A second language at the same time, for learning one or watching with someone	Thêm một ngôn ngữ cùng lúc, để học hoặc xem cùng người khác
+Subtitles after going back	Phụ đề sau khi tua lui
+If you skip back to hear a line again, it is shown too, until you are where you were	Nếu bạn tua lui để nghe lại một câu, câu đó cũng hiện lên, đến khi về lại chỗ cũ
+Translate missing subtitles	Dịch phụ đề còn thiếu
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI trên thiết bị này viết bằng ngôn ngữ của bạn. Tải 15 đến 80 MB một lần cho mỗi ngôn ngữ
+Subtitles in step with the speech	Khớp phụ đề với lời nói
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI trên thiết bị này lắng nghe và dời phụ đề tiện ích bị sớm hoặc muộn
+A dark box behind the words	Khung tối phía sau chữ
+Your own free key adds cast photos, studios, decades and franchises	Khóa miễn phí của bạn thêm ảnh diễn viên, hãng phim, thập niên và loạt phim
+Your own free key adds what critics and other sites say	Khóa miễn phí của bạn thêm nhận xét của giới phê bình và trang khác
+Your own account there makes torrents start at once	Có tài khoản riêng ở đó thì torrent chạy ngay
+Add key	Thêm khóa
+Keeps what you watch, and brings your watchlist and history	Ghi nhớ những gì bạn xem, đem theo danh sách và lịch sử của bạn
+Profile	Hồ sơ
+Who is watching	Ai đang xem
+Sync now	Đồng bộ ngay
+It also happens by itself	Việc này cũng tự diễn ra
+Keeps your library, add-ons and progress the same on every device	Giữ thư viện, tiện ích và tiến độ giống nhau trên mọi thiết bị
+See what they watch, and invite them to watch together	Xem họ đang xem gì và mời họ xem cùng
+The same video at the same time as others, each on their own device	Cùng một video cùng một lúc, mỗi người trên thiết bị của mình
+What is only on this device stays here	Những gì chỉ có trên thiết bị này vẫn ở lại đây
+Save a backup	Lưu bản sao lưu
+Your settings, library and history in one file. It holds no sign-ins or keys	Cài đặt, thư viện và lịch sử trong một tệp. Không chứa đăng nhập hay khóa
+Bring back a backup	Khôi phục bản sao lưu
+Adds to what is here, and replaces the settings	Thêm vào những gì có ở đây và thay thế cài đặt
+Private viewing	Xem riêng tư
+Nothing you play now is remembered	Những gì bạn phát lúc này không được ghi nhớ
+Clear watch history	Xóa lịch sử xem
+Removes Continue Watching and episode progress	Xóa Xem tiếp và tiến độ các tập
+Clear searches	Xóa các tìm kiếm
+Clear saved pictures	Xóa hình đã lưu
+Empty	Trống
+Version {}	Phiên bản {}
+Updates	Cập nhật
+Tell me about new versions	Báo khi có phiên bản mới
+Source code	Mã nguồn
+Made with	Tạo bằng
+White	Trắng
+Yellow	Vàng
+Green	Xanh lá
+Grey	Xám
+Join with a code	Tham gia bằng mã
+Your code	Mã của bạn
+Invite friends	Mời bạn bè
+Connecting…	Đang kết nối…
+{} online	{} trực tuyến
+Drama	Chính kịch
+Comedy	Hài
+Thriller	Giật gân
+Action	Hành động
+Adventure	Phiêu lưu
+Animation	Hoạt hình
+Crime	Tội phạm
+Documentary	Tài liệu
+Family	Gia đình
+Fantasy	Giả tưởng
+History	Lịch sử
+Horror	Kinh dị
+Mystery	Bí ẩn
+Romance	Lãng mạn
+Sci-Fi	Khoa học viễn tưởng
+War	Chiến tranh
+Western	Viễn Tây
+Continue watching	Xem tiếp
+Popular films	Phim phổ biến
+Popular series	Phim bộ phổ biến
+Popular in your catalogs	Phổ biến trong danh mục của bạn
+Trending now	Đang thịnh hành
+New films	Phim mới
+Highest rated	Điểm cao nhất
+Something to start with	Để bắt đầu
+Something to take along	Để mang theo
+More like this	Tương tự
+In the mood for	Đang muốn xem
+Calendar	Lịch
+Pick for me	Chọn giúp tôi
+Nothing saved yet	Chưa lưu gì
+Open a title and choose Save to keep it here.	Mở một tựa phim và chọn Lưu để giữ ở đây.
+Bring your own channels	Mang kênh của riêng bạn
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX không có sẵn kênh nào. Thêm liên kết M3U của nhà cung cấp hoặc một danh sách miễn phí, kênh và lịch phát sẽ hiện ở đây.
+Maximum	Tối đa
+Suits the theme	Theo chủ đề
+Glass	Kính
+Corners	Góc
+Letters	Chữ
+Navigation	Điều hướng
+Background	Nền
+Main colour	Màu chính
+Second colour	Màu thứ hai
+Links in the backup	Liên kết trong bản sao lưu
+Free songs from their artists	Bài hát miễn phí từ chính nghệ sĩ
+Free albums from small labels	Album miễn phí từ hãng nhỏ
+Concerts recorded live	Hòa nhạc thu trực tiếp
+Albums by this artist	Album của nghệ sĩ này
+Posters	Áp phích
+Check again	Kiểm tra lại
+This is the newest version	Đây là phiên bản mới nhất
+Open page	Mở trang
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Quét mã trên cùng Wi-Fi để dán liên kết, đăng nhập Jellyfin, Emby, Plex hoặc nhà cung cấp TV, hoặc giữ một bản sao lưu.
+Standard	Tiêu chuẩn
+Speak	Nói
+Stop	Dừng
+Whole screen	Cả màn hình
+Forward	Tới
+In 1 minute	Sau 1 phút
+Yes, play the next episode	Có, phát tập tiếp theo
+Good night	Chúc ngủ ngon
+Load again	Tải lại
+Opening {}…	Đang mở {}…
+This TV can't play this kind of sound	TV này không phát được loại âm thanh này
+This TV can't play this many at once	TV này không phát được nhiều như vậy cùng lúc
+This channel doesn't play now	Kênh này hiện không phát
+Press OK to try again	Nhấn OK để thử lại
+{} seconds back	Lùi {} giây
+{} seconds on	Tới {} giây
+New code	Mã mới
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Thư viện, tiện ích, tiến độ, khóa và TV trực tiếp sẽ giống như trên điện thoại của bạn.
+Scan this with your phone, or open {} and type	Quét bằng điện thoại, hoặc mở {} và nhập
+This screen moves on by itself once you agree there.	Màn hình này tự chuyển tiếp khi bạn đồng ý ở đó.
+Awards	Giải thưởng

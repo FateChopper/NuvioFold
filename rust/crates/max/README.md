@@ -44,6 +44,7 @@ One Rust app for Android TV, macOS, Linux and Windows, on top of the engine in `
 | Songs, podcasts and books to hear offline | `src/music/offline.rs` |
 | What parents may mind in a title, from IMDb's viewers | `src/parents.rs` |
 | Hands a video over to VLC, mpv or IINA, or on a TV to any player | `src/outside.rs`, `openOutside` in `PlayerActivity.kt` |
+| The app in 30 languages | `lang/*.tsv` has the words, English first, and `src/tongues.rs` looks them up as they are drawn: labels in Slint go through `Ui.say`, and Kotlin screens through `Tongue.say`. `NUVIO_MAX_WORDS=1` names what has no words yet in a debug build |
 | The episodes of a series in no order | `src/shuffle.rs` |
 | Up to four channels side by side | `src/wall.rs`, drawn with `src/canvas.rs` on desktop, `WallActivity.kt` on Android TV |
 | Live TV and its guide | `src/channels.rs`, `src/portal.rs` |

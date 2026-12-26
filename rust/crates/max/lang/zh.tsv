@@ -1,0 +1,452 @@
+Home	首页
+Search	搜索
+Live TV	电视直播
+Music	音乐
+Library	片库
+Downloads	下载
+Add-ons	插件
+Settings	设置
+Sign in	登录
+Sign out	退出登录
+Friends	好友
+Account	账号
+Look	外观
+Playback	播放
+Streams	片源
+Sound and subtitles	声音和字幕
+Services	服务
+Privacy	隐私
+About	关于
+Back	返回
+Close	关闭
+Cancel	取消
+Clear	清除
+Add	添加
+Open	打开
+Save	保存
+Saved	已保存
+Delete	删除
+Remove	移除
+Send	发送
+Join	加入
+Leave	离开
+Later	稍后
+Now	现在
+New	新建
+More	更多
+On	开
+Off	关
+None	无
+Loading…	正在加载…
+Searching…	正在搜索…
+Waiting…	正在等待…
+One moment…	请稍候…
+Try again	重试
+Press again	再按一次
+Films	电影
+Series	剧集
+films	电影
+series	剧集
+Episodes	分集
+Genres	类型
+Popular	热门
+Recent	最近
+All	全部
+See all	查看全部
+Details	详情
+Play	播放
+Play {}	播放 {}
+Resume {} from {}	从 {2} 继续播放 {1}
+Resume from {}	从 {} 继续播放
+Start over	从头播放
+Trailer	预告片
+Watched	已看
+Mark watched	标记为已看
+Watch together	一起看
+Surprise me	给我惊喜
+Shuffle episodes	随机播放分集
+Where was I?	我看到哪了？
+Download	下载
+Download season	下载整季
+Downloaded	已下载
+Downloading	正在下载
+Season {}	第 {} 季
+Specials	特别篇
+Cast	演员
+Directed by	导演
+Written by	编剧
+Released	上映
+Country	国家/地区
+For parents	家长须知
+Continue	继续
+Up next	接下来
+New and coming up	新片与即将上线
+Next: {}	接下来：{}
+Next episode	下一集
+Yes, play {}	是，播放 {}
+No, stop here	不，到此为止
+Are you still watching?	你还在看吗？
+Search films and series	搜索电影和剧集
+Search channels	搜索频道
+Search music	搜索音乐
+Results for "{}"	“{}”的搜索结果
+There is nothing in this list	此列表为空
+This list couldn't be loaded. Check your connection and try again.	无法加载列表。请检查网络连接后重试。
+Loading your catalogs…	正在加载你的目录…
+Loading episodes…	正在加载分集…
+No history yet. What you finish shows here, day by day.	暂无历史记录。你看完的内容会按日期显示在这里。
+Nothing saved yet. Open a title and choose Save to keep it here.	还没有保存任何内容。打开一部作品并选择“保存”，即可留在这里。
+Nothing watched yet. Titles you start show here, so you can go back to them.	还没有看过任何内容。你开始看的作品会显示在这里，方便继续。
+Today	今天
+Yesterday	昨天
+Tomorrow	明天
+Days in a row	连续天数
+Watched each month	每月已看
+{} episodes	{} 集
+{} left	还剩 {}
+{} min	{} 分钟
+{} h {} min	{} 小时 {} 分钟
+Remove from Continue watching	从“继续观看”中移除
+Save to library	保存到片库
+Saved to your library	已保存到你的片库
+Removed from your library	已从你的片库移除
+Add to favourites	添加到收藏
+In your favourites	已在你的收藏中
+Marked as watched	已标记为已看
+Not watched any more	已取消已看标记
+Choose a stream	选择片源
+Best match	最佳选择
+All add-ons	所有插件
+Any quality	任意画质
+Best first	最佳优先
+Download instead	改为下载
+Play instead	改为播放
+Type to search {} streams	输入以搜索 {} 个片源
+No stream fits. Choose another quality, or clear the search.	没有符合的片源。请选择其他画质或清除搜索。
+Your add-ons have no streams for this.	你的插件没有此内容的片源。
+None of your add-ons bring streams. Add one that does in Add-ons.	你的插件都不提供片源。请在“插件”中添加一个提供片源的插件。
+Asking your add-ons…	正在询问你的插件…
+That stream stopped working. Trying the next one…	该片源已停止工作。正在尝试下一个…
+Paused	已暂停
+Pause	暂停
+Audio	音频
+Subtitles	字幕
+Speed	速度
+Volume	音量
+Chapters	章节
+Chapter {}	第 {} 章
+Full screen	全屏
+Leave full screen	退出全屏
+Small window	小窗口
+Other streams	其他片源
+Another stream	另一个片源
+Channels	频道
+Next channel	下一个频道
+Picture, sound and more	画面、声音等
+Sleep timer	睡眠定时器
+Picture	画面
+Fit	适应
+Fill the screen	填满屏幕
+Stretch	拉伸
+Smooth motion	流畅动态
+Subtitles at the top	字幕置顶
+Subtitle size	字幕大小
+Subtitle colour	字幕颜色
+Subtitle background	字幕背景
+Subtitle position	字幕位置
+At the bottom	底部
+{}% higher	高 {}%
+Subtitle delay	字幕延迟
+Audio delay	声音延迟
+Volume normalization	音量均衡
+Night mode	夜间模式
+About this video	关于此视频
+Open in another player	在其他播放器中打开
+Keys	按键
+Skip intro	跳过片头
+Skip recap	跳过前情提要
+In {} minutes	{} 分钟后
+When this ends	播放完当前内容后
+Ends at {}	{} 结束
+Translate to	翻译成
+Another language	其他语言
+Volume {}%	音量 {}%
+Sound off	已静音
+Sound on	已取消静音
+Live	直播
+Guide	节目单
+Side by side	并排观看
+Add a playlist	添加播放列表
+This playlist has no guide for this channel.	此播放列表没有该频道的节目单。
+You will be reminded	将会提醒你
+Playing live TV	正在播放电视直播
+Songs	歌曲
+Albums	专辑
+Artists	艺人
+Podcasts	播客
+Audiobooks	有声书
+Radio	广播
+Stations	电台
+Your music	你的音乐
+Videos & live	视频和直播
+On this device	在此设备上
+In your cloud	在你的云端
+Free songs	免费歌曲
+Concerts	演唱会
+Recently	最近播放
+1 song	1 首歌曲
+{} songs	{} 首歌曲
+Queue	播放队列
+Shuffle	随机播放
+Repeat	循环
+Lyrics	歌词
+No lyrics for this song	这首歌没有歌词
+Previous	上一首
+Next	下一首
+Play next	下一首播放
+Add to the queue	添加到队列
+Add to a playlist	添加到播放列表
+A new playlist	新建播放列表
+Remove from the queue	从队列中移除
+Remove the download	移除下载
+Stop the download	停止下载
+Stop playing	停止播放
+Ready to hear offline	可离线收听
+Open in your browser	在你的浏览器中打开
+Open in browser	在浏览器中打开
+Search songs, artists, podcasts, books and stations.	搜索歌曲、艺人、播客、书籍和电台。
+Nothing here yet. Add songs from their menu.	这里还没有内容。可从歌曲菜单中添加。
+There is nothing to play here.	这里没有可播放的内容。
+Nothing downloaded yet	还没有下载
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	打开一部电影或剧集并选择“下载”。它会保存在这台电脑上，可离线观看。
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	打开一部电影或剧集并选择“下载”。它会保存在此设备上，可离线观看。
+No add-ons yet	还没有插件
+They bring the catalogs, details and streams, and you choose which ones to use.	插件提供目录、详情和片源，使用哪些由你决定。
+Paste an add-on or TV playlist link	粘贴插件或电视播放列表链接
+Add-on or TV playlist link	插件或电视播放列表链接
+Sign in to a server	登录服务器
+Add them from your phone	用手机添加
+Or use your phone	或使用手机
+Welcome to NUVIO MAX	欢迎使用 NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	来自你所选插件的电影和剧集。你想如何开始？
+Start with catalogs	从目录开始
+Add my own add-ons	添加我自己的插件
+Sign in to Nuvio	登录 Nuvio
+Who	谁
+is watching?	在看？
+Welcome	欢迎
+Not now	暂不
+Everyone has their own library and progress.	每个人都有自己的片库和进度。
+Themes	主题
+Theme	主题
+In use	使用中
+Your own theme	你自己的主题
+Colours, letters, navigation and Home	颜色、文字、导航和首页
+Living background	动态背景
+The theme's moving wallpaper behind the screens	画面后方的主题动态壁纸
+Silent previews	静音预览
+After a moment a title's trailer moves behind it. It comes from YouTube	片刻后，预告片会在标题后方播放。来自 YouTube
+Resting screen	休息画面
+Large art and a clock when nobody touches the app for a while	一段时间无人操作时，显示大图和时钟
+Reduce motion	减少动态效果
+Change screens without sliding or zooming	切换画面时不滑动也不缩放
+Clock	时钟
+Shows the time beside the navigation	在导航旁显示时间
+App language	应用语言
+Menus, buttons and settings	菜单、按钮和设置
+Like this device	跟随此设备
+Ray tracing	光线追踪
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	玻璃会折射并映出周围景象，海报会投下阴影并倒映在页面上
+Global illumination	全局光照
+Posters light the page and each other	海报照亮页面，也彼此照亮
+Loading animation	加载动画
+What moves while a video loads	视频加载时的动态效果
+Size of everything	整体大小
+Also Ctrl and + or -	也可用 Ctrl 加 + 或 -
+Also F11	也可用 F11
+Immersive	沉浸模式
+No window frame, and menus fade away while you only look	没有窗口边框，仅浏览时菜单会淡出
+The menu fades away while you only look	仅浏览时菜单会淡出
+Ratings on posters	海报上的评分
+The IMDb score in the corner	在角落显示 IMDb 评分
+Rows made for you	为你定制的栏目
+From what you watched and saved. They change every day	根据你看过和保存的内容生成，每天更新
+Posters that tell more	信息更丰富的海报
+Row on Home	首页栏目
+Play the best match	播放最佳选择
+Start the first stream in the list without asking	不询问，直接播放列表中的第一个片源
+Try another stream	尝试其他片源
+When the one it chose doesn't start or breaks off, go on with the next best	所选片源无法开始或中断时，用次佳片源继续
+Play the next episode	播放下一集
+Continue when an episode ends	一集结束后继续播放
+Ask if you are still watching	询问你是否还在看
+After three episodes without a button pressed	连续三集没有按键操作后
+Suggest a film	推荐电影
+A similar one you haven't seen, during the credits, or after the film	在片尾字幕期间或影片结束后，推荐一部你没看过的类似影片
+Skip intros by themselves	自动跳过片头
+Off shows a button instead	关闭时改为显示按钮
+Look up intros and credits	查找片头和片尾
+Asks IntroDB and AniSkip which part to skip	向 IntroDB 和 AniSkip 查询应跳过的部分
+Skip forward and back	快进和快退
+What the arrow keys jump	方向键跳转的时长
+{} seconds	{} 秒
+Counts as watched	计为已看
+How much of a video has to be seen	视频需要看完多少
+AI upscaling	AI 画质增强
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	让低于屏幕分辨率的视频更清晰。“最高”最精细，也最耗电
+Sharpness	锐度
+Automatic	自动
+Finest picture	最佳画质
+Sharper edges and smoother skies, as far as the graphics card keeps up	在显卡能够承受的范围内，让边缘更锐利、天空更平滑
+Match colours to the screen	颜色匹配屏幕
+Suits films and the app to what your screen can show	让影片和应用适应你屏幕的显示能力
+Films glide evenly, or get new pictures between their frames	影片均匀流畅，或在帧间加入新画面
+Pause scene	暂停画面
+A paused film shows its title, its story and when it ends	影片暂停时显示片名、剧情和结束时间
+Preferred quality	首选画质
+Streams above it go lower in the list	高于此画质的片源会排在后面
+Best available	可用的最佳画质
+Up to {}	最高 {}
+Largest stream	最大片源
+Bigger ones are left out	更大的片源不会显示
+Any size	不限大小
+Fit streams to your connection	片源匹配网速
+Prefers ones that play without waiting, once it has seen how fast yours come in	了解你的片源速度后，优先选择无需等待的片源
+Biggest first	最大优先
+Sort by file size instead of by the best match	按文件大小而非最佳选择排序
+Hide cinema recordings	隐藏影院偷录版
+Leaves out CAM, TS and similar early copies	排除 CAM、TS 等早期版本
+Torrents	种子
+Other people sharing a torrent can see your IP address	共享同一种子的其他人可以看到你的 IP 地址
+Audio language	音频语言
+Used when a video has it	视频包含该语言时使用
+Original	原声
+Second audio language	第二音频语言
+When the first is missing	没有第一语言时使用
+Brings films and channels to about the same loudness while they play	播放时让影片和频道保持大致相同的音量
+Makes quiet voices louder and loud scenes quieter	提高轻声对白，降低响亮场景
+Surround for a receiver	环绕声输出到功放
+Loudest volume	最高音量
+Above 100% is louder than the video itself	超过 100% 会比视频原声更响
+Turned on when a video has them, or when they can be translated	视频自带字幕或可以翻译时开启
+Second subtitle language	第二字幕语言
+A second language at the same time, for learning one or watching with someone	同时显示第二种语言，便于学习或与他人一起看
+Subtitles after going back	回退后显示字幕
+If you skip back to hear a line again, it is shown too, until you are where you were	回退重听一句话时，会同时显示字幕，直到回到原来的位置
+Translate missing subtitles	翻译缺少的字幕
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	此设备上的 AI 会用你的语言生成字幕。每种语言只需加载一次 15 到 80 MB
+Subtitles in step with the speech	字幕与语音同步
+AI on this device listens, and moves an add-on's subtitles that come early or late	此设备上的 AI 会聆听并校正过早或过晚的插件字幕
+A dark box behind the words	文字后方的深色底框
+Your own free key adds cast photos, studios, decades and franchises	使用你自己的免费密钥，可添加演员照片、制片公司、年代和系列影片
+Your own free key adds what critics and other sites say	使用你自己的免费密钥，可添加影评人和其他网站的评价
+Your own account there makes torrents start at once	在那里有自己的账号，种子就能立即播放
+Add key	添加密钥
+Keeps what you watch, and brings your watchlist and history	记录你看过的内容，并导入你的想看列表和历史
+Profile	个人资料
+Who is watching	谁在看
+Sync now	立即同步
+It also happens by itself	也会自动进行
+Keeps your library, add-ons and progress the same on every device	让片库、插件和进度在每台设备上保持一致
+See what they watch, and invite them to watch together	看看好友在看什么，并邀请他们一起看
+The same video at the same time as others, each on their own device	与他人在各自设备上同时观看同一视频
+What is only on this device stays here	仅在此设备上的内容会留在这里
+Save a backup	保存备份
+Your settings, library and history in one file. It holds no sign-ins or keys	将设置、片库和历史存为一个文件。不包含登录信息或密钥
+Bring back a backup	恢复备份
+Adds to what is here, and replaces the settings	添加到现有内容，并替换设置
+Private viewing	私密观看
+Nothing you play now is remembered	现在播放的内容不会被记录
+Clear watch history	清除观看历史
+Removes Continue Watching and episode progress	移除“继续观看”和分集进度
+Clear searches	清除搜索记录
+Clear saved pictures	清除已保存的图片
+Empty	空
+Version {}	版本 {}
+Updates	更新
+Tell me about new versions	有新版本时通知
+Source code	源代码
+Made with	使用的组件
+White	白色
+Yellow	黄色
+Green	绿色
+Grey	灰色
+Join with a code	用代码加入
+Your code	你的代码
+Invite friends	邀请好友
+Connecting…	正在连接…
+{} online	{} 人在线
+Drama	剧情
+Comedy	喜剧
+Thriller	惊悚
+Action	动作
+Adventure	冒险
+Animation	动画
+Crime	犯罪
+Documentary	纪录片
+Family	家庭
+Fantasy	奇幻
+History	历史
+Horror	恐怖
+Mystery	悬疑
+Romance	爱情
+Sci-Fi	科幻
+War	战争
+Western	西部
+Continue watching	继续观看
+Popular films	热门电影
+Popular series	热门剧集
+Popular in your catalogs	你的目录中的热门内容
+Trending now	当前流行
+New films	新电影
+Highest rated	评分最高
+Something to start with	从这里开始
+Something to take along	带着走的内容
+More like this	更多类似内容
+In the mood for	此刻想看
+Calendar	日历
+Pick for me	帮我选
+Nothing saved yet	还没有保存任何内容
+Open a title and choose Save to keep it here.	打开一部作品并选择“保存”，即可留在这里。
+Bring your own channels	添加你自己的频道
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX 不自带任何频道。添加服务商的 M3U 链接或免费列表，频道和节目单就会显示在这里。
+Maximum	最高
+Suits the theme	跟随主题
+Glass	玻璃
+Corners	圆角
+Letters	文字
+Navigation	导航
+Background	背景
+Main colour	主色
+Second colour	辅色
+Links in the backup	备份中的链接
+Free songs from their artists	艺人免费发布的歌曲
+Free albums from small labels	小型厂牌的免费专辑
+Concerts recorded live	现场录制的演唱会
+Albums by this artist	这位艺人的专辑
+Posters	海报
+Check again	再次检查
+This is the newest version	这是最新版本
+Open page	打开页面
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	在同一 Wi-Fi 下扫描，可粘贴链接，登录 Jellyfin、Emby、Plex 或电视服务商，或保存备份。
+Standard	标准
+Speak	说话
+Stop	停止
+Whole screen	整个屏幕
+Forward	快进
+In 1 minute	1 分钟后
+Yes, play the next episode	是，播放下一集
+Good night	晚安
+Load again	重新加载
+Opening {}…	正在打开 {}…
+This TV can't play this kind of sound	这台电视无法播放此类声音
+This TV can't play this many at once	这台电视无法同时播放这么多
+This channel doesn't play now	此频道目前无法播放
+Press OK to try again	按 OK 重试
+{} seconds back	后退 {} 秒
+{} seconds on	前进 {} 秒
+New code	新代码
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	你的片库、插件、进度、密钥和电视直播将与手机上一致。
+Scan this with your phone, or open {} and type	用手机扫描，或打开 {} 并输入
+This screen moves on by itself once you agree there.	你在那边同意后，此画面会自动继续。
+Awards	奖项

@@ -19,7 +19,7 @@ export component Addons inherits Arriving {
         x: Look.left * Ui.u;
         y: (Look.heading + 108) * Ui.u;
         width: 560 * Ui.u;
-        text: "No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.";
+        text: Ui.say("No add-ons yet. Add-ons bring the catalogs, details and streams, and you choose which ones to use.");
         font-size: 19 * Ui.u;
         color: Ink.soft;
         wrap: word-wrap;
@@ -56,7 +56,7 @@ export component Addons inherits Arriving {
                 spacing: 3 * Ui.u;
                 opacity: addon.enabled ? 1 : 0.62;
                 Label { text: addon.name; font-size: 18 * Ui.u; font-weight: 600; }
-                Label { text: addon.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(addon.detail); font-size: 14 * Ui.u; color: Ink.soft; }
             }
             HorizontalLayout {
                 x: parent.width - 236 * Ui.u;
@@ -78,7 +78,7 @@ export component Addons inherits Arriving {
         height: 608 * Ui.u;
         radius: max(20, Look.card-corner) * Ui.u;
         depth: 0.5;
-        Label { x: 28 * Ui.u; y: 24 * Ui.u; text: "Add one"; font-size: 26 * Ui.u; font-weight: 700; }
+        Label { x: 28 * Ui.u; y: 24 * Ui.u; text: Ui.say("Add one"); font-size: 26 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 28 * Ui.u;
             y: 74 * Ui.u;
@@ -90,7 +90,7 @@ export component Addons inherits Arriving {
             border-color: root.active && Ui.zone == 1 && Ui.col == 0 ? Ink.ring : Ink.veil(0.29);
             animate border-color, border-width { duration: Feel.glow; }
             clip: true;
-            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: "Add-on or TV playlist link"; color: Ink.soft; }
+            if Ui.addon-url == "": Label { x: 22 * Ui.u; text: Ui.say("Add-on or TV playlist link"); color: Ink.soft; }
             Label { x: 22 * Ui.u; width: parent.width - 44 * Ui.u; text: Ui.addon-url; }
             Tap { zone: 1; at-col: 0; }
         }
@@ -109,13 +109,13 @@ export component Addons inherits Arriving {
             y: 142 * Ui.u;
             width: parent.width - 160 * Ui.u;
             height: 48 * Ui.u;
-            text: Ui.addon-note;
+            text: Ui.say(Ui.addon-note);
             wrap: word-wrap;
             vertical-alignment: center;
             font-size: 14 * Ui.u;
         }
         Rectangle { x: 28 * Ui.u; y: 214 * Ui.u; width: parent.width - 56 * Ui.u; height: max(1px, 1 * Ui.u); background: Ink.veil(0.22); }
-        Label { x: 28 * Ui.u; y: 234 * Ui.u; text: "Or use your phone"; font-size: 20 * Ui.u; font-weight: 700; }
+        Label { x: 28 * Ui.u; y: 234 * Ui.u; text: Ui.say("Or use your phone"); font-size: 20 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 28 * Ui.u;
             y: 270 * Ui.u;
@@ -131,7 +131,7 @@ export component Addons inherits Arriving {
             width: parent.width - 224 * Ui.u;
             spacing: 8 * Ui.u;
             alignment: start;
-            Label { text: "On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup."; wrap: word-wrap; font-size: 16 * Ui.u; }
+            Label { text: Ui.say("On the same Wi-Fi, scan this to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup."); wrap: word-wrap; font-size: 16 * Ui.u; }
             Label { text: Ui.setup-address; font-size: 16 * Ui.u; font-weight: 600; }
             Label { text: Ui.setup-code; font-size: 16 * Ui.u; color: Ink.soft; }
         }
@@ -206,7 +206,7 @@ export component Settings inherits Arriving {
                 colorize: parent.ink;
                 source: Icons.of-section(name);
             }
-            Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: name; font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
+            Label { x: 56 * Ui.u; width: parent.width - 66 * Ui.u; text: Ui.say(name); font-size: 17 * Ui.u; font-weight: 600; color: parent.ink; }
             tap1 := Tap { here: parent.focused; zone: 0; at-row: i; }
         }
     }
@@ -235,14 +235,14 @@ export component Settings inherits Arriving {
                     width: parent.width - 290 * Ui.u;
                     alignment: center;
                     spacing: 3 * Ui.u;
-                    Label { text: row.title; font-size: 17.5 * Ui.u; font-weight: 600; }
-                    if row.detail != "": Label { text: row.detail; font-size: 14 * Ui.u; color: Ink.soft; }
+                    Label { text: Ui.say(row.title); font-size: 17.5 * Ui.u; font-weight: 600; }
+                    if row.detail != "": Label { text: Ui.say(row.detail); font-size: 14 * Ui.u; color: Ink.soft; }
                 }
                 if row.swatch.alpha > 0: Rectangle { x: parent.width - 50 * Ui.u; width: 26 * Ui.u; height: 26 * Ui.u; border-radius: 13 * Ui.u; background: row.swatch; border-width: 1.5 * Ui.u; border-color: Ink.veil(0.5); }
                 if !row.toggle: Label {
                     x: parent.width - self.width - (row.swatch.alpha > 0 ? 62 : 26) * Ui.u;
                     width: 240 * Ui.u;
-                    text: row.value;
+                    text: Ui.say(row.value);
                     horizontal-alignment: right;
                     font-size: 16 * Ui.u;
                     font-weight: 600;
@@ -264,7 +264,7 @@ export component Settings inherits Arriving {
             radius: max(20, Look.card-corner) * Ui.u;
             depth: 0.8;
             TouchArea { }
-            Label { x: 34 * Ui.u; y: 28 * Ui.u; text: Ui.field-title; font-size: 26 * Ui.u; font-weight: 700; }
+            Label { x: 34 * Ui.u; y: 28 * Ui.u; text: Ui.say(Ui.field-title); font-size: 26 * Ui.u; font-weight: 700; }
             Rectangle {
                 x: 34 * Ui.u;
                 y: 84 * Ui.u;
@@ -292,8 +292,8 @@ export component Settings inherits Arriving {
 export component Themes inherits Arriving {
     private property <length> w: (Ui.win-w - 144 * Ui.u - 3 * 26 * Ui.u) / 4;
     private property <length> step: root.w * 9 / 16 + 84 * Ui.u;
-    Label { x: 72 * Ui.u; y: 46 * Ui.u; text: "Themes"; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    Label { x: 72 * Ui.u; y: 116 * Ui.u; text: "Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after."; font-size: 16 * Ui.u; color: Ink.soft; }
+    Label { x: 72 * Ui.u; y: 46 * Ui.u; text: Ui.say("Themes"); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 116 * Ui.u; text: Ui.say("Each one changes the colours, letters, navigation and Home. They are our own looks, not made by the services they are named after."); font-size: 16 * Ui.u; color: Ink.soft; }
     Rectangle {
         y: 152 * Ui.u;
         height: Ui.win-h - self.y;
@@ -329,16 +329,16 @@ export component Themes inherits Arriving {
                 height: 44 * Ui.u;
                 alignment: start;
                 spacing: 1 * Ui.u;
-                Label { text: Ui.theme-now == i ? theme.name + "  ·  In use" : theme.name; font-size: 16 * Ui.u; font-weight: 600; }
-                Label { text: theme.tagline; font-size: 13 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say(Ui.theme-now == i ? theme.name + "  ·  In use" : theme.name); font-size: 16 * Ui.u; font-weight: 600; }
+                Label { text: Ui.say(theme.tagline); font-size: 13 * Ui.u; color: Ink.soft; }
             }
         }
     }
 }
 
 export component Account inherits Arriving {
-    Label { x: 72 * Ui.u; y: 60 * Ui.u; text: Ui.account-title; font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    Label { x: 72 * Ui.u; y: 140 * Ui.u; width: 760 * Ui.u; text: Ui.account-note; font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    Label { x: 72 * Ui.u; y: 60 * Ui.u; text: Ui.say(Ui.account-title); font-size: 56 * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 140 * Ui.u; width: 760 * Ui.u; text: Ui.say(Ui.account-note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     if Ui.account-code != "": Glass {
         x: 72 * Ui.u;
         y: 246 * Ui.u;
@@ -359,9 +359,9 @@ export component Account inherits Arriving {
             width: parent.width - 370 * Ui.u;
             alignment: center;
             spacing: 14 * Ui.u;
-            Label { text: "Scan this with your phone, or open " + Ui.account-page + " and type"; font-size: 18 * Ui.u; wrap: word-wrap; }
+            Label { text: Ui.say("Scan this with your phone, or open " + Ui.account-page + " and type"); font-size: 18 * Ui.u; wrap: word-wrap; }
             Label { text: Ui.account-code; font-size: 58 * Ui.u; font-weight: 700; letter-spacing: 2 * Ui.u; }
-            Label { text: "This screen moves on by itself once you agree there."; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+            Label { text: Ui.say("This screen moves on by itself once you agree there."); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         }
     }
     if Ui.profiles.length > 0: Heading2 { x: 72 * Ui.u; y: 220 * Ui.u; name: "Who"; kind: "is watching?"; }
@@ -395,7 +395,7 @@ export component Account inherits Arriving {
             radius: max(20, Look.card-corner) * Ui.u;
             depth: 0.8;
             TouchArea { }
-            Label { y: 26 * Ui.u; width: parent.width - 40 * Ui.u; horizontal-alignment: center; text: Ui.field-title; font-size: 20 * Ui.u; font-weight: 700; }
+            Label { y: 26 * Ui.u; width: parent.width - 40 * Ui.u; horizontal-alignment: center; text: Ui.say(Ui.field-title); font-size: 20 * Ui.u; font-weight: 700; }
             HorizontalLayout {
                 y: 74 * Ui.u;
                 height: 20 * Ui.u;
@@ -413,8 +413,8 @@ export component Welcome inherits Arriving {
     private property <length> w: 330 * Ui.u;
     private property <length> left: (Ui.win-w - 3 * root.w - 2 * 26 * Ui.u) / 2;
     Image { y: Ui.win-h * 0.10; width: 84 * Ui.u; height: 84 * Ui.u; source: @image-url("icons/mark.svg"); }
-    Label { y: Ui.win-h * 0.10 + 104 * Ui.u; text: "Welcome to NUVIO MAX"; font-size: 54 * Ui.u; font-weight: 700; letter-spacing: -1.4 * Ui.u; }
-    Label { y: Ui.win-h * 0.10 + 178 * Ui.u; text: "Films and series from the add-ons you choose. How would you like to start?"; font-size: 19 * Ui.u; color: Ink.soft; }
+    Label { y: Ui.win-h * 0.10 + 104 * Ui.u; text: Ui.say("Welcome to NUVIO MAX"); font-size: 54 * Ui.u; font-weight: 700; letter-spacing: -1.4 * Ui.u; }
+    Label { y: Ui.win-h * 0.10 + 178 * Ui.u; text: Ui.say("Films and series from the add-ons you choose. How would you like to start?"); font-size: 19 * Ui.u; color: Ink.soft; }
     for option[i] in [
         { title: "Sign in to Nuvio", text: "Your library, add-ons, progress and profiles from your phone, kept in step.", icon: @image-url("icons/user.svg") },
         { title: "Start with catalogs", text: "Adds Cinemeta, Stremio's own free add-on, for posters, details and lists. It has no streams.", icon: @image-url("icons/film.svg") },
@@ -432,8 +432,8 @@ export component Welcome inherits Arriving {
         Rectangle { border-radius: 30 * Ui.u; background: Ink.veil(parent.focused ? 0.13 : 0); border-width: 3 * Ui.u; border-color: Ink.ring.with-alpha(parent.focused ? 1 : 0); animate background, border-color { duration: Feel.glow; } }
         Rectangle { x: 28 * Ui.u; y: 28 * Ui.u; width: 58 * Ui.u; height: 58 * Ui.u; border-radius: 18 * Ui.u; background: Ink.veil(0.16);
             Image { width: 30 * Ui.u; height: 30 * Ui.u; source: option.icon; colorize: Ink.text; } }
-        Label { x: 28 * Ui.u; y: 108 * Ui.u; text: option.title; font-size: 24 * Ui.u; font-weight: 700; }
-        Label { x: 28 * Ui.u; y: 146 * Ui.u; width: parent.width - 52 * Ui.u; text: option.text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        Label { x: 28 * Ui.u; y: 108 * Ui.u; text: Ui.say(option.title); font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 28 * Ui.u; y: 146 * Ui.u; width: parent.width - 52 * Ui.u; text: Ui.say(option.text); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         tap := Tap { width: parent.width / self.squash; height: parent.height / self.squash; here: parent.focused; zone: 0; at-col: i; }
     }
 }

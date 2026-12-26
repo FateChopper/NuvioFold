@@ -19,8 +19,8 @@ component Line inherits Rectangle {
         background: root.focused ? Ink.focus : Ink.veil(0.07);
         animate background { duration: 140ms; }
     }
-    if root.said.heading: Label { x: 8 * Ui.u; y: parent.height - self.height - 8 * Ui.u; text: root.said.title; font-size: 18 * Ui.u; font-weight: 700; color: Ink.soft; }
-    if root.said.title == "": Label { x: 8 * Ui.u; width: parent.width - 16 * Ui.u; text: root.said.detail; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    if root.said.heading: Label { x: 8 * Ui.u; y: parent.height - self.height - 8 * Ui.u; text: Ui.say(root.said.title); font-size: 18 * Ui.u; font-weight: 700; color: Ink.soft; }
+    if root.said.title == "": Label { x: 8 * Ui.u; width: parent.width - 16 * Ui.u; text: Ui.say(root.said.detail); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     if root.said.person: Rectangle {
         x: 16 * Ui.u;
         width: 44 * Ui.u;
@@ -45,9 +45,9 @@ component Line inherits Rectangle {
         width: parent.width - root.left - (root.said.value != "" ? value.width + 40 * Ui.u : root.said.toggle ? 92 * Ui.u : 20 * Ui.u);
         alignment: center;
         spacing: 1 * Ui.u;
-        Label { text: root.said.title; font-size: 17 * Ui.u; font-weight: 600; color: root.ink; }
+        Label { text: Ui.say(root.said.title); font-size: 17 * Ui.u; font-weight: 600; color: root.ink; }
         if root.said.detail != "": Label {
-            text: root.said.detail;
+            text: Ui.say(root.said.detail);
             font-size: 14 * Ui.u;
             color: root.focused ? root.ink.with-alpha(0.78) : root.said.lively ? Ink.accent : Ink.soft;
         }
@@ -56,7 +56,7 @@ component Line inherits Rectangle {
         visible: root.acts && root.said.value != "";
         x: parent.width - self.width - 20 * Ui.u;
         width: self.preferred-width;
-        text: root.said.value;
+        text: Ui.say(root.said.value);
         font-size: 15 * Ui.u;
         font-weight: 600;
         color: root.focused ? root.ink : Ink.soft;
@@ -88,8 +88,8 @@ export component Friends inherits Arriving {
     init => { Ui.grid-columns = root.columns; }
     changed columns => { Ui.grid-columns = root.columns; }
     if !Ui.tv: BackButton { x: 72 * Ui.u; y: 36 * Ui.u; }
-    Label { x: (Ui.tv ? 72 : 134) * Ui.u; y: (Ui.tv ? 40 : 26) * Ui.u; text: "Friends"; font-size: (Ui.tv ? 52 : 46) * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
-    Label { x: 72 * Ui.u; y: 112 * Ui.u; width: root.list-w; text: Ui.friend-note; font-size: 17 * Ui.u; color: Ink.soft; }
+    Label { x: (Ui.tv ? 72 : 134) * Ui.u; y: (Ui.tv ? 40 : 26) * Ui.u; text: Ui.say("Friends"); font-size: (Ui.tv ? 52 : 46) * Ui.u; font-weight: 700; letter-spacing: -1.5 * Ui.u; }
+    Label { x: 72 * Ui.u; y: 112 * Ui.u; width: root.list-w; text: Ui.say(Ui.friend-note); font-size: 17 * Ui.u; color: Ink.soft; }
 
     Rectangle {
         x: 60 * Ui.u;
@@ -113,8 +113,8 @@ export component Friends inherits Arriving {
         x: root.side-x;
         y: 0;
         width: root.side-w;
-        Label { x: 0; y: 60 * Ui.u; width: 100%; text: Ui.friend-title; font-size: 26 * Ui.u; font-weight: 700; }
-        if Ui.friend-text != "": Label { x: 0; y: 108 * Ui.u; width: min(parent.width, 620 * Ui.u); text: Ui.friend-text; font-size: 18 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        Label { x: 0; y: 60 * Ui.u; width: 100%; text: Ui.say(Ui.friend-title); font-size: 26 * Ui.u; font-weight: 700; }
+        if Ui.friend-text != "": Label { x: 0; y: 108 * Ui.u; width: min(parent.width, 620 * Ui.u); text: Ui.say(Ui.friend-text); font-size: 18 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         Rectangle {
             x: -12 * Ui.u;
             y: 98 * Ui.u;
@@ -132,10 +132,10 @@ export component Friends inherits Arriving {
         height: (Ui.friend-long ? 210 : 400) * Ui.u + (Ui.tv ? (Ui.friend-long ? 110 : 206) * Ui.u : 0px);
         radius: max(20, Look.card-corner) * Ui.u;
         depth: 0.5;
-        Label { x: 32 * Ui.u; y: 26 * Ui.u; text: Ui.friend-title; font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 32 * Ui.u; y: 26 * Ui.u; text: Ui.say(Ui.friend-title); font-size: 24 * Ui.u; font-weight: 700; }
         Entry { x: 32 * Ui.u; y: 72 * Ui.u; width: parent.width - 64 * Ui.u; large: true; long: Ui.friend-long; hint: Ui.friend-long ? "64 letters and numbers" : "Eight letters"; }
         if Ui.tv: KeyGrid { x: 32 * Ui.u; y: 164 * Ui.u; zone: 2; columns: 9; active: Ui.zone == 2; transform-scale: min(0.92, (parent.width - 58 * Ui.u) / self.width); transform-origin: { x: 0px, y: 0px }; }
-        if Ui.friend-text != "": Label { x: 32 * Ui.u; y: parent.height - self.height - 24 * Ui.u; width: parent.width - 64 * Ui.u; text: Ui.friend-text; font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if Ui.friend-text != "": Label { x: 32 * Ui.u; y: parent.height - self.height - 24 * Ui.u; width: parent.width - 64 * Ui.u; text: Ui.say(Ui.friend-text); font-size: 16 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         if !Ui.friend-long: Rectangle {
             y: parent.height - self.height - 28 * Ui.u;
             height: 188 * Ui.u;
@@ -151,9 +151,9 @@ export component Friends inherits Arriving {
                 width: parent.width - 278 * Ui.u;
                 alignment: center;
                 spacing: 6 * Ui.u;
-                Label { text: "Your code"; font-size: 17 * Ui.u; color: Ink.soft; }
+                Label { text: Ui.say("Your code"); font-size: 17 * Ui.u; color: Ink.soft; }
                 Label { text: Ui.friend-code; font-size: 34 * Ui.u; font-weight: 700; letter-spacing: 1.5 * Ui.u; }
-                Label { text: "They type it in their app, or scan it with a phone."; font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+                Label { text: Ui.say("They type it in their app, or scan it with a phone."); font-size: 15 * Ui.u; color: Ink.soft; wrap: word-wrap; }
             }
         }
     }
@@ -165,7 +165,7 @@ export component Friends inherits Arriving {
         height: 480 * Ui.u;
         radius: max(20, Look.card-corner) * Ui.u;
         depth: 0.5;
-        Label { x: 32 * Ui.u; y: 26 * Ui.u; text: Ui.friend-title; font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 32 * Ui.u; y: 26 * Ui.u; text: Ui.say(Ui.friend-title); font-size: 24 * Ui.u; font-weight: 700; }
         Rectangle {
             x: 32 * Ui.u;
             y: 76 * Ui.u;

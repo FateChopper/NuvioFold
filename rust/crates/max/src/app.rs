@@ -438,6 +438,7 @@ pub fn start(window: &MainWindow, platform: Platform) {
     with(|app| {
         app.wear();
         app.apply_zoom();
+        app.apply_language();
         app.apply_light();
         app.live();
         app.scene_of(None, false);

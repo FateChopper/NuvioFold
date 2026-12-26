@@ -48,7 +48,7 @@ component Small inherits Rectangle {
         clicked => { Tunes.tool(root.tool); }
     }
     accessible-role: button;
-    accessible-label: root.name;
+    accessible-label: Ui.say(root.name);
     accessible-action-default => { Tunes.tool(root.tool); }
 }
 
@@ -112,7 +112,7 @@ export component PlayerBar inherits Rectangle {
             alignment: center;
             spacing: 2 * Ui.u;
             Label { text: Tunes.title; font-size: 14.5 * Ui.u; font-weight: 600; }
-            Label { text: Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by; font-size: 12.5 * Ui.u; color: Ink.soft; }
+            Label { text: Ui.say(Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by); font-size: 12.5 * Ui.u; color: Ink.soft; }
         }
         TouchArea { width: parent.width - (root.narrow ? 0px : 40 * Ui.u); x: 0; mouse-cursor: pointer; clicked => { Tunes.tool(10); } }
         if !root.narrow: Small { x: parent.width - self.width; tool: 5; }
@@ -128,7 +128,7 @@ export component PlayerBar inherits Rectangle {
     }
     Label { x: root.aside; y: 58 * Ui.u; width: 48 * Ui.u; text: Tunes.live ? "" : Tunes.time; font-size: 12 * Ui.u; color: Ink.soft; horizontal-alignment: right; }
     Seek { x: root.aside + 58 * Ui.u; y: 54 * Ui.u; width: root.middle - 116 * Ui.u; thick: 4 * Ui.u; }
-    Label { x: root.aside + root.middle - 48 * Ui.u; y: 58 * Ui.u; text: Tunes.waiting ? "…" : Tunes.left; font-size: 12 * Ui.u; color: Ink.soft; }
+    Label { x: root.aside + root.middle - 48 * Ui.u; y: 58 * Ui.u; text: Ui.say(Tunes.waiting ? "…" : Tunes.left); font-size: 12 * Ui.u; color: Ink.soft; }
     HorizontalLayout {
         x: root.width - self.preferred-width - 14 * Ui.u;
         width: self.preferred-width;
@@ -155,7 +155,7 @@ export component PlayerBar inherits Rectangle {
         animate opacity { delay: Hint.on ? 180ms : 0ms; duration: 140ms; }
         animate y { duration: Ui.reduce-motion ? 0ms : 180ms; easing: ease-out; }
         animate x { duration: self.opacity < 0.1 || Ui.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-        hint := Label { text: Hint.words; font-size: 13.5 * Ui.u; font-weight: 600; color: #ffffff; }
+        hint := Label { text: Ui.say(Hint.words); font-size: 13.5 * Ui.u; font-weight: 600; color: #ffffff; }
     }
 }
 
@@ -201,7 +201,7 @@ export component QueuePanel inherits Glass {
     animate in { duration: Ui.move; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
     animate opacity { duration: Ui.move / 2; }
     TouchArea { scroll-event(e) => { accept } }
-    Label { x: 20 * Ui.u; y: 18 * Ui.u; text: "Queue"; font-size: 19 * Ui.u; font-weight: 700; }
+    Label { x: 20 * Ui.u; y: 18 * Ui.u; text: Ui.say("Queue"); font-size: 19 * Ui.u; font-weight: 700; }
     Small { x: parent.width - self.width - 12 * Ui.u; y: 12 * Ui.u; tool: 6; hints: false; }
     list := Page {
         y: 56 * Ui.u;
@@ -251,9 +251,9 @@ component DeskAlbum inherits Page {
         height: root.art;
         alignment: end;
         spacing: 6 * Ui.u;
-        Label { text: Tunes.page-kind; font-size: 13.5 * Ui.u; font-weight: 600; color: Ink.soft; }
+        Label { text: Ui.say(Tunes.page-kind); font-size: 13.5 * Ui.u; font-weight: 600; color: Ink.soft; }
         Label { text: Tunes.page-title; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 88 * Ui.u; }
-        Label { text: Tunes.page-by + (Tunes.page-by != "" && Tunes.page-facts != "" ? "  ·  " : "") + Tunes.page-facts; font-size: 14.5 * Ui.u; color: Ink.soft; }
+        Label { text: Ui.say(Tunes.page-by + (Tunes.page-by != "" && Tunes.page-facts != "" ? "  ·  " : "") + Tunes.page-facts); font-size: 14.5 * Ui.u; color: Ink.soft; }
         HorizontalLayout {
             padding-top: 8 * Ui.u;
             spacing: 8 * Ui.u;
@@ -268,7 +268,7 @@ component DeskAlbum inherits Page {
             }
         }
     }
-    if Tunes.page-note != "": Label { x: Desk.left; y: root.head; width: root.wide; text: Tunes.page-note; font-size: 16 * Ui.u; color: Ink.soft; }
+    if Tunes.page-note != "": Label { x: Desk.left; y: root.head; width: root.wide; text: Ui.say(Tunes.page-note); font-size: 16 * Ui.u; color: Ink.soft; }
     for song[i] in Tunes.rows: Rectangle {
         x: Desk.left - 10 * Ui.u;
         y: root.head + i * root.line;
@@ -306,9 +306,9 @@ export component DeskMusic inherits Rectangle {
         }
         property <int> what: Tunes.tab;
         changed what => { self.to-top(); }
-        Label { x: Desk.left; y: Desk.top + 10 * Ui.u; width: root.width - self.x - Desk.right; text: Tunes.searching ? "Results for \"" + Ui.query + "\"" : "Music"; font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
+        Label { x: Desk.left; y: Desk.top + 10 * Ui.u; width: root.width - self.x - Desk.right; text: Ui.say(Tunes.searching ? "Results for \"" + Ui.query + "\"" : "Music"); font-size: 36 * Ui.u; font-weight: 700; letter-spacing: -0.8 * Ui.u; }
         if !Tunes.searching: Strip { x: Desk.left; y: Desk.top + 70 * Ui.u; width: root.width - Desk.left - Desk.right; names: Tunes.tabs; chosen: Tunes.tab; zone: 0; }
-        if Tunes.note != "": Label { x: Desk.left; y: root.head + 6 * Ui.u; width: min(640 * Ui.u, root.width - 2 * Desk.left); text: Tunes.note; font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if Tunes.note != "": Label { x: Desk.left; y: root.head + 6 * Ui.u; width: min(640 * Ui.u, root.width - 2 * Desk.left); text: Ui.say(Tunes.note); font-size: 17 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         for shelf[r] in Tunes.shelves: Rectangle {
             property <length> top: root.head + shelf.y * Ui.u;
             x: 0;

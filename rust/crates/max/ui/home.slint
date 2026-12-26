@@ -10,7 +10,7 @@ component ScoreChip inherits HorizontalLayout {
         height: 21 * Ui.u;
         border-radius: 5 * Ui.u;
         background: root.score.colour;
-        name := Label { text: root.score.name; font-size: 13 * Ui.u; font-weight: 700; color: root.score.dark ? #000000 : #ffffff; }
+        name := Label { text: Ui.say(root.score.name); font-size: 13 * Ui.u; font-weight: 700; color: root.score.dark ? #000000 : #ffffff; }
     }
     Label { text: root.score.value; font-size: 17 * Ui.u; font-weight: 600; }
 }
@@ -47,7 +47,7 @@ export component HeroText inherits Rectangle {
         if Ui.hero.meta.length > 0 || Ui.hero.scores.length > 0: HorizontalLayout {
             spacing: 20 * Ui.u;
             alignment: start;
-            for item in Ui.hero.meta: Label { text: item; font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
+            for item in Ui.hero.meta: Label { text: Ui.say(item); font-size: 17 * Ui.u; font-weight: 600; color: Ink.soft; }
             if Ui.hero.scores.length == 1: ScoreChip { score: Ui.hero.scores[0]; }
         }
         // Several sites need a line of their own, which may be longer than the text.
@@ -63,7 +63,7 @@ export component HeroText inherits Rectangle {
                         alignment: center;
                         Rectangle { width: 9 * Ui.u; height: 9 * Ui.u; border-radius: 4.5 * Ui.u; background: score.colour; }
                     }
-                    Label { text: score.name; font-size: 15 * Ui.u; font-weight: 500; color: Ink.soft; vertical-alignment: center; }
+                    Label { text: Ui.say(score.name); font-size: 15 * Ui.u; font-weight: 500; color: Ink.soft; vertical-alignment: center; }
                     Label { text: score.value; font-size: 16 * Ui.u; font-weight: 700; vertical-alignment: center; }
                 }
             }

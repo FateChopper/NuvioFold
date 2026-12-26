@@ -95,6 +95,7 @@ mod tint;
 mod titles;
 mod tmdb;
 mod together;
+mod tongues;
 mod torrents;
 #[cfg(not(target_os = "android"))]
 mod touch;

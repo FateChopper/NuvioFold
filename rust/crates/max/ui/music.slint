@@ -70,7 +70,7 @@ export component SongLine inherits Rectangle {
         alignment: center;
         spacing: 2 * Ui.u;
         Label { text: root.song.title; font-size: root.size * Ui.u; font-weight: 600; color: root.song.playing && !root.lit ? Look.accent : root.ink; }
-        if root.song.detail != "": Label { text: root.song.detail; font-size: (root.size - 3) * Ui.u; color: root.soft; }
+        if root.song.detail != "": Label { text: Ui.say(root.song.detail); font-size: (root.size - 3) * Ui.u; color: root.soft; }
         if root.song.share > 0: Rectangle {
             height: 3 * Ui.u;
             border-radius: 1.5 * Ui.u;
@@ -132,10 +132,10 @@ component Albums inherits Rectangle {
         height: 170 * Ui.u;
         spacing: 5 * Ui.u;
         alignment: start;
-        Label { text: Tunes.page-kind; font-size: 15 * Ui.u; font-weight: 600; color: Ink.soft; }
+        Label { text: Ui.say(Tunes.page-kind); font-size: 15 * Ui.u; font-weight: 600; color: Ink.soft; }
         Label { text: Tunes.page-title; font-size: 28 * Ui.u; font-weight: 700; letter-spacing: -0.5 * Ui.u; wrap: word-wrap; min-height: 0px; max-height: 72 * Ui.u; }
-        if Tunes.page-by != "": Label { text: Tunes.page-by; font-size: 18 * Ui.u; }
-        if Tunes.page-facts != "": Label { text: Tunes.page-facts; font-size: 15 * Ui.u; color: Ink.soft; }
+        if Tunes.page-by != "": Label { text: Ui.say(Tunes.page-by); font-size: 18 * Ui.u; }
+        if Tunes.page-facts != "": Label { text: Ui.say(Tunes.page-facts); font-size: 15 * Ui.u; color: Ink.soft; }
     }
     VerticalLayout {
         x: root.left;
@@ -154,7 +154,7 @@ component Albums inherits Rectangle {
             at-col: i;
         }
     }
-    if Tunes.page-note != "": Label { x: root.side; y: (Look.heading + 14) * Ui.u; width: root.width - self.x - 60 * Ui.u; text: Tunes.page-note; font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+    if Tunes.page-note != "": Label { x: root.side; y: (Look.heading + 14) * Ui.u; width: root.width - self.x - 60 * Ui.u; text: Ui.say(Tunes.page-note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
     SongList {
         property <length> under: Tunes.page-albums.length > 0 && (Ui.zone == 4 || Tunes.rows.length <= root.rows-shown - 4) ? 290 * Ui.u : 0px;
         animate under { duration: Ui.move; easing: ease-out; }
@@ -201,7 +201,7 @@ export component Music inherits Rectangle {
             x: root.left;
             y: Look.heading * Ui.u;
             width: Ui.win-w - self.x - 72 * Ui.u;
-            text: Tunes.searching && Ui.query != "" ? Ui.query : Tunes.searching ? "Search music" : "Music";
+            text: Ui.say(Tunes.searching && Ui.query != "" ? Ui.query : Tunes.searching ? "Search music" : "Music");
             color: Tunes.searching && Ui.query == "" ? Ink.veil(0.55) : Ink.text;
             font-size: 56 * Ui.u;
             font-weight: 700;
@@ -233,7 +233,7 @@ export component Music inherits Rectangle {
             }
         }
         if Tunes.searching: KeyGrid { x: root.left; y: root.below; zone: 5; active: Ui.zone == 5 && !Ui.dock-focused; }
-        if Tunes.note != "": Label { x: root.side; y: root.below; width: 700 * Ui.u; text: Tunes.note; font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
+        if Tunes.note != "": Label { x: root.side; y: root.below; width: 700 * Ui.u; text: Ui.say(Tunes.note); font-size: 19 * Ui.u; color: Ink.soft; wrap: word-wrap; }
         slide := Spring { target: Tunes.scroll; }
         Rectangle {
             x: root.side - 20 * Ui.u;
@@ -397,7 +397,7 @@ export component NowPlaying inherits Rectangle {
         spacing: 3 * Ui.u;
         alignment: start;
         Label { text: Tunes.title; font-size: 32 * Ui.u; font-weight: 700; letter-spacing: -0.6 * Ui.u; horizontal-alignment: root.calm > 0.5 ? TextHorizontalAlignment.center : TextHorizontalAlignment.left; }
-        Label { text: Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by + (Tunes.from != "" && Tunes.from != Tunes.title ? "  ·  " + Tunes.from : ""); font-size: 19 * Ui.u; color: Ink.soft; horizontal-alignment: root.calm > 0.5 ? TextHorizontalAlignment.center : TextHorizontalAlignment.left; }
+        Label { text: Ui.say(Tunes.problem != "" ? Tunes.problem : Tunes.live && Tunes.line != "" ? Tunes.line : Tunes.by + (Tunes.from != "" && Tunes.from != Tunes.title ? "  ·  " + Tunes.from : "")); font-size: 19 * Ui.u; color: Ink.soft; horizontal-alignment: root.calm > 0.5 ? TextHorizontalAlignment.center : TextHorizontalAlignment.left; }
     }
     Rectangle {
         x: root.left;
@@ -406,7 +406,7 @@ export component NowPlaying inherits Rectangle {
         height: 50 * Ui.u;
         Seek { y: 0; focused: Ui.zone == 11 && !root.quiet; }
         Label { x: 0; y: 26 * Ui.u; text: Tunes.live ? "" : Tunes.time; font-size: 14 * Ui.u; color: Ink.soft; }
-        Label { x: parent.width / 2; width: parent.width / 2; horizontal-alignment: right; y: 26 * Ui.u; text: Tunes.waiting ? "Loading…" : Tunes.left; font-size: 14 * Ui.u; color: Ink.soft; }
+        Label { x: parent.width / 2; width: parent.width / 2; horizontal-alignment: right; y: 26 * Ui.u; text: Ui.say(Tunes.waiting ? "Loading…" : Tunes.left); font-size: 14 * Ui.u; color: Ink.soft; }
     }
     HorizontalLayout {
         x: root.left;
@@ -437,7 +437,7 @@ export component NowPlaying inherits Rectangle {
                     clicked => { Tunes.tool(tool); }
                 }
                 accessible-role: button;
-                accessible-label: Tunes.name(tool);
+                accessible-label: Ui.say(Tunes.name(tool));
                 accessible-action-default => { Tunes.tool(tool); }
             }
         }
@@ -448,7 +448,7 @@ export component NowPlaying inherits Rectangle {
         y: root.top + root.size + 236 * Ui.u;
         width: root.wide;
         horizontal-alignment: center;
-        text: Tunes.name(Tunes.tools[Ui.col]);
+        text: Ui.say(Tunes.name(Tunes.tools[Ui.col]));
         font-size: 15 * Ui.u;
         color: Ink.soft;
         opacity: 1 - root.gone;
@@ -467,7 +467,7 @@ export component NowPlaying inherits Rectangle {
         height: root.height - self.y;
         opacity: 1 - root.calm;
         visible: root.calm < 1;
-        Label { x: 12 * Ui.u; y: 0; text: Tunes.queue-count > 1 ? "Up next" : ""; font-size: 24 * Ui.u; font-weight: 700; }
+        Label { x: 12 * Ui.u; y: 0; text: Ui.say(Tunes.queue-count > 1 ? "Up next" : ""); font-size: 24 * Ui.u; font-weight: 700; }
         SongList {
             y: 48 * Ui.u;
             height: parent.height - self.y;

@@ -1,0 +1,452 @@
+Home	Αρχική
+Search	Αναζήτηση
+Live TV	Ζωντανή TV
+Music	Μουσική
+Library	Βιβλιοθήκη
+Downloads	Λήψεις
+Add-ons	Πρόσθετα
+Settings	Ρυθμίσεις
+Sign in	Σύνδεση
+Sign out	Αποσύνδεση
+Friends	Φίλοι
+Account	Λογαριασμός
+Look	Εμφάνιση
+Playback	Αναπαραγωγή
+Streams	Ροές
+Sound and subtitles	Ήχος και υπότιτλοι
+Services	Υπηρεσίες
+Privacy	Απόρρητο
+About	Σχετικά
+Back	Πίσω
+Close	Κλείσιμο
+Cancel	Άκυρο
+Clear	Καθαρισμός
+Add	Προσθήκη
+Open	Άνοιγμα
+Save	Αποθήκευση
+Saved	Αποθηκεύτηκε
+Delete	Διαγραφή
+Remove	Αφαίρεση
+Send	Αποστολή
+Join	Συμμετοχή
+Leave	Αποχώρηση
+Later	Αργότερα
+Now	Τώρα
+New	Νέο
+More	Περισσότερα
+On	Ναι
+Off	Όχι
+None	Κανένα
+Loading…	Φόρτωση…
+Searching…	Αναζήτηση…
+Waiting…	Αναμονή…
+One moment…	Μια στιγμή…
+Try again	Δοκιμή ξανά
+Press again	Πατήστε ξανά
+Films	Ταινίες
+Series	Σειρές
+films	ταινίες
+series	σειρές
+Episodes	Επεισόδια
+Genres	Είδη
+Popular	Δημοφιλή
+Recent	Πρόσφατα
+All	Όλα
+See all	Προβολή όλων
+Details	Λεπτομέρειες
+Play	Αναπαραγωγή
+Play {}	Αναπαραγωγή {}
+Resume {} from {}	Συνέχεια {} από {}
+Resume from {}	Συνέχεια από {}
+Start over	Από την αρχή
+Trailer	Τρέιλερ
+Watched	Το είδα
+Mark watched	Σήμανση ως προβληθέν
+Watch together	Προβολή μαζί
+Surprise me	Έκπληξη
+Shuffle episodes	Τυχαία επεισόδια
+Where was I?	Πού είχα μείνει;
+Download	Λήψη
+Download season	Λήψη σεζόν
+Downloaded	Λήφθηκε
+Downloading	Γίνεται λήψη
+Season {}	Σεζόν {}
+Specials	Ειδικά επεισόδια
+Cast	Ηθοποιοί
+Directed by	Σκηνοθεσία
+Written by	Σενάριο
+Released	Κυκλοφορία
+Country	Χώρα
+For parents	Για γονείς
+Continue	Συνέχεια
+Up next	Ακολουθεί
+New and coming up	Νέα και προσεχώς
+Next: {}	Επόμενο: {}
+Next episode	Επόμενο επεισόδιο
+Yes, play {}	Ναι, αναπαραγωγή {}
+No, stop here	Όχι, σταμάτα εδώ
+Are you still watching?	Βλέπετε ακόμα;
+Search films and series	Αναζήτηση ταινιών και σειρών
+Search channels	Αναζήτηση καναλιών
+Search music	Αναζήτηση μουσικής
+Results for "{}"	Αποτελέσματα για «{}»
+There is nothing in this list	Αυτή η λίστα είναι κενή
+This list couldn't be loaded. Check your connection and try again.	Η λίστα δεν φορτώθηκε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.
+Loading your catalogs…	Φόρτωση των καταλόγων σας…
+Loading episodes…	Φόρτωση επεισοδίων…
+No history yet. What you finish shows here, day by day.	Δεν υπάρχει ακόμα ιστορικό. Ό,τι τελειώνετε εμφανίζεται εδώ, μέρα με τη μέρα.
+Nothing saved yet. Open a title and choose Save to keep it here.	Τίποτα αποθηκευμένο ακόμα. Ανοίξτε έναν τίτλο και πατήστε Αποθήκευση για να τον κρατήσετε εδώ.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Δεν έχετε δει κάτι ακόμα. Οι τίτλοι που ξεκινάτε εμφανίζονται εδώ, για να επιστρέφετε σε αυτούς.
+Today	Σήμερα
+Yesterday	Χθες
+Tomorrow	Αύριο
+Days in a row	Συνεχόμενες μέρες
+Watched each month	Προβολές ανά μήνα
+{} episodes	{} επεισόδια
+{} left	Απομένουν {}
+{} min	{} λεπτά
+{} h {} min	{} ώ. {} λ.
+Remove from Continue watching	Αφαίρεση από τη Συνέχεια προβολής
+Save to library	Αποθήκευση στη βιβλιοθήκη
+Saved to your library	Αποθηκεύτηκε στη βιβλιοθήκη σας
+Removed from your library	Αφαιρέθηκε από τη βιβλιοθήκη σας
+Add to favourites	Προσθήκη στα αγαπημένα
+In your favourites	Στα αγαπημένα σας
+Marked as watched	Σημειώθηκε ως προβληθέν
+Not watched any more	Δεν είναι πλέον προβληθέν
+Choose a stream	Επιλέξτε ροή
+Best match	Καλύτερη επιλογή
+All add-ons	Όλα τα πρόσθετα
+Any quality	Κάθε ποιότητα
+Best first	Πρώτα οι καλύτερες
+Download instead	Λήψη αντί για προβολή
+Play instead	Προβολή αντί για λήψη
+Type to search {} streams	Πληκτρολογήστε για αναζήτηση σε {} ροές
+No stream fits. Choose another quality, or clear the search.	Καμία ροή δεν ταιριάζει. Επιλέξτε άλλη ποιότητα ή καθαρίστε την αναζήτηση.
+Your add-ons have no streams for this.	Τα πρόσθετά σας δεν έχουν ροές για αυτό.
+None of your add-ons bring streams. Add one that does in Add-ons.	Κανένα πρόσθετό σας δεν φέρνει ροές. Προσθέστε ένα στα Πρόσθετα.
+Asking your add-ons…	Ερώτηση στα πρόσθετά σας…
+That stream stopped working. Trying the next one…	Αυτή η ροή σταμάτησε να λειτουργεί. Δοκιμή της επόμενης…
+Paused	Σε παύση
+Pause	Παύση
+Audio	Ήχος
+Subtitles	Υπότιτλοι
+Speed	Ταχύτητα
+Volume	Ένταση
+Chapters	Κεφάλαια
+Chapter {}	Κεφάλαιο {}
+Full screen	Πλήρης οθόνη
+Leave full screen	Έξοδος από πλήρη οθόνη
+Small window	Μικρό παράθυρο
+Other streams	Άλλες ροές
+Another stream	Άλλη ροή
+Channels	Κανάλια
+Next channel	Επόμενο κανάλι
+Picture, sound and more	Εικόνα, ήχος και άλλα
+Sleep timer	Χρονοδιακόπτης ύπνου
+Picture	Εικόνα
+Fit	Προσαρμογή
+Fill the screen	Γέμισμα οθόνης
+Stretch	Τέντωμα
+Smooth motion	Ομαλή κίνηση
+Subtitles at the top	Υπότιτλοι στο πάνω μέρος
+Subtitle size	Μέγεθος υποτίτλων
+Subtitle colour	Χρώμα υποτίτλων
+Subtitle background	Φόντο υποτίτλων
+Subtitle position	Θέση υποτίτλων
+At the bottom	Κάτω
+{}% higher	{}% ψηλότερα
+Subtitle delay	Καθυστέρηση υποτίτλων
+Audio delay	Καθυστέρηση ήχου
+Volume normalization	Εξομάλυνση έντασης
+Night mode	Νυχτερινή λειτουργία
+About this video	Σχετικά με το βίντεο
+Open in another player	Άνοιγμα σε άλλη εφαρμογή αναπαραγωγής
+Keys	Πλήκτρα
+Skip intro	Παράλειψη εισαγωγής
+Skip recap	Παράλειψη ανασκόπησης
+In {} minutes	Σε {} λεπτά
+When this ends	Όταν τελειώσει αυτό
+Ends at {}	Τελειώνει στις {}
+Translate to	Μετάφραση σε
+Another language	Άλλη γλώσσα
+Volume {}%	Ένταση {}%
+Sound off	Σίγαση
+Sound on	Με ήχο
+Live	Ζωντανά
+Guide	Οδηγός
+Side by side	Δίπλα δίπλα
+Add a playlist	Προσθήκη λίστας
+This playlist has no guide for this channel.	Αυτή η λίστα δεν έχει οδηγό για αυτό το κανάλι.
+You will be reminded	Θα λάβετε υπενθύμιση
+Playing live TV	Αναπαραγωγή ζωντανής TV
+Songs	Τραγούδια
+Albums	Άλμπουμ
+Artists	Καλλιτέχνες
+Podcasts	Podcast
+Audiobooks	Ηχητικά βιβλία
+Radio	Ραδιόφωνο
+Stations	Σταθμοί
+Your music	Η μουσική σας
+Videos & live	Βίντεο και ζωντανά
+On this device	Σε αυτή τη συσκευή
+In your cloud	Στο cloud σας
+Free songs	Δωρεάν τραγούδια
+Concerts	Συναυλίες
+Recently	Πρόσφατα
+1 song	1 τραγούδι
+{} songs	{} τραγούδια
+Queue	Ουρά
+Shuffle	Τυχαία σειρά
+Repeat	Επανάληψη
+Lyrics	Στίχοι
+No lyrics for this song	Δεν υπάρχουν στίχοι για αυτό το τραγούδι
+Previous	Προηγούμενο
+Next	Επόμενο
+Play next	Αναπαραγωγή μετά
+Add to the queue	Προσθήκη στην ουρά
+Add to a playlist	Προσθήκη σε λίστα
+A new playlist	Νέα λίστα
+Remove from the queue	Αφαίρεση από την ουρά
+Remove the download	Διαγραφή λήψης
+Stop the download	Διακοπή λήψης
+Stop playing	Διακοπή αναπαραγωγής
+Ready to hear offline	Έτοιμο για ακρόαση εκτός σύνδεσης
+Open in your browser	Άνοιγμα στον browser σας
+Open in browser	Άνοιγμα στον browser
+Search songs, artists, podcasts, books and stations.	Αναζητήστε τραγούδια, καλλιτέχνες, podcast, βιβλία και σταθμούς.
+Nothing here yet. Add songs from their menu.	Τίποτα εδώ ακόμα. Προσθέστε τραγούδια από το μενού τους.
+There is nothing to play here.	Δεν υπάρχει κάτι για αναπαραγωγή εδώ.
+Nothing downloaded yet	Καμία λήψη ακόμα
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Ανοίξτε μια ταινία ή σειρά και επιλέξτε Λήψη. Μένει σε αυτόν τον υπολογιστή, για προβολή χωρίς σύνδεση.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Ανοίξτε μια ταινία ή σειρά και επιλέξτε Λήψη. Μένει σε αυτή τη συσκευή, για προβολή χωρίς σύνδεση.
+No add-ons yet	Κανένα πρόσθετο ακόμα
+They bring the catalogs, details and streams, and you choose which ones to use.	Φέρνουν τους καταλόγους, τις λεπτομέρειες και τις ροές, και εσείς επιλέγετε ποια θα χρησιμοποιήσετε.
+Paste an add-on or TV playlist link	Επικολλήστε σύνδεσμο πρόσθετου ή λίστας TV
+Add-on or TV playlist link	Σύνδεσμος πρόσθετου ή λίστας TV
+Sign in to a server	Σύνδεση σε διακομιστή
+Add them from your phone	Προσθέστε τα από το κινητό σας
+Or use your phone	Ή χρησιμοποιήστε το κινητό σας
+Welcome to NUVIO MAX	Καλώς ήρθατε στο NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Ταινίες και σειρές από τα πρόσθετα που επιλέγετε. Πώς θέλετε να ξεκινήσετε;
+Start with catalogs	Ξεκινήστε με καταλόγους
+Add my own add-ons	Προσθήκη δικών μου πρόσθετων
+Sign in to Nuvio	Σύνδεση στο Nuvio
+Who	Ποιος
+is watching?	βλέπει;
+Welcome	Καλώς ήρθατε
+Not now	Όχι τώρα
+Everyone has their own library and progress.	Ο καθένας έχει τη δική του βιβλιοθήκη και πρόοδο.
+Themes	Θέματα
+Theme	Θέμα
+In use	Σε χρήση
+Your own theme	Το δικό σας θέμα
+Colours, letters, navigation and Home	Χρώματα, γράμματα, πλοήγηση και Αρχική
+Living background	Ζωντανό φόντο
+The theme's moving wallpaper behind the screens	Η κινούμενη ταπετσαρία του θέματος πίσω από τις οθόνες
+Silent previews	Αθόρυβες προεπισκοπήσεις
+After a moment a title's trailer moves behind it. It comes from YouTube	Μετά από λίγο το τρέιλερ παίζει πίσω από τον τίτλο. Προέρχεται από το YouTube
+Resting screen	Οθόνη αδράνειας
+Large art and a clock when nobody touches the app for a while	Μεγάλες εικόνες και ρολόι όταν κανείς δεν αγγίζει την εφαρμογή για λίγο
+Reduce motion	Μείωση κίνησης
+Change screens without sliding or zooming	Αλλαγή οθονών χωρίς ολίσθηση ή ζουμ
+Clock	Ρολόι
+Shows the time beside the navigation	Δείχνει την ώρα δίπλα στην πλοήγηση
+App language	Γλώσσα εφαρμογής
+Menus, buttons and settings	Μενού, κουμπιά και ρυθμίσεις
+Like this device	Όπως η συσκευή
+Ray tracing	Ray tracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Το γυαλί λυγίζει και αντανακλά ό,τι έχει γύρω του, και οι αφίσες ρίχνουν σκιές και καθρεφτίζονται στη σελίδα
+Global illumination	Καθολικός φωτισμός
+Posters light the page and each other	Οι αφίσες φωτίζουν τη σελίδα και η μία την άλλη
+Loading animation	Κίνηση φόρτωσης
+What moves while a video loads	Τι κινείται όσο φορτώνει ένα βίντεο
+Size of everything	Μέγεθος όλων
+Also Ctrl and + or -	Επίσης Ctrl και + ή -
+Also F11	Επίσης F11
+Immersive	Καθηλωτική προβολή
+No window frame, and menus fade away while you only look	Χωρίς πλαίσιο παραθύρου, και τα μενού σβήνουν όσο απλώς κοιτάτε
+The menu fades away while you only look	Το μενού σβήνει όσο απλώς κοιτάτε
+Ratings on posters	Βαθμολογίες στις αφίσες
+The IMDb score in the corner	Η βαθμολογία IMDb στη γωνία
+Rows made for you	Σειρές φτιαγμένες για εσάς
+From what you watched and saved. They change every day	Από όσα είδατε και αποθηκεύσατε. Αλλάζουν κάθε μέρα
+Posters that tell more	Αφίσες που λένε περισσότερα
+Row on Home	Σειρά στην Αρχική
+Play the best match	Αναπαραγωγή της καλύτερης επιλογής
+Start the first stream in the list without asking	Ξεκινά την πρώτη ροή της λίστας χωρίς ερώτηση
+Try another stream	Δοκιμή άλλης ροής
+When the one it chose doesn't start or breaks off, go on with the next best	Όταν αυτή που επιλέχθηκε δεν ξεκινά ή διακόπτεται, συνεχίζει με την επόμενη καλύτερη
+Play the next episode	Αναπαραγωγή επόμενου επεισοδίου
+Continue when an episode ends	Συνεχίζει όταν τελειώνει ένα επεισόδιο
+Ask if you are still watching	Ερώτηση αν βλέπετε ακόμα
+After three episodes without a button pressed	Μετά από τρία επεισόδια χωρίς πάτημα κουμπιού
+Suggest a film	Πρόταση ταινίας
+A similar one you haven't seen, during the credits, or after the film	Μια παρόμοια που δεν έχετε δει, στους τίτλους τέλους ή μετά την ταινία
+Skip intros by themselves	Αυτόματη παράλειψη εισαγωγών
+Off shows a button instead	Αν είναι κλειστό, δείχνει κουμπί
+Look up intros and credits	Αναζήτηση εισαγωγών και τίτλων τέλους
+Asks IntroDB and AniSkip which part to skip	Ρωτά το IntroDB και το AniSkip ποιο μέρος να παραλειφθεί
+Skip forward and back	Μετάβαση μπρος και πίσω
+What the arrow keys jump	Πόσο πηδούν τα βέλη
+{} seconds	{} δευτερόλεπτα
+Counts as watched	Μετρά ως προβληθέν
+How much of a video has to be seen	Πόσο από το βίντεο πρέπει να έχετε δει
+AI upscaling	Αναβάθμιση εικόνας με AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Κάνει πιο καθαρό το βίντεο κάτω από την ανάλυση της οθόνης σας. Το μέγιστο είναι το καλύτερο και καταναλώνει περισσότερο
+Sharpness	Ευκρίνεια
+Automatic	Αυτόματα
+Finest picture	Κορυφαία εικόνα
+Sharper edges and smoother skies, as far as the graphics card keeps up	Πιο καθαρές ακμές και πιο ομαλοί ουρανοί, όσο αντέχει η κάρτα γραφικών
+Match colours to the screen	Προσαρμογή χρωμάτων στην οθόνη
+Suits films and the app to what your screen can show	Ταιριάζει τις ταινίες και την εφαρμογή σε όσα μπορεί να δείξει η οθόνη σας
+Films glide evenly, or get new pictures between their frames	Οι ταινίες κυλούν ομαλά ή αποκτούν νέες εικόνες ανάμεσα στα καρέ τους
+Pause scene	Σκηνή παύσης
+A paused film shows its title, its story and when it ends	Μια ταινία σε παύση δείχνει τον τίτλο, την υπόθεση και πότε τελειώνει
+Preferred quality	Προτιμώμενη ποιότητα
+Streams above it go lower in the list	Οι ροές πάνω από αυτήν πάνε πιο κάτω στη λίστα
+Best available	Η καλύτερη διαθέσιμη
+Up to {}	Έως {}
+Largest stream	Μεγαλύτερη ροή
+Bigger ones are left out	Οι μεγαλύτερες παραλείπονται
+Any size	Κάθε μέγεθος
+Fit streams to your connection	Ροές ανάλογα με τη σύνδεσή σας
+Prefers ones that play without waiting, once it has seen how fast yours come in	Προτιμά όσες παίζουν χωρίς αναμονή, αφού δει πόσο γρήγορα έρχονται οι δικές σας
+Biggest first	Πρώτα οι μεγαλύτερες
+Sort by file size instead of by the best match	Ταξινόμηση κατά μέγεθος αρχείου αντί για καλύτερη επιλογή
+Hide cinema recordings	Απόκρυψη εγγραφών από σινεμά
+Leaves out CAM, TS and similar early copies	Παραλείπει CAM, TS και παρόμοια πρώιμα αντίγραφα
+Torrents	Torrent
+Other people sharing a torrent can see your IP address	Όσοι μοιράζονται ένα torrent μπορούν να δουν τη διεύθυνση IP σας
+Audio language	Γλώσσα ήχου
+Used when a video has it	Χρησιμοποιείται όταν την έχει το βίντεο
+Original	Πρωτότυπη
+Second audio language	Δεύτερη γλώσσα ήχου
+When the first is missing	Όταν λείπει η πρώτη
+Brings films and channels to about the same loudness while they play	Φέρνει ταινίες και κανάλια περίπου στην ίδια ένταση όσο παίζουν
+Makes quiet voices louder and loud scenes quieter	Δυναμώνει τις χαμηλές φωνές και χαμηλώνει τις δυνατές σκηνές
+Surround for a receiver	Περιφερειακός ήχος για ενισχυτή
+Loudest volume	Μέγιστη ένταση
+Above 100% is louder than the video itself	Πάνω από 100% είναι πιο δυνατά από το ίδιο το βίντεο
+Turned on when a video has them, or when they can be translated	Ενεργοποιούνται όταν υπάρχουν στο βίντεο ή όταν μπορούν να μεταφραστούν
+Second subtitle language	Δεύτερη γλώσσα υποτίτλων
+A second language at the same time, for learning one or watching with someone	Μια δεύτερη γλώσσα ταυτόχρονα, για εκμάθηση ή για προβολή με παρέα
+Subtitles after going back	Υπότιτλοι μετά από επιστροφή
+If you skip back to hear a line again, it is shown too, until you are where you were	Αν γυρίσετε πίσω για να ξανακούσετε μια ατάκα, εμφανίζεται κιόλας, μέχρι να φτάσετε εκεί που ήσασταν
+Translate missing subtitles	Μετάφραση υποτίτλων που λείπουν
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	Το AI στη συσκευή τούς γράφει στη γλώσσα σας. Κατεβάζει 15 έως 80 MB μία φορά για κάθε γλώσσα
+Subtitles in step with the speech	Υπότιτλοι σε συγχρονισμό με την ομιλία
+AI on this device listens, and moves an add-on's subtitles that come early or late	Το AI στη συσκευή ακούει και μετακινεί υποτίτλους πρόσθετων που έρχονται νωρίς ή αργά
+A dark box behind the words	Σκούρο πλαίσιο πίσω από τις λέξεις
+Your own free key adds cast photos, studios, decades and franchises	Το δικό σας δωρεάν κλειδί προσθέτει φωτογραφίες ηθοποιών, στούντιο, δεκαετίες και σειρές ταινιών
+Your own free key adds what critics and other sites say	Το δικό σας δωρεάν κλειδί προσθέτει τι λένε οι κριτικοί και άλλοι ιστότοποι
+Your own account there makes torrents start at once	Με δικό σας λογαριασμό εκεί τα torrent ξεκινούν αμέσως
+Add key	Προσθήκη κλειδιού
+Keeps what you watch, and brings your watchlist and history	Κρατά όσα βλέπετε και φέρνει τη λίστα και το ιστορικό σας
+Profile	Προφίλ
+Who is watching	Ποιος βλέπει
+Sync now	Συγχρονισμός τώρα
+It also happens by itself	Γίνεται και αυτόματα
+Keeps your library, add-ons and progress the same on every device	Κρατά τη βιβλιοθήκη, τα πρόσθετα και την πρόοδό σας ίδια σε κάθε συσκευή
+See what they watch, and invite them to watch together	Δείτε τι βλέπουν και καλέστε τους να δείτε κάτι μαζί
+The same video at the same time as others, each on their own device	Το ίδιο βίντεο την ίδια στιγμή με άλλους, ο καθένας στη συσκευή του
+What is only on this device stays here	Ό,τι υπάρχει μόνο σε αυτή τη συσκευή μένει εδώ
+Save a backup	Αποθήκευση αντιγράφου
+Your settings, library and history in one file. It holds no sign-ins or keys	Οι ρυθμίσεις, η βιβλιοθήκη και το ιστορικό σας σε ένα αρχείο. Δεν περιέχει συνδέσεις ή κλειδιά
+Bring back a backup	Επαναφορά αντιγράφου
+Adds to what is here, and replaces the settings	Προσθέτει σε όσα υπάρχουν εδώ και αντικαθιστά τις ρυθμίσεις
+Private viewing	Ιδιωτική προβολή
+Nothing you play now is remembered	Τίποτα από όσα παίζετε τώρα δεν αποθηκεύεται
+Clear watch history	Εκκαθάριση ιστορικού προβολής
+Removes Continue Watching and episode progress	Διαγράφει τη Συνέχεια προβολής και την πρόοδο επεισοδίων
+Clear searches	Εκκαθάριση αναζητήσεων
+Clear saved pictures	Εκκαθάριση αποθηκευμένων εικόνων
+Empty	Κενό
+Version {}	Έκδοση {}
+Updates	Ενημερώσεις
+Tell me about new versions	Ειδοποίηση για νέες εκδόσεις
+Source code	Πηγαίος κώδικας
+Made with	Φτιάχτηκε με
+White	Λευκό
+Yellow	Κίτρινο
+Green	Πράσινο
+Grey	Γκρι
+Join with a code	Συμμετοχή με κωδικό
+Your code	Ο κωδικός σας
+Invite friends	Πρόσκληση φίλων
+Connecting…	Σύνδεση…
+{} online	{} σε σύνδεση
+Drama	Δράμα
+Comedy	Κωμωδία
+Thriller	Θρίλερ
+Action	Δράση
+Adventure	Περιπέτεια
+Animation	Κινούμενα σχέδια
+Crime	Έγκλημα
+Documentary	Ντοκιμαντέρ
+Family	Οικογενειακή
+Fantasy	Φαντασία
+History	Ιστορική
+Horror	Τρόμου
+Mystery	Μυστηρίου
+Romance	Ρομαντική
+Sci-Fi	Επιστημονική φαντασία
+War	Πόλεμος
+Western	Γουέστερν
+Continue watching	Συνέχεια προβολής
+Popular films	Δημοφιλείς ταινίες
+Popular series	Δημοφιλείς σειρές
+Popular in your catalogs	Δημοφιλή στους καταλόγους σας
+Trending now	Τάσεις τώρα
+New films	Νέες ταινίες
+Highest rated	Υψηλότερη βαθμολογία
+Something to start with	Κάτι για να ξεκινήσετε
+Something to take along	Κάτι για να πάρετε μαζί
+More like this	Παρόμοια
+In the mood for	Έχετε διάθεση για
+Calendar	Ημερολόγιο
+Pick for me	Διάλεξε για μένα
+Nothing saved yet	Τίποτα αποθηκευμένο ακόμα
+Open a title and choose Save to keep it here.	Ανοίξτε έναν τίτλο και πατήστε Αποθήκευση για να τον κρατήσετε εδώ.
+Bring your own channels	Φέρτε τα δικά σας κανάλια
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	Το NUVIO MAX δεν περιέχει κανάλια. Προσθέστε έναν σύνδεσμο M3U από τον πάροχό σας ή μια δωρεάν λίστα, και τα κανάλια και ο οδηγός θα εμφανιστούν εδώ.
+Maximum	Μέγιστο
+Suits the theme	Ανάλογα με το θέμα
+Glass	Γυαλί
+Corners	Γωνίες
+Letters	Γράμματα
+Navigation	Πλοήγηση
+Background	Φόντο
+Main colour	Κύριο χρώμα
+Second colour	Δεύτερο χρώμα
+Links in the backup	Σύνδεσμοι στο αντίγραφο
+Free songs from their artists	Δωρεάν τραγούδια από τους καλλιτέχνες τους
+Free albums from small labels	Δωρεάν άλμπουμ από μικρές δισκογραφικές
+Concerts recorded live	Συναυλίες σε ζωντανή ηχογράφηση
+Albums by this artist	Άλμπουμ αυτού του καλλιτέχνη
+Posters	Αφίσες
+Check again	Έλεγχος ξανά
+This is the newest version	Αυτή είναι η νεότερη έκδοση
+Open page	Άνοιγμα σελίδας
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Σαρώστε το στο ίδιο Wi-Fi για να επικολλήσετε συνδέσμους, να συνδεθείτε σε Jellyfin, Emby, Plex ή πάροχο TV, ή να κρατήσετε αντίγραφο.
+Standard	Κανονικό
+Speak	Μιλήστε
+Stop	Διακοπή
+Whole screen	Ολόκληρη οθόνη
+Forward	Μπροστά
+In 1 minute	Σε 1 λεπτό
+Yes, play the next episode	Ναι, αναπαραγωγή του επόμενου επεισοδίου
+Good night	Καληνύχτα
+Load again	Νέα φόρτωση
+Opening {}…	Άνοιγμα {}…
+This TV can't play this kind of sound	Αυτή η τηλεόραση δεν παίζει αυτό το είδος ήχου
+This TV can't play this many at once	Αυτή η τηλεόραση δεν παίζει τόσα μαζί
+This channel doesn't play now	Αυτό το κανάλι δεν παίζει τώρα
+Press OK to try again	Πάτησε OK για νέα προσπάθεια
+{} seconds back	{} δευτερόλεπτα πίσω
+{} seconds on	{} δευτερόλεπτα μπροστά
+New code	Νέος κωδικός
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Η βιβλιοθήκη, τα πρόσθετα, η πρόοδος, τα κλειδιά και η ζωντανή TV θα είναι ίδια με του τηλεφώνου σου.
+Scan this with your phone, or open {} and type	Σάρωσέ το με το τηλέφωνό σου ή άνοιξε το {} και γράψε
+This screen moves on by itself once you agree there.	Η οθόνη συνεχίζει μόνη της μόλις συμφωνήσεις εκεί.
+Awards	Βραβεία

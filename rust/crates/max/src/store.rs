@@ -101,6 +101,8 @@ pub struct Settings {
     /// A silent piece of the trailer behind a title, on a computer.
     pub previews: bool,
     pub clock: bool,
+    /// The language of the app, or empty for the device's.
+    pub app_language: String,
     /// Glass that bends and reflects what lies behind it, traced ray by ray.
     pub rays: bool,
     /// Posters and lights colour what is around them.
@@ -201,6 +203,7 @@ impl Default for Settings {
             moving: None,
             previews: true,
             clock: true,
+            app_language: String::new(),
             rays: true,
             bounce: true,
             zoom: 100,

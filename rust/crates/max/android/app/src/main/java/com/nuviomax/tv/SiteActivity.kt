@@ -175,7 +175,7 @@ class SiteActivity : Activity() {
     }
 
     private fun say(text: String) {
-        note.text = text
+        note.text = Tongue.say(text)
         note.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -416,7 +416,7 @@ class SiteActivity : Activity() {
     /** A button of the bar: an icon with its name. */
     private inner class Key(icon: String, name: String, private val act: () -> Unit) : LinearLayout(this) {
         private val sign = Sign(icon)
-        private val label = words(name, 15f, bold)
+        private val label = words(Tongue.say(name), 15f, bold)
 
         init {
             gravity = Gravity.CENTER_VERTICAL
@@ -437,7 +437,7 @@ class SiteActivity : Activity() {
         fun show(icon: String, name: String) {
             sign.icon = Icon(assets, icon)
             sign.invalidate()
-            label.text = name
+            label.text = Tongue.say(name)
         }
     }
 

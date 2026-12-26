@@ -252,7 +252,7 @@ component FilmTool inherits Rectangle {
     width: Film.tool;
     height: Film.tool;
     accessible-role: button;
-    accessible-label: root.name;
+    accessible-label: Ui.say(root.name);
     accessible-action-default => { Ui.click(1, 0, root.index); }
     changed aimed => {
         if (root.aimed) { root.aim(root.x); Film.tell(root.name, Ui.tv ? "" : root.key, root.middle, false); } else { Film.hush(root.name); }
@@ -270,8 +270,8 @@ component FilmTool inherits Rectangle {
             animate count { duration: Ui.reduce-motion ? 0ms : 620ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
             transform-rotation: self.count * root.turns * 360deg;
         }
-        if root.word != "": Label { text: root.word; font-size: 14.5 * Film.u; font-weight: 700; color: root.ink; }
-        if root.turns != 0: Label { y: (parent.height - self.height) / 2 + 0.5 * Film.u; text: Ui.player-step; font-size: 10 * Film.u; font-weight: 700; color: root.ink; }
+        if root.word != "": Label { text: Ui.say(root.word); font-size: 14.5 * Film.u; font-weight: 700; color: root.ink; }
+        if root.turns != 0: Label { y: (parent.height - self.height) / 2 + 0.5 * Film.u; text: Ui.say(Ui.player-step); font-size: 10 * Film.u; font-weight: 700; color: root.ink; }
     }
     area := TouchArea {
         mouse-cursor: pointer;
@@ -325,7 +325,7 @@ component PlayIsland inherits Rectangle {
         transform-scale: play.pressed ? 0.9 : root.main ? 1.07 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : play.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.7, 0.4, 1); }
         accessible-role: button;
-        accessible-label: Ui.player-paused ? "Play" : "Pause";
+        accessible-label: Ui.say(Ui.player-paused ? "Play" : "Pause");
         accessible-action-default => { Ui.click(1, 0, 1); }
         if Film.keys && !Ui.tv && Ui.zone == 1 && Ui.col == 1: Rectangle {
             x: -3.5 * Film.u;
@@ -391,7 +391,7 @@ component SoundIsland inherits Rectangle {
         clicked => { Ui.player-mute(); }
         scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept }
         accessible-role: button;
-        accessible-label: Ui.player-muted ? "Sound on" : "Sound off";
+        accessible-label: Ui.say(Ui.player-muted ? "Sound on" : "Sound off");
         accessible-action-default => { Ui.player-mute(); }
     }
     Rectangle {
@@ -564,7 +564,7 @@ component Panel inherits Rectangle {
     transform-origin: { x: Film.anchor - root.x, y: root.height };
     transform-scale: Film.grown;
     pad := TouchArea { scroll-event(e) => { Ui.wheel(e.delta-x / 1px, e.delta-y / 1px); accept } }
-    Label { x: 24 * Film.u; y: 19 * Film.u; width: parent.width - 48 * Film.u; text: root.title; font-size: 19 * Film.u; font-weight: 700; color: #ffffff; }
+    Label { x: 24 * Film.u; y: 19 * Film.u; width: parent.width - 48 * Film.u; text: Ui.say(root.title); font-size: 19 * Film.u; font-weight: 700; color: #ffffff; }
     Rectangle {
         y: 60 * Film.u;
         height: root.room * root.line;
@@ -599,12 +599,12 @@ component Panel inherits Rectangle {
             Label {
                 x: (root.checks ? 54 : 24) * Film.u;
                 width: parent.width - self.x - 26 * Film.u - (track.value == "" ? 0px : value.preferred-width + 14 * Film.u);
-                text: track.title;
+                text: Ui.say(track.title);
                 font-size: 15.5 * Film.u;
                 font-weight: track.selected ? 600 : 400;
                 color: parent.ink;
             }
-            value := Label { x: parent.width - self.width - 26 * Film.u; text: track.value; font-size: 14.5 * Film.u; color: parent.ink.with-alpha(0.77); }
+            value := Label { x: parent.width - self.width - 26 * Film.u; text: Ui.say(track.value); font-size: 14.5 * Film.u; color: parent.ink.with-alpha(0.77); }
             Tap { zone: 2; at-row: i; }
         }
     }
@@ -632,7 +632,7 @@ component Tiny inherits Rectangle {
         transform-scale: press.pressed ? 0.88 : press.has-hover ? 1.1 : 1;
         animate transform-scale { duration: Ui.reduce-motion ? 0ms : press.pressed ? 90ms : 300ms; easing: cubic-bezier(0.2, 1.6, 0.4, 1); }
         accessible-role: button;
-        accessible-label: corner.right ? "Large window" : "Stop";
+        accessible-label: Ui.say(corner.right ? "Large window" : "Stop");
         press := TouchArea { mouse-cursor: pointer; changed mouse-x => { Ui.pointer-moved(); } clicked => { if (corner.right) { Ui.click(1, 0, 10); } else { Ui.leave-film(); } } }
     }
     Label { x: 14 * Film.u; y: parent.height - 46 * Film.u; width: parent.width - 28 * Film.u; text: Ui.player-title; font-size: 13.5 * Film.u; font-weight: 600; color: #ffffff; }
@@ -679,7 +679,7 @@ export component FilmPlayer inherits Rectangle {
         opacity: Film.first;
         visible: Film.first > 0 && !Ui.tv;
         accessible-role: button;
-        accessible-label: "Back";
+        accessible-label: Ui.say("Back");
         accessible-action-default => { Ui.leave-film(); }
         Rectangle { width: 40 * Film.u; height: self.width; border-radius: self.width / 2; background: #ffffff29; opacity: leave.has-hover ? 1 : 0; animate opacity { duration: 150ms; } }
         Image {
@@ -701,7 +701,7 @@ export component FilmPlayer inherits Rectangle {
         spacing: 1 * Film.u;
         opacity: Film.first;
         Label { text: Ui.player-title; font-size: 21 * Film.u; font-weight: 700; color: #ffffff; }
-        if Ui.player-subtitle != "": Label { text: Ui.player-subtitle; font-size: 14.5 * Film.u; color: #ffffffd6; }
+        if Ui.player-subtitle != "": Label { text: Ui.say(Ui.player-subtitle); font-size: 14.5 * Film.u; color: #ffffffd6; }
     }
     // Below the window's own buttons, where it has them.
     VerticalLayout {
@@ -714,7 +714,7 @@ export component FilmPlayer inherits Rectangle {
         // A tall list in a low window reaches up here.
         opacity: Film.first * (Film.panel-y < self.y + self.height ? 1 - Film.open : 1);
         Label { text: Ui.player-clock; font-size: 16 * Film.u; font-weight: 600; color: #ffffff; horizontal-alignment: right; }
-        if Ui.player-ends != "": Label { text: Ui.player-ends; font-size: 13.5 * Film.u; color: #ffffffd6; horizontal-alignment: right; }
+        if Ui.player-ends != "": Label { text: Ui.say(Ui.player-ends); font-size: 13.5 * Film.u; color: #ffffffd6; horizontal-alignment: right; }
     }
 
     Rectangle {
@@ -751,7 +751,7 @@ export component FilmPlayer inherits Rectangle {
         opacity: Film.skip;
         visible: Film.skip > 0;
         accessible-role: button;
-        accessible-label: self.kept;
+        accessible-label: Ui.say(self.kept);
         accessible-action-default => { Ui.click(3, 0, 0); }
         Rectangle { x: 5 * Film.u; y: 5 * Film.u; width: parent.width - 10 * Film.u; height: parent.height - 10 * Film.u; border-radius: self.height / 2; background: #ffffff; opacity: parent.aimed ? 1 : 0; animate opacity { duration: 160ms; } }
         words := Label { x: 24 * Film.u; text: parent.kept; font-size: 15.5 * Film.u; font-weight: 600; color: parent.aimed ? #0c0a12 : #ffffff; animate color { duration: 160ms; } }
@@ -776,7 +776,7 @@ export component FilmPlayer inherits Rectangle {
         height: 52 * Film.u;
         opacity: Film.party;
         Image { x: 22 * Film.u; width: 22 * Film.u; height: self.width; source: @image-url("../icons/together.svg"); colorize: #ffffff; }
-        party := Label { x: 58 * Film.u; text: Ui.party-line; font-size: 15.5 * Film.u; font-weight: 600; color: #ffffff; }
+        party := Label { x: 58 * Film.u; text: Ui.say(Ui.party-line); font-size: 15.5 * Film.u; font-weight: 600; color: #ffffff; }
     }
 
     Rectangle {
@@ -823,7 +823,7 @@ export component FilmPlayer inherits Rectangle {
         width: Film.tip-w;
         height: Film.tip-h;
         opacity: Film.tip-shown;
-        tip := Label { x: 14 * Film.u; text: Film.tip; font-size: 14 * Film.u; font-weight: 600; color: #ffffff; }
+        tip := Label { x: 14 * Film.u; text: Ui.say(Film.tip); font-size: 14 * Film.u; font-weight: 600; color: #ffffff; }
         note := Label { x: 14 * Film.u + tip.preferred-width + 10 * Film.u; text: Film.tip-note; font-size: 14 * Film.u; color: #ffffffb8; }
     }
     panel := Panel { }

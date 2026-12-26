@@ -161,7 +161,7 @@ export component Pill inherits Rectangle {
     animate background { duration: Feel.glow; }
     transform-scale: root.lift * tap.squash;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: Ui.say(root.text);
     accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
     Spot { on: root.focused; width: 100%; height: 100%; }
     content := HorizontalLayout {
@@ -179,7 +179,7 @@ export component Pill inherits Rectangle {
             }
         }
         if root.text != "": Label {
-            text: root.text;
+            text: Ui.say(root.text);
             color: root.ink;
             font-size: 17 * Ui.u;
             font-weight: 600;
@@ -210,13 +210,16 @@ export component BackButton inherits Rectangle {
 }
 
 export component Heading2 inherits HorizontalLayout {
+    // Another language says both in its own order, or leaves out the second when it has no words for it.
+    private property <string> whole: root.kind == "" ? "" : Ui.say(root.name + " " + root.kind);
+    private property <bool> joined: root.kind != "" && root.whole != root.name + " " + root.kind;
     in property <string> name;
     in property <string> kind;
     height: 32 * Ui.u;
     alignment: start;
     spacing: 9 * Ui.u;
-    Label { text: root.name; font-size: 24 * Ui.u; font-weight: 700; }
-    if root.kind != "": Label { text: root.kind; font-size: 24 * Ui.u; color: Ink.soft; }
+    Label { text: root.joined ? root.whole : Ui.say(root.name); font-size: 24 * Ui.u; font-weight: 700; }
+    if root.kind != "" && !root.joined && (Ui.tongue == "" || Ui.say(root.kind) != root.kind): Label { text: Ui.say(root.kind); font-size: 24 * Ui.u; color: Ink.soft; }
 }
 
 export component Poster inherits Rectangle {
@@ -253,7 +256,7 @@ export component Poster inherits Rectangle {
             x: 12 * Ui.u;
             width: parent.width - 24 * Ui.u;
             height: 100%;
-            text: root.card.person ? root.card.badge : root.card.title;
+            text: root.card.person ? root.card.badge : root.card.tile ? Ui.say(root.card.title) : root.card.title;
             wrap: word-wrap;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -264,7 +267,7 @@ export component Poster inherits Rectangle {
             x: 16 * Ui.u;
             y: parent.height - self.height - 13 * Ui.u;
             width: parent.width - 28 * Ui.u;
-            text: root.card.title;
+            text: root.card.tile ? Ui.say(root.card.title) : root.card.title;
             wrap: word-wrap;
             font-size: 19 * Ui.u;
             font-weight: 700;
@@ -277,7 +280,7 @@ export component Poster inherits Rectangle {
             height: 24 * Ui.u;
             border-radius: 8 * Ui.u;
             background: #0c0a12d9;
-            badge := Label { text: root.card.badge; font-size: 13 * Ui.u; font-weight: 600; color: #ffffff; }
+            badge := Label { text: Ui.say(root.card.badge); font-size: 13 * Ui.u; font-weight: 600; color: #ffffff; }
         }
         if root.card.rating != "" && !root.round: Rectangle {
             x: parent.width - self.width - 8 * Ui.u;
@@ -337,8 +340,8 @@ export component Poster inherits Rectangle {
         height: 44 * Ui.u;
         alignment: start;
         spacing: 1 * Ui.u;
-        Label { text: root.card.title; font-weight: 600; opacity: root.focused ? 1 : 0.86; horizontal-alignment: root.round ? center : left; }
-        if root.card.caption != "": Label { text: root.card.caption; font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
+        Label { text: root.card.tile ? Ui.say(root.card.title) : root.card.title; font-weight: 600; opacity: root.focused ? 1 : 0.86; horizontal-alignment: root.round ? center : left; }
+        if root.card.caption != "": Label { text: Ui.say(root.card.caption); font-size: 13 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
     }
     tap := Tap { height: root.art-h; y: 0; here: root.focused; zone: root.zone; at-row: root.at-row; at-col: root.at-col; }
 }
@@ -464,8 +467,8 @@ export component Empty inherits Glass {
         height: root.tall ? 128 * root.unit : root.height;
         alignment: root.tall ? start : center;
         spacing: (root.tall ? 10 : 5) * root.unit;
-        Label { text: root.headline; font-size: (root.tall ? 26 : 20) * root.unit; font-weight: 700; letter-spacing: -0.4 * root.unit; horizontal-alignment: root.tall ? center : left; }
-        if root.note != "": Label { text: root.note; font-size: 15 * root.unit; color: Ink.soft; wrap: word-wrap; horizontal-alignment: root.tall ? center : left; }
+        Label { text: Ui.say(root.headline); font-size: (root.tall ? 26 : 20) * root.unit; font-weight: 700; letter-spacing: -0.4 * root.unit; horizontal-alignment: root.tall ? center : left; }
+        if root.note != "": Label { text: Ui.say(root.note); font-size: 15 * root.unit; color: Ink.soft; wrap: word-wrap; horizontal-alignment: root.tall ? center : left; }
     }
     @children
 }

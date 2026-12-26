@@ -10,7 +10,7 @@ component Small inherits Rectangle {
     border-radius: 19 * Ui.u;
     background: tap.has-hover ? #ffffff47 : #00000080;
     accessible-role: button;
-    accessible-label: root.name;
+    accessible-label: Ui.say(root.name);
     accessible-action-default => { root.clicked(); }
     Image { width: 20 * Ui.u; height: 20 * Ui.u; source: root.icon; colorize: #ffffff; }
     tap := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
@@ -42,15 +42,15 @@ export component Wall inherits Rectangle {
         background: #08080c;
         clip: true;
         accessible-role: button;
-        accessible-label: tile.name;
+        accessible-label: Ui.say(tile.name);
         accessible-action-default => { Ui.click(0, 0, i); }
         if tile.shown: Image { width: 100%; height: 100%; source: tile.picture; image-fit: contain; }
         if !tile.shown: VerticalLayout {
             alignment: center;
             spacing: 6 * Ui.u;
             Label { text: tile.name; horizontal-alignment: center; font-size: 22 * Ui.u; font-weight: 700; color: #ffffff; }
-            Label { text: tile.note == "" ? "Loading…" : tile.note; horizontal-alignment: center; font-size: 15 * Ui.u; color: #ffffffb8; }
-            if tile.note != "": Label { text: Ui.tv ? "Press OK to try again" : "Click to try again"; horizontal-alignment: center; font-size: 14 * Ui.u; color: #ffffff8c; }
+            Label { text: Ui.say(tile.note == "" ? "Loading…" : tile.note); horizontal-alignment: center; font-size: 15 * Ui.u; color: #ffffffb8; }
+            if tile.note != "": Label { text: Ui.say(Ui.tv ? "Press OK to try again" : "Click to try again"); horizontal-alignment: center; font-size: 14 * Ui.u; color: #ffffff8c; }
         }
         tap := TouchArea {
             mouse-cursor: self.near ? pointer : none;
@@ -93,7 +93,7 @@ export component Wall inherits Rectangle {
         background: #000000a8;
         opacity: Ui.wall-told ? 1 : 0;
         animate opacity { duration: Ui.fade / 2; }
-        hint := Label { text: "OK opens one large. Hold OK for more"; font-size: 15 * Ui.u; color: #ffffff; }
+        hint := Label { text: Ui.say("OK opens one large. Hold OK for more"); font-size: 15 * Ui.u; color: #ffffff; }
     }
     if !Ui.tv && Ui.wall-told: BackButton { x: 22 * Ui.u; y: 20 * Ui.u; }
 }

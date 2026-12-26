@@ -236,7 +236,7 @@ export component MainWindow inherits Window {
             background: #14121bf0;
             border-width: max(1px, 1 * Ui.u);
             border-color: #ffffff4a;
-            toast := Label { text: parent.said; font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; }
+            toast := Label { text: Ui.say(parent.said); font-size: 16 * Ui.u; font-weight: 600; color: #ffffff; }
         }
     }
 }

@@ -68,7 +68,7 @@ export component Button inherits Rectangle {
     transform-scale: tap.squash;
     animate background { duration: Feel.glow; }
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: Ui.say(root.text);
     accessible-action-default => { Ui.click(root.zone, root.at-row, root.at-col); }
     content := HorizontalLayout {
         padding-left: root.text == "" ? 0 : (root.icon.width > 0 ? 14 : 18) * Ui.u;
@@ -79,7 +79,7 @@ export component Button inherits Rectangle {
             alignment: center;
             Image { source: root.icon; width: 20 * Ui.u; height: 20 * Ui.u; colorize: root.ink; }
         }
-        if root.text != "": Label { text: root.text; color: root.ink; font-size: 14 * Ui.u; font-weight: 600; vertical-alignment: center; }
+        if root.text != "": Label { text: Ui.say(root.text); color: root.ink; font-size: 14 * Ui.u; font-weight: 600; vertical-alignment: center; }
     }
     Rectangle {
         opacity: root.ring ? 1 : 0;
@@ -238,7 +238,7 @@ export component DeskCard inherits Rectangle {
             x: 12 * Ui.u;
             width: parent.width - 24 * Ui.u;
             height: 100%;
-            text: root.card.person ? root.card.badge : root.card.title;
+            text: root.card.person ? root.card.badge : root.card.tile ? Ui.say(root.card.title) : root.card.title;
             wrap: word-wrap;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -249,7 +249,7 @@ export component DeskCard inherits Rectangle {
             x: 15 * Ui.u;
             y: parent.height - self.height - 12 * Ui.u;
             width: parent.width - 26 * Ui.u;
-            text: root.card.title;
+            text: root.card.tile ? Ui.say(root.card.title) : root.card.title;
             wrap: word-wrap;
             font-size: 17 * Ui.u;
             font-weight: 700;
@@ -262,7 +262,7 @@ export component DeskCard inherits Rectangle {
             height: 22 * Ui.u;
             border-radius: 7 * Ui.u;
             background: #0c0a12d9;
-            badge := Label { text: root.card.badge; font-size: 12 * Ui.u; font-weight: 600; color: #ffffff; }
+            badge := Label { text: Ui.say(root.card.badge); font-size: 12 * Ui.u; font-weight: 600; color: #ffffff; }
         }
         if root.card.rating != "" && !root.round: Rectangle {
             x: parent.width - self.width - 7 * Ui.u;
@@ -322,13 +322,16 @@ export component DeskCard inherits Rectangle {
         height: 40 * Ui.u;
         alignment: start;
         spacing: 1 * Ui.u;
-        Label { text: root.card.title; font-size: 14 * Ui.u; font-weight: 600; horizontal-alignment: root.round ? center : left; }
-        if root.card.caption != "": Label { text: root.card.caption; font-size: 12.5 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
+        Label { text: root.card.tile ? Ui.say(root.card.title) : root.card.title; font-size: 14 * Ui.u; font-weight: 600; horizontal-alignment: root.round ? center : left; }
+        if root.card.caption != "": Label { text: Ui.say(root.card.caption); font-size: 12.5 * Ui.u; color: Ink.soft; horizontal-alignment: root.round ? center : left; }
     }
 }
 
 // A row that slides sideways: with a touchpad, Shift and the wheel, its arrows, or the arrow keys.
 export component Shelf2 inherits Rectangle {
+    // Another language says both in its own order, or leaves out the second when it has no words for it.
+    private property <string> whole: root.kind == "" ? "" : Ui.say(root.name + " " + root.kind);
+    private property <bool> joined: root.kind != "" && root.whole != root.name + " " + root.kind;
     in property <string> name;
     in property <string> kind;
     in property <[Card]> cards;
@@ -374,8 +377,8 @@ export component Shelf2 inherits Rectangle {
         height: 30 * Ui.u;
         spacing: 8 * Ui.u;
         alignment: start;
-        Label { text: root.name; font-size: 21 * Ui.u; font-weight: 700; }
-        if root.kind != "": Label { text: root.kind; font-size: 21 * Ui.u; color: Ink.soft; }
+        Label { text: root.joined ? root.whole : Ui.say(root.name); font-size: 21 * Ui.u; font-weight: 700; }
+        if root.kind != "" && !root.joined && (Ui.tongue == "" || Ui.say(root.kind) != root.kind): Label { text: Ui.say(root.kind); font-size: 21 * Ui.u; color: Ink.soft; }
     }
     for card[c] in root.cards: Rectangle {
         x: Desk.left + c * root.step - slide.value * 1px;
@@ -443,7 +446,7 @@ export component Strip inherits Rectangle {
         width: self.preferred-width;
         spacing: 8 * Ui.u;
         alignment: start;
-        if root.label != "": Label { text: root.label; font-size: 14 * Ui.u; color: Ink.soft; vertical-alignment: center; }
+        if root.label != "": Label { text: Ui.say(root.label); font-size: 14 * Ui.u; color: Ink.soft; vertical-alignment: center; }
         for name[i] in root.names: Button {
             height: 38 * Ui.u;
             text: name;
@@ -490,7 +493,7 @@ export component Menu inherits Rectangle {
                 background: Ink.veil(tap.has-hover || (Ui.by-keys && Ui.menu-row == i) ? 0.16 : 0);
                 animate background { duration: 100ms; }
                 transform-scale: tap.squash;
-                Label { x: 12 * Ui.u; width: parent.width - 48 * Ui.u; text: item.title; font-size: 14 * Ui.u; font-weight: item.selected ? 600 : 400; }
+                Label { x: 12 * Ui.u; width: parent.width - 48 * Ui.u; text: Ui.say(item.title); font-size: 14 * Ui.u; font-weight: item.selected ? 600 : 400; }
                 if item.selected: Image { x: parent.width - 32 * Ui.u; width: 18 * Ui.u; height: 18 * Ui.u; source: @image-url("../icons/check.svg"); colorize: Ink.text; }
                 tap := Touch { mouse-cursor: pointer; clicked => { Ui.menu-pick(i); } }
             }

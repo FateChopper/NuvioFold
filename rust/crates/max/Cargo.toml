@@ -87,5 +87,6 @@ rustls-platform-verifier = "0.7"
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 
 [build-dependencies]
+flate2 = "1"
 slint-build = "1.19"
 winresource = "0.1"

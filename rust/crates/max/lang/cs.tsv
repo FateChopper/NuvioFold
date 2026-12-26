@@ -1,0 +1,452 @@
+Home	Domů
+Search	Hledat
+Live TV	Živá TV
+Music	Hudba
+Library	Knihovna
+Downloads	Stažené
+Add-ons	Doplňky
+Settings	Nastavení
+Sign in	Přihlásit se
+Sign out	Odhlásit se
+Friends	Přátelé
+Account	Účet
+Look	Vzhled
+Playback	Přehrávání
+Streams	Streamy
+Sound and subtitles	Zvuk a titulky
+Services	Služby
+Privacy	Soukromí
+About	O aplikaci
+Back	Zpět
+Close	Zavřít
+Cancel	Zrušit
+Clear	Vymazat
+Add	Přidat
+Open	Otevřít
+Save	Uložit
+Saved	Uloženo
+Delete	Smazat
+Remove	Odebrat
+Send	Odeslat
+Join	Připojit se
+Leave	Odejít
+Later	Později
+Now	Teď
+New	Nové
+More	Více
+On	Zapnuto
+Off	Vypnuto
+None	Žádné
+Loading…	Načítání…
+Searching…	Hledání…
+Waiting…	Čekání…
+One moment…	Okamžik…
+Try again	Zkusit znovu
+Press again	Stiskněte znovu
+Films	Filmy
+Series	Seriály
+films	filmy
+series	seriály
+Episodes	Epizody
+Genres	Žánry
+Popular	Oblíbené
+Recent	Nedávné
+All	Vše
+See all	Zobrazit vše
+Details	Podrobnosti
+Play	Přehrát
+Play {}	Přehrát {}
+Resume {} from {}	Pokračovat v {} od {}
+Resume from {}	Pokračovat od {}
+Start over	Od začátku
+Trailer	Upoutávka
+Watched	Zhlédnuto
+Mark watched	Označit jako zhlédnuté
+Watch together	Sledovat společně
+Surprise me	Překvapte mě
+Shuffle episodes	Náhodné epizody
+Where was I?	Kde jsem skončil?
+Download	Stáhnout
+Download season	Stáhnout sérii
+Downloaded	Staženo
+Downloading	Stahování
+Season {}	Série {}
+Specials	Speciály
+Cast	Obsazení
+Directed by	Režie
+Written by	Scénář
+Released	Premiéra
+Country	Země
+For parents	Pro rodiče
+Continue	Pokračovat
+Up next	Další v pořadí
+New and coming up	Nové a připravované
+Next: {}	Další: {}
+Next episode	Další epizoda
+Yes, play {}	Ano, přehrát {}
+No, stop here	Ne, skončit tady
+Are you still watching?	Ještě se díváte?
+Search films and series	Hledat filmy a seriály
+Search channels	Hledat kanály
+Search music	Hledat hudbu
+Results for "{}"	Výsledky pro „{}“
+There is nothing in this list	Tento seznam je prázdný
+This list couldn't be loaded. Check your connection and try again.	Seznam se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.
+Loading your catalogs…	Načítání vašich katalogů…
+Loading episodes…	Načítání epizod…
+No history yet. What you finish shows here, day by day.	Zatím žádná historie. Co dokoukáte, se zobrazí tady, den po dni.
+Nothing saved yet. Open a title and choose Save to keep it here.	Zatím nic uloženého. Otevřete titul a zvolte Uložit, aby tu zůstal.
+Nothing watched yet. Titles you start show here, so you can go back to them.	Zatím nic zhlédnutého. Rozkoukané tituly se zobrazí tady, abyste se k nim mohli vrátit.
+Today	Dnes
+Yesterday	Včera
+Tomorrow	Zítra
+Days in a row	Dny v řadě
+Watched each month	Zhlédnuto po měsících
+{} episodes	Epizody: {}
+{} left	Zbývá {}
+{} min	{} min
+{} h {} min	{} h {} min
+Remove from Continue watching	Odebrat z Pokračovat ve sledování
+Save to library	Uložit do knihovny
+Saved to your library	Uloženo ve vaší knihovně
+Removed from your library	Odebráno z vaší knihovny
+Add to favourites	Přidat k oblíbeným
+In your favourites	Ve vašich oblíbených
+Marked as watched	Označeno jako zhlédnuté
+Not watched any more	Už není označeno jako zhlédnuté
+Choose a stream	Vyberte stream
+Best match	Nejlepší volba
+All add-ons	Všechny doplňky
+Any quality	Jakákoli kvalita
+Best first	Nejlepší první
+Download instead	Raději stáhnout
+Play instead	Raději přehrát
+Type to search {} streams	Pište a hledejte ve streamech ({})
+No stream fits. Choose another quality, or clear the search.	Žádný stream nevyhovuje. Zvolte jinou kvalitu nebo vymažte hledání.
+Your add-ons have no streams for this.	Vaše doplňky pro tohle nemají streamy.
+None of your add-ons bring streams. Add one that does in Add-ons.	Žádný z vašich doplňků nenabízí streamy. Přidejte takový v Doplňcích.
+Asking your add-ons…	Dotazování doplňků…
+That stream stopped working. Trying the next one…	Tento stream přestal fungovat. Zkouší se další…
+Paused	Pozastaveno
+Pause	Pozastavit
+Audio	Zvuk
+Subtitles	Titulky
+Speed	Rychlost
+Volume	Hlasitost
+Chapters	Kapitoly
+Chapter {}	Kapitola {}
+Full screen	Celá obrazovka
+Leave full screen	Ukončit celou obrazovku
+Small window	Malé okno
+Other streams	Další streamy
+Another stream	Jiný stream
+Channels	Kanály
+Next channel	Další kanál
+Picture, sound and more	Obraz, zvuk a další
+Sleep timer	Časovač vypnutí
+Picture	Obraz
+Fit	Přizpůsobit
+Fill the screen	Vyplnit obrazovku
+Stretch	Roztáhnout
+Smooth motion	Plynulý pohyb
+Subtitles at the top	Titulky nahoře
+Subtitle size	Velikost titulků
+Subtitle colour	Barva titulků
+Subtitle background	Pozadí titulků
+Subtitle position	Poloha titulků
+At the bottom	Dole
+{}% higher	o {} % výše
+Subtitle delay	Zpoždění titulků
+Audio delay	Zpoždění zvuku
+Volume normalization	Vyrovnání hlasitosti
+Night mode	Noční režim
+About this video	O tomto videu
+Open in another player	Otevřít v jiném přehrávači
+Keys	Klávesy
+Skip intro	Přeskočit úvod
+Skip recap	Přeskočit rekapitulaci
+In {} minutes	Za {} min
+When this ends	Až tohle skončí
+Ends at {}	Končí v {}
+Translate to	Přeložit do
+Another language	Jiný jazyk
+Volume {}%	Hlasitost {} %
+Sound off	Zvuk vypnutý
+Sound on	Zvuk zapnutý
+Live	Živě
+Guide	Program
+Side by side	Vedle sebe
+Add a playlist	Přidat playlist
+This playlist has no guide for this channel.	Tento playlist nemá program pro tento kanál.
+You will be reminded	Dostanete připomenutí
+Playing live TV	Přehrává se živá TV
+Songs	Skladby
+Albums	Alba
+Artists	Interpreti
+Podcasts	Podcasty
+Audiobooks	Audioknihy
+Radio	Rádio
+Stations	Stanice
+Your music	Vaše hudba
+Videos & live	Videa a živá vysílání
+On this device	V tomto zařízení
+In your cloud	Ve vašem cloudu
+Free songs	Skladby zdarma
+Concerts	Koncerty
+Recently	Nedávno
+1 song	1 skladba
+{} songs	Skladby: {}
+Queue	Fronta
+Shuffle	Náhodně
+Repeat	Opakovat
+Lyrics	Text
+No lyrics for this song	K této skladbě není text
+Previous	Předchozí
+Next	Další
+Play next	Přehrát jako další
+Add to the queue	Přidat do fronty
+Add to a playlist	Přidat do playlistu
+A new playlist	Nový playlist
+Remove from the queue	Odebrat z fronty
+Remove the download	Odebrat stažené
+Stop the download	Zastavit stahování
+Stop playing	Zastavit přehrávání
+Ready to hear offline	Připraveno k poslechu offline
+Open in your browser	Otevřít v prohlížeči
+Open in browser	Otevřít v prohlížeči
+Search songs, artists, podcasts, books and stations.	Hledejte skladby, interprety, podcasty, knihy a stanice.
+Nothing here yet. Add songs from their menu.	Zatím tu nic není. Přidejte skladby z jejich nabídky.
+There is nothing to play here.	Tady není co přehrát.
+Nothing downloaded yet	Zatím nic staženého
+Open a film or a series and choose Download. It stays on this computer, to watch without a connection.	Otevřete film nebo seriál a zvolte Stáhnout. Zůstane v tomto počítači ke sledování bez připojení.
+Open a film or a series and choose Download. It stays on this device, to watch without a connection.	Otevřete film nebo seriál a zvolte Stáhnout. Zůstane v tomto zařízení ke sledování bez připojení.
+No add-ons yet	Zatím žádné doplňky
+They bring the catalogs, details and streams, and you choose which ones to use.	Přinášejí katalogy, podrobnosti a streamy, a vy si vyberete, které použít.
+Paste an add-on or TV playlist link	Vložte odkaz na doplněk nebo TV playlist
+Add-on or TV playlist link	Odkaz na doplněk nebo TV playlist
+Sign in to a server	Přihlásit se k serveru
+Add them from your phone	Přidejte je z telefonu
+Or use your phone	Nebo použijte telefon
+Welcome to NUVIO MAX	Vítejte v NUVIO MAX
+Films and series from the add-ons you choose. How would you like to start?	Filmy a seriály z doplňků, které si vyberete. Jak chcete začít?
+Start with catalogs	Začít s katalogy
+Add my own add-ons	Přidat vlastní doplňky
+Sign in to Nuvio	Přihlásit se k Nuvio
+Who	Kdo
+is watching?	se dívá?
+Welcome	Vítejte
+Not now	Teď ne
+Everyone has their own library and progress.	Každý má vlastní knihovnu a postup.
+Themes	Motivy
+Theme	Motiv
+In use	Používá se
+Your own theme	Váš vlastní motiv
+Colours, letters, navigation and Home	Barvy, písmo, navigace a Domů
+Living background	Živé pozadí
+The theme's moving wallpaper behind the screens	Pohyblivá tapeta motivu za obrazovkami
+Silent previews	Tiché ukázky
+After a moment a title's trailer moves behind it. It comes from YouTube	Po chvíli se za názvem rozběhne upoutávka. Pochází z YouTube
+Resting screen	Klidová obrazovka
+Large art and a clock when nobody touches the app for a while	Velké obrazy a hodiny, když se aplikace chvíli nikdo nedotkne
+Reduce motion	Omezit pohyb
+Change screens without sliding or zooming	Měnit obrazovky bez posouvání a přibližování
+Clock	Hodiny
+Shows the time beside the navigation	Zobrazí čas vedle navigace
+App language	Jazyk aplikace
+Menus, buttons and settings	Nabídky, tlačítka a nastavení
+Like this device	Podle tohoto zařízení
+Ray tracing	Ray tracing
+Glass bends and mirrors what is around it, and posters cast shadows and show in the page	Sklo láme a odráží své okolí a plakáty vrhají stíny a zrcadlí se ve stránce
+Global illumination	Globální osvětlení
+Posters light the page and each other	Plakáty osvětlují stránku i sebe navzájem
+Loading animation	Animace načítání
+What moves while a video loads	Co se hýbe, když se video načítá
+Size of everything	Velikost všeho
+Also Ctrl and + or -	Také Ctrl a + nebo -
+Also F11	Také F11
+Immersive	Pohlcující režim
+No window frame, and menus fade away while you only look	Bez rámu okna a nabídky zmizí, když se jen díváte
+The menu fades away while you only look	Nabídka zmizí, když se jen díváte
+Ratings on posters	Hodnocení na plakátech
+The IMDb score in the corner	Skóre IMDb v rohu
+Rows made for you	Řady vytvořené pro vás
+From what you watched and saved. They change every day	Z toho, co jste zhlédli a uložili. Mění se každý den
+Posters that tell more	Plakáty, které řeknou víc
+Row on Home	Řada na Domů
+Play the best match	Přehrát nejlepší volbu
+Start the first stream in the list without asking	Spustí první stream v seznamu bez ptaní
+Try another stream	Zkusit jiný stream
+When the one it chose doesn't start or breaks off, go on with the next best	Když se vybraný nespustí nebo vypadne, pokračuje dalším nejlepším
+Play the next episode	Přehrát další epizodu
+Continue when an episode ends	Pokračuje, když epizoda skončí
+Ask if you are still watching	Ptát se, zda se ještě díváte
+After three episodes without a button pressed	Po třech epizodách bez stisknutí tlačítka
+Suggest a film	Navrhnout film
+A similar one you haven't seen, during the credits, or after the film	Podobný, který jste neviděli, během titulků nebo po filmu
+Skip intros by themselves	Přeskakovat úvody automaticky
+Off shows a button instead	Vypnuto místo toho zobrazí tlačítko
+Look up intros and credits	Vyhledávat úvody a závěrečné titulky
+Asks IntroDB and AniSkip which part to skip	Zeptá se IntroDB a AniSkip, kterou část přeskočit
+Skip forward and back	Skok vpřed a zpět
+What the arrow keys jump	O kolik skočí šipky
+{} seconds	{} s
+Counts as watched	Počítá se jako zhlédnuté
+How much of a video has to be seen	Kolik z videa je třeba vidět
+AI upscaling	Zvětšování pomocí AI
+Sharpens video below your screen's resolution. Maximum is the finest and uses the most power	Zostří video pod rozlišením vaší obrazovky. Maximum je nejjemnější a spotřebuje nejvíc
+Sharpness	Ostrost
+Automatic	Automaticky
+Finest picture	Nejjemnější obraz
+Sharper edges and smoother skies, as far as the graphics card keeps up	Ostřejší hrany a hladší obloha, dokud grafická karta stačí
+Match colours to the screen	Sladit barvy s obrazovkou
+Suits films and the app to what your screen can show	Přizpůsobí filmy a aplikaci tomu, co vaše obrazovka umí
+Films glide evenly, or get new pictures between their frames	Filmy plynou rovnoměrně nebo dostanou nové snímky mezi původní
+Pause scene	Scéna při pauze
+A paused film shows its title, its story and when it ends	Pozastavený film ukáže název, děj a kdy skončí
+Preferred quality	Preferovaná kvalita
+Streams above it go lower in the list	Streamy nad ní klesnou v seznamu
+Best available	Nejlepší dostupná
+Up to {}	Až {}
+Largest stream	Největší stream
+Bigger ones are left out	Větší se vynechají
+Any size	Jakákoli velikost
+Fit streams to your connection	Sladit streamy s připojením
+Prefers ones that play without waiting, once it has seen how fast yours come in	Dává přednost těm, které hrají bez čekání, jakmile pozná rychlost vašich
+Biggest first	Největší první
+Sort by file size instead of by the best match	Řadit podle velikosti souboru místo nejlepší volby
+Hide cinema recordings	Skrýt nahrávky z kina
+Leaves out CAM, TS and similar early copies	Vynechá CAM, TS a podobné rané kopie
+Torrents	Torrenty
+Other people sharing a torrent can see your IP address	Ostatní, kdo sdílejí torrent, mohou vidět vaši IP adresu
+Audio language	Jazyk zvuku
+Used when a video has it	Použije se, když ho video má
+Original	Původní
+Second audio language	Druhý jazyk zvuku
+When the first is missing	Když první chybí
+Brings films and channels to about the same loudness while they play	Vyrovná hlasitost filmů a kanálů během přehrávání
+Makes quiet voices louder and loud scenes quieter	Zesílí tiché hlasy a ztiší hlasité scény
+Surround for a receiver	Prostorový zvuk pro receiver
+Loudest volume	Nejvyšší hlasitost
+Above 100% is louder than the video itself	Nad 100 % je hlasitější než samotné video
+Turned on when a video has them, or when they can be translated	Zapnou se, když je video má nebo když je lze přeložit
+Second subtitle language	Druhý jazyk titulků
+A second language at the same time, for learning one or watching with someone	Druhý jazyk současně, pro učení nebo společné sledování
+Subtitles after going back	Titulky po skoku zpět
+If you skip back to hear a line again, it is shown too, until you are where you were	Když se vrátíte, abyste větu slyšeli znovu, také se zobrazí, dokud nejste tam, kde jste byli
+Translate missing subtitles	Překládat chybějící titulky
+AI on this device writes them in your language. It loads 15 to 80 MB once for a language	AI v tomto zařízení je napíše ve vašem jazyce. Jednou stáhne 15 až 80 MB na jazyk
+Subtitles in step with the speech	Sladit titulky s řečí
+AI on this device listens, and moves an add-on's subtitles that come early or late	AI v tomto zařízení poslouchá a posune titulky z doplňků, které jdou brzy nebo pozdě
+A dark box behind the words	Tmavý rámeček za slovy
+Your own free key adds cast photos, studios, decades and franchises	Váš vlastní bezplatný klíč přidá fotky herců, studia, dekády a filmové série
+Your own free key adds what critics and other sites say	Váš vlastní bezplatný klíč přidá názory kritiků a dalších webů
+Your own account there makes torrents start at once	S vlastním účtem tam torrenty začnou hned
+Add key	Přidat klíč
+Keeps what you watch, and brings your watchlist and history	Pamatuje si, co sledujete, a přinese váš seznam a historii
+Profile	Profil
+Who is watching	Kdo se dívá
+Sync now	Synchronizovat teď
+It also happens by itself	Děje se to i samo
+Keeps your library, add-ons and progress the same on every device	Udržuje knihovnu, doplňky a postup stejné na všech zařízeních
+See what they watch, and invite them to watch together	Podívejte se, co sledují, a pozvěte je ke společnému sledování
+The same video at the same time as others, each on their own device	Stejné video ve stejný okamžik, každý na svém zařízení
+What is only on this device stays here	Co je jen v tomto zařízení, zůstane tady
+Save a backup	Uložit zálohu
+Your settings, library and history in one file. It holds no sign-ins or keys	Nastavení, knihovna a historie v jednom souboru. Neobsahuje přihlášení ani klíče
+Bring back a backup	Obnovit zálohu
+Adds to what is here, and replaces the settings	Přidá k tomu, co tu je, a nahradí nastavení
+Private viewing	Soukromé sledování
+Nothing you play now is remembered	Nic, co teď přehrajete, se nezapamatuje
+Clear watch history	Vymazat historii sledování
+Removes Continue Watching and episode progress	Odebere Pokračovat ve sledování a postup epizod
+Clear searches	Vymazat hledání
+Clear saved pictures	Vymazat uložené obrázky
+Empty	Prázdné
+Version {}	Verze {}
+Updates	Aktualizace
+Tell me about new versions	Oznamovat nové verze
+Source code	Zdrojový kód
+Made with	Vytvořeno pomocí
+White	Bílá
+Yellow	Žlutá
+Green	Zelená
+Grey	Šedá
+Join with a code	Připojit se kódem
+Your code	Váš kód
+Invite friends	Pozvat přátele
+Connecting…	Připojování…
+{} online	{} online
+Drama	Drama
+Comedy	Komedie
+Thriller	Thriller
+Action	Akční
+Adventure	Dobrodružný
+Animation	Animovaný
+Crime	Krimi
+Documentary	Dokument
+Family	Rodinný
+Fantasy	Fantasy
+History	Historický
+Horror	Horor
+Mystery	Záhada
+Romance	Romantický
+Sci-Fi	Sci-fi
+War	Válečný
+Western	Western
+Continue watching	Pokračovat ve sledování
+Popular films	Oblíbené filmy
+Popular series	Oblíbené seriály
+Popular in your catalogs	Oblíbené ve vašich katalozích
+Trending now	Právě populární
+New films	Nové filmy
+Highest rated	Nejlépe hodnocené
+Something to start with	Něco pro začátek
+Something to take along	Něco na cestu
+More like this	Podobné
+In the mood for	V náladě na
+Calendar	Kalendář
+Pick for me	Vyberte za mě
+Nothing saved yet	Zatím nic uloženého
+Open a title and choose Save to keep it here.	Otevřete titul a zvolte Uložit, aby tu zůstal.
+Bring your own channels	Přineste si vlastní kanály
+NUVIO MAX comes without any. Add an M3U link from your provider or a free list, and its channels and guide show here.	NUVIO MAX žádné neobsahuje. Přidejte odkaz M3U od poskytovatele nebo bezplatný seznam a kanály i program se zobrazí tady.
+Maximum	Maximum
+Suits the theme	Podle motivu
+Glass	Sklo
+Corners	Rohy
+Letters	Písmo
+Navigation	Navigace
+Background	Pozadí
+Main colour	Hlavní barva
+Second colour	Druhá barva
+Links in the backup	Odkazy v záloze
+Free songs from their artists	Skladby zdarma od jejich interpretů
+Free albums from small labels	Alba zdarma od malých vydavatelství
+Concerts recorded live	Koncerty nahrané živě
+Albums by this artist	Alba tohoto interpreta
+Posters	Plakáty
+Check again	Zkontrolovat znovu
+This is the newest version	Toto je nejnovější verze
+Open page	Otevřít stránku
+Scan this on the same Wi-Fi to paste links, sign in to Jellyfin, Emby, Plex or a TV provider, or keep a backup.	Naskenujte ve stejné Wi-Fi a vkládejte odkazy, přihlaste se k Jellyfin, Emby, Plex nebo poskytovateli TV, nebo si uložte zálohu.
+Standard	Standardní
+Speak	Mluvit
+Stop	Zastavit
+Whole screen	Celá obrazovka
+Forward	Vpřed
+In 1 minute	Za 1 minutu
+Yes, play the next episode	Ano, přehrát další epizodu
+Good night	Dobrou noc
+Load again	Načíst znovu
+Opening {}…	Otevírá se {}…
+This TV can't play this kind of sound	Tato televize tento druh zvuku nepřehraje
+This TV can't play this many at once	Tato televize jich tolik najednou nepřehraje
+This channel doesn't play now	Tento kanál teď nehraje
+Press OK to try again	Stiskněte OK a zkuste to znovu
+{} seconds back	{} s zpět
+{} seconds on	{} s vpřed
+New code	Nový kód
+Your library, add-ons, progress, service keys and Live TV will be the same as on your phone.	Knihovna, doplňky, postup, klíče a živá TV budou stejné jako v telefonu.
+Scan this with your phone, or open {} and type	Naskenujte telefonem, nebo otevřete {} a napište
+This screen moves on by itself once you agree there.	Tato obrazovka bude pokračovat sama, jakmile tam udělíte souhlas.
+Awards	Ocenění

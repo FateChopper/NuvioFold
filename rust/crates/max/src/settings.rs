@@ -6,6 +6,7 @@ use crate::loading::Kind;
 use crate::motion::Smooth;
 use crate::own_theme::{ACCENTS, BACKGROUNDS, CORNERS, COVERS, LETTERS, NAVIGATION, TOPS};
 use crate::store::{Data, Settings};
+use crate::tongues;
 use crate::trackers::{Service as Tracker, Shown};
 use crate::upscale::{Mode, Sharpness};
 
@@ -108,6 +109,7 @@ pub enum Setting {
     Resting,
     ReduceMotion,
     Clock,
+    AppLanguage,
     Rays,
     Bounce,
     Loading,
@@ -241,6 +243,7 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             ReduceMotion,
             Loading,
             Clock,
+            AppLanguage,
             Zoom,
             Immersive,
             Fullscreen,
@@ -334,6 +337,7 @@ pub fn has_choices(setting: Setting) -> bool {
     matches!(
         setting,
         Loading
+            | AppLanguage
             | Zoom
             | Seek
             | WatchedAt
@@ -451,6 +455,10 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         ),
         Setting::Bounce => toggle("Global illumination", "Posters light the page and each other", settings.bounce),
         Setting::Loading => value("Loading animation", "What moves while a video loads", settings.loading.name()),
+        Setting::AppLanguage => {
+            let now = tongues::LANGUAGES.iter().find(|(code, _)| *code == settings.app_language);
+            value("App language", "Menus, buttons and settings", now.map_or("Like this device", |(_, name)| name))
+        }
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
         Setting::Immersive if around.tv => {
@@ -750,6 +758,11 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Rays => flip(&mut settings.rays),
         Setting::Bounce => flip(&mut settings.bounce),
         Setting::Loading => settings.loading = cycle(&Kind::ALL, settings.loading, forward),
+        Setting::AppLanguage => {
+            let codes: Vec<&str> =
+                std::iter::once("").chain(tongues::LANGUAGES.iter().map(|(code, _)| *code)).collect();
+            settings.app_language = cycle(&codes, &settings.app_language, forward).to_owned();
+        }
         Setting::Zoom => settings.zoom = cycle(ZOOMS, settings.zoom, forward),
         Setting::Ratings => flip(&mut settings.ratings),
         Setting::PersonalRows => flip(&mut settings.personal_rows),

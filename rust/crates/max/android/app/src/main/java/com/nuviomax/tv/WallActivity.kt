@@ -239,7 +239,7 @@ class WallActivity : Activity() {
             stop()
             failed = false
             shown = false
-            note.text = channel.optString("name") + "\nLoading…"
+            note.text = channel.optString("name") + "\n" + Tongue.say("Loading…")
             note.visibility = View.VISIBLE
             val url = channel.optString("url")
             if (url.isEmpty()) return fail(null)
@@ -320,7 +320,7 @@ class WallActivity : Activity() {
             val many = error?.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                 error?.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
             val why = if (many && tiles.size > 1) "This TV can't play this many at once" else "This channel doesn't play now"
-            note.text = channel.optString("name") + "\n$why\nPress OK to try again"
+            note.text = channel.optString("name") + "\n" + Tongue.say(why) + "\n" + Tongue.say("Press OK to try again")
             note.visibility = View.VISIBLE
         }
     }
