@@ -130,7 +130,7 @@ impl App {
             details
                 .similar
                 .iter()
-                .map(|title| crate::home::Item::Title(title.clone()).card(ratings))
+                .map(|title| crate::home::Item::Title(title.clone()).card(ratings, crate::art::Shape::Poster))
                 .collect::<Vec<_>>(),
         );
         let facts = details

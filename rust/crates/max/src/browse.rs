@@ -38,6 +38,11 @@ struct Part {
     list: Option<List>,
 }
 
+/// One part of a list, counted from 0.
+pub async fn titles(client: &Client, sources: &[Source], key: &str, list: &List, at: u32) -> Result<Vec<Title>> {
+    Ok(part(client, sources, key, list, at).await?.titles)
+}
+
 async fn part(client: &Client, sources: &[Source], key: &str, list: &List, at: u32) -> Result<Part> {
     let more = |titles: Vec<Title>| {
         let next = (!titles.is_empty()).then_some(at + 1);
@@ -93,7 +98,8 @@ impl App {
         self.grid = items;
         self.grid_scroll = 0;
         let ratings = self.store.data.settings.ratings;
-        self.grid_cards.set_vec(self.grid.iter().map(|item| item.card(ratings)).collect::<Vec<_>>());
+        self.grid_cards
+            .set_vec(self.grid.iter().map(|item| item.card(ratings, crate::art::Shape::Poster)).collect::<Vec<_>>());
         let columns = self.columns() as i32;
         self.ui(|ui| {
             ui.set_grid_columns(columns);
@@ -354,7 +360,7 @@ impl App {
             (true, false) => "There is nothing in this list.",
         };
         for item in new {
-            self.grid_cards.push(item.card(ratings));
+            self.grid_cards.push(item.card(ratings, crate::art::Shape::Poster));
             self.grid.push(item);
         }
         debug_assert_eq!(self.grid_cards.row_count(), self.grid.len());

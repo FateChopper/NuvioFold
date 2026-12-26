@@ -4470,6 +4470,7 @@ dependencies = [
  "slint",
  "slint-build",
  "souvlaki",
+ "sys-locale",
  "tempfile",
  "tokio",
  "tokio-tungstenite",

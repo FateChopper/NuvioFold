@@ -72,6 +72,8 @@ pub enum Setting {
     Zoom,
     Fullscreen,
     Ratings,
+    RatedPosters,
+    PersonalRows,
     /// A row of Home, by its place in the list of rows.
     HomeRow(usize),
     AutoPick,
@@ -175,7 +177,9 @@ pub fn list(section: usize, around: &Around) -> Vec<Setting> {
             OwnGlass,
             OwnRanks,
         ],
-        "Home" => std::iter::once(Ratings).chain((0..around.home_rows.len()).map(HomeRow)).collect(),
+        "Home" => {
+            [Ratings, RatedPosters, PersonalRows].into_iter().chain((0..around.home_rows.len()).map(HomeRow)).collect()
+        }
         "Playback" => {
             vec![
                 AutoPick,
@@ -353,6 +357,15 @@ fn plain_row(setting: Setting, data: &Data, around: &Around) -> SettingRow {
         Setting::Zoom => value("Size of everything", "Also Ctrl and + or -", &format!("{}%", settings.zoom)),
         Setting::Fullscreen => toggle("Full screen", "Also F11", settings.fullscreen),
         Setting::Ratings => toggle("Ratings on posters", "The IMDb score in the corner", settings.ratings),
+        Setting::PersonalRows => toggle(
+            "Rows made for you",
+            "From what you watched and saved. They change every day",
+            settings.personal_rows,
+        ),
+        Setting::RatedPosters => {
+            let detail = "From BTTTR, with scores, genres and what is new or trending on them";
+            toggle("Posters that tell more", detail, settings.rated_posters)
+        }
         Setting::HomeRow(at) => {
             let (key, name) = around.home_rows.get(at).cloned().unwrap_or_default();
             toggle(&name, "Row on Home", !settings.hidden_rows.contains(&key))
@@ -589,6 +602,8 @@ pub fn step(setting: Setting, settings: &mut Settings, forward: bool, around: &A
         Setting::Loading => settings.loading = cycle(&Kind::ALL, settings.loading, forward),
         Setting::Zoom => settings.zoom = cycle(ZOOMS, settings.zoom, forward),
         Setting::Ratings => flip(&mut settings.ratings),
+        Setting::PersonalRows => flip(&mut settings.personal_rows),
+        Setting::RatedPosters => flip(&mut settings.rated_posters),
         Setting::SortBySize => flip(&mut settings.sort_by_size),
         Setting::FitSpeed => flip(&mut settings.fit_speed),
         Setting::HidePoor => flip(&mut settings.hide_poor),

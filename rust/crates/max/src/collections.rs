@@ -297,6 +297,11 @@ pub static ALL: &[Collection] = &[
     ),
 ];
 
+/// The folders of the genres.
+pub fn genres() -> &'static [Folder] {
+    ALL.iter().find(|collection| collection.id == "genres").map_or(&[], |collection| collection.folders)
+}
+
 /// The drawing of a folder's cover.
 pub fn cover(id: &str) -> Option<&'static str> {
     static COVERS: OnceLock<Vec<(&str, &str)>> = OnceLock::new();
@@ -327,6 +332,11 @@ const FILMS: &str = "Films";
 const SERIES: &str = "Series";
 
 impl Folder {
+    /// The names add-ons have for what is in it. Empty for all but the genres.
+    pub fn genres(&self) -> &'static [&'static str] {
+        if let Query::Genres(names, ..) = self.query { names } else { &[] }
+    }
+
     /// The lists in this folder with their names. Empty when nothing can fill it.
     pub fn lists(&self, sources: &[Source], tmdb: bool, today: &str) -> Vec<(String, List)> {
         let year: i32 = today.get(..4).and_then(|year| year.parse().ok()).unwrap_or(2026);
@@ -473,7 +483,7 @@ pub fn with_genre(sources: &[Source], kind: &str, name: &str) -> Option<List> {
         .find_map(|(source, catalog)| Some(request(source, catalog, Some(option(catalog, name)?))))
 }
 
-fn by_genre(sources: &[Source], names: &[&str]) -> Vec<(String, List)> {
+pub fn by_genre(sources: &[Source], names: &[&str]) -> Vec<(String, List)> {
     let mut lists = Vec::new();
     for name in names {
         for (kind, label) in [("movie", FILMS), ("series", SERIES)] {
@@ -495,7 +505,7 @@ fn label(kind: &str) -> String {
     if kind == "series" { SERIES } else { FILMS }.to_owned()
 }
 
-fn popular(sources: &[Source], kind: &str) -> Option<(String, List)> {
+pub fn popular(sources: &[Source], kind: &str) -> Option<(String, List)> {
     ["trending", "popular", "top"].iter().find_map(|word| {
         let (source, catalog) = catalogs(sources).find(|(_, catalog)| {
             catalog.r#type == kind && !needs(catalog, "") && words(catalog).iter().any(|known| known == word)

@@ -193,6 +193,7 @@ pub struct App {
     pub trackers: crate::trackers::Trackers,
     pub resting: crate::resting::Resting,
     pub music: crate::music::Music,
+    pub personal: crate::personal::Personal,
 }
 
 /// A screen to return to, as it was left.
@@ -381,7 +382,9 @@ pub fn start(window: &MainWindow, platform: Platform) {
         trackers: Default::default(),
         resting: crate::resting::Resting::new(platform.tv),
         music: crate::music::Music::open(&platform.data),
+        personal: crate::personal::Personal::open(&platform.data),
     };
+    crate::posters::want(app.store.data.settings.rated_posters);
     let (reduce_motion, fullscreen) = (app.store.data.settings.reduce_motion, app.store.data.settings.fullscreen);
     ui.set_reduce_motion(reduce_motion);
     if fullscreen && !platform.tv {

@@ -246,7 +246,7 @@ impl App {
                     let first = self.similar_scroll.saturating_sub(2);
                     let near = details.similar.iter().enumerate().skip(first).take(self.similar_fit() + 5);
                     wanted.extend(near.filter_map(|(index, title)| {
-                        Some(((title.poster.clone()?, Shape::Poster), Place::Similar(index)))
+                        Some(((crate::posters::of(title)?, Shape::Poster), Place::Similar(index)))
                     }));
                 }
             }

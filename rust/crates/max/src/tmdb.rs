@@ -96,18 +96,33 @@ pub async fn known_id(client: &Client, key: &str, title: &Title) -> String {
     text(&answer, &["imdb_id"]).filter(|id| id.starts_with("tt")).unwrap_or_else(|| title.id.clone())
 }
 
+/// TMDB's own number for a title of IMDb's.
+async fn find(client: &Client, key: &str, imdb: &str, media: &str) -> Result<Option<String>> {
+    let imdb = imdb.split(':').next().unwrap_or_default();
+    let found = get(client, key, &format!("/find/{imdb}"), &[("external_source", "imdb_id".into())]).await?;
+    let first = found.get(if media == "tv" { "tv_results" } else { "movie_results" }).and_then(|list| list.get(0));
+    Ok(first.and_then(|entry| entry.get("id")?.as_i64()).map(|id| id.to_string()))
+}
+
+/// What people who liked a title also like.
+pub async fn recommendations(client: &Client, key: &str, title: &Title) -> Result<Vec<Title>> {
+    let media = media(&title.kind);
+    let id = match title.id.strip_prefix("tmdb:") {
+        Some(id) => Some(id.to_owned()),
+        None => find(client, key, &title.id, media).await?,
+    };
+    let Some(id) = id else { return Ok(Vec::new()) };
+    list(client, key, &List { media, path: format!("/{media}/{id}/recommendations"), filters: Vec::new() }, 1).await
+}
+
 /// Adds what TMDB knows to a title page: the cast with photos, similar titles, the trailer and more facts.
 pub async fn enrich(client: &Client, key: &str, details: &mut Details, tmdb_id: Option<String>) -> Result<()> {
     let media = media(&details.title.kind);
     let id = match tmdb_id {
         Some(id) => id,
         None if details.title.id.starts_with("tt") => {
-            let imdb = details.title.id.split(':').next().unwrap_or_default();
-            let found = get(client, key, &format!("/find/{imdb}"), &[("external_source", "imdb_id".into())]).await?;
-            let first =
-                found.get(if media == "tv" { "tv_results" } else { "movie_results" }).and_then(|list| list.get(0));
-            let Some(id) = first.and_then(|entry| entry.get("id")?.as_i64()) else { return Ok(()) };
-            id.to_string()
+            let Some(id) = find(client, key, &details.title.id, media).await? else { return Ok(()) };
+            id
         }
         None => return Ok(()),
     };

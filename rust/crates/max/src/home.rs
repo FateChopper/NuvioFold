@@ -67,11 +67,13 @@ impl Item {
             _ => None,
         };
         let title = self.title()?;
-        let (poster, backdrop) = (title.poster.clone(), title.backdrop.clone());
+        let backdrop = title.backdrop.clone();
+        let poster = if shape == Shape::Poster { crate::posters::of(title) } else { title.poster.clone() };
         if shape == Shape::Wide { still.or(backdrop).or(poster) } else { poster.or(backdrop) }
     }
 
-    pub fn card(&self, ratings: bool) -> Card {
+    /// `ratings` asks for the score in the corner. A poster that already tells it needs none.
+    pub fn card(&self, ratings: bool, shape: Shape) -> Card {
         let title = match self {
             Self::Title(title) => title,
             Self::Resume(progress) => {
@@ -99,7 +101,11 @@ impl Item {
             id: title.id.as_str().into(),
             title: title.name.as_str().into(),
             caption: title.year.trim_end_matches(['-', '–']).into(),
-            rating: if ratings { title.rating.as_str().into() } else { "".into() },
+            rating: if ratings && !(shape == Shape::Poster && crate::posters::rates(title)) {
+                title.rating.as_str().into()
+            } else {
+                "".into()
+            },
             ..Card::default()
         }
     }
@@ -220,12 +226,21 @@ impl App {
             let items = collection.filled(&self.sources, tmdb, &today).into_iter().map(Item::Tile).collect();
             shelf(collection.id.into(), collection.name.0, collection.name.1, items, shape, false)
         });
-        // Two catalogs, the season and what is trending, then a collection after every two catalogs.
-        let mut rows: Vec<ShelfData> = catalogs.by_ref().take(2).collect();
+        let own = self.personal_rows();
+        let mut personal = own.into_iter().map(|row| {
+            let items = row.titles.into_iter().map(Item::Title).collect();
+            shelf(row.key.into(), &row.name.0, &row.name.1, items, theme.cards, true)
+        });
+        // Three rows made for the viewer, two catalogs, the season and what is trending. After that two catalogs, a row
+        // for the viewer and a collection in turn.
+        let mut rows: Vec<ShelfData> = personal.by_ref().take(3).collect();
+        rows.extend(catalogs.by_ref().take(2));
+        rows.extend(personal.next());
         rows.extend(collections.by_ref().take(2));
         loop {
             let before = rows.len();
             rows.extend(catalogs.by_ref().take(2));
+            rows.extend(personal.next());
             rows.extend(collections.by_ref().find(|shelf| !shelf.items.is_empty()));
             if rows.len() == before {
                 return rows;
@@ -235,6 +250,7 @@ impl App {
 
     pub fn show_home(&mut self) {
         self.look_ahead();
+        self.fill_personal();
         let focused = self.shelves.get(self.home_row).map(|shelf| shelf.key.clone());
         let old: HashMap<String, (usize, usize)> =
             self.shelves.iter().map(|shelf| (shelf.key.clone(), (shelf.col, shelf.scroll))).collect();
@@ -286,7 +302,7 @@ impl App {
         });
         for (row, shelf) in self.shelves.iter().enumerate() {
             let card = |(at, item): (usize, &Item)| {
-                let mut card = item.card(ratings);
+                let mut card = item.card(ratings, shelf.shape);
                 if ranked == Some(row) && at < 10 && item.title().is_some() {
                     card.rank = (at + 1).to_string().into();
                 }

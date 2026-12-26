@@ -116,7 +116,10 @@ pub async fn load(client: &Client, gate: &Semaphore, folder: &Path, key: &Key, w
         let drawing = crate::collections::cover(id).context("There is no such cover")?;
         return by_hand(move || art::drawing(drawing, shape, width)).await?;
     }
-    let bytes = download(client, folder, &key.0).await?;
+    let bytes = match crate::posters::load(client, folder, &key.0).await {
+        Some(rated) => rated?,
+        None => download(client, folder, &key.0).await?,
+    };
     by_hand(move || art::picture(&bytes, shape, width)).await?
 }
 

@@ -103,6 +103,10 @@ pub struct Settings {
     /// What moves while a video loads.
     pub loading: crate::loading::Kind,
     pub ratings: bool,
+    /// Home fills rows from what was watched and saved.
+    pub personal_rows: bool,
+    /// Posters of BTTTR.
+    pub rated_posters: bool,
     /// Rows of Home that are switched off.
     pub hidden_rows: Vec<String>,
     pub hide_poor: bool,
@@ -177,6 +181,8 @@ impl Default for Settings {
             own_theme: crate::own_theme::Own::default(),
             loading: crate::loading::Kind::Theme,
             ratings: true,
+            personal_rows: true,
+            rated_posters: true,
             hidden_rows: Vec::new(),
             hide_poor: false,
             max_size: 0,
